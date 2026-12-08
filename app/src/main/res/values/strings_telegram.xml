@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MetroGram: the access, step by step. -->
+<resources>
+    <string name="tg_unofficial">This app uses the Telegram API and is an unofficial client.</string>
+    <string name="tg_title_phone">sign in</string>
+    <string name="tg_phone_note">Enter your phone number with the country code. Telegram sends you a code.</string>
+    <string name="tg_phone_hint">+1 555 123 4567</string>
+    <string name="tg_next">Next</string>
+    <string name="tg_use_qr">Sign in with a QR code</string>
+    <string name="tg_title_qr">qr code</string>
+    <string name="tg_qr_note">On your phone open Telegram, go to Settings, Devices, Link Desktop Device, and scan this code.</string>
+    <string name="tg_qr_desc">QR code to sign in</string>
+    <string name="tg_use_phone">Use the phone number</string>
+    <string name="tg_title_code">code</string>
+    <string name="tg_code_app">The code is in the Telegram app on another device where you are signed in.</string>
+    <string name="tg_code_sms">The code was sent by SMS to %1$s.</string>
+    <string name="tg_code_call">Telegram is calling %1$s to dictate the code.</string>
+    <string name="tg_code_other">The code is on its way to %1$s.</string>
+    <string name="tg_code_hint">Code</string>
+    <string name="tg_resend_in">You can ask for the code again in %1$s.</string>
+    <string name="tg_resend">Send the code again</string>
+    <string name="tg_wrong_number">Wrong number</string>
+    <string name="tg_title_password">password</string>
+    <string name="tg_password_note">Your account has two-step verification. Enter your password.</string>
+    <string name="tg_password_hint">Password</string>
+    <string name="tg_password_tip">Hint: %1$s</string>
+    <string name="tg_title_register">new account</string>
+    <string name="tg_register_note">This number has no Telegram account yet. Enter your name to create one.</string>
+    <string name="tg_first_hint">First name</string>
+    <string name="tg_last_hint">Last name (optional)</string>
+    <string name="tg_register_go">Create account</string>
+    <string name="tg_title_ready">telegram</string>
+    <string name="tg_ready_as">Connected as %1$s.</string>
+    <string name="tg_ready_plain">Connected.</string>
+    <string name="tg_logout">Sign out</string>
+    <string name="tg_logout_title">Sign out of Telegram?</string>
+    <string name="tg_logout_text">This phone is removed from your Telegram devices and what Telegram kept here is erased. You can sign in again later.</string>
+    <string name="tg_logout_yes">Sign out</string>
+    <string name="tg_starting">Connecting to Telegram…</string>
+    <string name="tg_logging_out">Signing out…</string>
+    <string name="tg_no_network">No network. Telegram keeps trying.</string>
+    <string name="tg_err_phone">This phone number is not valid. Check it, with the country code (+39…).</string>
+    <string name="tg_err_code">The code is wrong. Try again.</string>
+    <string name="tg_err_expired">The code has expired. Ask for a new one.</string>
+    <string name="tg_err_password">The password is wrong. Try again.</string>
+    <string name="tg_err_flood">Too many attempts. Try again in %1$s.</string>
+    <string name="tg_err_flood0">Too many attempts. Wait a while and try again.</string>
+    <string name="tg_err_other">Telegram did not accept it. Try again in a moment.</string>
+    <string name="tg_title_missing">missing keys</string>
+    <string name="tg_missing_text">This build has no api_id and api_hash for Telegram, and Telegram needs your own.\n1. Sign in at my.telegram.org with your phone number.\n2. Open “API development tools” and create an application.\n3. Put telegram.api_id=… and telegram.api_hash=… in local.properties (it is not in git) and build the app again.</string>
+    <string name="tg_title_error">cannot start</string>
+    <string name="tg_nokeystore">The secure key store of this phone cannot keep the key of the Telegram database, so Telegram is not started.</string>
+    <string name="tg_failed">Telegram could not open its database. Close the app and try again.</string>
+    <string name="tg_unsupported">This step of the login is not supported yet. Sign in once with another Telegram app, then try again.</string>
+</resources>

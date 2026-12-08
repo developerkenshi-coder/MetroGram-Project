@@ -1,0 +1,86 @@
+package com.metrowin.metrogram.telegram
+
+import java.time.ZoneId
+import org.drinkless.tdlib.TdApi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The pure rules of the chats: what a message says in a list, the styles of the text, the links that may open, the days, the initials. */
+class TgTextTest {
+    private fun e(offset: Int, length: Int, type: TdApi.TextEntityType) = TdApi.TextEntity(offset, length, type)
+
+    @Test
+    fun aMessageThatIsNotTextIsNamedByItsKindAndKeepsItsCaption() {
+        assertEquals(TgKind.Text, previewOf(TdApi.MessageText(ft("hi"), null, null)).kind)
+        val photo = previewOf(TdApi.MessagePhoto(null, null, ft("the sea"), false, false, false))
+        assertEquals(TgKind.Photo, photo.kind)
+        assertEquals("the sea", photo.text)
+        assertEquals(TgKind.Voice, previewOf(TdApi.MessageVoiceNote().apply { caption = ft("") }).kind)
+        assertEquals(TgKind.Sticker, previewOf(TdApi.MessageSticker().apply { sticker = TdApi.Sticker().apply { emoji = "😀" } }).kind)
+        assertEquals(TgKind.Document, previewOf(TdApi.MessageDocument().apply { caption = ft("") }).kind)
+        assertEquals(TgKind.Service, previewOf(TdApi.MessagePinMessage()).kind)
+        assertEquals(TgKind.Other, previewOf(null).kind)
+    }
+
+    @Test
+    fun entitiesBecomeStylesAndTheOnesOutsideTheTextAreDropped() {
+        val text = ft(
+            "bold italic code http://a.b @ann #tag", e(0, 4, TdApi.TextEntityTypeBold()), e(5, 6, TdApi.TextEntityTypeItalic()), e(12, 4, TdApi.TextEntityTypeCode()),
+            e(17, 10, TdApi.TextEntityTypeUrl()), e(28, 4, TdApi.TextEntityTypeMention()), e(33, 4, TdApi.TextEntityTypeHashtag()),
+            e(30, 50, TdApi.TextEntityTypeBold()), e(-1, 3, TdApi.TextEntityTypeBold()), e(2, 0, TdApi.TextEntityTypeBold()),
+        )
+        val spans = spansOf(text)
+        assertEquals(listOf(TgStyle.Bold, TgStyle.Italic, TgStyle.Code, TgStyle.Link, TgStyle.Link, TgStyle.Link), spans.map { it.style })
+        assertEquals(TgTarget.Url("http://a.b"), spans[3].target)
+        assertEquals(TgTarget.Mention("ann"), spans[4].target)
+        assertEquals(TgTarget.Hashtag("#tag"), spans[5].target)
+    }
+
+    @Test
+    fun aTextLinkOpensItsAddressNotTheWordsOnScreen() {
+        val s = spansOf(ft("click here", e(0, 10, TdApi.TextEntityTypeTextUrl("https://real.example/x"))))
+        assertEquals(TgTarget.Url("https://real.example/x"), s.single().target)
+    }
+
+    @Test
+    fun onlyWebMailAndPhoneAddressesOpen() {
+        assertEquals("https://a.example/x", safeUrl("https://a.example/x"))
+        assertEquals("https://www.example.org", safeUrl("www.example.org"))
+        assertEquals("mailto:a@b.c", safeUrl("mailto:a@b.c"))
+        assertEquals("tel:+393331234567", safeUrl("tel:+393331234567"))
+        assertNull(safeUrl("intent://scan/#Intent;scheme=zxing;end"))
+        assertNull(safeUrl("file:///sdcard/x"))
+        assertNull(safeUrl("javascript:alert(1)"))
+        assertNull(safeUrl("tg://resolve?domain=x"))
+        assertNull(safeUrl("https://a.example/ x"))
+        assertNull(safeUrl(""))
+    }
+
+    @Test
+    fun initialsAreTheFirstLettersOfTheFirstTwoWords() {
+        assertEquals("AL", initials("Ada Lovelace"))
+        assertEquals("A", initials("ada"))
+        assertEquals("GM", initials("Group Mario Rossi"))
+        assertEquals("#", initials("🙂"))
+    }
+
+    @Test
+    fun aDaySeparatorGoesWhereTheDayChanges() {
+        val zone = ZoneId.of("UTC")
+        val noon = 1_700_000_000 // 2023-11-14 22:13 UTC
+        assertTrue(dayChanged(null, noon, zone))
+        assertFalse(dayChanged(noon, noon + 60, zone))
+        assertTrue(dayChanged(noon, noon + 3 * 3600, zone))
+    }
+
+    @Test
+    fun theButtonCountsOnlyTheIncomingMessagesAfterTheOneSeen() {
+        fun b(id: Long, out: Boolean) = TgBubble(id, 0, out, null, TgKind.Text, "", emptyList(), null, null, false, TgSend.Sent)
+        val list = listOf(b(1, false), b(2, false), b(3, true), b(4, false), b(5, false))
+        assertEquals(2, newSince(list, 2))
+        assertEquals(0, newSince(list, 5))
+    }
+}

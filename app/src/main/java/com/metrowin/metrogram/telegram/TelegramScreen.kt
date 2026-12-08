@@ -1,0 +1,215 @@
+package com.metrowin.metrogram.telegram
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.metrowin.metrogram.R
+import com.metrowin.metrogram.ui.ButtonRole
+import com.metrowin.metrogram.ui.Danger
+import com.metrowin.metrogram.ui.DialogFrame
+import com.metrowin.metrogram.ui.LocalAppTitle
+import com.metrowin.metrogram.ui.MetroButton
+import com.metrowin.metrogram.ui.MetroFrame
+import com.metrowin.metrogram.ui.MetroText
+import com.metrowin.metrogram.ui.MetroTextField
+import com.metrowin.metrogram.ui.MetroType
+import com.metrowin.metrogram.ui.PageNote
+import com.metrowin.metrogram.ui.pageSide
+import java.util.Locale
+import kotlinx.coroutines.delay
+
+/** The access to Telegram, step by step as TDLib asks for it, and once connected the chats, the contacts and the settings (see [TgHome]). [open] gives the session, a new one after a log out. */
+@Composable
+fun TelegramScreen(open: () -> TgSession) {
+    var session by remember { mutableStateOf(open()) }
+    val state by session.state.collectAsState()
+    val offline by session.waitingForNetwork.collectAsState()
+    val connecting by session.connecting.collectAsState()
+    // After a log out the client is gone: the next one is made at once, to sign in again.
+    LaunchedEffect(state) { if (state is TgAuth.Closed) session = open() }
+    TelegramPage(state, offline, session, connecting)
+}
+
+@Composable
+internal fun TelegramPage(state: TgAuth, offline: Boolean, s: TgSession, connecting: Boolean = false) {
+    when (state) {
+        TgAuth.MissingKeys -> Page(R.string.tg_title_missing, offline) { PageNote(stringResource(R.string.tg_missing_text), Modifier.testTag("tg:missing")) }
+        TgAuth.NoKeystore -> Page(R.string.tg_title_error, offline) { PageNote(stringResource(R.string.tg_nokeystore)) }
+        TgAuth.Failed -> Page(R.string.tg_title_error, offline) { PageNote(stringResource(R.string.tg_failed)) }
+        TgAuth.Unsupported -> Page(R.string.tg_title_error, offline) { PageNote(stringResource(R.string.tg_unsupported)) }
+        TgAuth.Starting, TgAuth.Closed -> Page(R.string.tg_title_ready, offline) { PageNote(stringResource(R.string.tg_starting)) }
+        TgAuth.LoggingOut -> Page(R.string.tg_title_ready, offline) { PageNote(stringResource(R.string.tg_logging_out)) }
+        is TgAuth.Phone -> PhonePage(state, offline, s)
+        is TgAuth.Code -> CodePage(state, offline, s)
+        is TgAuth.Password -> PasswordPage(state, offline, s)
+        is TgAuth.Register -> RegisterPage(state, offline, s)
+        is TgAuth.Qr -> QrPage(state, offline, s)
+        is TgAuth.Ready -> TgHome(state, offline, connecting, s)
+    }
+}
+
+/** The page of every step: the name of the app in small capitals, a large lower case title, the steps, and the line Telegram asks for. */
+@Composable
+private fun Page(title: Int, offline: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    MetroFrame(ime = true) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).pageSide(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LocalAppTitle.current?.let {
+                MetroText(it.uppercase(Locale.getDefault()), size = MetroType.AppTitle, weight = FontWeight.SemiBold, maxLines = 1, letterSpacing = 1.sp, modifier = Modifier.padding(top = 12.dp))
+            }
+            MetroText(stringResource(title).lowercase(Locale.getDefault()), size = MetroType.Pivot, modifier = Modifier.padding(bottom = 8.dp))
+            if (offline) ErrorText(stringResource(R.string.tg_no_network), "tg:offline")
+            content()
+            PageNote(stringResource(R.string.tg_unofficial), Modifier.padding(top = 16.dp, bottom = 24.dp).testTag("tg:unofficial"))
+        }
+    }
+}
+
+@Composable
+internal fun ErrorText(text: String, tag: String = "tg:error", modifier: Modifier = Modifier) {
+    MetroText(text, size = MetroType.Note, weight = FontWeight.Normal, color = Danger, modifier = modifier.testTag(tag))
+}
+
+@Composable
+internal fun errorText(e: TgError?): String? = when (e) {
+    null -> null
+    TgError.InvalidPhone -> stringResource(R.string.tg_err_phone)
+    TgError.WrongCode -> stringResource(R.string.tg_err_code)
+    TgError.CodeExpired -> stringResource(R.string.tg_err_expired)
+    TgError.WrongPassword -> stringResource(R.string.tg_err_password)
+    is TgError.FloodWait -> if (e.seconds > 0) stringResource(R.string.tg_err_flood, duration(e.seconds)) else stringResource(R.string.tg_err_flood0)
+    TgError.Other -> stringResource(R.string.tg_err_other)
+}
+
+/** "45 s", "12:05" (minutes and seconds), "2:03:09" (hours): a wait that Telegram asks for. */
+internal fun duration(seconds: Int): String = when {
+    seconds < 60 -> "$seconds s"
+    seconds < 3600 -> "%d:%02d".format(seconds / 60, seconds % 60)
+    else -> "%d:%02d:%02d".format(seconds / 3600, seconds % 3600 / 60, seconds % 60)
+}
+
+@Composable
+private fun PhonePage(state: TgAuth.Phone, offline: Boolean, s: TgSession) {
+    var phone by rememberSaveable { mutableStateOf("+") }
+    Page(R.string.tg_title_phone, offline) {
+        PageNote(stringResource(R.string.tg_phone_note))
+        MetroTextField(phone, { phone = it.take(24) }, stringResource(R.string.tg_phone_hint), Modifier.testTag("tg:phone"), keyboardType = KeyboardType.Phone, onSearch = { s.submitPhone(phone) })
+        errorText(state.error)?.let { ErrorText(it) }
+        MetroButton(stringResource(R.string.tg_next), Modifier.fillMaxWidth().testTag("tg:next"), ButtonRole.Primary) { s.submitPhone(phone) }
+        MetroButton(stringResource(R.string.tg_use_qr), Modifier.fillMaxWidth().testTag("tg:qr")) { s.requestQr() }
+    }
+}
+
+@Composable
+private fun CodePage(state: TgAuth.Code, offline: Boolean, s: TgSession) {
+    var code by rememberSaveable { mutableStateOf("") }
+    val info = state.info
+    // The time until Telegram lets the code be asked for again, counted down on the screen.
+    var left by remember(info) { mutableIntStateOf(info.timeout) }
+    LaunchedEffect(info) { while (left > 0) { delay(1000); left-- } }
+    Page(R.string.tg_title_code, offline) {
+        PageNote(
+            when (info.via) {
+                CODE_APP -> stringResource(R.string.tg_code_app)
+                CODE_SMS -> stringResource(R.string.tg_code_sms, info.phone)
+                CODE_CALL -> stringResource(R.string.tg_code_call, info.phone)
+                else -> stringResource(R.string.tg_code_other, info.phone)
+            },
+            Modifier.testTag("tg:via"),
+        )
+        MetroTextField(code, { code = it.filter(Char::isDigit).take(12) }, stringResource(R.string.tg_code_hint), Modifier.testTag("tg:code"), keyboardType = KeyboardType.Number, onSearch = { s.submitCode(code) })
+        errorText(state.error)?.let { ErrorText(it) }
+        MetroButton(stringResource(R.string.tg_next), Modifier.fillMaxWidth().testTag("tg:next"), ButtonRole.Primary) { s.submitCode(code) }
+        if (info.canResend) {
+            if (left > 0) PageNote(stringResource(R.string.tg_resend_in, duration(left)), Modifier.testTag("tg:wait"))
+            else MetroButton(stringResource(R.string.tg_resend), Modifier.fillMaxWidth().testTag("tg:resend")) { s.resendCode() }
+        }
+        MetroButton(stringResource(R.string.tg_wrong_number), Modifier.fillMaxWidth().testTag("tg:back")) { s.backToPhone() }
+    }
+}
+
+@Composable
+private fun PasswordPage(state: TgAuth.Password, offline: Boolean, s: TgSession) {
+    var password by rememberSaveable { mutableStateOf("") }
+    Page(R.string.tg_title_password, offline) {
+        PageNote(stringResource(R.string.tg_password_note))
+        if (state.hint.isNotBlank()) PageNote(stringResource(R.string.tg_password_tip, state.hint), Modifier.testTag("tg:hint"))
+        MetroTextField(password, { password = it.take(256) }, stringResource(R.string.tg_password_hint), Modifier.testTag("tg:password"), password = true, onSearch = { s.submitPassword(password) })
+        errorText(state.error)?.let { ErrorText(it) }
+        MetroButton(stringResource(R.string.tg_next), Modifier.fillMaxWidth().testTag("tg:next"), ButtonRole.Primary) { s.submitPassword(password) }
+    }
+}
+
+@Composable
+private fun RegisterPage(state: TgAuth.Register, offline: Boolean, s: TgSession) {
+    var first by rememberSaveable { mutableStateOf("") }
+    var last by rememberSaveable { mutableStateOf("") }
+    Page(R.string.tg_title_register, offline) {
+        PageNote(stringResource(R.string.tg_register_note))
+        // The terms of service of Telegram are shown to the person who makes the account.
+        if (state.terms.isNotBlank()) PageNote(state.terms, Modifier.testTag("tg:terms"))
+        MetroTextField(first, { first = it.take(64) }, stringResource(R.string.tg_first_hint), Modifier.testTag("tg:first"))
+        MetroTextField(last, { last = it.take(64) }, stringResource(R.string.tg_last_hint), Modifier.testTag("tg:last"))
+        errorText(state.error)?.let { ErrorText(it) }
+        MetroButton(stringResource(R.string.tg_register_go), Modifier.fillMaxWidth().testTag("tg:next"), ButtonRole.Primary) { if (first.isNotBlank()) s.register(first, last) }
+    }
+}
+
+@Composable
+private fun QrPage(state: TgAuth.Qr, offline: Boolean, s: TgSession) {
+    Page(R.string.tg_title_qr, offline) {
+        PageNote(stringResource(R.string.tg_qr_note))
+        QrCode(state.link, Modifier.widthIn(max = 280.dp).fillMaxWidth().testTag("tg:qrcode"))
+        MetroButton(stringResource(R.string.tg_use_phone), Modifier.fillMaxWidth().testTag("tg:back")) { s.backToPhone() }
+    }
+}
+
+/** The link of the login as a QR code (zxing, as the wallet): black on a white card, which a scanner needs in every theme. */
+@Composable
+private fun QrCode(link: String, modifier: Modifier) {
+    val matrix = remember(link) {
+        QRCodeWriter().encode(link, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 2, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.L))
+    }
+    val description = stringResource(R.string.tg_qr_desc)
+    Canvas(modifier.aspectRatio(1f).background(Color.White).semantics { contentDescription = description }) {
+        val cell = size.width / matrix.width
+        for (y in 0 until matrix.height) for (x in 0 until matrix.width) {
+            if (matrix.get(x, y)) drawRect(Color.Black, Offset(x * cell, y * cell), Size(cell + 0.6f, cell + 0.6f))
+        }
+    }
+}

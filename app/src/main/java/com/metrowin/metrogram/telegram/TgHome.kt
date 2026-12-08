@@ -1,0 +1,316 @@
+package com.metrowin.metrogram.telegram
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.metrowin.metrogram.R
+import com.metrowin.metrogram.ui.AppBar
+import com.metrowin.metrogram.ui.AppBarItem
+import com.metrowin.metrogram.ui.ButtonRole
+import com.metrowin.metrogram.ui.DialogFrame
+import com.metrowin.metrogram.ui.LocalAccent
+import com.metrowin.metrogram.ui.LocalMetroColors
+import com.metrowin.metrogram.ui.Look
+import com.metrowin.metrogram.ui.Mark
+import com.metrowin.metrogram.ui.MarkIcon
+import com.metrowin.metrogram.ui.MetroAccents
+import com.metrowin.metrogram.ui.MetroButton
+import com.metrowin.metrogram.ui.MetroFrame
+import com.metrowin.metrogram.ui.MetroText
+import com.metrowin.metrogram.ui.MetroTextField
+import com.metrowin.metrogram.ui.PageNote
+import com.metrowin.metrogram.ui.PageSwitch
+import com.metrowin.metrogram.ui.PivotHeader
+import com.metrowin.metrogram.ui.featherRow
+import com.metrowin.metrogram.ui.metroPress
+import com.metrowin.metrogram.ui.onAccent
+import com.metrowin.metrogram.ui.scrollIndicator
+import com.metrowin.metrogram.ui.whenText
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * The account once it is ready: a pivot of chats, contacts and settings, and a conversation that takes the place of the list when a chat is opened.
+ * Only the id of the open chat is kept across a turn of the screen; no text of a message, no name, is saved outside the database of TDLib.
+ */
+@Composable
+internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession) {
+    var chat by rememberSaveable { mutableStateOf<Long?>(null) }
+    PageSwitch(
+        page = chat,
+        onBack = { chat = null },
+        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = { chat = it }) } },
+        detail = { id -> MetroFrame(ime = true) { TgConversationPage(id, s.store, offline, onBack = { chat = null }, onOpen = { chat = it }) } },
+    )
+}
+
+/** The line that says what is wrong with the connection, if anything: no network, or still reaching for Telegram. */
+@Composable
+internal fun ConnectionLine(offline: Boolean, connecting: Boolean, modifier: Modifier = Modifier) {
+    if (offline) ErrorText(stringResource(R.string.tg_no_network), "tg:offline", modifier)
+    else if (connecting) PageNote(stringResource(R.string.tg_connecting), modifier.testTag("tg:connecting"))
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit) {
+    val store = s.store
+    val pager = rememberPagerState { 3 }
+    var searching by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var composing by remember { mutableStateOf(false) }
+    BackHandler(enabled = searching || composing) { searching = false; query = ""; composing = false }
+    val notice by store.notice.collectAsState()
+    var ask by rememberSaveable { mutableStateOf(false) }
+    // The question of the exit sits over the whole page, in a box of its own: in the frame (a column) it would be put under it.
+    Box(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
+        PivotHeader(
+            listOf(stringResource(R.string.tg_tab_chats), stringResource(R.string.tg_tab_contacts), stringResource(R.string.tg_tab_settings)),
+            pager, Modifier.padding(start = 24.dp, top = 20.dp, bottom = 8.dp),
+        )
+        Column(Modifier.padding(horizontal = 24.dp)) {
+            ConnectionLine(offline, connecting)
+            notice?.let { ErrorText(errorText(it).orEmpty(), "tg:notice", Modifier.metroPress(onClick = store::clearNotice)) }
+            if (searching && pager.currentPage < 2) MetroTextField(query, { query = it }, stringResource(R.string.tg_search), Modifier.padding(bottom = 6.dp).testTag("tg:search"))
+        }
+        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
+            when (page) {
+                0 -> ChatsPage(store, if (searching) query else "", onOpen)
+                1 -> ContactsPage(store, if (searching) query else "", composing, onOpen = { composing = false; onOpen(it) })
+                else -> SettingsPage(state, onExit = { ask = true })
+            }
+        }
+        when (pager.currentPage) {
+            0 -> AppBar(listOf(AppBarItem(Mark.Search, stringResource(R.string.tg_search)) { searching = !searching; if (!searching) query = "" }))
+            1 -> AppBar(
+                listOf(
+                    AppBarItem(Mark.Add, stringResource(R.string.tg_new)) { composing = !composing },
+                    AppBarItem(Mark.Search, stringResource(R.string.tg_search)) { searching = !searching; if (!searching) query = "" },
+                ),
+            )
+        }
+    }
+    // A tap on the title of the pivot or a swipe does not carry the search of one page to another.
+    LaunchedEffect(pager.currentPage) { if (pager.currentPage == 2) { searching = false; query = "" } }
+    if (ask) {
+        DialogFrame({ ask = false }, title = stringResource(R.string.tg_logout_title)) {
+            PageNote(stringResource(R.string.tg_logout_text))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MetroButton(stringResource(R.string.tg_logout_yes), Modifier.weight(1f).testTag("tg:exit:ok"), ButtonRole.Danger) { ask = false; s.logOut() }
+                MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:exit:no")) { ask = false }
+            }
+        }
+    }
+    }
+}
+
+@Composable
+private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit) {
+    val main by store.main.collectAsState()
+    val archive by store.archive.collectAsState()
+    val loads by store.loads.collectAsState()
+    var inArchive by remember { mutableStateOf(false) }
+    BackHandler(enabled = inArchive) { inArchive = false }
+    val q = query.trim()
+    val found by produceState(emptyList<TgChatRow>(), q) {
+        value = emptyList()
+        if (q.isNotEmpty()) { delay(300); value = store.searchChats(q) }
+    }
+    val rows = if (inArchive) archive else main
+    val shown = if (q.isEmpty()) rows else (rows.filter { it.title.contains(q, ignoreCase = true) } + found).distinctBy { it.id }
+    val listState = rememberLazyListState()
+    Column(Modifier.fillMaxSize()) {
+        if (shown.isEmpty() && q.isNotEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:empty"))
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).scrollIndicator(listState).testTag("tg:chats"), state = listState) {
+            if (!inArchive && q.isEmpty() && archive.isNotEmpty()) item(key = "archive") {
+                ArchiveRow(archive.sumOf { it.unread }, archive.size, Modifier.testTag("tg:archive").metroPress(onClick = { inArchive = true }))
+            }
+            items(shown.size, key = { shown[it].id }) { i ->
+                val row = shown[i]
+                ChatRow(row, Modifier.featherRow(i).metroPress(onClick = { onOpen(row.id) }).testTag("tg:chat"))
+            }
+            // The end of what is here: the next page of chats is asked for, and again each time one came and the end is still on screen.
+            if (q.isEmpty()) item(key = "more") { LaunchedEffect(shown.size, loads, inArchive) { store.loadMore(inArchive) } }
+        }
+    }
+}
+
+@Composable
+private fun ArchiveRow(unread: Int, count: Int, modifier: Modifier) {
+    Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            MetroText(stringResource(R.string.tg_archive), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
+            MetroText(stringResource(R.string.tg_archive_count, count), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
+        }
+        if (unread > 0) Badge(unread)
+    }
+}
+
+@Composable
+internal fun Badge(n: Int) {
+    Box(Modifier.heightIn(min = 22.dp).widthIn(min = 22.dp).clip(CircleShape).background(LocalAccent.current).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+        MetroText(if (n > 999) "999+" else n.toString(), size = 13.sp, weight = FontWeight.SemiBold, color = onAccent(), maxLines = 1)
+    }
+}
+
+@Composable
+private fun ChatRow(row: TgChatRow, modifier: Modifier) {
+    val colors = LocalMetroColors.current
+    val accent = LocalAccent.current
+    val kind = when (row.kind) {
+        TgChatKind.Private -> null
+        TgChatKind.Group -> stringResource(R.string.tg_kind_group)
+        TgChatKind.Channel -> stringResource(R.string.tg_kind_channel)
+        TgChatKind.Bot -> stringResource(R.string.tg_kind_bot)
+        TgChatKind.Secret -> stringResource(R.string.tg_kind_secret)
+    }
+    val line = when {
+        row.typing != null -> (if (row.typing.isBlank()) stringResource(R.string.tg_typing) else stringResource(R.string.tg_typing_names, row.typing)) to true
+        row.draft != null -> stringResource(R.string.tg_draft, row.draft.replace('\n', ' ')) to true
+        else -> lineOf(row.preview.kind, row.preview.text) to false
+    }
+    val pinned = stringResource(R.string.tg_pinned)
+    val muted = stringResource(R.string.tg_muted)
+    Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        TgAvatar(row.title, 48.dp)
+        Box(Modifier.size(10.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (row.kind == TgChatKind.Private) MarkIcon(Mark.Person, 16.dp, Modifier.padding(end = 4.dp), colors.subtle)
+                MetroText(row.title, Modifier.weight(1f, fill = false), size = 22.sp, weight = if (row.unread > 0) FontWeight.SemiBold else FontWeight.Light, maxLines = 1)
+                kind?.let { MetroText(it, Modifier.padding(start = 6.dp).testTag("tg:kind"), size = 12.sp, weight = FontWeight.SemiBold, color = accent, maxLines = 1) }
+            }
+            MetroText(line.first, size = 14.sp, weight = FontWeight.Normal, color = if (line.second) accent else colors.subtle, maxLines = 1)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            if (row.date > 0) MetroText(whenText(row.date * 1000L), size = 12.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 1)
+            Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (row.muted) MarkIcon(Mark.Moon, 14.dp, Modifier.semantics { contentDescription = muted }, colors.subtle)
+                if (row.pinned) MarkIcon(Mark.Pin, 14.dp, Modifier.semantics { contentDescription = pinned }, colors.subtle)
+                if (row.unread > 0) Badge(row.unread)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContactsPage(store: TgStore, query: String, composing: Boolean, onOpen: (Long) -> Unit) {
+    val contacts by store.contacts.collectAsState()
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { store.loadContacts() }
+    var name by remember { mutableStateOf("") }
+    var missing by remember { mutableStateOf(false) }
+    val q = query.trim()
+    val shown = contacts.orEmpty().filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
+    val listState = rememberLazyListState()
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+        if (composing) {
+            // A chat with someone who is not a contact: by the public name, as Telegram does.
+            MetroTextField(name, { name = it.take(64); missing = false }, stringResource(R.string.tg_new_hint), Modifier.padding(bottom = 6.dp).testTag("tg:new"), onSearch = {})
+            if (missing) ErrorText(stringResource(R.string.tg_not_found), "tg:notfound")
+            MetroButton(stringResource(R.string.tg_new_open), Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("tg:new:go")) {
+                scope.launch { store.publicChat(name)?.let(onOpen) ?: run { missing = true } }
+            }
+        }
+        if (contacts != null && shown.isEmpty()) PageNote(stringResource(R.string.tg_contacts_empty), Modifier.testTag("tg:contacts:empty"))
+        LazyColumn(Modifier.fillMaxSize().scrollIndicator(listState).testTag("tg:contacts"), state = listState) {
+            items(shown.size, key = { shown[it].id }) { i ->
+                val c = shown[i]
+                Row(Modifier.fillMaxWidth().featherRow(i).metroPress(onClick = { scope.launch { store.privateChat(c.id)?.let(onOpen) } }).padding(vertical = 7.dp).testTag("tg:contact"), verticalAlignment = Alignment.CenterVertically) {
+                    TgAvatar(c.name, 44.dp)
+                    Box(Modifier.size(10.dp))
+                    MetroText(c.name, size = 22.sp, weight = FontWeight.Light, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageNote(state.name?.let { stringResource(R.string.tg_ready_as, it) } ?: stringResource(R.string.tg_ready_plain), Modifier.testTag("tg:ready"))
+        LookSettings()
+        MetroButton(stringResource(R.string.tg_logout), Modifier.fillMaxWidth().testTag("tg:exit"), ButtonRole.Danger, onClick = onExit)
+        PageNote(stringResource(R.string.tg_api_note), Modifier.padding(top = 8.dp).testTag("tg:unofficial"))
+    }
+}
+
+/** The look: the theme (like the phone, dark, light) and the accent among the colours of Windows Phone. Nothing private is kept: two numbers. */
+@Composable
+private fun LookSettings() {
+    val context = LocalContext.current
+    val accent = LocalAccent.current
+    val ink = LocalMetroColors.current.foreground
+    PageNote(stringResource(R.string.ui_theme))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(Look.SYSTEM to R.string.ui_theme_system, Look.DARK to R.string.ui_theme_dark, Look.LIGHT to R.string.ui_theme_light).forEach { (mode, label) ->
+            val on = Look.theme == mode
+            Box(
+                Modifier.weight(1f).metroPress(onClick = { Look.chooseTheme(context, mode) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
+                    .padding(vertical = 8.dp).testTag("tg:theme:$mode"),
+                contentAlignment = Alignment.Center,
+            ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
+        }
+    }
+    PageNote(stringResource(R.string.ui_accent), Modifier.padding(top = 4.dp))
+    val name = stringResource(R.string.ui_accent)
+    // Seven colours in a row, three rows: the 21 of Windows Phone.
+    MetroAccents.chunked(7).forEachIndexed { row, colours ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            colours.forEachIndexed { i, colour ->
+                val index = row * 7 + i
+                Box(
+                    Modifier.weight(1f).height(40.dp).background(colour).metroPress(onClick = { Look.chooseAccent(context, index) })
+                        .semantics { contentDescription = "$name ${index + 1}"; selected = index == Look.accent }.testTag("tg:accent:$index"),
+                    contentAlignment = Alignment.Center,
+                ) { if (index == Look.accent) Box(Modifier.size(12.dp).background(Color.White)) }
+            }
+        }
+    }
+}

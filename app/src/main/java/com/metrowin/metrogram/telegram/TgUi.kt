@@ -1,0 +1,52 @@
+package com.metrowin.metrogram.telegram
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import com.metrowin.metrogram.R
+import com.metrowin.metrogram.ui.LocalAccent
+import com.metrowin.metrogram.ui.MetroText
+import com.metrowin.metrogram.ui.onAccent
+
+/** The words for what a message holds that this stage does not show: the photos, the voice messages and the rest come with the stage of the media. */
+@Composable
+internal fun kindLabel(k: TgKind): String = stringResource(
+    when (k) {
+        TgKind.Text, TgKind.Other -> R.string.tg_k_other
+        TgKind.Photo -> R.string.tg_k_photo
+        TgKind.Video -> R.string.tg_k_video
+        TgKind.Voice -> R.string.tg_k_voice
+        TgKind.VideoNote -> R.string.tg_k_videonote
+        TgKind.Audio -> R.string.tg_k_audio
+        TgKind.Sticker -> R.string.tg_k_sticker
+        TgKind.Document -> R.string.tg_k_document
+        TgKind.Animation -> R.string.tg_k_animation
+        TgKind.Location -> R.string.tg_k_location
+        TgKind.Contact -> R.string.tg_k_contact
+        TgKind.Poll -> R.string.tg_k_poll
+        TgKind.Call -> R.string.tg_k_call
+        TgKind.Service -> R.string.tg_k_service
+    },
+)
+
+/** "Photo · the caption": a message as a line of text. */
+@Composable
+internal fun lineOf(kind: TgKind, text: String): String {
+    val one = text.replace('\n', ' ').trim()
+    return if (kind == TgKind.Text && one.isNotEmpty()) one else kindLabel(kind) + if (one.isEmpty()) "" else " · $one"
+}
+
+/** The face of a chat or a person: a circle in the accent with the initials; the photos come with the stage of the media. */
+@Composable
+internal fun TgAvatar(title: String, size: Dp, modifier: Modifier = Modifier) {
+    Box(modifier.size(size).background(LocalAccent.current), contentAlignment = Alignment.Center) {
+        MetroText(initials(title), size = (size.value * 0.42f).sp, weight = FontWeight.SemiBold, color = onAccent(), maxLines = 1)
+    }
+}

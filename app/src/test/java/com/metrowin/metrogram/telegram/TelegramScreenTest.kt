@@ -1,0 +1,197 @@
+package com.metrowin.metrogram.telegram
+
+import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
+import com.metrowin.metrogram.R
+import com.metrowin.metrogram.security.TgKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import org.drinkless.tdlib.TdApi
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** The pages of the access, with a made-up TDLib: number, code, password, ready, errors, wait, QR, new account, exit. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class TelegramScreenTest {
+    @get:Rule val rule = createComposeRule()
+
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+    private val scope = CoroutineScope(Dispatchers.Unconfined)
+    private val key = TgKey(ByteArray(32), fresh = false)
+    private val params = TgParams(1, "hash", "/db", "/files", "en", "P", "1", "1")
+    private fun str(id: Int, vararg a: Any) = context.getString(id, *a)
+
+    @After fun end() = scope.cancel()
+
+    private fun start(td: FakeTd, p: TgParams = params, onOpen: () -> Unit = {}) {
+        rule.setContent { TelegramScreen { onOpen(); TgSession(scope, p, key, {}, { td }) } }
+        rule.runOnIdle { td.auth(TdApi.AuthorizationStateWaitPhoneNumber()) }
+        rule.waitForIdle()
+    }
+
+    private fun push(td: FakeTd, o: TdApi.Object) { rule.runOnIdle { td.push(o) }; rule.waitForIdle() }
+    private fun auth(td: FakeTd, s: TdApi.AuthorizationState) = push(td, TdApi.UpdateAuthorizationState(s))
+    private fun type(index: Int, text: String) { rule.onAllNodes(hasSetTextAction())[index].performTextReplacement(text) }
+    // By semantics: the panel of a dialog slides in, and a touch lands where it is while it moves.
+    private fun tap(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
+    private fun click(tag: String) { rule.onNodeWithTag(tag).performScrollTo().performClick(); rule.waitForIdle() }
+
+    @Test
+    fun withoutKeysThePageSaysWhatIsMissingAndWhere() {
+        rule.setContent { TelegramScreen { TgSession(scope, TgParams(0, "", "/db", "/f", "en", "P", "1", "1"), key, {}, { FakeTd() }) } }
+        rule.onNodeWithTag("tg:missing").assertIsDisplayed()
+        val text = str(R.string.tg_missing_text)
+        assertTrue(text.contains("my.telegram.org") && text.contains("local.properties") && text.contains("telegram.api_id") && text.contains("telegram.api_hash"))
+        rule.onNodeWithTag("tg:unofficial").assertIsDisplayed()
+    }
+
+    @Test
+    fun everyPageSaysTheAppIsAnUnofficialClient() {
+        start(FakeTd())
+        rule.onNodeWithText(str(R.string.tg_unofficial)).assertExists()
+    }
+
+    @Test
+    fun numberThenCodeThenPasswordThenReady() {
+        val td = FakeTd()
+        start(td)
+        type(0, "+39 333 123 4567")
+        click("tg:next")
+        assertEquals("+393331234567", td.last<TdApi.SetAuthenticationPhoneNumber>()!!.phoneNumber)
+        auth(td, codeState())
+        rule.onNodeWithText(str(R.string.tg_code_sms, "+393331234567")).assertExists()
+        rule.onNodeWithTag("tg:wait").assertExists()
+        type(0, "12345")
+        click("tg:next")
+        assertEquals("12345", td.last<TdApi.CheckAuthenticationCode>()!!.code)
+        auth(td, passwordState("my pet"))
+        rule.onNodeWithText(str(R.string.tg_password_tip, "my pet")).assertExists()
+        type(0, "secret")
+        click("tg:next")
+        assertEquals("secret", td.last<TdApi.CheckAuthenticationPassword>()!!.password)
+        auth(td, TdApi.AuthorizationStateReady())
+        rule.onNodeWithText(str(R.string.tg_tab_settings), ignoreCase = true).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(str(R.string.tg_ready_as, "Ada Lovelace")).assertExists()
+    }
+
+    @Test
+    fun theCodeCameInTheTelegramApp() {
+        val td = FakeTd()
+        start(td)
+        auth(td, codeState(TdApi.AuthenticationCodeTypeTelegramMessage(5), next = null))
+        rule.onNodeWithText(str(R.string.tg_code_app)).assertExists()
+        assertTrue(rule.onAllNodesWithTag("tg:wait").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun theCodeCanBeAskedAgainWhenTheTimeIsOut() {
+        val td = FakeTd()
+        start(td)
+        auth(td, codeState(timeout = 0))
+        click("tg:resend")
+        assertNotNull(td.last<TdApi.ResendAuthenticationCode>())
+    }
+
+    @Test
+    fun errorsAreSaidInWords() {
+        val td = FakeTd { f ->
+            when (f) {
+                is TdApi.SetAuthenticationPhoneNumber -> err(429, "Too Many Requests: retry after 125")
+                is TdApi.CheckAuthenticationCode -> err(400, "PHONE_CODE_INVALID")
+                else -> null
+            }
+        }
+        start(td)
+        type(0, "+39 333 123 4567")
+        click("tg:next")
+        rule.onNodeWithText(str(R.string.tg_err_flood, "2:05")).assertExists()
+        // A number with no prefix does not even leave the phone.
+        type(0, "333 123 4567")
+        click("tg:next")
+        rule.onNodeWithText(str(R.string.tg_err_phone)).assertExists()
+        auth(td, codeState())
+        type(0, "000")
+        click("tg:next")
+        rule.onNodeWithText(str(R.string.tg_err_code)).assertExists()
+    }
+
+    @Test
+    fun noNetworkIsSaid() {
+        val td = FakeTd()
+        start(td)
+        push(td, TdApi.UpdateConnectionState(TdApi.ConnectionStateWaitingForNetwork()))
+        rule.onNodeWithTag("tg:offline").assertExists()
+        push(td, TdApi.UpdateConnectionState(TdApi.ConnectionStateReady()))
+        assertTrue(rule.onAllNodesWithTag("tg:offline").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun theQrCodeIsDrawnAndThePhoneIsTheWayBack() {
+        val td = FakeTd()
+        start(td)
+        click("tg:qr")
+        assertNotNull(td.last<TdApi.RequestQrCodeAuthentication>())
+        auth(td, TdApi.AuthorizationStateWaitOtherDeviceConfirmation("tg://login?token=abc"))
+        rule.onNodeWithTag("tg:qrcode").assertIsDisplayed()
+        click("tg:back")
+        rule.onNodeWithTag("tg:phone", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun aNewNumberAsksForTheName() {
+        val td = FakeTd()
+        start(td)
+        auth(td, TdApi.AuthorizationStateWaitRegistration(TdApi.TermsOfService(TdApi.FormattedText("Be kind", emptyArray()), 0, false)))
+        rule.onNodeWithText("Be kind").assertExists()
+        click("tg:next")
+        assertTrue("a name is needed", td.last<TdApi.RegisterUser>() == null)
+        type(0, "Ada")
+        type(1, "Lovelace")
+        click("tg:next")
+        assertEquals("Ada", td.last<TdApi.RegisterUser>()!!.firstName)
+    }
+
+    @Test
+    fun exitAsksThenLogsOutAndTheAccessCanStartAgain() {
+        val td = FakeTd()
+        var opened = 0
+        start(td, onOpen = { opened++ })
+        auth(td, TdApi.AuthorizationStateReady())
+        // The exit is on the page "settings" of the pivot.
+        rule.onNodeWithText(str(R.string.tg_tab_settings), ignoreCase = true).performClick()
+        rule.waitForIdle()
+        tap("tg:exit")
+        // Cancelled: nothing is sent.
+        tap("tg:exit:no")
+        assertTrue(td.last<TdApi.LogOut>() == null)
+        tap("tg:exit")
+        tap("tg:exit:ok")
+        assertNotNull(td.last<TdApi.LogOut>())
+        auth(td, TdApi.AuthorizationStateLoggingOut())
+        rule.onNodeWithText(str(R.string.tg_logging_out)).assertExists()
+        auth(td, TdApi.AuthorizationStateClosed())
+        // The screen made a session of its own again, which starts a new client: here the same made-up one, asking for the number.
+        assertEquals(2, opened)
+    }
+}

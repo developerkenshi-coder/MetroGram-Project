@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MetroGram: the access, step by step. -->
+<resources>
+    <string name="tg_unofficial">Questa app usa le API di Telegram ed è un client non ufficiale.</string>
+    <string name="tg_title_phone">accedi</string>
+    <string name="tg_phone_note">Scrivi il tuo numero di telefono con il prefisso internazionale. Telegram ti manda un codice.</string>
+    <string name="tg_phone_hint">+39 333 123 4567</string>
+    <string name="tg_next">Avanti</string>
+    <string name="tg_use_qr">Accedi con un codice QR</string>
+    <string name="tg_title_qr">codice qr</string>
+    <string name="tg_qr_note">Sul telefono apri Telegram, vai in Impostazioni, Dispositivi, Collega dispositivo desktop e inquadra questo codice.</string>
+    <string name="tg_qr_desc">Codice QR per accedere</string>
+    <string name="tg_use_phone">Usa il numero di telefono</string>
+    <string name="tg_title_code">codice</string>
+    <string name="tg_code_app">Il codice è nell’app Telegram di un altro dispositivo su cui sei già collegato.</string>
+    <string name="tg_code_sms">Il codice è stato mandato con un SMS a %1$s.</string>
+    <string name="tg_code_call">Telegram chiama il %1$s per dettare il codice.</string>
+    <string name="tg_code_other">Il codice sta arrivando a %1$s.</string>
+    <string name="tg_code_hint">Codice</string>
+    <string name="tg_resend_in">Potrai chiedere di nuovo il codice tra %1$s.</string>
+    <string name="tg_resend">Manda di nuovo il codice</string>
+    <string name="tg_wrong_number">Numero sbagliato</string>
+    <string name="tg_title_password">password</string>
+    <string name="tg_password_note">Il tuo account ha la verifica in due passaggi. Scrivi la password.</string>
+    <string name="tg_password_hint">Password</string>
+    <string name="tg_password_tip">Suggerimento: %1$s</string>
+    <string name="tg_title_register">nuovo account</string>
+    <string name="tg_register_note">Questo numero non ha ancora un account Telegram. Scrivi il tuo nome per crearlo.</string>
+    <string name="tg_first_hint">Nome</string>
+    <string name="tg_last_hint">Cognome (facoltativo)</string>
+    <string name="tg_register_go">Crea l’account</string>
+    <string name="tg_title_ready">telegram</string>
+    <string name="tg_ready_as">Collegato come %1$s.</string>
+    <string name="tg_ready_plain">Collegato.</string>
+    <string name="tg_logout">Esci</string>
+    <string name="tg_logout_title">Uscire da Telegram?</string>
+    <string name="tg_logout_text">Questo telefono viene tolto dai tuoi dispositivi Telegram e quello che Telegram teneva qui viene cancellato. Potrai accedere di nuovo.</string>
+    <string name="tg_logout_yes">Esci</string>
+    <string name="tg_starting">Collegamento a Telegram…</string>
+    <string name="tg_logging_out">Uscita in corso…</string>
+    <string name="tg_no_network">Nessuna rete. Telegram continua a provare.</string>
+    <string name="tg_err_phone">Il numero non è valido. Controllalo, con il prefisso (+39…).</string>
+    <string name="tg_err_code">Il codice è sbagliato. Riprova.</string>
+    <string name="tg_err_expired">Il codice è scaduto. Chiedine uno nuovo.</string>
+    <string name="tg_err_password">La password è sbagliata. Riprova.</string>
+    <string name="tg_err_flood">Troppi tentativi. Riprova tra %1$s.</string>
+    <string name="tg_err_flood0">Troppi tentativi. Aspetta un po’ e riprova.</string>
+    <string name="tg_err_other">Telegram non l’ha accettato. Riprova tra poco.</string>
+    <string name="tg_title_missing">chiavi mancanti</string>
+    <string name="tg_missing_text">Questa versione non ha api_id e api_hash di Telegram, e Telegram vuole quelli tuoi.\n1. Entra su my.telegram.org con il tuo numero.\n2. Apri «API development tools» e crea un’applicazione.\n3. Scrivi telegram.api_id=… e telegram.api_hash=… in local.properties (non è in git) e compila di nuovo l’app.</string>
+    <string name="tg_title_error">non parte</string>
+    <string name="tg_nokeystore">Il deposito sicuro di chiavi del telefono non riesce a tenere la chiave del database di Telegram, quindi Telegram non parte.</string>
+    <string name="tg_failed">Telegram non riesce ad aprire il suo database. Chiudi l’app e riprova.</string>
+    <string name="tg_unsupported">Questo passaggio dell’accesso non è ancora supportato. Accedi una volta con un’altra app di Telegram, poi riprova.</string>
+</resources>

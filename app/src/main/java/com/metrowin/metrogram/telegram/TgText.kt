@@ -1,0 +1,115 @@
+package com.metrowin.metrogram.telegram
+
+import java.time.ZoneId
+import org.drinkless.tdlib.TdApi
+
+/** The kind of a message, for the words that stand in for what the stage of the media does not show yet ("photo", "voice message"…). */
+enum class TgKind { Text, Photo, Video, Voice, VideoNote, Audio, Sticker, Document, Animation, Location, Contact, Poll, Call, Service, Other }
+
+/** A message as one line of a list: its [kind], and its [text] (the words, or the caption of a media; the emoji of a sticker). */
+class TgPreview(val kind: TgKind, val text: String)
+
+private fun TdApi.FormattedText?.words() = this?.text.orEmpty()
+
+fun previewOf(c: TdApi.MessageContent?): TgPreview = when (c) {
+    is TdApi.MessageText -> TgPreview(TgKind.Text, c.text.words())
+    is TdApi.MessagePhoto -> TgPreview(TgKind.Photo, c.caption.words())
+    is TdApi.MessageVideo -> TgPreview(TgKind.Video, c.caption.words())
+    is TdApi.MessageVoiceNote -> TgPreview(TgKind.Voice, c.caption.words())
+    is TdApi.MessageVideoNote -> TgPreview(TgKind.VideoNote, "")
+    is TdApi.MessageAudio -> TgPreview(TgKind.Audio, c.caption.words())
+    is TdApi.MessageSticker -> TgPreview(TgKind.Sticker, c.sticker?.emoji.orEmpty())
+    is TdApi.MessageDocument -> TgPreview(TgKind.Document, c.caption.words())
+    is TdApi.MessageAnimation -> TgPreview(TgKind.Animation, c.caption.words())
+    is TdApi.MessageLocation -> TgPreview(TgKind.Location, "")
+    is TdApi.MessageContact -> TgPreview(TgKind.Contact, listOf(c.contact?.firstName, c.contact?.lastName).filter { !it.isNullOrBlank() }.joinToString(" "))
+    is TdApi.MessagePoll -> TgPreview(TgKind.Poll, c.poll?.question.words())
+    is TdApi.MessageCall -> TgPreview(TgKind.Call, "")
+    is TdApi.MessageBasicGroupChatCreate, is TdApi.MessageSupergroupChatCreate, is TdApi.MessageChatChangeTitle, is TdApi.MessageChatAddMembers,
+    is TdApi.MessageChatJoinByLink, is TdApi.MessageChatDeleteMember, is TdApi.MessagePinMessage, is TdApi.MessageChatChangePhoto,
+    is TdApi.MessageChatDeletePhoto, is TdApi.MessageContactRegistered -> TgPreview(TgKind.Service, "")
+    else -> TgPreview(TgKind.Other, "")
+}
+
+/** The words of a message that has words (a text, or the caption of a media). */
+fun wordsOf(c: TdApi.MessageContent?): TdApi.FormattedText? = when (c) {
+    is TdApi.MessageText -> c.text
+    is TdApi.MessagePhoto -> c.caption
+    is TdApi.MessageVideo -> c.caption
+    is TdApi.MessageVoiceNote -> c.caption
+    is TdApi.MessageAudio -> c.caption
+    is TdApi.MessageDocument -> c.caption
+    is TdApi.MessageAnimation -> c.caption
+    else -> null
+}
+
+enum class TgStyle { Bold, Italic, Underline, Strike, Code, Pre, Spoiler, Link }
+
+/** What a tap on a link does: a web address (it asks first), a user name, a hashtag, a person. */
+sealed interface TgTarget {
+    data class Url(val url: String) : TgTarget
+    data class Mention(val name: String) : TgTarget
+    data class Hashtag(val tag: String) : TgTarget
+    data class User(val id: Long) : TgTarget
+}
+
+/** [start] to [end] of the text (UTF-16 units, as TDLib counts) in a [style]; a [TgStyle.Link] has its [target]. */
+class TgSpan(val start: Int, val end: Int, val style: TgStyle, val target: TgTarget? = null)
+
+private val SAFE_SCHEMES = setOf("http", "https", "mailto", "tel")
+
+/**
+ * The address a link may open, or null. Only web, mail and phone addresses open: whatever a message says, it cannot start an `intent:` or `file:` address.
+ * One without a scheme ("www.example.org") is taken as a web address.
+ */
+fun safeUrl(raw: String): String? {
+    val url = raw.trim()
+    if (url.isEmpty() || url.any { it.isWhitespace() || it.isISOControl() }) return null
+    val scheme = url.substringBefore(':', "").lowercase()
+    return when {
+        ':' !in url || (scheme.isEmpty()) -> if ('.' in url && !url.startsWith(".") && !url.startsWith("/")) "https://$url" else null
+        scheme in SAFE_SCHEMES -> url
+        else -> null
+    }
+}
+
+/** The styles of the entities of [text]; entities outside the text are dropped, and those that mean nothing for a reader (commands, cashtags…) too. */
+fun spansOf(text: TdApi.FormattedText?): List<TgSpan> {
+    val t = text?.text.orEmpty()
+    return text?.entities.orEmpty().mapNotNull { e ->
+        val start = e.offset
+        val end = e.offset + e.length
+        if (start < 0 || end > t.length || end <= start) return@mapNotNull null
+        val part = t.substring(start, end)
+        when (val type = e.type) {
+            is TdApi.TextEntityTypeBold -> TgSpan(start, end, TgStyle.Bold)
+            is TdApi.TextEntityTypeItalic -> TgSpan(start, end, TgStyle.Italic)
+            is TdApi.TextEntityTypeUnderline -> TgSpan(start, end, TgStyle.Underline)
+            is TdApi.TextEntityTypeStrikethrough -> TgSpan(start, end, TgStyle.Strike)
+            is TdApi.TextEntityTypeCode -> TgSpan(start, end, TgStyle.Code)
+            is TdApi.TextEntityTypePre, is TdApi.TextEntityTypePreCode -> TgSpan(start, end, TgStyle.Pre)
+            is TdApi.TextEntityTypeSpoiler -> TgSpan(start, end, TgStyle.Spoiler)
+            is TdApi.TextEntityTypeUrl -> TgSpan(start, end, TgStyle.Link, TgTarget.Url(part))
+            is TdApi.TextEntityTypeTextUrl -> TgSpan(start, end, TgStyle.Link, TgTarget.Url(type.url))
+            is TdApi.TextEntityTypeEmailAddress -> TgSpan(start, end, TgStyle.Link, TgTarget.Url("mailto:$part"))
+            is TdApi.TextEntityTypePhoneNumber -> TgSpan(start, end, TgStyle.Link, TgTarget.Url("tel:" + part.filter { it.isDigit() || it == '+' }))
+            is TdApi.TextEntityTypeMention -> TgSpan(start, end, TgStyle.Link, TgTarget.Mention(part.removePrefix("@")))
+            is TdApi.TextEntityTypeMentionName -> TgSpan(start, end, TgStyle.Link, TgTarget.User(type.userId))
+            is TdApi.TextEntityTypeHashtag -> TgSpan(start, end, TgStyle.Link, TgTarget.Hashtag(part))
+            else -> null
+        }
+    }
+}
+
+/** The one or two letters in the circle of a chat that has no photo yet: the first letter of the first two words. */
+fun initials(title: String): String {
+    val letters = title.split(' ', ' ').mapNotNull { w -> w.firstOrNull { it.isLetterOrDigit() } }
+    return if (letters.isEmpty()) "#" else letters.take(2).joinToString("").uppercase()
+}
+
+/** Messages of [bubbles] (ids ascending) that came in and are newer than [seen]: the number on the button that jumps to the last message. */
+fun newSince(bubbles: List<TgBubble>, seen: Long): Int = bubbles.count { !it.outgoing && it.id > seen }
+
+/** True when [older] and [newer] (seconds since 1970) are on two different days: a separator goes between them. */
+fun dayChanged(older: Int?, newer: Int, zone: ZoneId = ZoneId.systemDefault()): Boolean =
+    older == null || java.time.Instant.ofEpochSecond(older.toLong()).atZone(zone).toLocalDate() != java.time.Instant.ofEpochSecond(newer.toLong()).atZone(zone).toLocalDate()
