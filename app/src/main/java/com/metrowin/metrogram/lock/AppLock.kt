@@ -1,0 +1,91 @@
+package com.metrowin.metrogram.lock
+
+import android.content.Context
+import android.os.SystemClock
+import com.metrowin.metrogram.security.KeystoreCrypt
+import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** What the person chose about security, as flags and numbers in preferences (never a code, never a word of a chat). */
+object SecurityPrefs {
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("tgsecurity", Context.MODE_PRIVATE)
+
+    /** The window is kept out of screenshots and of the list of recent apps. On unless the person turns it off. */
+    fun secure(context: Context) = prefs(context).getBoolean("secure", true)
+    fun setSecure(context: Context, on: Boolean) { prefs(context).edit().putBoolean("secure", on).apply() }
+
+    fun autoLock(context: Context): AutoLock = AutoLock.entries.getOrNull(prefs(context).getInt("autolock", AutoLock.Minute.ordinal)) ?: AutoLock.Minute
+    fun setAutoLock(context: Context, a: AutoLock) { prefs(context).edit().putInt("autolock", a.ordinal).apply() }
+
+    fun biometric(context: Context) = prefs(context).getBoolean("biometric", false)
+    fun setBiometric(context: Context, on: Boolean) { prefs(context).edit().putBoolean("biometric", on).apply() }
+
+    /** With the lock on, notifications show words only if the person allows it; off by default. */
+    fun notifyContent(context: Context) = prefs(context).getBoolean("notify_content", false)
+    fun setNotifyContent(context: Context, on: Boolean) { prefs(context).edit().putBoolean("notify_content", on).apply() }
+
+    /** With the lock on, the answer from a notification is offered only if the person allows it; off by default. */
+    fun quickReply(context: Context) = prefs(context).getBoolean("quick_reply", false)
+    fun setQuickReply(context: Context, on: Boolean) { prefs(context).edit().putBoolean("quick_reply", on).apply() }
+}
+
+/**
+ * The lock of the screens, for the whole process. [locked] is true from the start of the process when a code exists, and after the app was out of sight for the chosen time.
+ * The lock protects the interface; the database of TDLib is encrypted by its own key in the Keystore, whatever the lock says.
+ */
+object AppLock {
+    private var store: LockStore? = null
+    private val _locked = MutableStateFlow(false)
+    val locked: StateFlow<Boolean> = _locked.asStateFlow()
+    private var started = false
+    private var leftAt = -1L
+
+    /** The clock of "how long out of sight": it does not follow the date of the phone. */
+    internal var clock: () -> Long = SystemClock::elapsedRealtime
+
+    fun store(context: Context): LockStore = synchronized(this) { store ?: LockStore(File(context.applicationContext.noBackupFilesDir, "applock.key"), KeystoreCrypt).also { store = it } }
+
+    fun enabled(context: Context) = store(context).exists()
+
+    /** Once per process: a cold start with a code is locked. */
+    fun start(context: Context) {
+        if (started) return
+        started = true
+        _locked.value = enabled(context)
+    }
+
+    /** The screen left the foreground. */
+    fun leave(context: Context) {
+        leftAt = clock()
+        if (enabled(context) && SecurityPrefs.autoLock(context) == AutoLock.Now) _locked.value = true
+    }
+
+    /** The screen is back: locked if it stayed away for the chosen time. */
+    fun enter(context: Context) {
+        val away = if (leftAt < 0) 0 else clock() - leftAt
+        leftAt = -1
+        if (enabled(context) && LockRules.lockOnReturn(SecurityPrefs.autoLock(context), away)) _locked.value = true
+    }
+
+    fun lockNow(context: Context) { if (enabled(context)) _locked.value = true }
+    fun unlock() { _locked.value = false }
+
+    fun set(context: Context, kind: LockKind, secret: String): Boolean = store(context).set(kind, secret)
+
+    fun disable(context: Context) {
+        store(context).remove()
+        SecurityPrefs.setBiometric(context, false)
+        _locked.value = false
+    }
+
+    /** For the tests: a store of their own and a clean state. */
+    internal fun reset(store: LockStore?, clock: () -> Long = SystemClock::elapsedRealtime) {
+        this.store = store
+        this.clock = clock
+        started = false
+        leftAt = -1
+        _locked.value = false
+    }
+}

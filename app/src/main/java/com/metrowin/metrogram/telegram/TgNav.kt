@@ -17,6 +17,15 @@ sealed interface TgRoute {
     /** The page of the notifications. */
     data object Notify : TgRoute
 
+    /** The pages of security and of the account (see [com.metrowin.metrogram.lock.SecurityPage] and [TgAccountUi]). */
+    data object Security : TgRoute
+    data object Sessions : TgRoute
+    data object TwoStep : TgRoute
+    data object Privacy : TgRoute
+    data object Blocked : TgRoute
+    data object Proxy : TgRoute
+    data object Storage : TgRoute
+
     fun encode(): String = when (this) {
         is Chat -> "c:$id:" + when (topic) { null -> "n:0"; is TgTopic.Thread -> "t:${topic.id}"; is TgTopic.Forum -> "f:${topic.id}" }
         is Info -> "i:$id"
@@ -24,6 +33,13 @@ sealed interface TgRoute {
         is Topics -> "o:$id"
         New -> "n"
         Notify -> "y"
+        Security -> "sec"
+        Sessions -> "ses"
+        TwoStep -> "two"
+        Privacy -> "pri"
+        Blocked -> "blk"
+        Proxy -> "prx"
+        Storage -> "sto"
     }
 
     companion object {
@@ -37,6 +53,13 @@ sealed interface TgRoute {
                 "o" -> id?.let(::Topics)
                 "n" -> New
                 "y" -> Notify
+                "sec" -> Security
+                "ses" -> Sessions
+                "two" -> TwoStep
+                "pri" -> Privacy
+                "blk" -> Blocked
+                "prx" -> Proxy
+                "sto" -> Storage
                 else -> null
             }
         }

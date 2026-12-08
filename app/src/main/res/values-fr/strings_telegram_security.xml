@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Security, the lock of the app and secret chats -->
+    <!-- The lock of the app -->
+    <string name="tg_lock_title">Verrouillée</string>
+    <string name="tg_lock_enter">Saisis ton code pour ouvrir MetroGram.</string>
+    <string name="tg_lock_enter_password">Saisis ton mot de passe pour ouvrir MetroGram.</string>
+    <string name="tg_lock_password_hint">mot de passe</string>
+    <string name="tg_lock_wrong">Code incorrect.</string>
+    <string name="tg_lock_wait">Trop d’essais manqués. Attends %1$s avant le suivant.</string>
+    <string name="tg_lock_ok">OK</string>
+    <string name="tg_lock_delete">Effacer le dernier chiffre</string>
+    <string name="tg_lock_digits">%1$d chiffres saisis</string>
+    <string name="tg_lock_bio">Utiliser l’empreinte ou le visage</string>
+    <string name="tg_lock_bio_title">Ouvrir MetroGram</string>
+    <string name="tg_lock_forgot">J’ai oublié le code</string>
+    <string name="tg_lock_forgot_title">Code oublié ?</string>
+    <string name="tg_lock_forgot_text">Le seul moyen est de te déconnecter de Telegram sur ce téléphone et d’effacer tout ce que MetroGram y garde. Tes discussions restent sur Telegram : reconnecte-toi pour les retrouver.</string>
+    <string name="tg_lock_forgot_yes">Se déconnecter et effacer</string>
+    <string name="tg_lock_broken">Le verrouillage n’est plus lisible sur ce téléphone (sa clé dans le Keystore Android a disparu). Déconnecte-toi pour rouvrir l’appli.</string>
+    <!-- The security page -->
+    <string name="tg_sec_title">Sécurité</string>
+    <string name="tg_sec_open">Sécurité et confidentialité</string>
+    <string name="tg_sec_lock">Verrouillage de l’appli</string>
+    <string name="tg_sec_lock_off">Non</string>
+    <string name="tg_sec_lock_pin">PIN</string>
+    <string name="tg_sec_lock_password">Mot de passe</string>
+    <string name="tg_sec_lock_note">Le verrouillage ferme les écrans de l’appli. Ce n’est pas un chiffrement plus fort : la base de tes discussions est chiffrée par une clé du Keystore Android, avec ou sans verrouillage.</string>
+    <string name="tg_sec_lock_on_pin">Le verrouillage est actif, avec un PIN.</string>
+    <string name="tg_sec_lock_on_password">Le verrouillage est actif, avec un mot de passe.</string>
+    <string name="tg_sec_new_pin">Nouveau PIN</string>
+    <string name="tg_sec_new_password">Nouveau mot de passe</string>
+    <string name="tg_sec_new_pin_note">De 4 à 16 chiffres. Choisis-en un différent du code du téléphone.</string>
+    <string name="tg_sec_new_password_note">De 6 à 64 caractères.</string>
+    <string name="tg_sec_code_hint">code</string>
+    <string name="tg_sec_again_hint">saisis-le encore</string>
+    <string name="tg_sec_mismatch">Les deux ne correspondent pas.</string>
+    <string name="tg_sec_invalid">C’est trop court ou contient des caractères non admis.</string>
+    <string name="tg_sec_save">Enregistrer</string>
+    <string name="tg_sec_save_failed">Le code n’a pas pu être gardé : le Keystore Android a refusé.</string>
+    <string name="tg_sec_lock_now">Verrouiller maintenant</string>
+    <string name="tg_sec_auto">Verrouiller après</string>
+    <string name="tg_sec_auto_now">tout de suite</string>
+    <string name="tg_sec_auto_1">1 min</string>
+    <string name="tg_sec_auto_5">5 min</string>
+    <string name="tg_sec_auto_60">1 h</string>
+    <string name="tg_sec_auto_note">Compté dès que tu quittes l’appli. Les essais manqués entraînent une attente de plus en plus longue, jamais un effacement.</string>
+    <string name="tg_sec_bio">Empreinte ou visage</string>
+    <string name="tg_sec_bio_note">Ouvre le verrouillage avec le capteur du téléphone. Le code reste la voie d’accès si le capteur refuse.</string>
+    <string name="tg_sec_notify_content">Afficher le texte des notifications quand le verrouillage est actif</string>
+    <string name="tg_sec_quick_reply">Autoriser la réponse rapide depuis les notifications quand le verrouillage est actif</string>
+    <string name="tg_sec_notify_note">Désactivé par défaut : avec un verrouillage, une notification dit seulement qu’il y a un nouveau message et on n’y répond pas sans ouvrir l’appli. Les discussions secrètes n’affichent jamais le texte.</string>
+    <string name="tg_sec_secure">Masquer l’appli des captures et des applis récentes</string>
+    <string name="tg_sec_secure_note">Activé par défaut. Les discussions secrètes sont toujours masquées et, verrouillage fermé ou appli hors de vue avec un verrouillage, la fenêtre est masquée quoi que tu choisisses.</string>
+    <string name="tg_sec_on">Oui</string>
+    <string name="tg_sec_sessions">Sessions actives</string>
+    <string name="tg_sec_twostep">Validation en deux étapes</string>
+    <string name="tg_sec_privacy">Confidentialité</string>
+    <string name="tg_sec_blocked">Utilisateurs bloqués</string>
+    <string name="tg_sec_proxy">Proxy</string>
+    <string name="tg_sec_storage">Données et stockage</string>
+    <string name="tg_sec_ttl">Si je suis absent, supprimer mon compte</string>
+    <!-- Secret chats -->
+    <string name="tg_sc_start">Démarrer une discussion secrète</string>
+    <string name="tg_sc_start_title">Discussion secrète</string>
+    <string name="tg_sc_start_text">Une discussion secrète est chiffrée de bout en bout et n’existe que sur ce téléphone : elle n’est pas sur tes autres appareils et, si tu te déconnectes ou supprimes l’appli, elle disparaît pour toujours. Les messages ne peuvent être ni transférés ni copiés, et l’écran est protégé.</string>
+    <string name="tg_sc_start_go">Démarrer</string>
+    <string name="tg_sc_failed">La discussion secrète n’a pas pu être démarrée.</string>
+    <string name="tg_sc_lock_desc">Discussion secrète</string>
+    <string name="tg_sc_pending">En attente que l’autre personne soit en ligne pour établir la discussion secrète.</string>
+    <string name="tg_sc_ready">Discussion secrète : chiffrée de bout en bout, seulement sur ce téléphone.</string>
+    <string name="tg_sc_closed">Cette discussion secrète a été fermée. Plus rien ne peut être envoyé.</string>
+    <string name="tg_sc_key">Clé de chiffrement</string>
+    <string name="tg_sc_key_note">Compare ces caractères avec ceux de l’autre téléphone : s’ils sont identiques, personne ne s’interpose.</string>
+    <string name="tg_sc_key_none">La clé n’est pas encore prête.</string>
+    <string name="tg_sc_timer">Minuteur d’autodestruction</string>
+    <string name="tg_sc_timer_off">Non</string>
+    <string name="tg_sc_timer_5s">5 s</string>
+    <string name="tg_sc_timer_1m">1 min</string>
+    <string name="tg_sc_timer_1h">1 h</string>
+    <string name="tg_sc_timer_1d">1 jour</string>
+    <string name="tg_sc_timer_1w">1 semaine</string>
+    <string name="tg_sc_timer_note">Les nouveaux messages disparaissent des deux téléphones après ce délai.</string>
+    <string name="tg_sc_info">Détails de la discussion secrète</string>
+</resources>

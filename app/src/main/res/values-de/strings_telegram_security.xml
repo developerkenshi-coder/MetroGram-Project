@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Security, the lock of the app and secret chats -->
+    <!-- The lock of the app -->
+    <string name="tg_lock_title">Gesperrt</string>
+    <string name="tg_lock_enter">Gib deinen Code ein, um MetroGram zu öffnen.</string>
+    <string name="tg_lock_enter_password">Gib dein Passwort ein, um MetroGram zu öffnen.</string>
+    <string name="tg_lock_password_hint">Passwort</string>
+    <string name="tg_lock_wrong">Falscher Code.</string>
+    <string name="tg_lock_wait">Zu viele falsche Versuche. Warte %1$s bis zum nächsten.</string>
+    <string name="tg_lock_ok">OK</string>
+    <string name="tg_lock_delete">Letzte Ziffer löschen</string>
+    <string name="tg_lock_digits">%1$d Ziffern eingegeben</string>
+    <string name="tg_lock_bio">Fingerabdruck oder Gesicht verwenden</string>
+    <string name="tg_lock_bio_title">MetroGram öffnen</string>
+    <string name="tg_lock_forgot">Ich habe den Code vergessen</string>
+    <string name="tg_lock_forgot_title">Code vergessen?</string>
+    <string name="tg_lock_forgot_text">Der einzige Weg hinein: auf diesem Telefon von Telegram abmelden und alles löschen, was MetroGram hier speichert. Deine Chats bleiben bei Telegram: melde dich wieder an, um sie zurückzubekommen.</string>
+    <string name="tg_lock_forgot_yes">Abmelden und löschen</string>
+    <string name="tg_lock_broken">Die Sperre lässt sich auf diesem Telefon nicht mehr lesen (ihr Schlüssel im Android-Keystore fehlt). Melde dich ab, um die App wieder zu öffnen.</string>
+    <!-- The security page -->
+    <string name="tg_sec_title">Sicherheit</string>
+    <string name="tg_sec_open">Sicherheit und Datenschutz</string>
+    <string name="tg_sec_lock">App-Sperre</string>
+    <string name="tg_sec_lock_off">Aus</string>
+    <string name="tg_sec_lock_pin">PIN</string>
+    <string name="tg_sec_lock_password">Passwort</string>
+    <string name="tg_sec_lock_note">Die Sperre schließt die Bildschirme der App. Sie ist keine stärkere Verschlüsselung: Die Datenbank deiner Chats ist mit einem Schlüssel im Android-Keystore verschlüsselt, ob die Sperre an ist oder nicht.</string>
+    <string name="tg_sec_lock_on_pin">Die Sperre ist an, mit einer PIN.</string>
+    <string name="tg_sec_lock_on_password">Die Sperre ist an, mit einem Passwort.</string>
+    <string name="tg_sec_new_pin">Neue PIN</string>
+    <string name="tg_sec_new_password">Neues Passwort</string>
+    <string name="tg_sec_new_pin_note">4 bis 16 Ziffern. Wähle eine, die nicht der Code deines Telefons ist.</string>
+    <string name="tg_sec_new_password_note">6 bis 64 Zeichen.</string>
+    <string name="tg_sec_code_hint">Code</string>
+    <string name="tg_sec_again_hint">noch einmal eingeben</string>
+    <string name="tg_sec_mismatch">Die beiden stimmen nicht überein.</string>
+    <string name="tg_sec_invalid">Das ist zu kurz oder enthält unzulässige Zeichen.</string>
+    <string name="tg_sec_save">Speichern</string>
+    <string name="tg_sec_save_failed">Der Code konnte nicht gespeichert werden: Der Android-Keystore hat abgelehnt.</string>
+    <string name="tg_sec_lock_now">Jetzt sperren</string>
+    <string name="tg_sec_auto">Sperren nach</string>
+    <string name="tg_sec_auto_now">sofort</string>
+    <string name="tg_sec_auto_1">1 Min.</string>
+    <string name="tg_sec_auto_5">5 Min.</string>
+    <string name="tg_sec_auto_60">1 Std.</string>
+    <string name="tg_sec_auto_note">Gezählt ab dem Moment, in dem du die App verlässt. Falsche Versuche führen zu immer längerer Wartezeit, nie zu einer Löschung.</string>
+    <string name="tg_sec_bio">Fingerabdruck oder Gesicht</string>
+    <string name="tg_sec_bio_note">Öffnet die Sperre mit dem Sensor des Telefons. Der Code bleibt der Weg hinein, wenn der Sensor ablehnt.</string>
+    <string name="tg_sec_notify_content">Wörter der Benachrichtigungen bei aktiver Sperre zeigen</string>
+    <string name="tg_sec_quick_reply">Schnellantwort aus Benachrichtigungen bei aktiver Sperre erlauben</string>
+    <string name="tg_sec_notify_note">Standardmäßig aus: Bei gesetzter Sperre meldet eine Benachrichtigung nur eine neue Nachricht und lässt sich nicht beantworten, ohne die App zu öffnen. Geheime Chats zeigen nie Text.</string>
+    <string name="tg_sec_secure">App in Screenshots und zuletzt verwendeten Apps verbergen</string>
+    <string name="tg_sec_secure_note">Standardmäßig an. Geheime Chats sind immer verborgen, und bei geschlossener Sperre oder aus dem Blick geratener App mit gesetzter Sperre ist das Fenster verborgen, was du hier auch wählst.</string>
+    <string name="tg_sec_on">An</string>
+    <string name="tg_sec_sessions">Aktive Sitzungen</string>
+    <string name="tg_sec_twostep">Bestätigung in zwei Schritten</string>
+    <string name="tg_sec_privacy">Privatsphäre</string>
+    <string name="tg_sec_blocked">Blockierte Nutzer</string>
+    <string name="tg_sec_proxy">Proxy</string>
+    <string name="tg_sec_storage">Daten und Speicher</string>
+    <string name="tg_sec_ttl">Bei Abwesenheit mein Konto löschen</string>
+    <!-- Secret chats -->
+    <string name="tg_sc_start">Geheimen Chat starten</string>
+    <string name="tg_sc_start_title">Geheimer Chat</string>
+    <string name="tg_sc_start_text">Ein geheimer Chat ist Ende-zu-Ende-verschlüsselt und existiert nur auf diesem Telefon: Er ist nicht auf deinen anderen Geräten, und wenn du dich abmeldest oder die App löschst, ist er für immer weg. Nachrichten lassen sich nicht weiterleiten oder kopieren, und der Bildschirm ist geschützt.</string>
+    <string name="tg_sc_start_go">Starten</string>
+    <string name="tg_sc_failed">Der geheime Chat konnte nicht gestartet werden.</string>
+    <string name="tg_sc_lock_desc">Geheimer Chat</string>
+    <string name="tg_sc_pending">Warte darauf, dass die andere Person online kommt, um den geheimen Chat einzurichten.</string>
+    <string name="tg_sc_ready">Geheimer Chat: Ende-zu-Ende-verschlüsselt, nur auf diesem Telefon.</string>
+    <string name="tg_sc_closed">Dieser geheime Chat wurde geschlossen. Es kann nichts mehr gesendet werden.</string>
+    <string name="tg_sc_key">Verschlüsselungsschlüssel</string>
+    <string name="tg_sc_key_note">Vergleiche diese Zeichen mit denen auf dem anderen Telefon: Sind sie gleich, steht niemand dazwischen.</string>
+    <string name="tg_sc_key_none">Der Schlüssel ist noch nicht bereit.</string>
+    <string name="tg_sc_timer">Selbstzerstörungs-Timer</string>
+    <string name="tg_sc_timer_off">Aus</string>
+    <string name="tg_sc_timer_5s">5 Sek.</string>
+    <string name="tg_sc_timer_1m">1 Min.</string>
+    <string name="tg_sc_timer_1h">1 Std.</string>
+    <string name="tg_sc_timer_1d">1 Tag</string>
+    <string name="tg_sc_timer_1w">1 Woche</string>
+    <string name="tg_sc_timer_note">Neue Nachrichten verschwinden nach dieser Zeit von beiden Telefonen.</string>
+    <string name="tg_sc_info">Details des geheimen Chats</string>
+</resources>

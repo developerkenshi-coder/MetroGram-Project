@@ -13,6 +13,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
 import com.metrowin.metrogram.R
+import com.metrowin.metrogram.lock.AppLock
+import com.metrowin.metrogram.lock.SecurityPrefs
 import com.metrowin.metrogram.telegram.TelegramActivity
 import com.metrowin.metrogram.telegram.TgSession
 import com.metrowin.metrogram.telegram.kindRes
@@ -188,7 +190,10 @@ class TgNotifier(
         val kind = NotifyRules.kindOf(chat?.type, g.type)
         val title = chat?.title.orEmpty()
         val app = context.getString(R.string.app_name)
-        val details = g.items.values.map { NotifyRules.detail(o, secret, it.preview || it.message == null) }
+        // With an app lock set the words stay hidden unless the person allowed them, and the answer from the notification is offered only if allowed.
+        val lockOn = AppLock.enabled(context)
+        val lockHides = lockOn && !SecurityPrefs.notifyContent(context)
+        val details = g.items.values.map { NotifyRules.detail(o, secret, it.preview || it.message == null, lockHides) }
         val overall = when { details.any { it == Detail.Hidden } -> Detail.Hidden; details.any { it == Detail.Private } -> Detail.Private; else -> Detail.Full }
         val named = NotifyRules.showName(o, overall)
         val shown = if (named && title.isNotBlank()) title else app
@@ -242,7 +247,7 @@ class TgNotifier(
             )
         }
         if (kind != NKind.Other) {
-            if (kind != NKind.Channel || s.store.rightsIn(g.chatId).canWrite) {
+            if (!secret && (!lockOn || SecurityPrefs.quickReply(context)) && (kind != NKind.Channel || s.store.rightsIn(g.chatId).canWrite)) {
                 val label = context.getString(R.string.tg_n_reply)
                 builder.addAction(
                     NotificationCompat.Action.Builder(0, label, receiver(NotifyIds.ACTION_REPLY, mutable = true))

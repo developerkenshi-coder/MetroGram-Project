@@ -138,7 +138,7 @@ fun MetroTextField(
                     cursorBrush = SolidColor(ink),
                     keyboardOptions = KeyboardOptions(
                         imeAction = if (singleLine) ImeAction.Search else ImeAction.Default,
-                        keyboardType = if (password) KeyboardType.Password else keyboardType,
+                        keyboardType = if (password) (if (keyboardType == KeyboardType.Number) KeyboardType.NumberPassword else KeyboardType.Password) else keyboardType,
                         autoCorrectEnabled = !password,
                     ),
                     visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,

@@ -6,25 +6,58 @@ import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.lifecycleScope
+import com.metrowin.metrogram.lock.AppLock
+import com.metrowin.metrogram.lock.LocalData
+import com.metrowin.metrogram.lock.LockGate
+import com.metrowin.metrogram.lock.ScreenGuard
 import com.metrowin.metrogram.notify.LocalAskNotifications
 import com.metrowin.metrogram.notify.TgOpen
 import com.metrowin.metrogram.ui.MetroActivity
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 /**
- * MetroGram: a Telegram client on the API of Telegram (an unofficial one). Kept out of screenshots and of the list of recent apps
- * for now always; the stage of security makes it an option. The client closes with the screen unless the service of the real time mode (or a job) still uses it, see [Telegram].
+ * MetroGram: a Telegram client on the API of Telegram (an unofficial one). The window is kept out of screenshots and of the list of recent apps by choice (on by default),
+ * and always while the lock is closed or a secret chat is shown ([ScreenGuard]); the lock of the app covers the pages ([LockGate]). The client closes with the screen
+ * unless the service of the real time mode (or a job) still uses it, see [Telegram].
  */
 class TelegramActivity : MetroActivity() {
+    private var resumed = false
+
+    /** The window is secure or not, by the rules of [ScreenGuard]; looked at again whenever one of them changes. */
+    private fun applySecure() {
+        if (ScreenGuard.shouldSecure(this, AppLock.locked.value, ScreenGuard.forced.value, resumed)) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppLock.start(this)
+        // Secure from the first frame: the window is made before the choice is read from the compositions.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         super.onCreate(savedInstanceState)
         Telegram.use("screen")
         offer(intent)
+        lifecycleScope.launch { combine(AppLock.locked, ScreenGuard.forced, ScreenGuard.changed) { _, _, _ -> }.collect { applySecure() } }
     }
 
     override fun onStart() {
         super.onStart()
         Telegram.foreground = true
+        AppLock.enter(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumed = true
+        applySecure()
+    }
+
+    // Before the system takes the picture of the recent apps.
+    override fun onPause() {
+        resumed = false
+        applySecure()
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -41,6 +74,7 @@ class TelegramActivity : MetroActivity() {
 
     override fun onStop() {
         super.onStop()
+        AppLock.leave(this)
         Telegram.foreground = false
         TgPlayer.stop()
     }
@@ -53,6 +87,8 @@ class TelegramActivity : MetroActivity() {
     @Composable
     override fun Content() {
         val context = LocalContext.current
-        CompositionLocalProvider(LocalAskNotifications provides true) { TelegramScreen { Telegram.session(context) } }
+        LockGate(onForgot = { LocalData.wipe(it) }) {
+            CompositionLocalProvider(LocalAskNotifications provides true) { TelegramScreen { Telegram.session(context) } }
+        }
     }
 }

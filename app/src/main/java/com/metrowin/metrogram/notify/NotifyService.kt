@@ -19,6 +19,8 @@ import androidx.core.app.RemoteInput
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.metrowin.metrogram.R
+import com.metrowin.metrogram.lock.AppLock
+import com.metrowin.metrogram.lock.SecurityPrefs
 import com.metrowin.metrogram.telegram.Telegram
 import com.metrowin.metrogram.telegram.TelegramActivity
 import com.metrowin.metrogram.telegram.TgAuth
@@ -161,6 +163,8 @@ internal object NotifyActions {
         // What the person did is shown at once: the notification goes; Telegram is told as soon as the client is up.
         if (action != NotifyIds.ACTION_DISMISS) NotificationManagerCompat.from(context).cancel(NotifyIds.TAG, group)
         if (action == NotifyIds.ACTION_REPLY && text.isNullOrBlank()) return
+        // A notification made before the lock was set may still offer the answer: with the lock on it is refused unless the person allowed it.
+        if (action == NotifyIds.ACTION_REPLY && AppLock.enabled(context) && !SecurityPrefs.quickReply(context)) return
         Telegram.withSession(context, "action", 25_000) { act(it, action, chat, group, max, messages, replyTo, text) }
     }
 

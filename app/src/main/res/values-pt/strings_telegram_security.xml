@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Security, the lock of the app and secret chats -->
+    <!-- The lock of the app -->
+    <string name="tg_lock_title">Bloqueado</string>
+    <string name="tg_lock_enter">Digite o seu código para abrir o MetroGram.</string>
+    <string name="tg_lock_enter_password">Digite a sua senha para abrir o MetroGram.</string>
+    <string name="tg_lock_password_hint">senha</string>
+    <string name="tg_lock_wrong">Código errado.</string>
+    <string name="tg_lock_wait">Muitas tentativas erradas. Aguarde %1$s antes da próxima.</string>
+    <string name="tg_lock_ok">OK</string>
+    <string name="tg_lock_delete">Apagar o último dígito</string>
+    <string name="tg_lock_digits">%1$d dígitos digitados</string>
+    <string name="tg_lock_bio">Usar impressão digital ou rosto</string>
+    <string name="tg_lock_bio_title">Abrir o MetroGram</string>
+    <string name="tg_lock_forgot">Esqueci o código</string>
+    <string name="tg_lock_forgot_title">Esqueceu o código?</string>
+    <string name="tg_lock_forgot_text">A única forma é sair do Telegram neste telefone e apagar tudo o que o MetroGram guarda nele. As suas conversas continuam no Telegram: entre de novo para recuperá-las.</string>
+    <string name="tg_lock_forgot_yes">Sair e apagar</string>
+    <string name="tg_lock_broken">O bloqueio já não pode ser lido neste telefone (a sua chave no Keystore do Android desapareceu). Saia para voltar a abrir o app.</string>
+    <!-- The security page -->
+    <string name="tg_sec_title">Segurança</string>
+    <string name="tg_sec_open">Segurança e privacidade</string>
+    <string name="tg_sec_lock">Bloqueio do app</string>
+    <string name="tg_sec_lock_off">Não</string>
+    <string name="tg_sec_lock_pin">PIN</string>
+    <string name="tg_sec_lock_password">Senha</string>
+    <string name="tg_sec_lock_note">O bloqueio fecha os ecrãs do app. Não é uma cifragem mais forte: a base de dados das suas conversas é cifrada por uma chave do Keystore do Android, com ou sem bloqueio.</string>
+    <string name="tg_sec_lock_on_pin">O bloqueio está ativo, com um PIN.</string>
+    <string name="tg_sec_lock_on_password">O bloqueio está ativo, com uma senha.</string>
+    <string name="tg_sec_new_pin">Novo PIN</string>
+    <string name="tg_sec_new_password">Nova senha</string>
+    <string name="tg_sec_new_pin_note">De 4 a 16 dígitos. Escolha um diferente do código do telefone.</string>
+    <string name="tg_sec_new_password_note">De 6 a 64 caracteres.</string>
+    <string name="tg_sec_code_hint">código</string>
+    <string name="tg_sec_again_hint">digite de novo</string>
+    <string name="tg_sec_mismatch">Os dois não coincidem.</string>
+    <string name="tg_sec_invalid">É curto demais ou tem caracteres não permitidos.</string>
+    <string name="tg_sec_save">Guardar</string>
+    <string name="tg_sec_save_failed">Não foi possível guardar o código: o Keystore do Android recusou.</string>
+    <string name="tg_sec_lock_now">Bloquear agora</string>
+    <string name="tg_sec_auto">Bloquear após</string>
+    <string name="tg_sec_auto_now">já</string>
+    <string name="tg_sec_auto_1">1 min</string>
+    <string name="tg_sec_auto_5">5 min</string>
+    <string name="tg_sec_auto_60">1 hora</string>
+    <string name="tg_sec_auto_note">Conta a partir do momento em que sai do app. As tentativas erradas têm uma espera cada vez maior, nunca um apagamento.</string>
+    <string name="tg_sec_bio">Impressão digital ou rosto</string>
+    <string name="tg_sec_bio_note">Abre o bloqueio com o sensor do telefone. O código continua a ser a via de acesso se o sensor disser não.</string>
+    <string name="tg_sec_notify_content">Mostrar o texto das notificações com o bloqueio ativo</string>
+    <string name="tg_sec_quick_reply">Permitir a resposta rápida a partir das notificações com o bloqueio ativo</string>
+    <string name="tg_sec_notify_note">Desativado por omissão: com um bloqueio, uma notificação só diz que há uma mensagem nova e não se responde sem abrir o app. As conversas secretas nunca mostram texto.</string>
+    <string name="tg_sec_secure">Ocultar o app de capturas e apps recentes</string>
+    <string name="tg_sec_secure_note">Ativo por omissão. As conversas secretas estão sempre ocultas e, com o bloqueio fechado ou o app fora de vista com um bloqueio, a janela fica oculta seja qual for a sua escolha.</string>
+    <string name="tg_sec_on">Sim</string>
+    <string name="tg_sec_sessions">Sessões ativas</string>
+    <string name="tg_sec_twostep">Verificação em dois passos</string>
+    <string name="tg_sec_privacy">Privacidade</string>
+    <string name="tg_sec_blocked">Utilizadores bloqueados</string>
+    <string name="tg_sec_proxy">Proxy</string>
+    <string name="tg_sec_storage">Dados e armazenamento</string>
+    <string name="tg_sec_ttl">Se eu estiver ausente, eliminar a minha conta</string>
+    <!-- Secret chats -->
+    <string name="tg_sc_start">Iniciar uma conversa secreta</string>
+    <string name="tg_sc_start_title">Conversa secreta</string>
+    <string name="tg_sc_start_text">Uma conversa secreta é cifrada de ponta a ponta e existe só neste telefone: não está nos seus outros dispositivos e, se sair ou apagar o app, desaparece para sempre. As mensagens não se podem reencaminhar nem copiar e o ecrã fica protegido.</string>
+    <string name="tg_sc_start_go">Iniciar</string>
+    <string name="tg_sc_failed">Não foi possível iniciar a conversa secreta.</string>
+    <string name="tg_sc_lock_desc">Conversa secreta</string>
+    <string name="tg_sc_pending">A aguardar que a outra pessoa fique online para iniciar a conversa secreta.</string>
+    <string name="tg_sc_ready">Conversa secreta: cifrada de ponta a ponta, só neste telefone.</string>
+    <string name="tg_sc_closed">Esta conversa secreta foi fechada. Já não se pode enviar nada.</string>
+    <string name="tg_sc_key">Chave de cifragem</string>
+    <string name="tg_sc_key_note">Compare estes caracteres com os do outro telefone: se forem iguais, ninguém se interpõe.</string>
+    <string name="tg_sc_key_none">A chave ainda não está pronta.</string>
+    <string name="tg_sc_timer">Temporizador de autodestruição</string>
+    <string name="tg_sc_timer_off">Não</string>
+    <string name="tg_sc_timer_5s">5 s</string>
+    <string name="tg_sc_timer_1m">1 min</string>
+    <string name="tg_sc_timer_1h">1 hora</string>
+    <string name="tg_sc_timer_1d">1 dia</string>
+    <string name="tg_sc_timer_1w">1 semana</string>
+    <string name="tg_sc_timer_note">As mensagens novas desaparecem dos dois telefones após este tempo.</string>
+    <string name="tg_sc_info">Detalhes da conversa secreta</string>
+</resources>

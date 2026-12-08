@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Security, the lock of the app and secret chats -->
+    <!-- The lock of the app -->
+    <string name="tg_lock_title">Locked</string>
+    <string name="tg_lock_enter">Enter your code to open MetroGram.</string>
+    <string name="tg_lock_enter_password">Enter your password to open MetroGram.</string>
+    <string name="tg_lock_password_hint">password</string>
+    <string name="tg_lock_wrong">Wrong code.</string>
+    <string name="tg_lock_wait">Too many wrong tries. Wait %1$s before the next one.</string>
+    <string name="tg_lock_ok">OK</string>
+    <string name="tg_lock_delete">Delete the last digit</string>
+    <string name="tg_lock_digits">%1$d digits typed</string>
+    <string name="tg_lock_bio">Use fingerprint or face</string>
+    <string name="tg_lock_bio_title">Open MetroGram</string>
+    <string name="tg_lock_forgot">I forgot the code</string>
+    <string name="tg_lock_forgot_title">Forgot the code?</string>
+    <string name="tg_lock_forgot_text">The only way in is to sign out of Telegram on this phone and delete everything MetroGram keeps on it. Your chats stay on Telegram: sign in again to get them back.</string>
+    <string name="tg_lock_forgot_yes">Sign out and delete</string>
+    <string name="tg_lock_broken">The lock cannot be read on this phone any more (its key in the Android Keystore is gone). Sign out to open the app again.</string>
+    <!-- The security page -->
+    <string name="tg_sec_title">Security</string>
+    <string name="tg_sec_open">Security and privacy</string>
+    <string name="tg_sec_lock">App lock</string>
+    <string name="tg_sec_lock_off">Off</string>
+    <string name="tg_sec_lock_pin">PIN</string>
+    <string name="tg_sec_lock_password">Password</string>
+    <string name="tg_sec_lock_note">The lock closes the screens of the app. It is not a stronger encryption: the database of your chats is encrypted by a key in the Android Keystore whether the lock is on or not.</string>
+    <string name="tg_sec_lock_on_pin">The lock is on, with a PIN.</string>
+    <string name="tg_sec_lock_on_password">The lock is on, with a password.</string>
+    <string name="tg_sec_new_pin">New PIN</string>
+    <string name="tg_sec_new_password">New password</string>
+    <string name="tg_sec_new_pin_note">4 to 16 digits. Choose one that is not the code of your phone.</string>
+    <string name="tg_sec_new_password_note">6 to 64 characters.</string>
+    <string name="tg_sec_code_hint">code</string>
+    <string name="tg_sec_again_hint">type it again</string>
+    <string name="tg_sec_mismatch">The two do not match.</string>
+    <string name="tg_sec_invalid">This is too short or has characters that do not belong.</string>
+    <string name="tg_sec_save">Save</string>
+    <string name="tg_sec_save_failed">The code could not be kept: the Android Keystore refused.</string>
+    <string name="tg_sec_lock_now">Lock now</string>
+    <string name="tg_sec_auto">Lock after</string>
+    <string name="tg_sec_auto_now">at once</string>
+    <string name="tg_sec_auto_1">1 min</string>
+    <string name="tg_sec_auto_5">5 min</string>
+    <string name="tg_sec_auto_60">1 hour</string>
+    <string name="tg_sec_auto_note">Counted from the moment you leave the app. Wrong tries are met with a longer and longer wait, never with a deletion.</string>
+    <string name="tg_sec_bio">Fingerprint or face</string>
+    <string name="tg_sec_bio_note">Opens the lock with the sensor of the phone. The code stays the way in if the sensor says no.</string>
+    <string name="tg_sec_notify_content">Show the words of notifications while the lock is on</string>
+    <string name="tg_sec_quick_reply">Allow quick reply from notifications while the lock is on</string>
+    <string name="tg_sec_notify_note">Off by default: with a lock set, a notification only says that there is a new message, and cannot be answered without opening the app. Secret chats never show words.</string>
+    <string name="tg_sec_secure">Hide the app from screenshots and recent apps</string>
+    <string name="tg_sec_secure_note">On by default. Secret chats are always hidden, and while the lock is closed or the app is out of sight with a lock set, the window is hidden whatever you choose here.</string>
+    <string name="tg_sec_on">On</string>
+    <string name="tg_sec_sessions">Active sessions</string>
+    <string name="tg_sec_twostep">Two-step verification</string>
+    <string name="tg_sec_privacy">Privacy</string>
+    <string name="tg_sec_blocked">Blocked users</string>
+    <string name="tg_sec_proxy">Proxy</string>
+    <string name="tg_sec_storage">Data and storage</string>
+    <string name="tg_sec_ttl">If I am away, delete my account</string>
+    <!-- Secret chats -->
+    <string name="tg_sc_start">Start a secret chat</string>
+    <string name="tg_sc_start_title">Secret chat</string>
+    <string name="tg_sc_start_text">A secret chat is end-to-end encrypted and exists only on this phone: it is not on your other devices, and if you sign out or delete the app it is gone for good. Messages cannot be forwarded or copied, and the screen is protected.</string>
+    <string name="tg_sc_start_go">Start</string>
+    <string name="tg_sc_failed">The secret chat could not be started.</string>
+    <string name="tg_sc_lock_desc">Secret chat</string>
+    <string name="tg_sc_pending">Waiting for the other person to come online to set up the secret chat.</string>
+    <string name="tg_sc_ready">Secret chat: end-to-end encrypted, only on this phone.</string>
+    <string name="tg_sc_closed">This secret chat was closed. Nothing more can be sent.</string>
+    <string name="tg_sc_key">Encryption key</string>
+    <string name="tg_sc_key_note">Compare these characters with the ones on the other phone: if they are the same, nobody sits between you.</string>
+    <string name="tg_sc_key_none">The key is not ready yet.</string>
+    <string name="tg_sc_timer">Self-destruct timer</string>
+    <string name="tg_sc_timer_off">Off</string>
+    <string name="tg_sc_timer_5s">5 s</string>
+    <string name="tg_sc_timer_1m">1 min</string>
+    <string name="tg_sc_timer_1h">1 hour</string>
+    <string name="tg_sc_timer_1d">1 day</string>
+    <string name="tg_sc_timer_1w">1 week</string>
+    <string name="tg_sc_timer_note">New messages disappear from both phones after this time.</string>
+    <string name="tg_sc_info">Secret chat details</string>
+</resources>

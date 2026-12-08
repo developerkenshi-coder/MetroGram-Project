@@ -88,4 +88,12 @@ class NotifyRulesTest {
         assertEquals(NotifyRules.Tile(0), NotifyRules.tile(-1, 0))
         assertEquals(NotifyRules.Tile(99_999), NotifyRules.tile(120_000, 5))
     }
+
+    @Test
+    fun anAppLockHidesTheWordsOfEveryChatEvenWhenTheChoiceWouldShowThem() {
+        val always = NotifyOptions(reveal = Reveal.Always)
+        assertEquals(Detail.Full, NotifyRules.detail(always, secret = false, telegramPreview = true))
+        assertEquals(Detail.Hidden, NotifyRules.detail(always, secret = false, telegramPreview = true, lockHides = true))
+        assertEquals(Detail.Hidden, NotifyRules.detail(NotifyOptions(), secret = false, telegramPreview = true, lockHides = true))
+    }
 }

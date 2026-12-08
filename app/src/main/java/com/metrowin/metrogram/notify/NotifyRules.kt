@@ -46,9 +46,9 @@ object NotifyRules {
 
     fun plan(mode: RecvMode) = Plan(service = mode == RecvMode.Realtime, job = mode == RecvMode.Periodic)
 
-    /** A secret chat, or a chat for which Telegram says "no preview", never shows its words; the rest follows the choice of the user. */
-    fun detail(o: NotifyOptions, secret: Boolean, telegramPreview: Boolean): Detail = when {
-        secret || !telegramPreview || o.reveal == Reveal.Never -> Detail.Hidden
+    /** A secret chat, or a chat for which Telegram says "no preview", never shows its words, and neither does any chat while an app lock is set and the person did not allow it ([lockHides]); the rest follows the choice of the user. */
+    fun detail(o: NotifyOptions, secret: Boolean, telegramPreview: Boolean, lockHides: Boolean = false): Detail = when {
+        secret || !telegramPreview || lockHides || o.reveal == Reveal.Never -> Detail.Hidden
         o.reveal == Reveal.Always -> Detail.Full
         else -> Detail.Private
     }

@@ -6,6 +6,11 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
 import com.metrowin.metrogram.R
+import com.metrowin.metrogram.lock.AppLock
+import com.metrowin.metrogram.lock.FakeCrypt
+import com.metrowin.metrogram.lock.LockKind
+import com.metrowin.metrogram.lock.LockStore
+import com.metrowin.metrogram.lock.SecurityPrefs
 import com.metrowin.metrogram.security.TgKey
 import com.metrowin.metrogram.telegram.FakeTd
 import com.metrowin.metrogram.telegram.TgParams
@@ -331,5 +336,41 @@ class TgNotifierTest {
     fun telegramsOwnSettingsPerKindAreKeptForTheSettingsPage() {
         td.push(TdApi.UpdateScopeNotificationSettings(TdApi.NotificationSettingsScopeGroupChats(), TdApi.ScopeNotificationSettings(3600, 0, false, false, false, 0, false, false, false)))
         assertEquals(3600, notifier.telegramSays.value.getValue(NKind.Group).muteFor)
+    }
+
+    private fun lockOn() {
+        val store = LockStore(java.io.File(context.cacheDir, "lock-test.key"), FakeCrypt())
+        AppLock.reset(store)
+        store.set(LockKind.Pin, "4711")
+        context.getSharedPreferences("tgsecurity", Context.MODE_PRIVATE).edit().clear().commit()
+    }
+
+    @Test
+    fun withAnAppLockTheWordsAreHiddenAndThereIsNoQuickAnswerUntilThePersonAllowsThem() {
+        lockOn()
+        try {
+            options(NotifyOptions(reveal = Reveal.Always))
+            chat(chatOf(1, "Ada"))
+            group(11, 1, notification(1, message(10, 1, "my secret plan")))
+            val n = shown().single().notification
+            assertFalse(allText(n), allText(n).contains("secret plan"))
+            assertEquals(listOf(context.getString(R.string.tg_n_read)), n.actions.map { it.title.toString() })
+
+            SecurityPrefs.setNotifyContent(context, true)
+            SecurityPrefs.setQuickReply(context, true)
+            group(11, 1, notification(2, message(11, 1, "second words")))
+            val after = shown().single().notification
+            assertTrue(lines(after).contains("second words"))
+            assertEquals(listOf(context.getString(R.string.tg_n_reply), context.getString(R.string.tg_n_read)), after.actions.map { it.title.toString() })
+        } finally {
+            AppLock.reset(null)
+        }
+    }
+
+    @Test
+    fun aSecretChatNeverOffersAQuickAnswer() {
+        chat(chatOf(1, "Ada", type = TdApi.ChatTypeSecret(7, 1)))
+        group(11, 1, notification(1, message(10, 1, "x"), secret = true), type = TdApi.NotificationGroupTypeSecretChat())
+        assertEquals(listOf(context.getString(R.string.tg_n_read)), shown().single().notification.actions.map { it.title.toString() })
     }
 }

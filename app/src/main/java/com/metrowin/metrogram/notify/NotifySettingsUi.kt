@@ -84,7 +84,7 @@ fun NotifyAskDialog() {
 }
 
 @Composable
-private fun <T> Choice(items: List<Pair<T, Int>>, selected: T, tag: String, onPick: (T) -> Unit) {
+internal fun <T> Choice(items: List<Pair<T, Int>>, selected: T?, tag: String, onPick: (T) -> Unit) {
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -99,7 +99,7 @@ private fun <T> Choice(items: List<Pair<T, Int>>, selected: T, tag: String, onPi
 }
 
 @Composable
-private fun Toggle(label: String, on: Boolean, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun Toggle(label: String, on: Boolean, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
     Box(

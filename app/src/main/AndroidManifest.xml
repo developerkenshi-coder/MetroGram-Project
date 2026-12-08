@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Fingerprint or face to open the lock of the app (a normal permission, no prompt); only used if the person turns it on. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Notifications (Android 13 and later: asked once, after an explanation, never again by the app). No Google service: nothing here needs Firebase or Play. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- The real time mode: a foreground service of the type specialUse (see the service below and docs/notifiche.md). -->
