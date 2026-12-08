@@ -1,5 +1,16 @@
 package com.metrowin.metrogram.telegram
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -10,6 +21,109 @@ class TgDemo : TdGateway {
     private val queue = Channel<TdApi.Object>(Channel.UNLIMITED)
     override val updates: Flow<TdApi.Object> = queue.receiveAsFlow()
     private val now = (System.currentTimeMillis() / 1000).toInt()
+
+    private val scope = CoroutineScope(Dispatchers.Default)
+
+    // Real files for the media: pictures are drawn here, a video and sounds are pushed by hand into this folder (see docs/telegram.md).
+    private val dir = File("/data/data/com.metrowin.metrogram/files/demo").apply { mkdirs() }
+    private val done = HashSet<Int>()
+
+    private fun file(id: Int, size: Long, state: Int = 0, got: Long = 0): TdApi.File {
+        val name = demoName(id)
+        val path = if (state == 2) File(dir, name).path else ""
+        return TdApi.File(id, size, 0, TdApi.LocalFile(path, true, true, state == 1, state == 2, 0, 0, if (state == 2) size else got), TdApi.RemoteFile("r$id", "u$id", false, false, 0))
+    }
+
+    private fun demoName(id: Int) = when (id) { 201 -> "video.mp4"; 202 -> "thumb.jpg"; 211 -> "voice.m4a"; 221 -> "song.m4a"; 231 -> "report.pdf"; 241 -> "sticker.webp"; 242 -> "tgs.tgs"; else -> "p$id.jpg" }
+
+    private fun draw(id: Int, f: File) {
+        val w = if (id % 2 == 0) 1280 else 320
+        val h = w * 3 / 4
+        val colors = intArrayOf(Color.rgb(40 + id * 37 % 180, 90 + id * 59 % 140, 160 + id * 13 % 90), Color.rgb(250 - id * 17 % 120, 140 + id * 23 % 100, 40 + id * 41 % 100))
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), colors[0], colors[1], Shader.TileMode.CLAMP) })
+        c.drawText("demo $id", w * 0.1f, h * 0.55f, Paint().apply { color = Color.WHITE; textSize = h / 5f; isAntiAlias = true })
+        f.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+    }
+
+    private fun make(id: Int) {
+        val f = File(dir, demoName(id))
+        if (f.exists()) return
+        if (id == 241) { draw(id, f); return }
+        if (id in 101..160 || id == 301 || id == 302) draw(id, f) else if (id == 202) draw(1, f) else if (id == 231) f.writeText("%PDF-1.4 demo")
+    }
+
+    private var nextMessage = 1000L
+    private var nextFile = 5000
+
+    private fun local(path: String): TdApi.File {
+        val n = File(path).length()
+        return TdApi.File(nextFile++, n, 0, TdApi.LocalFile(path, false, false, false, true, 0, 0, n), TdApi.RemoteFile("", "", true, false, n / 3))
+    }
+
+    /** The message that a send makes: first still sending (with a file half uploaded), a moment later sent. */
+    private fun echo(chat: Long, c: TdApi.InputMessageContent, album: Long = 0): TdApi.Message {
+        val content: TdApi.MessageContent = when (c) {
+            is TdApi.InputMessageText -> TdApi.MessageText(c.text, null, null)
+            is TdApi.InputMessagePhoto -> TdApi.MessagePhoto(TdApi.Photo(false, null, arrayOf(TdApi.PhotoSize("x", local((c.photo.photo as TdApi.InputFileLocal).path), c.photo.width, c.photo.height, IntArray(0)))), null, c.caption, false, false, false)
+            is TdApi.InputMessageDocument -> (c.document.document as TdApi.InputFileLocal).path.let { TdApi.MessageDocument(TdApi.Document(File(it).name, "", null, null, local(it)), c.caption) }
+            is TdApi.InputMessageVoiceNote -> TdApi.MessageVoiceNote(TdApi.VoiceNote(c.voiceNote.duration, ByteArray(0), "audio/ogg", null, local((c.voiceNote.voiceNote as TdApi.InputFileLocal).path)), c.caption, false)
+            is TdApi.InputMessageLocation -> TdApi.MessageLocation().apply { location = c.location }
+            is TdApi.InputMessageContact -> TdApi.MessageContact(c.contact)
+            else -> TdApi.MessageText(TdApi.FormattedText("?", emptyArray()), null, null)
+        }
+        val m = media(nextMessage++, chat, content, true, 0, album).apply { sendingState = TdApi.MessageSendingStatePending() }
+        queue.trySend(TdApi.UpdateNewMessage(m))
+        scope.launch {
+            delay(4000)
+            val sent = media(nextMessage++, chat, content, true, 0, album)
+            queue.trySend(TdApi.UpdateMessageSendSucceeded(sent, m.id))
+        }
+        return m
+    }
+
+    private fun pic(small: Int, big: Int, mini: Int) = TdApi.Photo(false, TdApi.Minithumbnail(8, 6, miniBytes(mini)), arrayOf(
+        TdApi.PhotoSize("m", file(small, 20_000), 320, 240, IntArray(0)), TdApi.PhotoSize("x", file(big, 900_000), 1280, 960, IntArray(0)),
+    ))
+
+    /** A tiny JPEG of two colours, the blurred preview that comes inside a message. */
+    private fun miniBytes(seed: Int): ByteArray {
+        val bmp = Bitmap.createBitmap(8, 6, Bitmap.Config.ARGB_8888)
+        bmp.eraseColor(Color.rgb(40 + seed * 37 % 180, 90 + seed * 59 % 140, 160 + seed * 13 % 90))
+        return java.io.ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 50, it) }.toByteArray()
+    }
+
+    private fun media(id: Long, chat: Long, content: TdApi.MessageContent, out: Boolean = false, ago: Int = 100, album: Long = 0) = TdApi.Message().apply {
+        this.id = id; chatId = chat; isOutgoing = out; date = now - ago; senderId = TdApi.MessageSenderUser(chat); this.content = content; mediaAlbumId = album
+    }
+
+    private fun mediaHistory(chat: Long): List<TdApi.Message> {
+        val none = TdApi.FormattedText("", emptyArray())
+        val link = TdApi.LinkPreview().apply {
+            url = "https://example.org/notes"; displayUrl = "example.org/notes"; siteName = "Example Notes"; title = "How to take better notes"
+            description = TdApi.FormattedText("Five small habits that make a page of notes worth reading again.", emptyArray()); type = TdApi.LinkPreviewTypeUnsupported()
+        }
+        val poll = TdApi.Poll().apply {
+            id = 77; question = TdApi.FormattedText("Where do we meet?", emptyArray()); type = TdApi.PollTypeRegular(); isAnonymous = true; totalVoterCount = 0
+            options = arrayOf("The lake", "The old mill", "My place").mapIndexed { i, t -> TdApi.PollOption().apply { this.id = "$i"; text = TdApi.FormattedText(t, emptyArray()) } }.toTypedArray()
+        }
+        return listOf(
+            media(40, chat, TdApi.MessagePoll(poll, null, null, false), ago = 30),
+            media(39, chat, TdApi.MessageContact(TdApi.Contact("+39 333 1234567", "Grace", "Hopper", "", 9)), ago = 60),
+            media(38, chat, TdApi.MessageLocation().apply { location = TdApi.Location(45.4641, 9.1919, 0.0) }, ago = 90),
+            media(37, chat, TdApi.MessageDocument(TdApi.Document("report.pdf", "application/pdf", null, null, file(231, 250_000)), none), ago = 120),
+            media(36, chat, TdApi.MessageAudio(TdApi.Audio(185, "Blue Hour", "The Night Owls", "song.m4a", "audio/mp4", null, null, emptyArray(), file(221, 3_000_000)), none), ago = 150),
+            media(35, chat, TdApi.MessageVoiceNote(TdApi.VoiceNote(7, ByteArray(0), "audio/ogg", null, file(211, 14_000)), none, false), ago = 180),
+            media(34, chat, TdApi.MessageVideo(TdApi.Video(4, 360, 800, "clip.mp4", "video/mp4", false, true, TdApi.Minithumbnail(4, 8, miniBytes(7)), TdApi.Thumbnail(TdApi.ThumbnailFormatJpeg(), 320, 240, file(202, 8000)), file(201, 5_000_000)), emptyArray(), emptyArray(), null, 0, TdApi.FormattedText("The lake, yesterday", emptyArray()), false, false, false), ago = 210),
+            media(33, chat, TdApi.MessagePhoto(pic(105, 106, 5), null, none, false, false, false), ago = 240, album = 8),
+            media(32, chat, TdApi.MessagePhoto(pic(103, 104, 3), null, TdApi.FormattedText("Sunrise, from the ridge", emptyArray()), false, false, false), ago = 240, album = 8),
+            media(31, chat, TdApi.MessageSticker(TdApi.Sticker(1, 1, 512, 512, "😀", TdApi.StickerFormatWebp(), null, null, file(241, 12_000)), false), ago = 270),
+            media(30, chat, TdApi.MessageSticker(TdApi.Sticker(2, 1, 512, 512, "🎉", TdApi.StickerFormatTgs(), null, null, file(242, 12_000)), false), ago = 280),
+            media(29, chat, TdApi.MessagePhoto(pic(101, 102, 1), null, TdApi.FormattedText("Look at this", emptyArray()), false, false, false), out = true, ago = 300),
+            media(28, chat, TdApi.MessageText(TdApi.FormattedText("Notes: https://example.org/notes", emptyArray()), link, null), ago = 330),
+        )
+    }
 
     init { queue.trySend(TdApi.UpdateAuthorizationState(TdApi.AuthorizationStateWaitTdlibParameters())) }
 
@@ -23,6 +137,7 @@ class TgDemo : TdGateway {
         positions = arrayOf(TdApi.ChatPosition(TdApi.ChatListMain(), order, pinned, null))
         notificationSettings = TdApi.ChatNotificationSettings().apply { useDefaultMuteFor = false; muteFor = if (id == 3L) 3600 else 0 }
         permissions = TdApi.ChatPermissions().apply { canSendBasicMessages = true }
+        if (id == 1L || id == 2L) photo = TdApi.ChatPhotoInfo(file(300 + id.toInt(), 6000), file(310 + id.toInt(), 90_000), TdApi.Minithumbnail(8, 6, miniBytes(id.toInt())), false, false)
     }
 
     override suspend fun send(function: TdApi.Function<*>): TdApi.Object = when (function) {
@@ -40,9 +155,22 @@ class TgDemo : TdGateway {
             }
             TdApi.Error(404, "Not Found")
         }
+        is TdApi.DownloadFile -> {
+            val id = function.fileId
+            val size = 900_000L
+            scope.launch {
+                for (step in 1..4) { queue.trySend(TdApi.UpdateFile(file(id, size, 1, size * step / 5))); delay(350) }
+                make(id)
+                queue.trySend(TdApi.UpdateFile(file(id, size, 2)))
+            }
+            file(id, size, 1, 0)
+        }
+        is TdApi.SendMessage -> echo(function.chatId, function.inputMessageContent)
+        is TdApi.SendMessageAlbum -> TdApi.Messages(function.inputMessageContents.size, function.inputMessageContents.map { echo(function.chatId, it, 4242) }.toTypedArray())
+        is TdApi.CancelDownloadFile -> { queue.trySend(TdApi.UpdateFile(file(function.fileId, 900_000, 0))); TdApi.Ok() }
         is TdApi.GetChatHistory -> if (function.fromMessageId != 0L) TdApi.Messages(0, emptyArray()) else TdApi.Messages(
-            5,
-            arrayOf(
+            5 + (if (function.chatId == 1L) 13 else 0),
+            (if (function.chatId == 1L) mediaHistory(1).toTypedArray() else emptyArray()) + arrayOf(
                 text(24, function.chatId, "Sure, I will bring them. Check https://example.org/notes too.", true, 120),
                 text(23, function.chatId, "See you at eight, bring the notes", false, 300).apply {
                     replyTo = TdApi.MessageReplyToMessage(function.chatId, 21, null, 0, null, null, 0, TdApi.MessageText(TdApi.FormattedText("What time tomorrow?", emptyArray()), null, null))
