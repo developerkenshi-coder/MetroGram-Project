@@ -182,6 +182,41 @@ class TgGroupsScreenTest {
         assertTrue(all<TdApi.SearchChatMessages>().last().filter is TdApi.SearchMessagesFilterUrl)
     }
 
+    @Test
+    fun aPlainMemberGetsNoInvitationLinkCommands() {
+        supergroupAnswers()
+        start(); chat(group(5)); status(5, TdApi.ChatMemberStatusMember(0))
+        open("Hikers"); click("tg:titlebar")
+        soon("tg:info:title")
+        assertFalse(exists("tg:invite:new") || exists("tg:invite:list"))
+    }
+
+    @Test
+    fun anAdminMakesAndRevokesInvitationLinksAndRevokingAsksFirst() {
+        supergroupAnswers()
+        val prev = extra
+        extra = { f ->
+            when (f) {
+                is TdApi.GetMe -> TdApi.User().apply { id = 99; firstName = "Me"; lastName = "" }
+                is TdApi.CreateChatInviteLink -> TdApi.ChatInviteLink().apply { inviteLink = "https://t.me/+NewOne" }
+                is TdApi.GetChatInviteLinks -> TdApi.ChatInviteLinks(1, arrayOf(TdApi.ChatInviteLink().apply { inviteLink = "https://t.me/+Old"; memberCount = 3 }))
+                is TdApi.RevokeChatInviteLink -> TdApi.ChatInviteLinks(0, emptyArray())
+                else -> prev(f)
+            }
+        }
+        start(); chat(group(5)); status(5, admin())
+        open("Hikers"); click("tg:titlebar")
+        soon("tg:invite:new")
+        click("tg:invite:new")
+        assertEquals(5L, all<TdApi.CreateChatInviteLink>().single().chatId)
+        click("tg:invite:list")
+        soon("tg:invite:item")
+        click("tg:invite:revoke"); click("tg:ask:no")
+        assertTrue(all<TdApi.RevokeChatInviteLink>().isEmpty())
+        click("tg:invite:revoke"); click("tg:ask:yes")
+        assertEquals("https://t.me/+Old", all<TdApi.RevokeChatInviteLink>().single().inviteLink)
+    }
+
     private fun extra0(f: TdApi.Function<*>): TdApi.Object? = when (f) {
         is TdApi.GetSupergroup -> TdApi.Supergroup().apply { id = 5; memberCount = 41 }
         is TdApi.GetSupergroupFullInfo -> TdApi.SupergroupFullInfo().apply { canGetMembers = true }

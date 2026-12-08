@@ -21,7 +21,10 @@ fun roleOf(s: TdApi.ChatMemberStatus?): TgRole = when (s) {
 data class TgRights(
     val member: Boolean = true, val canWrite: Boolean = true, val canMedia: Boolean = true, val canPin: Boolean = false, val canDelete: Boolean = false,
     val canRestrict: Boolean = false, val canInvite: Boolean = false, val canPromote: Boolean = false, val canChangeInfo: Boolean = false, val role: TgRole = TgRole.Member,
-)
+) {
+    /** Invitation links are made and revoked by administrators only (a member may add people, but the links are not his to manage). */
+    val canLinks get() = canInvite && (role == TgRole.Admin || role == TgRole.Owner)
+}
 
 private fun media(p: TdApi.ChatPermissions) = p.canSendPhotos || p.canSendVideos || p.canSendDocuments || p.canSendAudios || p.canSendVoiceNotes || p.canSendOtherMessages
 
@@ -44,7 +47,7 @@ fun rightsOf(chat: TdApi.Chat?, status: TdApi.ChatMemberStatus?, channel: Boolea
         is TdApi.ChatMemberStatusBanned -> TgRights(false, false, false, role = TgRole.Banned)
         is TdApi.ChatMemberStatusLeft -> TgRights(false, false, false, role = TgRole.Left)
         else -> TgRights(
-            true, !channel && perms?.canSendBasicMessages != false, !channel && (perms == null || media(perms)), perms?.canPinMessages == true, false, false, perms?.canInviteUsers == true, false,
+            true, !channel && perms?.canSendBasicMessages != false, !channel && (perms == null || media(perms)), perms?.canPinMessages == true, false, false, !channel && perms?.canInviteUsers == true, false,
             perms?.canChangeInfo == true,
         )
     }

@@ -232,7 +232,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
         }
 
         // Links of invitation: for who may invite.
-        if (d.rights.canInvite && (d.kind == TgChatKind.Group || d.kind == TgChatKind.Channel)) {
+        if (d.rights.canLinks && (d.kind == TgChatKind.Group || d.kind == TgChatKind.Channel)) {
             PageNote(stringResource(R.string.tg_g_invites), Modifier.padding(top = 6.dp))
             d.inviteLink?.let { l ->
                 MetroText(l, size = 14.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:invite:primary"))

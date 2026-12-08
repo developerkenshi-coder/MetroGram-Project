@@ -187,9 +187,9 @@ class TgInfo(private val store: TgStore) {
     }
 
     suspend fun createInvite(chatId: Long): String? =
-        if (!store.rightsIn(chatId).canInvite) null else (call(TdApi.CreateChatInviteLink(chatId, "", 0, 0, false)).also(store::failed) as? TdApi.ChatInviteLink)?.inviteLink
+        if (!store.rightsIn(chatId).canLinks) null else (call(TdApi.CreateChatInviteLink(chatId, "", 0, 0, false)).also(store::failed) as? TdApi.ChatInviteLink)?.inviteLink
 
-    suspend fun revokeInvite(chatId: Long, link: String): Boolean = store.rightsIn(chatId).canInvite && ok(TdApi.RevokeChatInviteLink(chatId, link))
+    suspend fun revokeInvite(chatId: Long, link: String): Boolean = store.rightsIn(chatId).canLinks && ok(TdApi.RevokeChatInviteLink(chatId, link))
 
     /** What a link of invitation leads to (the group or channel, its size), to show before anything is joined. */
     suspend fun check(link: String): TdApi.ChatInviteLinkInfo? = call(TdApi.CheckChatInviteLink(link)).also(store::failed) as? TdApi.ChatInviteLinkInfo
