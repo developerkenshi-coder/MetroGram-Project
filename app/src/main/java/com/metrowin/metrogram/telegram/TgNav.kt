@@ -1,0 +1,42 @@
+package com.metrowin.metrogram.telegram
+
+/**
+ * A place inside the account, written as text so that it survives a turn of the screen. Only ids: no name, no text of a message is ever kept in it.
+ * The stack of places is `;`-joined ([TgRoute.encode]); the back key takes the last one off.
+ */
+sealed interface TgRoute {
+    /** A conversation, or one topic of a forum, or the thread of the answers to a message. */
+    data class Chat(val id: Long, val topic: TgTopic? = null) : TgRoute
+    data class Info(val id: Long) : TgRoute
+    data class Members(val id: Long) : TgRoute
+    data class Topics(val id: Long) : TgRoute
+
+    /** The page that makes a group or a channel. */
+    data object New : TgRoute
+
+    fun encode(): String = when (this) {
+        is Chat -> "c:$id:" + when (topic) { null -> "n:0"; is TgTopic.Thread -> "t:${topic.id}"; is TgTopic.Forum -> "f:${topic.id}" }
+        is Info -> "i:$id"
+        is Members -> "m:$id"
+        is Topics -> "o:$id"
+        New -> "n"
+    }
+
+    companion object {
+        fun decode(s: String): TgRoute? {
+            val p = s.split(':')
+            val id = p.getOrNull(1)?.toLongOrNull()
+            return when (p.firstOrNull()) {
+                "c" -> if (id == null) null else Chat(id, p.getOrNull(3)?.toLongOrNull()?.let { t -> when (p.getOrNull(2)) { "t" -> TgTopic.Thread(t); "f" -> TgTopic.Forum(t); else -> null } })
+                "i" -> id?.let(::Info)
+                "m" -> id?.let(::Members)
+                "o" -> id?.let(::Topics)
+                "n" -> New
+                else -> null
+            }
+        }
+
+        fun stackOf(text: String): List<TgRoute> = text.split(';').filter { it.isNotEmpty() }.mapNotNull(::decode)
+        fun textOf(stack: List<TgRoute>): String = stack.joinToString(";") { it.encode() }
+    }
+}

@@ -1,0 +1,287 @@
+package com.metrowin.metrogram.telegram
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.PersistableBundle
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.metrowin.metrogram.R
+import com.metrowin.metrogram.ui.ButtonRole
+import com.metrowin.metrogram.ui.DialogFrame
+import com.metrowin.metrogram.ui.LocalAccent
+import com.metrowin.metrogram.ui.LocalMetroColors
+import com.metrowin.metrogram.ui.MetroButton
+import com.metrowin.metrogram.ui.MetroText
+import com.metrowin.metrogram.ui.PageNote
+import com.metrowin.metrogram.ui.metroPress
+import com.metrowin.metrogram.ui.onAccent
+import com.metrowin.metrogram.ui.whenText
+import kotlinx.coroutines.launch
+
+/** The question before something that cannot be taken back: the words say what happens, and "no" is the first thing the finger finds. */
+@Composable
+internal fun ConfirmDialog(title: String, text: String, yes: String, tag: String, onYes: () -> Unit, onNo: () -> Unit) {
+    DialogFrame(onNo, title = title) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PageNote(text)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MetroButton(yes, Modifier.weight(1f).testTag("$tag:yes"), ButtonRole.Danger, onYes)
+                MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("$tag:no"), onClick = onNo)
+            }
+        }
+    }
+}
+
+/** What the notice of the store says: the wait of Telegram counts down on the screen, the other things stay until they are touched. */
+@Composable
+internal fun NoticeLine(store: TgStore, modifier: Modifier = Modifier) {
+    val notice by store.notice.collectAsState()
+    var left by remember(notice) { mutableIntStateOf(store.floodLeft()) }
+    LaunchedEffect(notice) {
+        while (notice is TgError.FloodWait && left > 0) { kotlinx.coroutines.delay(1000); left = store.floodLeft() }
+        if (notice is TgError.FloodWait) store.clearNotice()
+    }
+    val e = notice
+    if (e is TgError.FloodWait && e.seconds > 0) ErrorText(stringResource(R.string.tg_err_flood, duration(left.coerceAtLeast(1))), "tg:notice", modifier)
+    else if (e != null) ErrorText(errorText(e).orEmpty(), "tg:notice", modifier.metroPress(onClick = store::clearNotice))
+}
+
+internal fun copy(context: Context, text: String, sensitive: Boolean = false) {
+    val clip = ClipData.newPlainText("telegram", text)
+    // A link of invitation lets anybody in: the system is told not to show it in the preview of the clipboard.
+    if (sensitive) clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+}
+
+@Composable
+private fun presenceText(p: TgPresence): String = when (p) {
+    TgPresence.Online -> stringResource(R.string.tg_g_online)
+    is TgPresence.Seen -> stringResource(R.string.tg_g_seen, whenText(p.date * 1000L))
+    TgPresence.Recently -> stringResource(R.string.tg_g_recently)
+    TgPresence.LastWeek -> stringResource(R.string.tg_g_lastweek)
+    TgPresence.LastMonth -> stringResource(R.string.tg_g_lastmonth)
+    TgPresence.Unknown -> ""
+}
+
+@Composable
+internal fun roleText(r: TgRole): String? = when (r) {
+    TgRole.Owner -> stringResource(R.string.tg_g_role_owner)
+    TgRole.Admin -> stringResource(R.string.tg_g_role_admin)
+    TgRole.Restricted -> stringResource(R.string.tg_g_role_restricted)
+    TgRole.Banned -> stringResource(R.string.tg_g_role_banned)
+    else -> null
+}
+
+private fun muteLabel(seconds: Int): Int = when (seconds) {
+    0 -> R.string.tg_g_mute_off
+    3600 -> R.string.tg_g_mute_1h
+    8 * 3600 -> R.string.tg_g_mute_8h
+    2 * 86_400 -> R.string.tg_g_mute_2d
+    7 * 86_400 -> R.string.tg_g_mute_7d
+    else -> R.string.tg_g_mute_forever
+}
+
+/** One of several choices in a row of boxes: the chosen one is filled with the accent. */
+@Composable
+private fun Choice(text: String, on: Boolean, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val accent = LocalAccent.current
+    val ink = LocalMetroColors.current.foreground
+    Box(
+        modifier.metroPress(onClick = onClick).border(2.dp, if (on) accent else ink).background(if (on) accent else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 8.dp, horizontal = 6.dp).testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) { MetroText(text, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
+}
+
+private enum class Ask { Clear, Leave, Block, Revoke }
+
+/**
+ * The page of information of a chat (a tap on its title): the photo, name, description, link, the number of members, the notifications, what is shared,
+ * the groups in common, the invitation links, and the commands (block, clear, leave). A command shows only when the rights of the person allow it, and the ones
+ * that cannot be taken back ask first. What Telegram says of a person (online, last seen) is shown as it is, never guessed.
+ */
+@Composable
+internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMembers: () -> Unit, onOpen: (Long) -> Unit, onGone: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var refresh by remember { mutableIntStateOf(0) }
+    val data by produceState<TgInfoData?>(null, chatId, refresh) { value = s.info.info(chatId) }
+    var ask by remember { mutableStateOf<Ask?>(null) }
+    var tab by remember { mutableStateOf<TgShared?>(null) }
+    var commons by remember { mutableStateOf<List<TgChatRow>?>(null) }
+    var invites by remember { mutableStateOf<List<TgInvite>?>(null) }
+    var revoking by remember { mutableStateOf<String?>(null) }
+    var sharedItems by remember(chatId) { mutableStateOf<List<TgBubble>>(emptyList()) }
+    var sharedNext by remember(chatId) { mutableStateOf(0L) }
+    LaunchedEffect(tab) {
+        val k = tab ?: return@LaunchedEffect
+        sharedItems = emptyList(); sharedNext = 0
+        val (items, next) = s.info.shared(chatId, k, 0)
+        sharedItems = items; sharedNext = next
+    }
+    val d = data
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        NoticeLine(s.store)
+        if (d == null) {
+            PageNote(stringResource(R.string.tg_g_loading), Modifier.testTag("tg:info:loading"))
+            return@Column
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TgAvatar(d.title, 88.dp, face = d.face)
+            Column(Modifier.padding(start = 14.dp)) {
+                MetroText(d.title.lowercase(), size = 34.sp, maxLines = 2, modifier = Modifier.testTag("tg:info:title"))
+                val line = when {
+                    d.presence != null -> presenceText(d.presence)
+                    d.kind == TgChatKind.Channel && d.members > 0 -> stringResource(R.string.tg_g_subscribers, d.members)
+                    d.kind == TgChatKind.Group && d.members > 0 -> stringResource(R.string.tg_g_members_n, d.members)
+                    else -> ""
+                }
+                if (line.isNotEmpty()) MetroText(line, size = 14.sp, weight = FontWeight.Normal, color = LocalAccent.current, modifier = Modifier.testTag("tg:info:line"))
+                roleText(d.rights.role)?.let { MetroText(it, size = 13.sp, weight = FontWeight.SemiBold, modifier = Modifier.testTag("tg:info:role")) }
+            }
+        }
+        if (d.description.isNotBlank()) MetroText(d.description, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:info:description"))
+        d.username?.let { u ->
+            MetroText("@$u", size = 16.sp, weight = FontWeight.SemiBold, modifier = Modifier.testTag("tg:info:username"))
+            MetroButton(stringResource(R.string.tg_g_copy_link), Modifier.fillMaxWidth().testTag("tg:info:copylink")) { copy(context, "https://t.me/$u") }
+        }
+        if (d.phone.isNotBlank()) MetroText("+" + d.phone.removePrefix("+"), size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:info:phone"))
+        if (d.protectedContent) PageNote(stringResource(R.string.tg_g_protected), Modifier.testTag("tg:info:protected"))
+        if (!d.rights.member && d.kind != TgChatKind.Private && d.kind != TgChatKind.Secret) {
+            MetroButton(stringResource(R.string.tg_g_join), Modifier.fillMaxWidth().testTag("tg:info:join"), ButtonRole.Primary) { scope.launch { if (s.info.join(chatId)) refresh++ } }
+        }
+
+        // Notifications: silence for a time (the choice is Telegram's setting of this chat).
+        PageNote(stringResource(R.string.tg_g_notifications), Modifier.padding(top = 6.dp))
+        if (d.muteFor in 1..365 * 86_400) PageNote(stringResource(R.string.tg_g_muted_until, whenText(System.currentTimeMillis() + d.muteFor * 1000L)), Modifier.testTag("tg:info:mutedlabel"))
+        val choices = listOf(0) + TgMute.choices
+        choices.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { sec ->
+                    val on = if (sec == 0) d.muteFor <= 0 else sec == TgMute.FOREVER && d.muteFor > 365 * 86_400
+                    Choice(stringResource(muteLabel(sec)), on, "tg:mute:$sec", Modifier.weight(1f)) { scope.launch { if (s.info.mute(chatId, sec)) refresh++ } }
+                }
+                repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+            }
+        }
+
+        if ((d.kind == TgChatKind.Group || d.kind == TgChatKind.Channel) && d.canSeeMembers && (d.kind == TgChatKind.Group || d.rights.role == TgRole.Owner || d.rights.role == TgRole.Admin)) {
+            MetroButton(stringResource(R.string.tg_g_members), Modifier.fillMaxWidth().testTag("tg:info:members"), onClick = onMembers)
+        }
+
+        // What is shared: photos and videos, files, links.
+        PageNote(stringResource(R.string.tg_g_shared), Modifier.padding(top = 6.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(TgShared.Media to R.string.tg_g_media, TgShared.Files to R.string.tg_g_files, TgShared.Links to R.string.tg_g_links).forEach { (k, label) ->
+                Choice(stringResource(label), tab == k, "tg:shared:${k.name}", Modifier.weight(1f)) { tab = if (tab == k) null else k }
+            }
+        }
+        if (tab != null) {
+            if (sharedItems.isEmpty()) PageNote(stringResource(R.string.tg_g_nothing), Modifier.testTag("tg:shared:empty"))
+            sharedItems.forEach { b ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 3.dp).testTag("tg:shared:item")) {
+                    MetroText(lineOf(b.kind, b.text), size = 16.sp, weight = FontWeight.Normal, maxLines = 2)
+                    MetroText(whenText(b.date * 1000L), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
+                }
+            }
+            if (sharedNext != 0L && sharedItems.isNotEmpty()) MetroButton(stringResource(R.string.tg_g_more), Modifier.fillMaxWidth().testTag("tg:shared:more")) {
+                scope.launch { val k = tab ?: return@launch; val (items, next) = s.info.shared(chatId, k, sharedNext); sharedItems = sharedItems + items; sharedNext = next }
+            }
+        }
+
+        if (d.userId != 0L && d.inCommon > 0) {
+            MetroButton(stringResource(R.string.tg_g_commons, d.inCommon), Modifier.fillMaxWidth().testTag("tg:info:commons")) {
+                scope.launch { commons = if (commons == null) s.info.inCommon(d.userId) else null }
+            }
+            commons?.forEach { r ->
+                Row(Modifier.fillMaxWidth().metroPress(onClick = { onOpen(r.id) }).padding(vertical = 6.dp).testTag("tg:common"), verticalAlignment = Alignment.CenterVertically) {
+                    TgAvatar(r.title, 36.dp, face = r.face)
+                    Box(Modifier.size(10.dp))
+                    MetroText(r.title, size = 18.sp, maxLines = 1)
+                }
+            }
+        }
+
+        // Links of invitation: for who may invite.
+        if (d.rights.canInvite && (d.kind == TgChatKind.Group || d.kind == TgChatKind.Channel)) {
+            PageNote(stringResource(R.string.tg_g_invites), Modifier.padding(top = 6.dp))
+            d.inviteLink?.let { l ->
+                MetroText(l, size = 14.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:invite:primary"))
+                MetroButton(stringResource(R.string.tg_g_copy_link), Modifier.fillMaxWidth().testTag("tg:invite:copy")) { copy(context, l, sensitive = true) }
+            }
+            MetroButton(stringResource(R.string.tg_g_invite_new), Modifier.fillMaxWidth().testTag("tg:invite:new")) {
+                scope.launch { s.info.createInvite(chatId)?.let { copy(context, it, sensitive = true); invites = s.info.invites(chatId) } }
+            }
+            MetroButton(stringResource(R.string.tg_g_invite_list), Modifier.fillMaxWidth().testTag("tg:invite:list")) { scope.launch { invites = s.info.invites(chatId) } }
+            invites?.forEach { i ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("tg:invite:item")) {
+                    MetroText(i.link, size = 14.sp, weight = FontWeight.Normal, maxLines = 1)
+                    MetroText(if (i.revoked) stringResource(R.string.tg_g_revoked) else stringResource(R.string.tg_g_members_n, i.members), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
+                    if (!i.revoked) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MetroButton(stringResource(R.string.tg_g_copy), Modifier.weight(1f)) { copy(context, i.link, sensitive = true) }
+                        MetroButton(stringResource(R.string.tg_g_revoke), Modifier.weight(1f).testTag("tg:invite:revoke"), ButtonRole.Danger) { revoking = i.link; ask = Ask.Revoke }
+                    }
+                }
+            }
+        }
+
+        // The commands that change something: each asks first.
+        Box(Modifier.size(6.dp))
+        if (d.userId != 0L) MetroButton(
+            stringResource(if (d.blocked) R.string.tg_g_unblock else R.string.tg_g_block), Modifier.fillMaxWidth().testTag("tg:info:block"), if (d.blocked) ButtonRole.Normal else ButtonRole.Danger,
+        ) { if (d.blocked) scope.launch { if (s.info.block(d.userId, false)) refresh++ } else ask = Ask.Block }
+        MetroButton(stringResource(R.string.tg_g_clear), Modifier.fillMaxWidth().testTag("tg:info:clear"), ButtonRole.Danger) { ask = Ask.Clear }
+        if (d.rights.member || d.kind == TgChatKind.Private || d.kind == TgChatKind.Secret) {
+            MetroButton(
+                stringResource(if (d.kind == TgChatKind.Private || d.kind == TgChatKind.Secret) R.string.tg_g_delete_chat else R.string.tg_g_leave), Modifier.fillMaxWidth().testTag("tg:info:leave"), ButtonRole.Danger,
+            ) { ask = Ask.Leave }
+        }
+        PageNote(stringResource(R.string.tg_unofficial), Modifier.padding(top = 12.dp, bottom = 24.dp))
+    }
+
+    val shownAsk = ask
+    if (shownAsk != null && d != null) {
+        val close = { ask = null }
+        when (shownAsk) {
+            Ask.Clear -> ConfirmDialog(stringResource(R.string.tg_g_clear), stringResource(R.string.tg_g_clear_text), stringResource(R.string.tg_g_clear_me), "tg:ask", { close(); scope.launch { s.info.clear(chatId, false) } }, close)
+            Ask.Leave -> ConfirmDialog(
+                stringResource(R.string.tg_g_leave_title), stringResource(R.string.tg_g_leave_text), stringResource(R.string.tg_g_leave_yes), "tg:ask",
+                { close(); scope.launch { if (s.info.leave(chatId)) onGone() } }, close,
+            )
+            Ask.Block -> ConfirmDialog(stringResource(R.string.tg_g_block), stringResource(R.string.tg_g_block_text), stringResource(R.string.tg_g_block), "tg:ask", { close(); scope.launch { if (s.info.block(d.userId, true)) refresh++ } }, close)
+            Ask.Revoke -> ConfirmDialog(
+                stringResource(R.string.tg_g_revoke), stringResource(R.string.tg_g_revoke_text), stringResource(R.string.tg_g_revoke), "tg:ask",
+                { val l = revoking; close(); scope.launch { if (l != null && s.info.revokeInvite(chatId, l)) invites = s.info.invites(chatId) } }, close,
+            )
+        }
+    }
+}

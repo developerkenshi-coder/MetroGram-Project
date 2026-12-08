@@ -1,0 +1,317 @@
+package com.metrowin.metrogram.telegram
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.metrowin.metrogram.R
+import com.metrowin.metrogram.ui.AppBar
+import com.metrowin.metrogram.ui.AppBarItem
+import com.metrowin.metrogram.ui.ButtonRole
+import com.metrowin.metrogram.ui.DialogFrame
+import com.metrowin.metrogram.ui.LocalAccent
+import com.metrowin.metrogram.ui.LocalMetroColors
+import com.metrowin.metrogram.ui.Mark
+import com.metrowin.metrogram.ui.MetroButton
+import com.metrowin.metrogram.ui.MetroText
+import com.metrowin.metrogram.ui.MetroTextField
+import com.metrowin.metrogram.ui.PageNote
+import com.metrowin.metrogram.ui.metroPress
+import com.metrowin.metrogram.ui.onAccent
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.drinkless.tdlib.TdApi
+
+private enum class MemberAsk { Ban, Restrict, Promote, Demote }
+
+/** A line with a person: the photo, the name and, at the right, what Telegram says the person is in the group. */
+@Composable
+private fun PersonRow(name: String, face: TgFace?, note: String?, modifier: Modifier, mark: Boolean = false) {
+    Row(modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        TgAvatar(name, 44.dp, face = face)
+        Box(Modifier.size(10.dp))
+        MetroText(name, Modifier.weight(1f), size = 20.sp, maxLines = 1)
+        if (mark) MetroText("✓", size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(end = 8.dp))
+        note?.let { MetroText(it, size = 12.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1) }
+    }
+}
+
+/**
+ * The members of a group, by pages as the list is scrolled, with a search by name. Who may restrict or promote gets a menu on a tap (each change asks first),
+ * who may invite gets the "add" button, which lists the contacts to pick from. Nothing is kept: the page asks Telegram each time.
+ */
+@Composable
+internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val rights = remember(chatId) { s.store.rightsIn(chatId) }
+    var query by remember { mutableStateOf("") }
+    var members by remember { mutableStateOf<List<TgMember>>(emptyList()) }
+    var atEnd by remember { mutableStateOf(false) }
+    var loaded by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(setOf<Long>()) }
+    var menu by remember { mutableStateOf<TgMember?>(null) }
+    var confirm by remember { mutableStateOf<Pair<TgMember, MemberAsk>?>(null) }
+    val contacts by s.store.contacts.collectAsState()
+
+    LaunchedEffect(query, reload) {
+        loaded = false; atEnd = false; members = emptyList()
+        if (query.isNotBlank()) delay(300)
+        members = s.info.members(chatId, query, 0)
+        atEnd = members.size < TgInfo.PAGE
+        loaded = true
+    }
+    LaunchedEffect(adding) { if (adding) s.store.loadContacts() }
+    fun more() {
+        if (busy || atEnd || !loaded) return
+        busy = true
+        scope.launch {
+            val next = s.info.members(chatId, query, members.size)
+            members = members + next.filter { n -> members.none { it.userId == n.userId } }
+            if (next.size < TgInfo.PAGE) atEnd = true
+            busy = false
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp)) {
+                MetroText(stringResource(if (adding) R.string.tg_g_add_members else R.string.tg_g_members).lowercase(), size = 36.sp, modifier = Modifier.testTag("tg:members:title"))
+                NoticeLine(s.store)
+                if (!adding) MetroTextField(query, { query = it }, stringResource(R.string.tg_g_search_members), Modifier.padding(vertical = 6.dp).testTag("tg:members:search"))
+            }
+            if (adding) {
+                LazyColumn(Modifier.weight(1f).padding(horizontal = 24.dp).testTag("tg:add:list")) {
+                    items(contacts.orEmpty().filter { c -> members.none { it.userId == c.id } }, key = { it.id }) { c ->
+                        PersonRow(c.name, c.face, null, Modifier.metroPress(onClick = { picked = if (c.id in picked) picked - c.id else picked + c.id }).testTag("tg:add:contact"), mark = c.id in picked)
+                    }
+                }
+                MetroButton(stringResource(R.string.tg_g_add_n, picked.size), Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp).testTag("tg:add:go"), ButtonRole.Primary) {
+                    if (picked.isNotEmpty()) scope.launch { if (s.info.addMembers(chatId, picked.toList())) { adding = false; picked = emptySet(); reload++ } }
+                }
+            } else {
+                if (loaded && members.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:members:empty"))
+                LazyColumn(Modifier.weight(1f).padding(horizontal = 24.dp).testTag("tg:members")) {
+                    items(members, key = { it.userId }) { m ->
+                        val note = roleText(m.role) ?: m.tag.takeIf { it.isNotBlank() }
+                        val canAct = (rights.canRestrict || rights.canPromote) && m.role != TgRole.Owner
+                        PersonRow(m.name, m.face, note, Modifier.metroPress(onClick = { menu = m }).testTag(if (canAct) "tg:member:act" else "tg:member"))
+                    }
+                    item(key = "more") { LaunchedEffect(members.size, loaded) { more() } }
+                }
+            }
+            if (rights.canInvite && !adding) AppBar(listOf(AppBarItem(Mark.Add, stringResource(R.string.tg_g_add_members)) { adding = true }))
+            else if (adding) AppBar(listOf(AppBarItem(Mark.Search, stringResource(R.string.tg_g_members)) { adding = false; picked = emptySet() }))
+        }
+        menu?.let { m ->
+            DialogFrame({ menu = null }, title = m.name) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    roleText(m.role)?.let { PageNote(it) }
+                    MetroButton(stringResource(R.string.tg_g_open_chat), Modifier.fillMaxWidth().testTag("tg:member:chat")) { menu = null; scope.launch { s.store.privateChat(m.userId)?.let(onOpen) } }
+                    if (m.role != TgRole.Owner) {
+                        if (rights.canRestrict) {
+                            if (m.role == TgRole.Banned) MetroButton(stringResource(R.string.tg_g_unban), Modifier.fillMaxWidth().testTag("tg:member:unban")) { menu = null; scope.launch { if (s.info.setMember(chatId, m.userId, TgMemberAction.Unban)) reload++ } }
+                            else MetroButton(stringResource(R.string.tg_g_ban), Modifier.fillMaxWidth().testTag("tg:member:ban"), ButtonRole.Danger) { menu = null; confirm = m to MemberAsk.Ban }
+                            if (m.role == TgRole.Restricted) MetroButton(stringResource(R.string.tg_g_unrestrict), Modifier.fillMaxWidth().testTag("tg:member:unrestrict")) { menu = null; scope.launch { if (s.info.setMember(chatId, m.userId, TgMemberAction.Unrestrict)) reload++ } }
+                            else if (m.role != TgRole.Banned) MetroButton(stringResource(R.string.tg_g_restrict), Modifier.fillMaxWidth().testTag("tg:member:restrict"), ButtonRole.Danger) { menu = null; confirm = m to MemberAsk.Restrict }
+                        }
+                        if (rights.canPromote) {
+                            if (m.role == TgRole.Admin) MetroButton(stringResource(R.string.tg_g_demote), Modifier.fillMaxWidth().testTag("tg:member:demote"), ButtonRole.Danger) { menu = null; confirm = m to MemberAsk.Demote }
+                            else if (m.role == TgRole.Member) MetroButton(stringResource(R.string.tg_g_promote), Modifier.fillMaxWidth().testTag("tg:member:promote"), ButtonRole.Danger) { menu = null; confirm = m to MemberAsk.Promote }
+                        }
+                    }
+                }
+            }
+        }
+        confirm?.let { (m, what) ->
+            val text = when (what) {
+                MemberAsk.Ban -> R.string.tg_g_ban_text
+                MemberAsk.Restrict -> R.string.tg_g_restrict_text
+                MemberAsk.Promote -> R.string.tg_g_promote_text
+                MemberAsk.Demote -> R.string.tg_g_demote_text
+            }
+            val label = when (what) { MemberAsk.Ban -> R.string.tg_g_ban; MemberAsk.Restrict -> R.string.tg_g_restrict; MemberAsk.Promote -> R.string.tg_g_promote; MemberAsk.Demote -> R.string.tg_g_demote }
+            val action = when (what) { MemberAsk.Ban -> TgMemberAction.Ban; MemberAsk.Restrict -> TgMemberAction.Restrict; MemberAsk.Promote -> TgMemberAction.Promote; MemberAsk.Demote -> TgMemberAction.Demote }
+            ConfirmDialog(m.name, stringResource(text), stringResource(label), "tg:member:ask", { confirm = null; scope.launch { if (s.info.setMember(chatId, m.userId, action)) reload++ } }, { confirm = null })
+        }
+    }
+}
+
+/** The page that makes a group (with the contacts picked) or a channel (private, or public with a name that Telegram says is free). */
+@Composable
+internal fun TgCreatePage(s: TgSession, onDone: (Long) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var channel by remember { mutableStateOf(false) }
+    var title by remember { mutableStateOf("") }
+    var about by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var picked by remember { mutableStateOf(setOf<Long>()) }
+    var taken by remember { mutableStateOf(false) }
+    var working by remember { mutableStateOf(false) }
+    val contacts by s.store.contacts.collectAsState()
+    LaunchedEffect(Unit) { s.store.loadContacts() }
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).testTag("tg:create")) {
+        item {
+            Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                MetroText(stringResource(R.string.tg_g_new_title).lowercase(), size = 36.sp, modifier = Modifier.testTag("tg:create:title"))
+                NoticeLine(s.store)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f)) { ChoiceBox(stringResource(R.string.tg_g_kind_group), !channel, "tg:create:group") { channel = false } }
+                    Box(Modifier.weight(1f)) { ChoiceBox(stringResource(R.string.tg_g_kind_channel), channel, "tg:create:channel") { channel = true } }
+                }
+                MetroTextField(title, { title = it.take(TgInfo.MAX_TITLE) }, stringResource(R.string.tg_g_name_hint), Modifier.testTag("tg:create:name"))
+                if (channel) {
+                    MetroTextField(about, { about = it.take(TgInfo.MAX_DESCRIPTION) }, stringResource(R.string.tg_g_about_hint), Modifier.testTag("tg:create:about"))
+                    MetroTextField(username, { username = it.filter { c -> c.isLetterOrDigit() || c == '_' }.take(32); taken = false }, stringResource(R.string.tg_g_username_hint), Modifier.testTag("tg:create:username"))
+                    PageNote(stringResource(R.string.tg_g_username_note))
+                    if (taken) ErrorText(stringResource(R.string.tg_err_badlink), "tg:create:taken")
+                } else PageNote(stringResource(R.string.tg_g_pick_note))
+            }
+        }
+        if (!channel) items(contacts.orEmpty(), key = { it.id }) { c ->
+            PersonRow(c.name, c.face, null, Modifier.metroPress(onClick = { picked = if (c.id in picked) picked - c.id else picked + c.id }).testTag("tg:create:contact"), mark = c.id in picked)
+        }
+        item {
+            MetroButton(stringResource(R.string.tg_g_create), Modifier.fillMaxWidth().padding(vertical = 16.dp).testTag("tg:create:go"), ButtonRole.Primary) {
+                if (title.isBlank() || working) return@MetroButton
+                working = true
+                scope.launch {
+                    val id = if (channel) {
+                        if (!s.info.nameFree(username)) { taken = true; null } else s.info.createChannel(title, about, username)
+                    } else s.info.createGroup(title, picked.toList())
+                    working = false
+                    id?.let(onDone)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChoiceBox(text: String, on: Boolean, tag: String, onClick: () -> Unit) {
+    val accent = LocalAccent.current
+    val ink = LocalMetroColors.current.foreground
+    Box(
+        Modifier.fillMaxWidth().metroPress(onClick = onClick).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).padding(vertical = 10.dp).testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) { MetroText(text, size = 16.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink) }
+}
+
+/**
+ * A `t.me` link that was touched (in a message, or sent to the app by the system): nothing is opened or joined by itself. First the address as it is, a question;
+ * then, for a link of invitation, what it leads to (name, size) and a second question to join. The link is never followed in the background.
+ */
+@Composable
+internal fun TgLinkDialog(link: TgTme, shown: String, s: TgSession, onOpenChat: (Long) -> Unit, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var card by remember { mutableStateOf<TdApi.ChatInviteLinkInfo?>(null) }
+    var working by remember { mutableStateOf(false) }
+    val c = card
+    if (c == null) {
+        DialogFrame(onClose, title = stringResource(R.string.tg_link_title)) {
+            MetroText(shown, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.padding(bottom = 4.dp).testTag("tg:tme:url"))
+            PageNote(stringResource(R.string.tg_g_link_note))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MetroButton(stringResource(R.string.tg_link_open), Modifier.weight(1f).testTag("tg:tme:ok"), ButtonRole.Primary) {
+                    if (working) return@MetroButton
+                    working = true
+                    scope.launch {
+                        when (link) {
+                            is TgTme.Name -> { val id = s.store.publicChat(link.name); working = false; if (id != null) { onClose(); onOpenChat(id) } else onClose() }
+                            is TgTme.Invite -> { card = s.info.check(link.link); working = false; if (card == null) onClose() }
+                        }
+                    }
+                }
+                MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:tme:no"), onClick = onClose)
+            }
+        }
+    } else {
+        DialogFrame(onClose, title = c.title.orEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetroText(stringResource(R.string.tg_g_members_n, c.memberCount), size = 14.sp, weight = FontWeight.Normal, color = LocalAccent.current, modifier = Modifier.testTag("tg:tme:count"))
+                if (c.description.orEmpty().isNotBlank()) MetroText(c.description, size = 16.sp, weight = FontWeight.Normal)
+                if (c.createsJoinRequest) PageNote(stringResource(R.string.tg_g_join_request))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MetroButton(stringResource(R.string.tg_g_join), Modifier.weight(1f).testTag("tg:tme:join"), ButtonRole.Primary) {
+                        if (working) return@MetroButton
+                        working = true
+                        scope.launch {
+                            val id = if (c.chatId != 0L) c.chatId else (link as? TgTme.Invite)?.let { s.info.joinByLink(it.link) }
+                            working = false
+                            onClose()
+                            id?.let(onOpenChat)
+                        }
+                    }
+                    MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:tme:cancel"), onClick = onClose)
+                }
+            }
+        }
+    }
+}
+
+/** The links that Android hands to the app (a tap on a `t.me` address elsewhere): kept until the account is ready and the person is asked. Never joined by themselves. */
+object TgIncoming {
+    private val _link = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    val link: kotlinx.coroutines.flow.StateFlow<String?> = _link
+
+    /** Only the addresses that [tmeOf] knows are kept; anything else the system sends is dropped. */
+    fun offer(raw: String?) { if (raw != null && tmeOf(raw) != null) _link.value = raw }
+    fun clear() { _link.value = null }
+}
+
+/** The topics of a forum: a tap chooses one and the conversation shows only its messages (and sends to it). The title opens the information of the group. */
+@Composable
+internal fun TgTopicsPage(chatId: Long, s: TgSession, onPick: (Long) -> Unit, onInfo: () -> Unit) {
+    var topics by remember { mutableStateOf<List<TgTopicRow>?>(null) }
+    val title = s.store.chatOf(chatId)?.title.orEmpty()
+    LaunchedEffect(chatId) { topics = s.store.topics(chatId) }
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().metroPress(onClick = onInfo).padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp).testTag("tg:topics:titlebar")) {
+            MetroText(title.lowercase(), size = 36.sp, maxLines = 1, modifier = Modifier.testTag("tg:topics:title"))
+            MetroText(stringResource(R.string.tg_g_topics), size = 14.sp, weight = FontWeight.Normal, color = LocalAccent.current)
+        }
+        NoticeLine(s.store, Modifier.padding(horizontal = 24.dp))
+        val list = topics
+        if (list != null && list.isEmpty()) PageNote(stringResource(R.string.tg_g_nothing), Modifier.padding(horizontal = 24.dp).testTag("tg:topics:empty"))
+        LazyColumn(Modifier.weight(1f).padding(horizontal = 24.dp).testTag("tg:topics")) {
+            items(list.orEmpty(), key = { it.id }) { t ->
+                Row(Modifier.fillMaxWidth().metroPress(onClick = { onPick(t.id.toLong()) }).padding(vertical = 8.dp).testTag("tg:topic"), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        MetroText(t.name, size = 22.sp, weight = if (t.unread > 0) FontWeight.SemiBold else FontWeight.Light, maxLines = 1)
+                        t.preview?.let { MetroText(lineOf(it.kind, it.text), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1) }
+                    }
+                    if (t.closed) MetroText(stringResource(R.string.tg_g_closed), Modifier.padding(end = 6.dp), size = 12.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle)
+                    if (t.unread > 0) Badge(t.unread)
+                }
+            }
+        }
+    }
+}

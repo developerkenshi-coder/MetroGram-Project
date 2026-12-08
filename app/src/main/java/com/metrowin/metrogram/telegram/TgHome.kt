@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -80,14 +81,37 @@ import kotlinx.coroutines.launch
  */
 @Composable
 internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession) {
-    var chat by rememberSaveable { mutableStateOf<Long?>(null) }
+    // The places the person went through, as text of ids (see [TgRoute]); the last one is on the screen and the back key takes it off.
+    var places by rememberSaveable { mutableStateOf("") }
+    val stack = TgRoute.stackOf(places)
+    fun set(l: List<TgRoute>) { places = TgRoute.textOf(l) }
+    fun push(r: TgRoute) = set(stack + r)
+    // A chat that is a forum opens on its topics; the chats reached from a page go over the pages, not on top of them.
+    fun jump(id: Long) = set(listOf(if (s.store.isForum(id)) TgRoute.Topics(id) else TgRoute.Chat(id)))
+    val incoming by TgIncoming.link.collectAsState()
     CompositionLocalProvider(LocalTgStore provides s.store) {
+    Box(Modifier.fillMaxSize()) {
     PageSwitch(
-        page = chat,
-        onBack = { chat = null },
-        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = { chat = it }) } },
-        detail = { id -> MetroFrame(ime = true) { TgConversationPage(id, s.store, offline, onBack = { chat = null }, onOpen = { chat = it }) } },
+        page = stack.lastOrNull(),
+        onBack = { set(stack.dropLast(1)) },
+        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }) } },
+        detail = { r ->
+            MetroFrame(ime = true) {
+                key(r) {
+                    when (r) {
+                        is TgRoute.Chat -> TgConversationPage(r.id, r.topic, s, offline, onBack = { set(stack.dropLast(1)) }, onOpen = ::jump, onInfo = { push(TgRoute.Info(r.id)) }, onThread = { chat, t -> push(TgRoute.Chat(chat, t)) })
+                        is TgRoute.Info -> TgInfoPage(r.id, s, onBack = { set(stack.dropLast(1)) }, onMembers = { push(TgRoute.Members(r.id)) }, onOpen = ::jump, onGone = { set(emptyList()) })
+                        is TgRoute.Members -> TgMembersPage(r.id, s, onOpen = ::jump)
+                        is TgRoute.Topics -> TgTopicsPage(r.id, s, onPick = { t -> push(TgRoute.Chat(r.id, TgTopic.Forum(t))) }, onInfo = { push(TgRoute.Info(r.id)) })
+                        TgRoute.New -> TgCreatePage(s, onDone = ::jump)
+                    }
+                }
+            }
+        },
     )
+    // A `t.me` link that Android handed to the app: shown with its address and asked about, never followed by itself.
+    incoming?.let { raw -> tmeOf(raw)?.let { t -> TgLinkDialog(t, raw, s, onOpenChat = ::jump, onClose = TgIncoming::clear) } ?: TgIncoming.clear() }
+    }
     }
 }
 
@@ -100,14 +124,13 @@ internal fun ConnectionLine(offline: Boolean, connecting: Boolean, modifier: Mod
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit) {
+private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit, onNew: () -> Unit) {
     val store = s.store
     val pager = rememberPagerState { 3 }
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var composing by remember { mutableStateOf(false) }
     BackHandler(enabled = searching || composing) { searching = false; query = ""; composing = false }
-    val notice by store.notice.collectAsState()
     var ask by rememberSaveable { mutableStateOf(false) }
     // The question of the exit sits over the whole page, in a box of its own: in the frame (a column) it would be put under it.
     Box(Modifier.fillMaxSize()) {
@@ -118,7 +141,7 @@ private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean,
         )
         Column(Modifier.padding(horizontal = 24.dp)) {
             ConnectionLine(offline, connecting)
-            notice?.let { ErrorText(errorText(it).orEmpty(), "tg:notice", Modifier.metroPress(onClick = store::clearNotice)) }
+            NoticeLine(store)
             if (searching && pager.currentPage < 2) MetroTextField(query, { query = it }, stringResource(R.string.tg_search), Modifier.padding(bottom = 6.dp).testTag("tg:search"))
         }
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
@@ -129,7 +152,12 @@ private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean,
             }
         }
         when (pager.currentPage) {
-            0 -> AppBar(listOf(AppBarItem(Mark.Search, stringResource(R.string.tg_search)) { searching = !searching; if (!searching) query = "" }))
+            0 -> AppBar(
+                listOf(
+                    AppBarItem(Mark.Add, stringResource(R.string.tg_g_new_title), onNew),
+                    AppBarItem(Mark.Search, stringResource(R.string.tg_search)) { searching = !searching; if (!searching) query = "" },
+                ),
+            )
             1 -> AppBar(
                 listOf(
                     AppBarItem(Mark.Add, stringResource(R.string.tg_new)) { composing = !composing },
@@ -235,6 +263,7 @@ private fun ChatRow(row: TgChatRow, modifier: Modifier) {
             Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (row.muted) MarkIcon(Mark.Moon, 14.dp, Modifier.semantics { contentDescription = muted }, colors.subtle)
                 if (row.pinned) MarkIcon(Mark.Pin, 14.dp, Modifier.semantics { contentDescription = pinned }, colors.subtle)
+                if (row.mentions > 0) MetroText("@", Modifier.testTag("tg:mention"), size = 16.sp, weight = FontWeight.SemiBold, color = accent)
                 if (row.unread > 0) Badge(row.unread)
             }
         }

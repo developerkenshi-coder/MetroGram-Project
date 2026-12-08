@@ -278,6 +278,7 @@ class TgChatsScreenTest {
         rule.onAllNodesWithTag("tg:fwd:chat").assertCountEquals(2)
         rule.onAllNodesWithTag("tg:fwd:chat").onFirst().performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
+        click("tg:fwd:send")
         val f = last<TdApi.ForwardMessages>()!!
         assertEquals(5L, f.fromChatId)
         assertTrue(f.chatId in listOf(5L, 6L))
