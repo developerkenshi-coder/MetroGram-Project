@@ -153,6 +153,9 @@ class TgStore(
     // ---- what TgInfo and the screens need to look up
 
     internal fun chatOf(id: Long): TdApi.Chat? = synchronized(lock) { chats[id] }
+
+    /** The chat on the screen (0 for none): its notifications are not shown. */
+    internal fun openChatId(): Long = synchronized(lock) { openId }
     internal fun userOf(id: Long): TdApi.User? = synchronized(lock) { users[id] }
     internal fun nameOf(id: Long): String = synchronized(lock) { userName(users[id]) }
     internal fun faceOf(u: TdApi.User?): TgFace? = synchronized(lock) { face(u?.profilePhoto) }

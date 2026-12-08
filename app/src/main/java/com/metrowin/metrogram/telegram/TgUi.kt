@@ -17,7 +17,9 @@ import com.metrowin.metrogram.ui.onAccent
 
 /** The words for what a message holds that this stage does not show: the photos, the voice messages and the rest come with the stage of the media. */
 @Composable
-internal fun kindLabel(k: TgKind): String = stringResource(
+internal fun kindLabel(k: TgKind): String = stringResource(kindRes(k))
+
+internal fun kindRes(k: TgKind): Int =
     when (k) {
         TgKind.Text, TgKind.Other -> R.string.tg_k_other
         TgKind.Photo -> R.string.tg_k_photo
@@ -33,8 +35,7 @@ internal fun kindLabel(k: TgKind): String = stringResource(
         TgKind.Poll -> R.string.tg_k_poll
         TgKind.Call -> R.string.tg_k_call
         TgKind.Service -> R.string.tg_k_service
-    },
-)
+    }
 
 /** "Photo · the caption": a message as a line of text. */
 @Composable

@@ -120,6 +120,10 @@ class TgSession(
 
     private var client: TdGateway? = null
     private var collecting: Job? = null
+    private val observers = java.util.concurrent.CopyOnWriteArrayList<(TdApi.Object) -> Unit>()
+
+    /** [f] sees every update after the store did (notifications, the number for the tile, shortcuts); it must not block. */
+    fun observe(f: (TdApi.Object) -> Unit) { observers += f }
 
     init {
         if (_state.value == TgAuth.Starting) {
@@ -136,6 +140,8 @@ class TgSession(
 
     private fun onUpdate(update: TdApi.Object) {
         store.onUpdate(update)
+        // An observer that fails must not stop the updates of the account.
+        observers.forEach { runCatching { it(update) } }
         when (update) {
             is TdApi.UpdateAuthorizationState -> onAuthorization(update.authorizationState)
             is TdApi.UpdateConnectionState -> {
