@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
@@ -14,7 +15,16 @@ class TelegramActivity : MetroActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         super.onCreate(savedInstanceState)
+        offer(intent)
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        offer(intent)
+    }
+
+    /** A `t.me` link that the person chose to open with this app: only kept; the page asks before anything is opened or joined. */
+    private fun offer(i: Intent?) { if (i?.action == Intent.ACTION_VIEW) TgIncoming.offer(i.data?.toString()) }
 
     override fun onStop() {
         super.onStop()

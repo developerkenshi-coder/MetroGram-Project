@@ -33,6 +33,23 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- t.me links, when the person picks this app for them. No android:autoVerify: the domain is not claimed, nothing opens without the choice of the person,
+                 and even then the app only asks "open this address?" and never follows a link by itself. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="t.me" />
+                <data android:host="telegram.me" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tg" android:host="join" />
+                <data android:scheme="tg" android:host="resolve" />
+            </intent-filter>
         </activity>
 
         <!-- Hands a copy of one file to the app that opens it, or lets the camera app write one photo: private cache only, folders `open` and `camera`. -->
