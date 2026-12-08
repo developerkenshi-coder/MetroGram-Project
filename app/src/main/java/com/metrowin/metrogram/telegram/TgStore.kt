@@ -150,6 +150,9 @@ class TgStore(
     /** A chat that is a forum opens on its list of topics. */
     fun isForum(chatId: Long): Boolean = synchronized(lock) { isForum(chats[chatId]) }
 
+    /** Has the client told about this chat yet? */
+    fun knows(chatId: Long): Boolean = synchronized(lock) { chats.containsKey(chatId) }
+
     // ---- what TgInfo and the screens need to look up
 
     internal fun chatOf(id: Long): TdApi.Chat? = synchronized(lock) { chats[id] }

@@ -98,7 +98,15 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     val context = LocalContext.current
     LaunchedEffect(Unit) { NotifyControl.apply(context) }
     val wanted by TgOpen.chat.collectAsState()
-    LaunchedEffect(wanted) { if (wanted != 0L) { TgOpen.chat.value = 0; jump(wanted) } }
+    // The chat may not be known yet right after the start (a forum must open on its topics): wait for it, but not for ever.
+    val rows by s.store.main.collectAsState()
+    LaunchedEffect(wanted, rows) {
+        if (wanted == 0L) return@LaunchedEffect
+        if (!s.store.knows(wanted)) delay(3000)
+        val id = wanted
+        TgOpen.chat.value = 0
+        jump(id)
+    }
     CompositionLocalProvider(LocalTgStore provides s.store) {
     Box(Modifier.fillMaxSize()) {
     PageSwitch(
