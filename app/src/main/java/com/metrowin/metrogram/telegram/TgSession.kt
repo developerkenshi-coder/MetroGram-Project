@@ -87,6 +87,8 @@ class TgSession(
     before: Job? = null,
     auto: () -> TgAuto = { TgAuto.Tap },
     wifi: () -> Boolean = { false },
+    /** Called once, before the first update can come: where whoever listens ([observe]) registers, so that no update is missed. */
+    attach: (TgSession) -> Unit = {},
 ) {
     private val _state = MutableStateFlow<TgAuth>(
         when {
@@ -126,6 +128,7 @@ class TgSession(
     fun observe(f: (TdApi.Object) -> Unit) { observers += f }
 
     init {
+        attach(this)
         if (_state.value == TgAuth.Starting) {
             scope.launch {
                 before?.join()

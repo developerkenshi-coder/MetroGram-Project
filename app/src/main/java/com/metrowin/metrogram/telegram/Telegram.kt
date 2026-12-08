@@ -34,11 +34,10 @@ object Telegram {
         private set
 
     /** Notifications, the number for the tile and shortcuts follow every session, whoever opened it. */
-    private fun attach(app: Context, s: TgSession): TgSession {
+    private fun attach(app: Context): (TgSession) -> Unit = { s ->
         notifier = TgNotifier(app, scope, s, { foreground })
         TileUnread(scope, s, TileUnread.real(app))
         TgShortcuts(app, scope, s)
-        return s
     }
 
     @Synchronized
@@ -73,7 +72,7 @@ object Telegram {
         current?.takeIf { it.state.value != TgAuth.Closed }?.let { return it }
         // Debug build only: a file `tgdemo` in the files folder of the app (adb run-as) switches the made-up Telegram on.
         if (BuildConfig.DEBUG && File(context.applicationContext.filesDir, "tgdemo").exists()) demo()?.let { g ->
-            return attach(context.applicationContext, TgSession(scope, TgParams(1, "demo", "", "", "en", "demo", "1", "1"), TgKey(ByteArray(32), fresh = false), {}, { g }, current?.closed, { TgPrefs.auto(context) }, { TgPrefs.onWifi(context) })).also { current = it }
+            return TgSession(scope, TgParams(1, "demo", "", "", "en", "demo", "1", "1"), TgKey(ByteArray(32), fresh = false), {}, { g }, current?.closed, { TgPrefs.auto(context) }, { TgPrefs.onWifi(context) }, attach(context.applicationContext)).also { current = it }
         }
         val app = context.applicationContext
         TgOut.sweep(app)
@@ -85,6 +84,6 @@ object Telegram {
         )
         val keyed = BuildConfig.TELEGRAM_API_ID > 0 && BuildConfig.TELEGRAM_API_HASH.isNotBlank()
         val key = if (keyed) TgKeyStore(File(app.noBackupFilesDir, "tdlib.key")).load() else null
-        return attach(app, TgSession(scope, params, key, { root.deleteRecursively() }, { RealTdGateway() }, current?.closed, { TgPrefs.auto(app) }, { TgPrefs.onWifi(app) })).also { current = it }
+        return TgSession(scope, params, key, { root.deleteRecursively() }, { RealTdGateway() }, current?.closed, { TgPrefs.auto(app) }, { TgPrefs.onWifi(app) }, attach(app)).also { current = it }
     }
 }
