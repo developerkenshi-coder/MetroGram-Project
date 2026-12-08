@@ -1,0 +1,76 @@
+package com.metrowin.metrogram.telegram
+
+import android.media.MediaPlayer
+import android.media.PlaybackParams
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** What the one player says: which file ([fileId], 0 for none), whether it plays, where it is and how long it is (milliseconds), and its speed. */
+data class TgPlay(val fileId: Int = 0, val playing: Boolean = false, val pos: Int = 0, val len: Int = 0, val speed: Float = 1f)
+
+val PLAY_SPEEDS = floatArrayOf(1f, 1.5f, 2f)
+
+/** The next speed of the voice player: 1x, 1.5x, 2x, and round again. */
+fun nextSpeed(current: Float): Float = PLAY_SPEEDS[(PLAY_SPEEDS.indexOfFirst { it >= current - 0.01f }.let { if (it < 0) PLAY_SPEEDS.lastIndex else it } + 1) % PLAY_SPEEDS.size]
+
+/** The Android player, one voice message or song at a time, for files that are on this phone. It stops with the screen (see [stop]). */
+object TgPlayer {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var mp: MediaPlayer? = null
+    private var tick: Job? = null
+    private val _state = MutableStateFlow(TgPlay())
+    val state: StateFlow<TgPlay> = _state.asStateFlow()
+
+    /** Play [path] (the file [fileId]); the same file again pauses, or goes on. */
+    fun toggle(fileId: Int, path: String) {
+        val p = mp
+        if (p != null && _state.value.fileId == fileId) {
+            if (p.isPlaying) { p.pause(); _state.value = _state.value.copy(playing = false) } else { p.start(); applySpeed(p); _state.value = _state.value.copy(playing = true); ticking() }
+            return
+        }
+        val speed = _state.value.speed
+        stop()
+        val m = MediaPlayer()
+        try {
+            m.setDataSource(path)
+            m.setOnCompletionListener { _state.value = _state.value.copy(playing = false, pos = 0); tick?.cancel() }
+            m.setOnErrorListener { _, _, _ -> stop(); true }
+            m.prepare()
+            m.start()
+            mp = m
+            _state.value = TgPlay(fileId, true, 0, m.duration, speed)
+            applySpeed(m)
+            ticking()
+        } catch (_: Exception) { runCatching { m.release() }; mp = null; _state.value = TgPlay(speed = speed) }
+    }
+
+    private fun applySpeed(p: MediaPlayer) { runCatching { p.playbackParams = PlaybackParams().setSpeed(_state.value.speed) } }
+
+    private fun ticking() {
+        tick?.cancel()
+        tick = scope.launch { while (true) { mp?.let { _state.value = _state.value.copy(pos = runCatching { it.currentPosition }.getOrDefault(0)) }; delay(200) } }
+    }
+
+    /** Jumps to [fraction] (0..1) of the file. */
+    fun seek(fraction: Float) { mp?.let { it.seekTo((it.duration * fraction.coerceIn(0f, 1f)).toInt()); _state.value = _state.value.copy(pos = it.currentPosition) } }
+
+    fun faster() {
+        val s = nextSpeed(_state.value.speed)
+        _state.value = _state.value.copy(speed = s)
+        mp?.takeIf { it.isPlaying }?.let(::applySpeed)
+    }
+
+    fun stop() {
+        tick?.cancel()
+        mp?.let { runCatching { it.stop() }; runCatching { it.release() } }
+        mp = null
+        _state.value = TgPlay(speed = _state.value.speed)
+    }
+}

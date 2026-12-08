@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only places the provider can hand out: copies in the private cache, one folder to open a file in another app, one for the camera. -->
+<paths>
+    <cache-path name="open" path="open/" />
+    <cache-path name="camera" path="camera/" />
+</paths>

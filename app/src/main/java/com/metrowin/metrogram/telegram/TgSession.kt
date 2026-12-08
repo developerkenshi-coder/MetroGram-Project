@@ -76,6 +76,8 @@ class TgSession(
     private val wipe: () -> Unit,
     private val gateway: () -> TdGateway,
     before: Job? = null,
+    auto: () -> TgAuto = { TgAuto.Tap },
+    wifi: () -> Boolean = { false },
 ) {
     private val _state = MutableStateFlow<TgAuth>(
         when {
@@ -97,7 +99,7 @@ class TgSession(
     val connecting: StateFlow<Boolean> = _connecting.asStateFlow()
 
     /** The chats and the conversation of the account: fed by every update that comes, asked through the client. */
-    val store = TgStore(scope, { f -> client?.send(f) ?: TdApi.Error(500, "no client") })
+    val store = TgStore(scope, { f -> client?.send(f) ?: TdApi.Error(500, "no client") }, auto = auto, wifi = wifi)
 
     private val done: CompletableJob = Job()
 

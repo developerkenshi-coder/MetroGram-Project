@@ -17,8 +17,11 @@ enum class TgChatKind { Private, Group, Channel, Bot, Secret }
 /** A chat as one line of the list. [typing] is not null while someone writes (the names, empty for a private chat); [draft] is the text left unsent. */
 data class TgChatRow(
     val id: Long, val title: String, val kind: TgChatKind, val preview: TgPreview, val date: Int, val unread: Int,
-    val muted: Boolean, val pinned: Boolean, val draft: String?, val typing: String?,
+    val muted: Boolean, val pinned: Boolean, val draft: String?, val typing: String?, val face: TgFace? = null,
 )
+
+/** The photo of a chat or a person: the tiny blurred [mini] first, then the small [file] when it is down. */
+class TgFace(val file: TgFile, val mini: ByteArray?)
 
 enum class TgSend { Sending, Sent, Read, Failed }
 
@@ -28,15 +31,16 @@ data class TgReply(val id: Long, val who: String?, val kind: TgKind, val text: S
 data class TgBubble(
     val id: Long, val date: Int, val outgoing: Boolean, val sender: String?, val kind: TgKind, val text: String, val spans: List<TgSpan>,
     val reply: TgReply?, val forwardedFrom: String?, val edited: Boolean, val send: TgSend,
+    val media: TgMedia? = null, val link: TgLinkCard? = null, val albumId: Long = 0, val parts: List<TgBubble> = emptyList(),
 )
 
 /** The open conversation: [bubbles] oldest first; [atStart] when the whole history is here; [draft] the text kept for this chat when it was opened. */
 data class TgConv(
     val chatId: Long, val title: String, val kind: TgChatKind, val bubbles: List<TgBubble>, val atStart: Boolean, val loading: Boolean,
-    val typing: String?, val canWrite: Boolean, val draft: String,
+    val typing: String?, val canWrite: Boolean, val draft: String, val face: TgFace? = null,
 )
 
-class TgContact(val id: Long, val name: String)
+class TgContact(val id: Long, val name: String, val phone: String = "", val face: TgFace? = null)
 
 /**
  * What the screens know of the account: the chats, the open conversation, the contacts, built from what TDLib says ([onUpdate]) and the answers to what is asked.
@@ -46,12 +50,18 @@ class TgStore(
     private val scope: CoroutineScope,
     private val call: suspend (TdApi.Function<*>) -> TdApi.Object,
     private val now: () -> Long = System::currentTimeMillis,
+    /** What the user lets the app download by itself, and whether the phone is on Wi-Fi now. */
+    private val auto: () -> TgAuto = { TgAuto.Tap },
+    private val wifi: () -> Boolean = { false },
 ) {
     private val lock = Any()
     private val chats = HashMap<Long, TdApi.Chat>()
     private val users = HashMap<Long, TdApi.User>()
     private val askedUsers = HashSet<Long>()
     private val writing = HashMap<Long, HashMap<Long, Long>>()
+    private val files = HashMap<Int, TdApi.File>()
+    private val faceIds = HashSet<Int>()
+    private val temps = HashMap<Long, java.io.File>()
 
     private val _main = MutableStateFlow<List<TgChatRow>>(emptyList())
     private val _archive = MutableStateFlow<List<TgChatRow>>(emptyList())
@@ -148,9 +158,15 @@ class TgStore(
         val draft = (c.draftMessage?.content as? TdApi.DraftMessageContentText)?.text?.text?.takeIf { it.isNotBlank() }
         return TgChatRow(
             c.id, c.title.orEmpty(), kindOf(c), previewOf(c.lastMessage?.content), c.lastMessage?.date ?: 0, c.unreadCount,
-            n != null && !n.useDefaultMuteFor && n.muteFor > 0, position(c, list)?.isPinned == true, draft, writingNames(c.id),
+            n != null && !n.useDefaultMuteFor && n.muteFor > 0, position(c, list)?.isPinned == true, draft, writingNames(c.id), face(c.photo),
         )
     }
+
+    private fun latest(f: TdApi.File?): TgFile? = f?.let { fileOf(files[it.id] ?: it) }
+
+    private fun face(p: TdApi.ChatPhotoInfo?): TgFace? = p?.small?.let { s -> faceIds.add(s.id); latest(s)?.let { TgFace(it, p.minithumbnail?.data) } }
+
+    private fun face(p: TdApi.ProfilePhoto?): TgFace? = p?.small?.let { s -> faceIds.add(s.id); latest(s)?.let { TgFace(it, p.minithumbnail?.data) } }
 
     private fun rows(list: TdApi.ChatList): List<TgChatRow> =
         chats.values.mapNotNull { c -> position(c, list)?.let { c to it.order } }.sortedWith(compareByDescending<Pair<TdApi.Chat, Long>> { it.second }.thenByDescending { it.first.id }).map { row(it.first, list) }
@@ -187,6 +203,8 @@ class TgStore(
             is TdApi.UpdateChatNotificationSettings -> chat(u.chatId)?.let { it.notificationSettings = u.notificationSettings; publish() }
             is TdApi.UpdateChatDraftMessage -> chat(u.chatId)?.let { it.draftMessage = u.draftMessage; if (u.positions != null) it.positions = u.positions; publish() }
             is TdApi.UpdateUser -> { users[u.user.id] = u.user; publish() }
+            is TdApi.UpdateFile -> { files[u.file.id] = u.file; if (u.file.id in faceIds) publish() else if (openId != 0L) publishConv() }
+            is TdApi.UpdatePoll -> msgs.values.firstOrNull { (it.content as? TdApi.MessagePoll)?.poll?.id == u.poll.id }?.let { (it.content as TdApi.MessagePoll).poll = u.poll; publishConv() }
             is TdApi.UpdateChatAction -> {
                 val who = when (val s = u.senderId) { is TdApi.MessageSenderUser -> s.userId; is TdApi.MessageSenderChat -> s.chatId; else -> 0L }
                 val m = writing.getOrPut(u.chatId) { HashMap() }
@@ -197,11 +215,14 @@ class TgStore(
                 }
                 publish()
             }
-            is TdApi.UpdateNewMessage -> if (u.message.chatId == openId) { msgs[u.message.id] = u.message; publishConv() }
+            is TdApi.UpdateNewMessage -> if (u.message.chatId == openId) { msgs[u.message.id] = u.message; autoFetch(u.message); publishConv() }
             is TdApi.UpdateMessageContent -> if (u.chatId == openId) msgs[u.messageId]?.let { it.content = u.newContent; publishConv() }
             is TdApi.UpdateMessageEdited -> if (u.chatId == openId) msgs[u.messageId]?.let { it.editDate = u.editDate; publishConv() }
             is TdApi.UpdateDeleteMessages -> if (u.chatId == openId && u.isPermanent) { u.messageIds.forEach { msgs.remove(it) }; publishConv() }
-            is TdApi.UpdateMessageSendSucceeded -> if (u.message.chatId == openId) { msgs.remove(u.oldMessageId); msgs[u.message.id] = u.message; publishConv() }
+            is TdApi.UpdateMessageSendSucceeded -> {
+                dropTemp(u.oldMessageId)
+                if (u.message.chatId == openId) { msgs.remove(u.oldMessageId); msgs[u.message.id] = u.message; publishConv() }
+            }
             is TdApi.UpdateMessageSendFailed -> if (u.message.chatId == openId) {
                 msgs.remove(u.oldMessageId); msgs[u.message.id] = u.message
                 if (u.message.sendingState !is TdApi.MessageSendingStateFailed) u.message.sendingState = TdApi.MessageSendingStateFailed(u.error, false, false, false, false, 0, 0.0)
@@ -248,7 +269,7 @@ class TgStore(
             ids.map { id -> async { synchronized(lock) { users[id] } ?: call(TdApi.GetUser(id)) as? TdApi.User } }.awaitAll().filterNotNull()
         }
         synchronized(lock) { found.forEach { users[it.id] = it } }
-        _contacts.value = found.map { TgContact(it.id, userName(it).ifBlank { it.usernames?.editableUsername.orEmpty() }) }.sortedBy { it.name.lowercase() }
+        _contacts.value = synchronized(lock) { found.map { TgContact(it.id, userName(it).ifBlank { it.usernames?.editableUsername.orEmpty() }, it.phoneNumber.orEmpty(), face(it.profilePhoto)) } }.sortedBy { it.name.lowercase() }
     }
 
     /** The private chat with [userId] (made when it is the first), or null. */
@@ -307,7 +328,7 @@ class TgStore(
                 if (openId == id) {
                     if (r is TdApi.Messages) {
                         val before = msgs.size
-                        r.messages.orEmpty().filterNotNull().filter { it.chatId == id }.forEach { msgs[it.id] = it }
+                        r.messages.orEmpty().filterNotNull().filter { it.chatId == id }.forEach { msgs[it.id] = it; autoFetch(it) }
                         if (msgs.size == before) atStart = true
                     } else fail(r)
                     publishConv()
@@ -322,8 +343,8 @@ class TgStore(
         val c = chats[id]
         val kind = c?.let(::kindOf) ?: TgChatKind.Private
         _conv.value = TgConv(
-            id, c?.title.orEmpty(), kind, msgs.values.map { bubble(it, c) }, atStart, loadingOlder, writingNames(id),
-            kind != TgChatKind.Channel && c?.permissions?.canSendBasicMessages != false, draftOpened,
+            id, c?.title.orEmpty(), kind, groupAlbums(msgs.values.map { bubble(it, c) }), atStart, loadingOlder, writingNames(id),
+            kind != TgChatKind.Channel && c?.permissions?.canSendBasicMessages != false, draftOpened, face(c?.photo),
         )
     }
 
@@ -358,8 +379,8 @@ class TgStore(
             else -> TgSend.Sent
         }
         return TgBubble(
-            m.id, m.date, m.isOutgoing, if (!m.isOutgoing && (kind == TgChatKind.Group)) senderName(m.senderId) else null, preview.kind, preview.text, spansOf(words),
-            reply, origin(m.forwardInfo?.origin), m.editDate > 0, send,
+            m.id, m.date, m.isOutgoing, if (!m.isOutgoing && (kind == TgChatKind.Group)) senderName(m.senderId) else null, preview.kind, words?.text ?: preview.text, spansOf(words),
+            reply, origin(m.forwardInfo?.origin), m.editDate > 0, send, mediaOf(m.content, ::latest), linkOf(m.content, ::latest), m.mediaAlbumId,
         )
     }
 
@@ -386,7 +407,10 @@ class TgStore(
 
     fun delete(messageId: Long, forAll: Boolean) {
         val id = synchronized(lock) { openId }
-        if (id != 0L) fire(TdApi.DeleteMessages(id, longArrayOf(messageId), forAll))
+        if (id != 0L) {
+            synchronized(lock) { dropTemp(messageId) }
+            fire(TdApi.DeleteMessages(id, longArrayOf(messageId), forAll))
+        }
     }
 
     /** What the person may do to a message (delete it for everybody, edit it): asked of Telegram, which knows the rules and the time limits. */
@@ -436,7 +460,90 @@ class TgStore(
         if (fresh.isNotEmpty()) fire(TdApi.ViewMessages(id, fresh.toLongArray(), TdApi.MessageSourceChatHistory(), false))
     }
 
+    // ---- files
+
+    /** Starts the download of [fileId] (a tap, or the policy of the user). The progress comes back as updates of the file. */
+    fun download(fileId: Int, priority: Int = 16) {
+        scope.launch {
+            val r = call(TdApi.DownloadFile(fileId, priority, 0, 0, false))
+            if (r is TdApi.File) synchronized(lock) { files[r.id] = r; if (openId != 0L) publishConv() } else fail(r)
+        }
+    }
+
+    fun cancelDownload(fileId: Int) { scope.launch { call(TdApi.CancelDownloadFile(fileId, false)) } }
+
+    /** A message that came in: the files the user's policy lets come down without a tap (never in a message of this phone). */
+    private fun autoFetch(m: TdApi.Message) {
+        if (m.isOutgoing) return
+        val media = mediaOf(m.content, ::latest) ?: return
+        autoFiles(media, auto(), wifi()).forEach { download(it.id, 1) }
+    }
+
+    // ---- sending
+
+    private fun reply(to: Long) = if (to != 0L) TdApi.InputMessageReplyToMessage(to, null, 0, null) else null
+
+    private fun caption(t: String) = TdApi.FormattedText(t.trim().take(MAX_CAPTION), emptyArray())
+
+    /**
+     * Sends [items] (files already in the private cache, see [TgOut]) to the open chat with a [caption] on the first: one message, or an album when there are more.
+     * The files are deleted when the send is done, or at once when Telegram refuses it.
+     */
+    fun sendMedia(items: List<TgOutgoing>, caption: String, replyTo: Long = 0) {
+        val id = synchronized(lock) { openId }
+        if (id == 0L || items.isEmpty()) { items.forEach { TgOut.drop(it.file) }; return }
+        // An album holds pictures and videos together, or files together, never both: two groups, the caption on the first.
+        val groups = items.partition { it.kind != OutKind.Doc }.toList().filter { it.isNotEmpty() }
+        groups.forEachIndexed { g, group ->
+            val contents = group.mapIndexed { i, o -> o.content(caption(if (g == 0 && i == 0) caption else "")) }
+            scope.launch {
+                val r = if (contents.size == 1) call(TdApi.SendMessage(id, null, reply(replyTo), null, null, contents[0]))
+                else call(TdApi.SendMessageAlbum(id, null, reply(replyTo), null, contents.toTypedArray()))
+                val sent = when (r) { is TdApi.Message -> listOf(r); is TdApi.Messages -> r.messages.orEmpty().filterNotNull(); else -> emptyList() }
+                if (sent.isEmpty()) { fail(r); group.forEach { TgOut.drop(it.file) } }
+                else synchronized(lock) { sent.forEachIndexed { i, m -> group.getOrNull(i)?.let { temps[m.id] = it.file } } }
+            }
+        }
+    }
+
+    /** A voice message recorded in the private cache ([seconds] long, OGG with Opus). */
+    fun sendVoice(file: java.io.File, seconds: Int) {
+        val id = synchronized(lock) { openId }
+        if (id == 0L) { TgOut.drop(file); return }
+        scope.launch {
+            val r = call(TdApi.SendMessage(id, null, null, null, null, TdApi.InputMessageVoiceNote(TdApi.InputVoiceNote(TdApi.InputFileLocal(file.path), seconds, ByteArray(0)), caption(""), null)))
+            if (r is TdApi.Message) synchronized(lock) { temps[r.id] = file } else { fail(r); TgOut.drop(file) }
+        }
+    }
+
+    fun sendLocation(lat: Double, lon: Double) {
+        val id = synchronized(lock) { openId }
+        if (id != 0L) fire(TdApi.SendMessage(id, null, null, null, null, TdApi.InputMessageLocation(TdApi.Location(lat, lon, 0.0))))
+    }
+
+    /** One of the contacts of the account, with the number Telegram gave. */
+    fun sendContact(userId: Long) {
+        val id = synchronized(lock) { openId }
+        val u = synchronized(lock) { users[userId] } ?: return
+        if (id != 0L && !u.phoneNumber.isNullOrBlank()) fire(TdApi.SendMessage(id, null, null, null, null, TdApi.InputMessageContact(TdApi.Contact(u.phoneNumber, u.firstName.orEmpty(), u.lastName.orEmpty(), "", userId))))
+    }
+
+    /** Sends again a message that failed: its file is still in the cache. */
+    fun retry(messageId: Long) {
+        val id = synchronized(lock) { openId }
+        if (id != 0L) fire(TdApi.ResendMessages(id, longArrayOf(messageId), null, 0))
+    }
+
+    private fun dropTemp(messageId: Long) { temps.remove(messageId)?.let(TgOut::drop) }
+
+    /** A vote on the poll of [messageId]: the numbers of the options (none takes the vote back). */
+    fun vote(messageId: Long, options: IntArray) {
+        val id = synchronized(lock) { openId }
+        if (id != 0L) fire(TdApi.SetPollAnswer(id, messageId, options))
+    }
+
     companion object {
+        const val MAX_CAPTION = 1024
         const val PAGE_CHATS = 30
         const val PAGE_MESSAGES = 30
         const val MAX_TEXT = 4096

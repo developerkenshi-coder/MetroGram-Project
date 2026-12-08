@@ -43,10 +43,5 @@ internal fun lineOf(kind: TgKind, text: String): String {
     return if (kind == TgKind.Text && one.isNotEmpty()) one else kindLabel(kind) + if (one.isEmpty()) "" else " · $one"
 }
 
-/** The face of a chat or a person: a circle in the accent with the initials; the photos come with the stage of the media. */
-@Composable
-internal fun TgAvatar(title: String, size: Dp, modifier: Modifier = Modifier) {
-    Box(modifier.size(size).background(LocalAccent.current), contentAlignment = Alignment.Center) {
-        MetroText(initials(title), size = (size.value * 0.42f).sp, weight = FontWeight.SemiBold, color = onAccent(), maxLines = 1)
-    }
-}
+/** The microphone of the conversation: the real one, or a made-up one in a test. */
+internal val LocalVoiceRecorder = androidx.compose.runtime.staticCompositionLocalOf<VoiceRecorder?> { null }

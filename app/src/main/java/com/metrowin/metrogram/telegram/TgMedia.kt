@@ -1,0 +1,203 @@
+package com.metrowin.metrogram.telegram
+
+import java.util.Locale
+import org.drinkless.tdlib.TdApi
+
+/** A file of TDLib as the screens need it: where it is on this phone when it is whole, how far a download or an upload went. Nothing of its path is ever logged. */
+class TgFile(
+    val id: Int, val size: Long, val path: String?, val done: Boolean, val loading: Boolean, val got: Long, val uploading: Boolean, val sent: Long,
+) {
+    /** 0..1 of the download, or of the upload while one runs; 0 when the size is not known. */
+    val progress: Float get() {
+        val total = size.takeIf { it > 0 } ?: return 0f
+        return ((if (uploading) sent else got).toFloat() / total).coerceIn(0f, 1f)
+    }
+}
+
+fun fileOf(f: TdApi.File?): TgFile? {
+    f ?: return null
+    val local = f.local
+    val path = local?.path?.takeIf { it.isNotEmpty() }
+    // A file this phone made (an outgoing one) is whole on disk with nothing to download.
+    return TgFile(
+        f.id, maxOf(f.size, f.expectedSize), path, local?.isDownloadingCompleted == true && path != null, local?.isDownloadingActive == true,
+        local?.downloadedSize ?: 0, f.remote?.isUploadingActive == true, f.remote?.uploadedSize ?: 0,
+    )
+}
+
+/** One size of a picture: [file] at [w] by [h] pixels. */
+class TgPic(val file: TgFile, val w: Int, val h: Int)
+
+enum class ClipKind { Video, Animation, Round }
+
+/** What a message carries besides words. [mini] is the tiny JPEG that comes inside the message itself (the blurred preview, always at hand). */
+sealed interface TgMedia {
+    val mini: ByteArray? get() = null
+
+    class Photo(val sizes: List<TgPic>, override val mini: ByteArray?, val w: Int, val h: Int) : TgMedia
+    class Clip(val kind: ClipKind, val file: TgFile, val thumb: TgPic?, override val mini: ByteArray?, val duration: Int, val w: Int, val h: Int, val name: String) : TgMedia
+    class Voice(val file: TgFile, val duration: Int) : TgMedia
+    class Audio(val file: TgFile, val duration: Int, val title: String, val performer: String, val name: String) : TgMedia
+    class Doc(val file: TgFile, val name: String, val mime: String, val thumb: TgPic?, override val mini: ByteArray?) : TgMedia
+    class Sticker(val file: TgFile, val thumb: TgPic?, val emoji: String, val animated: Boolean, val w: Int, val h: Int) : TgMedia
+    class Place(val lat: Double, val lon: Double) : TgMedia
+    class Card(val name: String, val phone: String, val userId: Long) : TgMedia
+    class Poll(val question: String, val options: List<TgPollOption>, val total: Int, val closed: Boolean, val anonymous: Boolean, val multiple: Boolean, val voted: Boolean, val quiz: Boolean) : TgMedia
+}
+
+class TgPollOption(val text: String, val votes: Int, val percent: Int, val chosen: Boolean, val correct: Boolean)
+
+/** The preview of a link that came with a message (`WebPage` of the old API): the site, the title, a few words and maybe a picture. */
+class TgLinkCard(val url: String, val site: String, val title: String, val text: String, val photo: TgMedia.Photo?)
+
+private fun pic(t: TdApi.Thumbnail?, f: (TdApi.File?) -> TgFile?): TgPic? = t?.let { x -> f(x.file)?.let { TgPic(it, x.width, x.height) } }
+
+private fun photoOf(p: TdApi.Photo?, f: (TdApi.File?) -> TgFile?): TgMedia.Photo? {
+    p ?: return null
+    val sizes = p.sizes.orEmpty().mapNotNull { s -> f(s.photo)?.let { TgPic(it, s.width, s.height) } }.sortedBy { maxOf(it.w, it.h) }
+    val big = sizes.lastOrNull()
+    return if (sizes.isEmpty() && p.minithumbnail == null) null else TgMedia.Photo(sizes, p.minithumbnail?.data, big?.w ?: p.minithumbnail?.width ?: 0, big?.h ?: p.minithumbnail?.height ?: 0)
+}
+
+/** The media of a message, or null for a message of words only. [f] gives the latest state of a file (the one TDLib told in its updates). */
+fun mediaOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgMedia? = when (c) {
+    is TdApi.MessagePhoto -> photoOf(c.photo, f)
+    is TdApi.MessageVideo -> c.video?.let { v -> f(v.video)?.let { TgMedia.Clip(ClipKind.Video, it, pic(v.thumbnail, f), v.minithumbnail?.data, v.duration, v.width, v.height, v.fileName.orEmpty()) } }
+    is TdApi.MessageAnimation -> c.animation?.let { a -> f(a.animation)?.let { TgMedia.Clip(ClipKind.Animation, it, pic(a.thumbnail, f), a.minithumbnail?.data, a.duration, a.width, a.height, a.fileName.orEmpty()) } }
+    is TdApi.MessageVideoNote -> c.videoNote?.let { v -> f(v.video)?.let { TgMedia.Clip(ClipKind.Round, it, pic(v.thumbnail, f), v.minithumbnail?.data, v.duration, v.length, v.length, "") } }
+    is TdApi.MessageVoiceNote -> c.voiceNote?.let { v -> f(v.voice)?.let { TgMedia.Voice(it, v.duration) } }
+    is TdApi.MessageAudio -> c.audio?.let { a -> f(a.audio)?.let { TgMedia.Audio(it, a.duration, a.title.orEmpty(), a.performer.orEmpty(), a.fileName.orEmpty()) } }
+    is TdApi.MessageDocument -> c.document?.let { d -> f(d.document)?.let { TgMedia.Doc(it, d.fileName.orEmpty(), d.mimeType.orEmpty(), pic(d.thumbnail, f), d.minithumbnail?.data) } }
+    is TdApi.MessageSticker -> c.sticker?.let { s ->
+        f(s.sticker)?.let { TgMedia.Sticker(it, pic(s.thumbnail, f), s.emoji.orEmpty(), s.format !is TdApi.StickerFormatWebp, s.width, s.height) }
+    }
+    is TdApi.MessageLocation -> c.location?.let { TgMedia.Place(it.latitude, it.longitude) }
+    is TdApi.MessageContact -> c.contact?.let { TgMedia.Card(listOf(it.firstName, it.lastName).filter { n -> !n.isNullOrBlank() }.joinToString(" "), it.phoneNumber.orEmpty(), it.userId) }
+    is TdApi.MessagePoll -> c.poll?.let { p ->
+        val quiz = p.type as? TdApi.PollTypeQuiz
+        val options = p.options.orEmpty().mapIndexed { i, o -> TgPollOption(o.text?.text.orEmpty(), o.voterCount, o.votePercentage, o.isChosen, quiz?.correctOptionIds?.contains(i) == true) }
+        TgMedia.Poll(p.question?.text.orEmpty(), options, p.totalVoterCount, p.isClosed, p.isAnonymous, p.allowsMultipleAnswers, options.any { it.chosen }, quiz != null)
+    }
+    else -> null
+}
+
+/** The preview of a link of a text message, or null when there is none. */
+fun linkOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgLinkCard? {
+    val p = (c as? TdApi.MessageText)?.linkPreview ?: return null
+    val photo = when (val t = p.type) {
+        is TdApi.LinkPreviewTypePhoto -> photoOf(t.photo, f)
+        is TdApi.LinkPreviewTypeArticle -> photoOf(t.photo, f)
+        else -> null
+    }
+    val card = TgLinkCard(p.url.orEmpty(), p.siteName.orEmpty(), p.title.orEmpty(), p.description?.text.orEmpty(), photo)
+    return if (card.title.isEmpty() && card.text.isEmpty() && card.site.isEmpty()) null else card
+}
+
+// ---- pure helpers
+
+/** "1.5 MB", "230 KB", "12 B": 1024 steps, one decimal under 10. */
+fun sizeText(bytes: Long, locale: Locale = Locale.ROOT): String {
+    if (bytes < 1024) return "$bytes B"
+    val units = arrayOf("KB", "MB", "GB", "TB")
+    var v = bytes / 1024.0
+    var i = 0
+    while (v >= 1024 && i < units.lastIndex) { v /= 1024; i++ }
+    return (if (v < 10) String.format(locale, "%.1f", v) else String.format(locale, "%.0f", v)) + " " + units[i]
+}
+
+/** "0:07", "1:05", "1:02:03". */
+fun durationText(seconds: Int): String {
+    val s = seconds.coerceAtLeast(0)
+    val h = s / 3600
+    val m = s % 3600 / 60
+    val r = s % 60
+    return if (h > 0) "%d:%02d:%02d".format(Locale.ROOT, h, m, r) else "%d:%02d".format(Locale.ROOT, m, r)
+}
+
+/** The size of [sizes] (ascending) to show in a bubble: the first at least [want] pixels on its long side, else the biggest. */
+fun pickPic(sizes: List<TgPic>, want: Int): TgPic? = sizes.firstOrNull { maxOf(it.w, it.h) >= want } ?: sizes.lastOrNull()
+
+/** The picture the full screen viewer wants: the biggest. */
+fun TgMedia.Photo.full(): TgPic? = sizes.lastOrNull()
+
+/** The picture of a bubble: about 320 pixels wide, so a download of the preview is small. */
+fun TgMedia.Photo.shown(): TgPic? = pickPic(sizes, 320)
+
+/** What a tap on a file does: start the download, stop it, or open it. */
+enum class TgTap { Download, Cancel, Open }
+
+fun tapOf(f: TgFile?): TgTap = when {
+    f == null -> TgTap.Download
+    f.done -> TgTap.Open
+    f.loading || f.uploading -> TgTap.Cancel
+    else -> TgTap.Download
+}
+
+/** What the user lets the app download without a tap. The default is [Tap]: the tiny blurred preview comes inside the message, the file only when it is touched. */
+enum class TgAuto { Tap, Wifi, Always }
+
+/** Biggest size fetched without a tap, by kind of media. Video, music and documents never come by themselves. */
+fun autoLimit(m: TgMedia): Long = when (m) {
+    is TgMedia.Photo -> 3L shl 20
+    is TgMedia.Sticker -> 1L shl 20
+    is TgMedia.Voice -> 1L shl 20
+    is TgMedia.Clip -> if (m.kind == ClipKind.Animation) 2L shl 20 else 0
+    else -> 0
+}
+
+/** The policy applied: true when [m] may come down without a tap. */
+fun autoDownload(policy: TgAuto, onWifi: Boolean, m: TgMedia, size: Long): Boolean {
+    val limit = autoLimit(m)
+    if (limit == 0L || (size > limit && size > 0)) return false
+    return when (policy) {
+        TgAuto.Tap -> false
+        TgAuto.Wifi -> onWifi
+        TgAuto.Always -> true
+    }
+}
+
+/**
+ * The files of [m] the policy fetches: the preview picture or thumbnail, the voice message, the sticker. For a photo it is the size shown in the
+ * bubble, never the big one: that one comes when the viewer opens.
+ */
+fun autoFiles(m: TgMedia, policy: TgAuto, onWifi: Boolean): List<TgFile> = when (m) {
+    is TgMedia.Photo -> listOfNotNull(m.shown()?.file)
+    is TgMedia.Sticker -> listOf(m.file)
+    is TgMedia.Voice -> listOf(m.file)
+    is TgMedia.Clip -> if (m.kind == ClipKind.Animation) listOf(m.file) else emptyList()
+    else -> emptyList()
+}.filter { !it.done && !it.loading && autoDownload(policy, onWifi, m, it.size) }
+
+/** A file name that is safe to make in the private cache: no folders, no control characters, not too long, never empty. */
+fun safeName(raw: String): String {
+    val base = raw.substringAfterLast('/').substringAfterLast('\\').filter { !it.isISOControl() }.trim().trimStart('.')
+    val name = base.ifEmpty { "file" }
+    return if (name.length <= 100) name else name.take(80) + "." + name.substringAfterLast('.', "").take(10).ifEmpty { "bin" }
+}
+
+/** True when [head] (the first bytes of a file) is an Ogg stream that holds Opus: what a voice message of Telegram must be. */
+fun looksLikeOpus(head: ByteArray): Boolean {
+    if (head.size < 36 || String(head, 0, 4, Charsets.ISO_8859_1) != "OggS") return false
+    return String(head, Charsets.ISO_8859_1).contains("OpusHead")
+}
+
+/** The address of a place for the map apps: coordinates only, nothing else leaves the phone. */
+fun geoUri(lat: Double, lon: Double): String = "geo:%.6f,%.6f?q=%.6f,%.6f".format(Locale.ROOT, lat, lon, lat, lon)
+
+/** Pictures and videos sent together are shown as one: [bubbles] oldest first; a run of messages with the same album becomes the first of them with [TgBubble.parts] set. */
+fun groupAlbums(bubbles: List<TgBubble>): List<TgBubble> {
+    val out = ArrayList<TgBubble>()
+    var i = 0
+    while (i < bubbles.size) {
+        val b = bubbles[i]
+        var j = i + 1
+        if (b.albumId != 0L) while (j < bubbles.size && bubbles[j].albumId == b.albumId && bubbles[j].outgoing == b.outgoing) j++
+        if (j - i > 1) {
+            val run = bubbles.subList(i, j)
+            val caption = run.firstOrNull { it.text.isNotEmpty() }
+            out += run.last().copy(parts = run, text = caption?.text.orEmpty(), spans = caption?.spans.orEmpty())
+        } else out += b
+        i = j
+    }
+    return out
+}

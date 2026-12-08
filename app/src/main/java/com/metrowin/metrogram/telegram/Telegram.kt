@@ -23,9 +23,10 @@ object Telegram {
         current?.takeIf { it.state.value != TgAuth.Closed }?.let { return it }
         // Debug build only: a file `tgdemo` in the files folder of the app (adb run-as) switches the made-up Telegram on.
         if (BuildConfig.DEBUG && File(context.applicationContext.filesDir, "tgdemo").exists()) demo()?.let { g ->
-            return TgSession(scope, TgParams(1, "demo", "", "", "en", "demo", "1", "1"), TgKey(ByteArray(32), fresh = false), {}, { g }, current?.closed).also { current = it }
+            return TgSession(scope, TgParams(1, "demo", "", "", "en", "demo", "1", "1"), TgKey(ByteArray(32), fresh = false), {}, { g }, current?.closed, { TgPrefs.auto(context) }, { TgPrefs.onWifi(context) }).also { current = it }
         }
         val app = context.applicationContext
+        TgOut.sweep(app)
         // In noBackupFilesDir, so that neither the database nor its key goes to a backup or to another phone (the manifest excludes the rest as well).
         val root = File(app.noBackupFilesDir, "tdlib")
         val params = TgParams(
@@ -34,7 +35,7 @@ object Telegram {
         )
         val keyed = BuildConfig.TELEGRAM_API_ID > 0 && BuildConfig.TELEGRAM_API_HASH.isNotBlank()
         val key = if (keyed) TgKeyStore(File(app.noBackupFilesDir, "tdlib.key")).load() else null
-        return TgSession(scope, params, key, { root.deleteRecursively() }, { RealTdGateway() }, current?.closed).also { current = it }
+        return TgSession(scope, params, key, { root.deleteRecursively() }, { RealTdGateway() }, current?.closed, { TgPrefs.auto(app) }, { TgPrefs.onWifi(app) }).also { current = it }
     }
 
     /** The screen is gone for good: the client closes and frees the database. */
