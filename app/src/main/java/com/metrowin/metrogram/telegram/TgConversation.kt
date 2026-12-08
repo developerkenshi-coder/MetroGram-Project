@@ -119,6 +119,7 @@ internal fun TgConversationPage(
     var cancelling by remember(chatId) { mutableStateOf(false) }
     var silent by remember(chatId) { mutableStateOf(false) }
     var list by remember(chatId) { mutableStateOf<Int?>(null) }
+    var adDialog by remember(chatId) { mutableStateOf<Pair<TgSponsored, Boolean>?>(null) }
     val recorder = LocalVoiceRecorder.current ?: remember { MediaVoiceRecorder(context) }
     val attach = rememberAttach(store, { replyTo?.id ?: 0L })
 
@@ -173,7 +174,7 @@ internal fun TgConversationPage(
                     itemsIndexed(results, key = { _, b -> b.id }) { _, b -> Bubble(b, tapLink, null, {}, { _, _, _ -> }, {}) }
                 }
             } else if (c != null) {
-                Bubbles(c, store, tapLink, onLong = { actions = it }, onView = { viewing = it }, onReact = { b, e, mine -> store.react(b.id, e, mine) }, onThread = openThread)
+                Bubbles(c, store, tapLink, onLong = { actions = it }, onView = { viewing = it }, onReact = { b, e, mine -> store.react(b.id, e, mine) }, onThread = openThread, onAd = { a, w -> adDialog = a to w })
                 if (c.mentions > 0) MetroButton(
                     "@ ${c.mentions}", Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 8.dp).testTag("tg:mentions"),
                 ) { list = LIST_MENTIONS }
@@ -265,6 +266,7 @@ internal fun TgConversationPage(
             }
         }
     }
+    adDialog?.let { (a, w) -> SponsoredDialog(a, w, store) { adDialog = null } }
     tme?.let { (t, shown) -> TgLinkDialog(t, shown, s, onOpenChat = onOpen, onClose = { tme = null }) }
     }
 }
@@ -314,7 +316,7 @@ private fun Context(title: String, body: String, tag: String, onClose: () -> Uni
 
 /** The bubbles, newest at the bottom; the top asks for the older page. A new message brings the list down if it was at the bottom; else a button says how many came. */
 @Composable
-private fun Bubbles(c: TgConv, store: TgStore, onLink: (TgTarget) -> Unit, onLong: (TgBubble) -> Unit, onView: (Long) -> Unit, onReact: (TgBubble, String, Boolean) -> Unit, onThread: (TgBubble) -> Unit) {
+private fun Bubbles(c: TgConv, store: TgStore, onLink: (TgTarget) -> Unit, onLong: (TgBubble) -> Unit, onView: (Long) -> Unit, onReact: (TgBubble, String, Boolean) -> Unit, onThread: (TgBubble) -> Unit, onAd: (TgSponsored, Boolean) -> Unit) {
     val listState = rememberLazyListState()
     val desc = remember(c.bubbles) { c.bubbles.asReversed() }
     val newest = c.bubbles.lastOrNull()
@@ -339,7 +341,7 @@ private fun Bubbles(c: TgConv, store: TgStore, onLink: (TgTarget) -> Unit, onLon
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             // The sponsored messages of a channel sit at the end of the history, as Telegram asks: every one that Telegram sends is shown, none is left out.
-            items(c.sponsored, key = { "ad:${it.id}" }) { ad -> SponsoredCard(ad, store) }
+            items(c.sponsored, key = { "ad:${it.id}" }) { ad -> SponsoredCard(ad, store, onAd) }
             itemsIndexed(desc, key = { _, b -> b.id }) { i, b ->
                 val older = desc.getOrNull(i + 1)
                 Column(Modifier.padding(top = if (older?.outgoing != b.outgoing) 6.dp else 0.dp)) {
@@ -534,42 +536,46 @@ private fun ForwardDialog(store: TgStore, onSend: (List<Long>, Boolean) -> Unit,
  * the message can be reported, with the reasons the API offers. Nothing here hides, filters or shrinks it.
  */
 @Composable
-private fun SponsoredCard(ad: TgSponsored, store: TgStore) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+private fun SponsoredCard(ad: TgSponsored, store: TgStore, onAd: (TgSponsored, Boolean) -> Unit) {
     val colors = LocalMetroColors.current
-    var why by remember { mutableStateOf(false) }
-    var open by remember { mutableStateOf(false) }
-    var reasons by remember { mutableStateOf<TdApi.ReportSponsoredResult?>(null) }
-    var answer by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(ad.id) { store.sponsoredShown(ad.id) }
     val url = safeUrl(ad.url)
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).background(colors.surface).padding(12.dp).testTag("tg:sponsored"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             MetroText(stringResource(R.string.tg_g_sponsored).uppercase(Locale.getDefault()), Modifier.weight(1f).testTag("tg:sponsored:label"), size = 12.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
-            MetroText(stringResource(R.string.tg_g_why), Modifier.metroPress(onClick = { why = true }).padding(4.dp).testTag("tg:sponsored:why"), size = 12.sp, weight = FontWeight.SemiBold, color = colors.subtle, maxLines = 1)
+            MetroText(stringResource(R.string.tg_g_why), Modifier.metroPress(onClick = { onAd(ad, true) }).padding(4.dp).testTag("tg:sponsored:why"), size = 12.sp, weight = FontWeight.SemiBold, color = colors.subtle, maxLines = 1)
         }
-        Column(Modifier.then(if (url != null) Modifier.metroPress(onClick = { open = true }) else Modifier).testTag("tg:sponsored:body")) {
+        Column(Modifier.then(if (url != null) Modifier.metroPress(onClick = { onAd(ad, false) }) else Modifier).testTag("tg:sponsored:body")) {
             if (ad.title.isNotBlank()) MetroText(ad.title, size = 18.sp, weight = FontWeight.SemiBold)
             if (ad.text.isNotBlank()) MetroText(ad.text, size = 16.sp, weight = FontWeight.Normal)
             if (ad.button.isNotBlank() && url != null) MetroText(ad.button, Modifier.padding(top = 4.dp), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
         }
     }
-    if (open && url != null) {
-        DialogFrame({ open = false }, title = stringResource(R.string.tg_link_title)) {
+}
+
+/** The two questions of a sponsored message, out of the list (a dialog inside a lazy list gets no height): the address before it is opened, and "why am I seeing this". [why] false is the address. */
+@Composable
+private fun SponsoredDialog(ad: TgSponsored, why: Boolean, store: TgStore, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var reasons by remember { mutableStateOf<TdApi.ReportSponsoredResult?>(null) }
+    var answer by remember { mutableStateOf<Int?>(null) }
+    val url = safeUrl(ad.url)
+    if (!why && url != null) {
+        DialogFrame(onClose, title = stringResource(R.string.tg_link_title)) {
             MetroText(url, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.padding(bottom = 12.dp).testTag("tg:sponsored:url"))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MetroButton(stringResource(R.string.tg_link_open), Modifier.weight(1f).testTag("tg:sponsored:open"), ButtonRole.Primary) {
-                    open = false
+                    onClose()
                     store.sponsoredClicked(ad.id)
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }
-                MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:sponsored:no")) { open = false }
+                MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:sponsored:no")) { onClose() }
             }
         }
     }
     if (why) {
-        DialogFrame({ why = false; reasons = null; answer = null }, title = stringResource(R.string.tg_g_why)) {
+        DialogFrame(onClose, title = stringResource(R.string.tg_g_why)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PageNote(stringResource(R.string.tg_g_why_text))
                 if (ad.sponsor.isNotBlank()) MetroText(ad.sponsor, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:sponsored:sponsor"))
@@ -583,7 +589,7 @@ private fun SponsoredCard(ad: TgSponsored, store: TgStore) {
                             scope.launch {
                                 val x = store.sponsoredReport(ad.id, o.id)
                                 reasons = null
-                                if (x is TdApi.ReportSponsoredResultOk || x is TdApi.ReportSponsoredResultAdsHidden) { why = false; answer = null } else answer = R.string.tg_g_report_failed
+                                if (x is TdApi.ReportSponsoredResultOk || x is TdApi.ReportSponsoredResultAdsHidden) { onClose() } else answer = R.string.tg_g_report_failed
                             }
                         }
                     }
@@ -592,7 +598,7 @@ private fun SponsoredCard(ad: TgSponsored, store: TgStore) {
                         val x = store.sponsoredReasons(ad.id)
                         when (x) {
                             is TdApi.ReportSponsoredResultOptionRequired -> reasons = x
-                            is TdApi.ReportSponsoredResultOk, is TdApi.ReportSponsoredResultAdsHidden -> { why = false }
+                            is TdApi.ReportSponsoredResultOk, is TdApi.ReportSponsoredResultAdsHidden -> { onClose() }
                             is TdApi.ReportSponsoredResultPremiumRequired -> answer = R.string.tg_g_report_premium
                             else -> answer = R.string.tg_g_report_failed
                         }

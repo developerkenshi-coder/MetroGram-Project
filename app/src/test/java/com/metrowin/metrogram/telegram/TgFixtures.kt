@@ -26,7 +26,7 @@ fun chatOf(
     unreadCount = unread
     lastMessage = last
     notificationSettings = TdApi.ChatNotificationSettings().apply { useDefaultMuteFor = true }
-    permissions = TdApi.ChatPermissions().apply { canSendBasicMessages = true }
+    permissions = TdApi.ChatPermissions().apply { canSendBasicMessages = true; canSendPhotos = true; canSendVoiceNotes = true; canSendDocuments = true }
 }
 
 fun userOf(id: Long, first: String, last: String = "") = TdApi.User().apply { this.id = id; firstName = first; lastName = last; type = TdApi.UserTypeRegular() }

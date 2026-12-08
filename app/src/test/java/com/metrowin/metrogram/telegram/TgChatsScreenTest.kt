@@ -288,10 +288,11 @@ class TgChatsScreenTest {
     @Test
     fun theUnsentTextBecomesTheDraftWhenTheChatIsLeftAndComesBackWhenItIsOpened() {
         answers()
-        val store = TgStore(scope, td::send)
+        val session = TgSession(scope, params, key, {}, { td })
+        val store = session.store
         var show by mutableStateOf(true)
         store.onUpdate(TdApi.UpdateNewChat(chatOf(5, "Ada")))
-        rule.setContent { if (show) TgConversationPage(5, store, false, {}, {}) }
+        rule.setContent { if (show) TgConversationPage(5, null, session, false, {}, {}, {}, { _, _ -> }) }
         rule.waitForIdle()
         typeInBox("half a thought")
         rule.runOnIdle { show = false }
