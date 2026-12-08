@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -60,6 +61,8 @@ internal object NotifyChannels {
  * conversation, with a summary. TDLib decides who is notified (mute, previews, sound of chat and of kind of chat); the user's choices of [NotifyOptions] only make it quieter
  * or more private. All the work runs in one queue, in order. The words of messages live in memory only: nothing is written anywhere and nothing is logged.
  */
+// The permission POST_NOTIFICATIONS may be taken away at any time: every notify() is inside runCatching, a SecurityException only means no notification.
+@SuppressLint("MissingPermission")
 class TgNotifier(
     private val context: Context,
     scope: CoroutineScope,
