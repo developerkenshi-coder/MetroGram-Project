@@ -125,6 +125,32 @@ class TgDemo : TdGateway {
         )
     }
 
+    /** What TDLib sends at the start for every group it knows (the screens read it before a chat is opened). */
+    private fun supergroup(n: Int) = TdApi.Supergroup().apply {
+        id = n.toLong(); memberCount = 41 + n; isChannel = n == 4; isForum = n == 6
+        status = if (n == 3) TdApi.ChatMemberStatusAdministrator(true, TdApi.ChatAdministratorRights().apply { canPinMessages = true; canDeleteMessages = true; canRestrictMembers = true; canInviteUsers = true }) else TdApi.ChatMemberStatusMember(0)
+        usernames = TdApi.Usernames(arrayOf("demo_$n"), emptyArray(), "demo_$n", emptyArray(), "")
+    }.also { queue.trySend(TdApi.UpdateSupergroup(it)) }
+
+    private fun demoMembers() = arrayOf(1L, 5L, 6L).mapIndexed { i, u ->
+        TdApi.ChatMember().apply { memberId = TdApi.MessageSenderUser(u); status = if (i == 0) TdApi.ChatMemberStatusCreator(false, true) else TdApi.ChatMemberStatusMember(0) }
+    }.toTypedArray()
+
+    /** Posts of the made-up group (3) and channel (4): pinned message, reactions, views, signature, comments. */
+    private fun groupPosts(chat: Long): List<TdApi.Message> {
+        val a = text(31, chat, if (chat == 4L) "Sunrise over the lake: the ridge path opens on Saturday." else "Sunday at 7? Bring water.", false, 700, from = 1)
+        val b = text(30, chat, if (chat == 4L) "Winter hours start next week." else "House rules: be kind, no spam.", false, 1200, from = 5)
+        if (chat == 4L) {
+            a.authorSignature = "Editor"; b.authorSignature = "Editor"
+            a.interactionInfo = TdApi.MessageInteractionInfo().apply { viewCount = 1834; replyInfo = TdApi.MessageReplyInfo().apply { replyCount = 12 } }
+            b.interactionInfo = TdApi.MessageInteractionInfo().apply { viewCount = 976 }
+        } else {
+            b.isPinned = true
+            a.interactionInfo = TdApi.MessageInteractionInfo().apply { reactions = TdApi.MessageReactions().apply { reactions = arrayOf(TdApi.MessageReaction().apply { type = TdApi.ReactionTypeEmoji("👍"); totalCount = 3; isChosen = false }) } }
+        }
+        return listOf(a, b)
+    }
+
     init { queue.trySend(TdApi.UpdateAuthorizationState(TdApi.AuthorizationStateWaitTdlibParameters())) }
 
     private fun text(id: Long, chat: Long, t: String, out: Boolean, ago: Int, from: Long = chat) = TdApi.Message().apply {
@@ -136,7 +162,8 @@ class TgDemo : TdGateway {
         this.id = id; this.title = title; this.type = type; lastMessage = last; unreadCount = unread
         positions = arrayOf(TdApi.ChatPosition(TdApi.ChatListMain(), order, pinned, null))
         notificationSettings = TdApi.ChatNotificationSettings().apply { useDefaultMuteFor = false; muteFor = if (id == 3L) 3600 else 0 }
-        permissions = TdApi.ChatPermissions().apply { canSendBasicMessages = true }
+        permissions = TdApi.ChatPermissions().apply { canSendBasicMessages = true; canSendPhotos = true; canSendVoiceNotes = true; canSendDocuments = true; canPinMessages = true; canInviteUsers = true }
+        if (id == 3L) unreadMentionCount = 1
         if (id == 1L || id == 2L) photo = TdApi.ChatPhotoInfo(file(300 + id.toInt(), 6000), file(310 + id.toInt(), 90_000), TdApi.Minithumbnail(8, 6, miniBytes(id.toInt())), false, false)
     }
 
@@ -151,7 +178,9 @@ class TgDemo : TdGateway {
                     chat(3, "Hiking club", 40, text(12, 3, "Sunday at 7?", true, 9000), type = TdApi.ChatTypeSupergroup(3, false)),
                     chat(4, "Daily news", 30, TdApi.Message().apply { id = 13; chatId = 4; date = now - 20000; content = TdApi.MessagePhoto(null, null, TdApi.FormattedText("Sunrise over the lake", emptyArray()), false, false, false) }, unread = 1, type = TdApi.ChatTypeSupergroup(4, true)),
                     chat(5, "Bob Stone", 20, text(14, 5, "ok", false, 90000)),
+                    chat(6, "Makers forum", 10, text(15, 6, "New rules in Rules", false, 7000, from = 6), type = TdApi.ChatTypeSupergroup(6, false)),
                 ).forEach { queue.trySend(TdApi.UpdateNewChat(it)) }
+                listOf(3, 4, 6).forEach { supergroup(it) }
             }
             TdApi.Error(404, "Not Found")
         }
@@ -168,7 +197,7 @@ class TgDemo : TdGateway {
         is TdApi.SendMessage -> echo(function.chatId, function.inputMessageContent)
         is TdApi.SendMessageAlbum -> TdApi.Messages(function.inputMessageContents.size, function.inputMessageContents.map { echo(function.chatId, it, 4242) }.toTypedArray())
         is TdApi.CancelDownloadFile -> { queue.trySend(TdApi.UpdateFile(file(function.fileId, 900_000, 0))); TdApi.Ok() }
-        is TdApi.GetChatHistory -> if (function.fromMessageId != 0L) TdApi.Messages(0, emptyArray()) else TdApi.Messages(
+        is TdApi.GetChatHistory -> if (function.chatId == 3L || function.chatId == 4L) TdApi.Messages(2, if (function.fromMessageId != 0L) emptyArray() else groupPosts(function.chatId).toTypedArray()) else if (function.fromMessageId != 0L) TdApi.Messages(0, emptyArray()) else TdApi.Messages(
             5 + (if (function.chatId == 1L) 13 else 0),
             (if (function.chatId == 1L) mediaHistory(1).toTypedArray() else emptyArray()) + arrayOf(
                 text(24, function.chatId, "Sure, I will bring them. Check https://example.org/notes too.", true, 120),
@@ -180,6 +209,33 @@ class TgDemo : TdGateway {
                 text(20, function.chatId, "Hello!", false, 90000),
             ),
         )
+        is TdApi.GetSupergroup -> supergroup(function.supergroupId.toInt())
+        is TdApi.GetSupergroupFullInfo -> TdApi.SupergroupFullInfo().apply {
+            description = "A demo place: nothing here is real."; memberCount = 44; canGetMembers = true
+            inviteLink = TdApi.ChatInviteLink().apply { this.inviteLink = "https://t.me/+DemoDemo"; name = ""; isPrimary = true }
+        }
+        is TdApi.GetBasicGroup -> TdApi.BasicGroup().apply { id = function.basicGroupId; memberCount = 3; status = TdApi.ChatMemberStatusMember(0); isActive = true }
+        is TdApi.GetBasicGroupFullInfo -> TdApi.BasicGroupFullInfo().apply {
+            description = "Family chat"
+            members = demoMembers()
+        }
+        is TdApi.GetSupergroupMembers -> TdApi.ChatMembers(3, demoMembers())
+        is TdApi.GetUserFullInfo -> TdApi.UserFullInfo().apply { bio = TdApi.FormattedText("Maths, engines and notes.", emptyArray()); groupInCommonCount = 1 }
+        is TdApi.GetChatPinnedMessage -> if (function.chatId == 3L) groupPosts(3)[1] else TdApi.Error(404, "Not Found")
+        is TdApi.SearchChatMessages -> when (function.filter) {
+            is TdApi.SearchMessagesFilterPinned -> TdApi.FoundChatMessages(1, arrayOf(groupPosts(3)[1]), 0)
+            is TdApi.SearchMessagesFilterUnreadMention -> TdApi.FoundChatMessages(1, arrayOf(text(9, 3, "hey @demo, are you coming?", false, 800)), 0)
+            else -> TdApi.FoundChatMessages(0, emptyArray(), 0)
+        }
+        is TdApi.GetMessageAvailableReactions -> TdApi.AvailableReactions(arrayOf("👍", "❤", "😂").map { TdApi.AvailableReaction(TdApi.ReactionTypeEmoji(it), false) }.toTypedArray(), emptyArray(), emptyArray(), false, false, null)
+        is TdApi.GetChatSponsoredMessages -> if (function.chatId == 4L) TdApi.SponsoredMessages(arrayOf(TdApi.SponsoredMessage().apply {
+            messageId = 9001; title = "Lakeside Boats"; buttonText = "Open"; additionalInfo = "Paid by Lakeside Boats Ltd (demo)"; canBeReported = true
+            content = TdApi.MessageText(TdApi.FormattedText("Row a boat at sunrise. A made-up advert for the demo.", emptyArray()), null, null)
+            sponsor = TdApi.AdvertisementSponsor().apply { url = "https://example.org/boats"; info = "Lakeside Boats Ltd" }
+        }), 0) else TdApi.SponsoredMessages(emptyArray(), 0)
+        is TdApi.GetForumTopics -> TdApi.ForumTopics(2, arrayOf("General" to 1, "Rules" to 2).map { (n, i) ->
+            TdApi.ForumTopic().apply { info = TdApi.ForumTopicInfo().apply { forumTopicId = i; name = n }; unreadCount = i - 1 }
+        }.toTypedArray(), 0, 0, 0)
         is TdApi.GetContacts -> TdApi.Users(3, longArrayOf(1, 5, 6))
         is TdApi.GetUser -> TdApi.User().apply { id = function.userId; firstName = listOf("Ada", "Bob", "Carl")[(function.userId % 3).toInt()]; lastName = "Demo"; type = TdApi.UserTypeRegular() }
         else -> TdApi.Ok()
