@@ -1,0 +1,114 @@
+package com.metrowin.metrogram.ui
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.metrowin.metrogram.R
+
+/** The red of what is wrong or cannot be undone. Same in every theme, like the red of the accent palette. */
+val Danger = Color(0xFFE51400)
+
+/** The 21 accent colours of Windows Phone 8.1, in the order of its colour picker. Microsoft only published the table as an image, so these may be a shade off. */
+val MetroAccents: List<Color> = listOf(
+    Color(0xFFA4C400), Color(0xFF60A917), Color(0xFF008A00), Color(0xFF00ABA9), Color(0xFF1BA1E2), Color(0xFF0050EF), Color(0xFF6A00FF),
+    Color(0xFFAA00FF), Color(0xFFF472D0), Color(0xFFD80073), Color(0xFFA20025), Color(0xFFE51400), Color(0xFFFA6800), Color(0xFFF0A30A),
+    Color(0xFFD8C100), Color(0xFF825A2C), Color(0xFF6D8764), Color(0xFF647687), Color(0xFF76608A), Color(0xFF7A3B3F), Color(0xFF87794E),
+)
+
+/** The cyan of the Windows Phone 8 palette is the default accent. */
+const val DEFAULT_ACCENT = 4
+
+/** The two Windows Phone backgrounds: dark (the default) and light. */
+class MetroColors(val dark: Boolean, val background: Color, val foreground: Color, val subtle: Color, val surface: Color)
+
+val DarkColors = MetroColors(true, Color(0xFF000000), Color(0xFFFFFFFF), Color(0xFF999999), Color(0xFF1F1F1F))
+
+// 87% black as the light theme of Windows Phone; its grey for secondary text is under 4.5:1, so the subtle colour is darker.
+val LightColors = MetroColors(false, Color(0xFFFFFFFF), Color(0xFF212121), Color(0xFF666666), Color(0xFFE6E6E6))
+
+val LocalMetroColors = staticCompositionLocalOf { DarkColors }
+val LocalAccent = staticCompositionLocalOf { MetroAccents[DEFAULT_ACCENT] }
+val LocalReduceMotion = staticCompositionLocalOf { false }
+
+/** Text and glyphs on the accent are white, as on a Windows Phone tile. */
+@Composable
+fun onAccent(): Color = Color.White
+
+/**
+ * Selawik stands in for Segoe WP, which is proprietary. Microsoft made it as the open font with the metrics of Segoe UI, the
+ * successor of Segoe WP: the same humanist shapes and the Light weight that gives Windows Phone its look.
+ */
+val MetroFont = FontFamily(
+    Font(R.font.selawik_light, FontWeight.Light),
+    Font(R.font.selawik_regular, FontWeight.Normal),
+    Font(R.font.selawik_semibold, FontWeight.SemiBold),
+)
+
+@Composable
+fun MetroTheme(accent: Color, dark: Boolean, reduceMotion: Boolean = false, content: @Composable () -> Unit) {
+    CompositionLocalProvider(
+        LocalAccent provides accent,
+        LocalMetroColors provides if (dark) DarkColors else LightColors,
+        LocalReduceMotion provides reduceMotion,
+        content = content,
+    )
+}
+
+/** What the user chose for the look: the accent (an index of [MetroAccents]) and the theme (0 follows the phone, 1 dark, 2 light). Kept in preferences with nothing private in them. */
+object Look {
+    const val SYSTEM = 0
+    const val DARK = 1
+    const val LIGHT = 2
+
+    var accent by mutableIntStateOf(DEFAULT_ACCENT)
+        private set
+    var theme by mutableIntStateOf(SYSTEM)
+        private set
+
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("look", Context.MODE_PRIVATE)
+
+    fun load(context: Context) {
+        val p = prefs(context)
+        accent = p.getInt("accent", DEFAULT_ACCENT).takeIf { it in MetroAccents.indices } ?: DEFAULT_ACCENT
+        theme = p.getInt("theme", SYSTEM).takeIf { it in SYSTEM..LIGHT } ?: SYSTEM
+    }
+
+    fun chooseAccent(context: Context, index: Int) {
+        if (index !in MetroAccents.indices) return
+        accent = index
+        prefs(context).edit().putInt("accent", index).apply()
+    }
+
+    fun chooseTheme(context: Context, mode: Int) {
+        if (mode !in SYSTEM..LIGHT) return
+        theme = mode
+        prefs(context).edit().putInt("theme", mode).apply()
+    }
+}
+
+/** Contrast between two colours, 1 to 21 (the WCAG ratio). */
+internal fun contrast(a: Color, b: Color): Float {
+    val (hi, lo) = if (a.luminance() >= b.luminance()) a to b else b to a
+    return (hi.luminance() + 0.05f) / (lo.luminance() + 0.05f)
+}
+
+/** [color] if it reads on [background]; else drawn towards the ink of the background just far enough (a yellow accent on white becomes a dark yellow). */
+internal fun readableOn(color: Color, background: Color, minimum: Float = 3f): Color {
+    if (contrast(color, background) >= minimum) return color
+    val ink = if (background.luminance() > 0.5f) Color.Black else Color.White
+    for (step in 1..20) {
+        val blended = lerp(color, ink, step * 0.05f)
+        if (contrast(blended, background) >= minimum) return blended
+    }
+    return ink
+}

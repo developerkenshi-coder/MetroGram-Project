@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words of the interface kit: dates, the field, the look. -->
+<resources>
+    <string name="live_today">oggi</string>
+    <string name="messages_yesterday">Ieri</string>
+    <string name="search_clear">cancella</string>
+    <string name="ui_theme">Tema</string>
+    <string name="ui_theme_system">Come il telefono</string>
+    <string name="ui_theme_dark">Scuro</string>
+    <string name="ui_theme_light">Chiaro</string>
+    <string name="ui_accent">Colore d\'accento</string>
+</resources>

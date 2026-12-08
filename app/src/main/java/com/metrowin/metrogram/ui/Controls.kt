@@ -1,0 +1,163 @@
+package com.metrowin.metrogram.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.metrowin.metrogram.R
+import java.util.Locale
+
+/** The outline of a Windows Phone button and text box: 3 px of a screen 480 wide. */
+private val BUTTON_BORDER = 2.25.dp
+
+/** What a button is for: [Normal] is the plain one, [Primary] the answer a dialog wants (in the accent), [Danger] a thing that cannot be undone (red). */
+enum class ButtonRole { Normal, Primary, Danger }
+
+/** True inside a [DialogFrame]: the buttons there are lower case, like the MessageBox of Windows Phone. */
+internal val LocalInDialog = staticCompositionLocalOf { false }
+
+/** Windows Phone buttons are plain outlined rectangles that fill with the accent while touched. A [role] other than [ButtonRole.Normal] fills it with the accent or the red of a danger. */
+@Composable
+fun MetroButton(text: String, modifier: Modifier = Modifier, role: ButtonRole = ButtonRole.Normal, onClick: () -> Unit) {
+    val colors = LocalMetroColors.current
+    var pressed by remember { mutableStateOf(false) }
+    val pressable = modifier.metroPress(onClick = onClick, onPressedChange = { pressed = it })
+    val fill = when (role) {
+        ButtonRole.Normal -> null
+        ButtonRole.Primary -> LocalAccent.current
+        ButtonRole.Danger -> Danger
+    }
+    val surface = if (fill != null) pressable.border(BUTTON_BORDER, fill).background(fill)
+    else pressable.border(BUTTON_BORDER, colors.foreground).background(if (pressed) LocalAccent.current else Color.Transparent)
+    val ink = when {
+        role == ButtonRole.Danger -> Color.White
+        role == ButtonRole.Primary || pressed -> onAccent()
+        else -> colors.foreground
+    }
+    val label = if (LocalInDialog.current) text.lowercase(Locale.getDefault()) else text
+    Box(surface.padding(horizontal = 16.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
+        MetroText(label, size = 17.sp, weight = FontWeight.SemiBold, color = ink, textAlign = TextAlign.Center)
+    }
+}
+
+/** A line of small subdued text under something. */
+@Composable
+fun PageNote(text: String, modifier: Modifier = Modifier) {
+    MetroText(text, size = MetroType.Note, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, lineHeight = 19.sp, modifier = modifier)
+}
+
+/**
+ * A text field that is removed (a page changes, a dialog closes) while it has the focus leaves the keyboard of Android on the screen
+ * with nothing to type in: this puts the keyboard away when the field goes.
+ */
+@Composable
+private fun Modifier.hideKeyboardWhenGone(): Modifier {
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Whether the field ever had the focus: the focus can leave a moment before the field does (a page changes), and the keyboard stays.
+    var hadFocus by remember { mutableStateOf(false) }
+    val hadFocusNow by rememberUpdatedState(hadFocus)
+    DisposableEffect(Unit) { onDispose { if (hadFocusNow) keyboard?.hide() } }
+    return this.onFocusChanged { if (it.isFocused) hadFocus = true }
+}
+
+/**
+ * The TextBox of Windows Phone: a filled box at rest (75% white with black text on the dark theme, 15% black on the light one), and
+ * while it is typed in a white box (dark) or the page itself (light) with a border of 3 px in the accent.
+ */
+@Composable
+fun MetroTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    onSearch: (() -> Unit)? = null,
+    /** Shows dots instead of the letters, and tells the keyboard not to learn or suggest the text. */
+    password: Boolean = false,
+    /** The keyboard to show: digits for a number, the letters otherwise. */
+    keyboardType: KeyboardType = KeyboardType.Text,
+    /** False for a text of several lines: the field grows and the keyboard has a new line key instead of search. */
+    singleLine: Boolean = true,
+) {
+    val colors = LocalMetroColors.current
+    var focused by remember { mutableStateOf(false) }
+    val ink = if (colors.dark) Color.Black else colors.foreground
+    val accent = LocalAccent.current
+    val surface = modifier.fillMaxWidth().heightIn(min = 52.dp)
+        .background(if (focused) (if (colors.dark) Color.White else Color.Transparent) else (if (colors.dark) Color.White.copy(alpha = 0.75f) else Color.Black.copy(alpha = 0.15f)))
+        .border(BUTTON_BORDER, if (focused) accent else Color.Transparent)
+    Row(surface.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) {
+            if (value.isEmpty()) MetroText(placeholder, size = 19.sp, color = ink.copy(alpha = 0.6f))
+            // The selection of Windows Phone is the accent itself.
+            CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(accent, accent.copy(alpha = 0.5f))) {
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = singleLine,
+                    textStyle = TextStyle(color = ink, fontSize = 19.sp, fontFamily = MetroFont, fontWeight = FontWeight.Light),
+                    cursorBrush = SolidColor(ink),
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = if (singleLine) ImeAction.Search else ImeAction.Default,
+                        keyboardType = if (password) KeyboardType.Password else keyboardType,
+                        autoCorrectEnabled = !password,
+                    ),
+                    visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+                    keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
+                    modifier = Modifier.fillMaxWidth().hideKeyboardWhenGone().onFocusChanged { focused = it.isFocused },
+                )
+            }
+        }
+        if (focused && value.isNotEmpty()) {
+            val description = stringResource(R.string.search_clear)
+            // A cross drawn, not typed: it does not depend on the font.
+            Canvas(
+                Modifier.padding(start = 8.dp).size(36.dp).semantics { contentDescription = description }
+                    .pointerInput(Unit) { detectTapGestures { onValueChange("") } }.padding(12.dp),
+            ) {
+                val stroke = 2.dp.toPx()
+                drawLine(ink, Offset(0f, 0f), Offset(size.width, size.height), stroke)
+                drawLine(ink, Offset(size.width, 0f), Offset(0f, size.height), stroke)
+            }
+        }
+    }
+}
