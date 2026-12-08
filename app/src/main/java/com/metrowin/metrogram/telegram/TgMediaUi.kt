@@ -1,0 +1,332 @@
+package com.metrowin.metrogram.telegram
+
+import android.content.Context
+import android.content.Intent
+import android.provider.ContactsContract
+import android.webkit.MimeTypeMap
+import android.widget.Toast
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
+import com.metrowin.metrogram.R
+import com.metrowin.metrogram.ui.ButtonRole
+import com.metrowin.metrogram.ui.LocalAccent
+import com.metrowin.metrogram.ui.MetroButton
+import com.metrowin.metrogram.ui.MetroText
+import com.metrowin.metrogram.ui.metroPress
+import java.io.File
+
+/** The ring of a transfer: an arrow to start the download, or the progress with a cross to stop it. [file] says which. */
+@Composable
+internal fun Ring(file: TgFile?, upload: Boolean, size: Dp, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val busy = file != null && (file.loading || file.uploading || upload)
+    val label = stringResource(if (busy) R.string.tg_stop else R.string.tg_download)
+    Box(
+        modifier.size(size).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)).metroPress(onClick = onClick).semantics { contentDescription = label }
+            .testTag("tg:ring:" + (file?.id ?: 0)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (busy) Canvas(Modifier.size(size - 6.dp)) {
+            val w = 3.dp.toPx()
+            drawArc(tint.copy(alpha = 0.3f), 0f, 360f, false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w), style = Stroke(w))
+            drawArc(tint, -90f, 360f * (file?.progress ?: 0f).coerceAtLeast(0.03f), false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w), style = Stroke(w, cap = StrokeCap.Butt))
+        }
+        MetroText(if (busy) "✕" else "↓", size = (size.value * 0.42f).sp, weight = FontWeight.SemiBold, color = tint)
+    }
+}
+
+/** The file of a media for its transfer ring (the big picture for a photo: the one that is sent or fetched last). */
+private fun transferOf(m: TgMedia): TgFile? = when (m) {
+    is TgMedia.Photo -> m.full()?.file
+    is TgMedia.Clip -> m.file
+    is TgMedia.Voice -> m.file
+    is TgMedia.Audio -> m.file
+    is TgMedia.Doc -> m.file
+    is TgMedia.Sticker -> m.file
+    else -> null
+}
+
+/** Start or stop the download of [f], or open it when it is whole. */
+private fun tapFile(store: TgStore?, f: TgFile?, open: () -> Unit) {
+    when (tapOf(f)) {
+        TgTap.Open -> open()
+        TgTap.Cancel -> f?.let { store?.cancelDownload(it.id) }
+        TgTap.Download -> f?.let { store?.download(it.id) }
+    }
+}
+
+/**
+ * What a message carries, drawn in its bubble: pictures and videos (a grid for an album), round videos, voice messages, music, files, stickers, places,
+ * contacts and polls. [onView] opens the full screen viewer at a message. Nothing is downloaded here except at a tap (or as the policy of the user says, in the store).
+ */
+@Composable
+internal fun MediaBlock(b: TgBubble, ink: Color, faint: Color, onView: (Long) -> Unit, onLong: () -> Unit) {
+    val store = LocalTgStore.current
+    val context = LocalContext.current
+    val m = b.media
+    if (b.parts.isNotEmpty()) {
+        Column(Modifier.width(MEDIA_WIDTH).testTag("tg:album"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            b.parts.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    row.forEach { part -> Box(Modifier.weight(1f).height(MEDIA_WIDTH / 2)) { Thumb(part, store, onView, onLong) } }
+                    if (row.size == 1) Box(Modifier.weight(1f))
+                }
+            }
+        }
+        return
+    }
+    when (m) {
+        is TgMedia.Photo -> Thumb(b, store, onView, onLong, Modifier.width(MEDIA_WIDTH).height(MEDIA_WIDTH * (if (m.w > 0) m.h.toFloat() / m.w else 0.75f).coerceIn(0.5f, 1.4f)))
+        is TgMedia.Clip -> if (m.kind == ClipKind.Round) Thumb(b, store, onView, onLong, Modifier.size(180.dp).clip(CircleShape)) else Thumb(b, store, onView, onLong, Modifier.width(MEDIA_WIDTH).height(MEDIA_WIDTH * (if (m.w > 0) m.h.toFloat() / m.w else 0.56f).coerceIn(0.5f, 1.4f)))
+        is TgMedia.Voice -> VoiceRow(b, m, store, ink, faint)
+        is TgMedia.Audio -> AudioRow(b, m, store, ink, faint)
+        is TgMedia.Doc -> DocRow(b, m, store, context, ink, faint, onLong)
+        is TgMedia.Sticker -> StickerBlock(m, store, faint)
+        is TgMedia.Place -> PlaceCard(m, context, ink, faint)
+        is TgMedia.Card -> ContactCard(m, context, ink, faint)
+        is TgMedia.Poll -> PollBlock(b, m, store, ink, faint)
+        null -> Unit
+    }
+}
+
+private val MEDIA_WIDTH = 240.dp
+
+/** A picture or a video in a box: the tiny preview, the picture when it is down, a ring to download it, and for a video its length and a play sign. */
+@Composable
+private fun Thumb(b: TgBubble, store: TgStore?, onView: (Long) -> Unit, onLong: () -> Unit, modifier: Modifier = Modifier) {
+    val m = b.media ?: return
+    val (shown, thumb) = when (m) {
+        is TgMedia.Photo -> m.shown()?.file to null
+        is TgMedia.Clip -> m.thumb?.file to m
+        else -> null to null
+    }
+    // A video is looked at only when whole; a photo opens as soon as the size of the bubble is here.
+    val gate = if (m is TgMedia.Clip) m.file else shown
+    val sending = b.send == TgSend.Sending
+    val up = transferOf(m)
+    Box(
+        modifier.background(Color.Black.copy(alpha = 0.15f)).metroPress(onClick = { tapFile(store, if (sending) null else gate) { onView(b.id) } }, onLongClick = onLong).testTag("tg:media"),
+        contentAlignment = Alignment.Center,
+    ) {
+        TgPicture(shown, m.mini, Modifier.matchParentSize())
+        if (sending) Ring(up, true, 44.dp, Color.White, { store?.delete(b.id, false) })
+        else if (gate != null && !gate.done) Ring(gate, false, 44.dp, Color.White, { tapFile(store, gate) {} })
+        else if (m is TgMedia.Clip) MetroText("▶", size = if (m.kind == ClipKind.Round) 24.sp else 28.sp, weight = FontWeight.SemiBold, color = Color.White)
+        if (thumb != null) {
+            val label = when (thumb.kind) {
+                ClipKind.Animation -> "GIF"
+                else -> durationText(thumb.duration) + if (!thumb.file.done) " · " + sizeText(thumb.file.size) else ""
+            }
+            MetroText(label, Modifier.align(Alignment.BottomStart).padding(6.dp).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 4.dp), size = 11.sp, weight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun PlayDisc(playing: Boolean, file: TgFile, sending: Boolean, store: TgStore?, onPlay: () -> Unit, tint: Color) {
+    if (sending) { Ring(file, true, 40.dp, tint, { }); return }
+    if (!file.done) { Ring(file, false, 40.dp, tint, { tapFile(store, file) {} }); return }
+    val label = stringResource(if (playing) R.string.tg_pause else R.string.tg_play)
+    Box(Modifier.size(40.dp).clip(CircleShape).border(2.dp, tint, CircleShape).metroPress(onClick = onPlay).semantics { contentDescription = label }.testTag("tg:play"), contentAlignment = Alignment.Center) {
+        MetroText(if (playing) "❚❚" else "▶", size = 14.sp, weight = FontWeight.SemiBold, color = tint)
+    }
+}
+
+@Composable
+private fun VoiceRow(b: TgBubble, m: TgMedia.Voice, store: TgStore?, ink: Color, faint: Color) {
+    val play by TgPlayer.state.collectAsState()
+    val mine = play.fileId == m.file.id
+    Row(Modifier.width(MEDIA_WIDTH).testTag("tg:voice"), verticalAlignment = Alignment.CenterVertically) {
+        PlayDisc(mine && play.playing, m.file, b.send == TgSend.Sending, store, { m.file.path?.let { TgPlayer.toggle(m.file.id, it) } }, ink)
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            // The bar: tap it to jump. It fills as the message plays.
+            var width by remember { mutableStateOf(1) }
+            Box(
+                Modifier.fillMaxWidth().height(20.dp).onSizeChanged { width = it.width.coerceAtLeast(1) }.pointerInput(mine) { detectTapGestures { if (mine) TgPlayer.seek(it.x / width) } }.testTag("tg:voice:bar"),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Box(Modifier.fillMaxWidth().height(4.dp).background(faint.copy(alpha = 0.35f)))
+                val frac = if (mine && play.len > 0) play.pos.toFloat() / play.len else 0f
+                Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).height(4.dp).background(ink))
+            }
+            MetroText(
+                durationText(if (mine && play.playing) play.pos / 1000 else m.duration) + if (!m.file.done) " · " + sizeText(m.file.size) else "",
+                size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:voice:time"),
+            )
+        }
+        if (mine) MetroText(
+            "%.1f×".format(play.speed).replace(".0×", "×"), Modifier.padding(start = 8.dp).metroPress(onClick = TgPlayer::faster).padding(4.dp).testTag("tg:voice:speed"),
+            size = 14.sp, weight = FontWeight.SemiBold, color = ink,
+        )
+    }
+}
+
+@Composable
+private fun AudioRow(b: TgBubble, m: TgMedia.Audio, store: TgStore?, ink: Color, faint: Color) {
+    val play by TgPlayer.state.collectAsState()
+    val mine = play.fileId == m.file.id
+    Row(Modifier.width(MEDIA_WIDTH).testTag("tg:audio"), verticalAlignment = Alignment.CenterVertically) {
+        PlayDisc(mine && play.playing, m.file, b.send == TgSend.Sending, store, { m.file.path?.let { TgPlayer.toggle(m.file.id, it) } }, ink)
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            MetroText(m.title.ifEmpty { m.name }, size = 16.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1, modifier = Modifier.testTag("tg:audio:title"))
+            if (m.performer.isNotEmpty()) MetroText(m.performer, size = 13.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:audio:artist"))
+            MetroText(durationText(if (mine && play.playing) play.pos / 1000 else m.duration) + " · " + sizeText(m.file.size), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun DocRow(b: TgBubble, m: TgMedia.Doc, store: TgStore?, context: Context, ink: Color, faint: Color, onLong: () -> Unit) {
+    val ext = m.name.substringAfterLast('.', "").take(4).uppercase().ifEmpty { "FILE" }
+    Row(
+        Modifier.width(MEDIA_WIDTH).metroPress(onClick = { tapFile(store, if (b.send == TgSend.Sending) null else m.file) { if (!openFile(context, m)) Toast.makeText(context, R.string.tg_no_app, Toast.LENGTH_SHORT).show() } }, onLongClick = onLong).testTag("tg:doc"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(44.dp).border(2.dp, ink), contentAlignment = Alignment.Center) { MetroText(ext, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1) }
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            MetroText(m.name.ifEmpty { stringResource(R.string.tg_k_document) }, size = 16.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 2, modifier = Modifier.testTag("tg:doc:name"))
+            MetroText(sizeText(m.file.size), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:doc:size"))
+        }
+        if (b.send == TgSend.Sending) Ring(m.file, true, 36.dp, ink, { store?.delete(b.id, false) })
+        else if (!m.file.done) Ring(m.file, false, 36.dp, ink, { tapFile(store, m.file) {} })
+    }
+}
+
+/** A static sticker as a picture. A moving one (TGS, WebM) needs a player this app does not have: its emoji stands for it, and a line says so. */
+@Composable
+private fun StickerBlock(m: TgMedia.Sticker, store: TgStore?, faint: Color) {
+    if (m.animated) {
+        Column(Modifier.testTag("tg:sticker:animated"), horizontalAlignment = Alignment.CenterHorizontally) {
+            MetroText(m.emoji.ifEmpty { "🙂" }, size = 64.sp, weight = FontWeight.Normal)
+            MetroText(stringResource(R.string.tg_sticker_animated), size = 11.sp, weight = FontWeight.Normal, color = faint)
+        }
+        return
+    }
+    val image = rememberFileImage(m.file.path?.takeIf { m.file.done }, 512)
+    Box(Modifier.size(160.dp).metroPress(onClick = { if (!m.file.done) tapFile(store, m.file) {} }).testTag("tg:sticker"), contentAlignment = Alignment.Center) {
+        if (image != null) androidx.compose.foundation.Image(image, null, Modifier.matchParentSize(), contentScale = ContentScale.Fit)
+        else MetroText(m.emoji.ifEmpty { "🙂" }, size = 64.sp, weight = FontWeight.Normal)
+    }
+}
+
+@Composable
+private fun PlaceCard(m: TgMedia.Place, context: Context, ink: Color, faint: Color) {
+    Column(Modifier.width(MEDIA_WIDTH).testTag("tg:place"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        MetroText(stringResource(R.string.tg_k_location), size = 16.sp, weight = FontWeight.SemiBold, color = ink)
+        MetroText("%.5f, %.5f".format(java.util.Locale.ROOT, m.lat, m.lon), size = 14.sp, weight = FontWeight.Normal, color = faint, modifier = Modifier.testTag("tg:place:coords"))
+        MetroButton(stringResource(R.string.tg_open_map), Modifier.fillMaxWidth().testTag("tg:place:open")) {
+            if (!start(context, Intent(Intent.ACTION_VIEW, geoUri(m.lat, m.lon).toUri()))) Toast.makeText(context, R.string.tg_no_app, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+@Composable
+private fun ContactCard(m: TgMedia.Card, context: Context, ink: Color, faint: Color) {
+    Column(Modifier.width(MEDIA_WIDTH).testTag("tg:card"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        MetroText(m.name.ifEmpty { m.phone }, size = 18.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 2, modifier = Modifier.testTag("tg:card:name"))
+        if (m.phone.isNotEmpty()) MetroText(m.phone, size = 14.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:card:phone"))
+        MetroButton(stringResource(R.string.tg_save_contact), Modifier.fillMaxWidth().testTag("tg:card:save")) {
+            // The contacts app of the phone asks the user to confirm: nothing is written from here.
+            val i = Intent(ContactsContract.Intents.Insert.ACTION).setType(ContactsContract.RawContacts.CONTENT_TYPE)
+                .putExtra(ContactsContract.Intents.Insert.NAME, m.name).putExtra(ContactsContract.Intents.Insert.PHONE, m.phone)
+            if (!start(context, i)) Toast.makeText(context, R.string.tg_no_app, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+/** A poll: the options to tap, and once voted (or closed) the bars of the results. A poll with several answers has a "Vote" button after the ticks. */
+@Composable
+private fun PollBlock(b: TgBubble, m: TgMedia.Poll, store: TgStore?, ink: Color, faint: Color) {
+    var ticked by remember(b.id) { mutableStateOf(setOf<Int>()) }
+    val results = m.voted || m.closed
+    Column(Modifier.width(MEDIA_WIDTH).testTag("tg:poll"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        MetroText(m.question, size = 16.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:poll:q"))
+        m.options.forEachIndexed { i, o ->
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = 36.dp).border(1.dp, faint.copy(alpha = 0.5f)).testTag("tg:poll:opt")
+                    .metroPress(enabled = !m.closed, onClick = {
+                        when {
+                            m.voted -> Unit
+                            m.multiple -> ticked = if (i in ticked) ticked - i else ticked + i
+                            else -> store?.vote(b.id, intArrayOf(i))
+                        }
+                    }),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (results) Box(Modifier.fillMaxWidth(o.percent / 100f).heightIn(min = 36.dp).background(ink.copy(alpha = 0.2f)))
+                Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MetroText((if (o.chosen || i in ticked) "● " else if (o.correct && results) "✓ " else if (m.multiple) "□ " else "○ ") + o.text, Modifier.weight(1f), size = 14.sp, weight = FontWeight.Normal, color = ink)
+                    if (results) MetroText("${o.percent}%", size = 13.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:poll:pct"))
+                }
+            }
+        }
+        if (m.multiple && !m.voted && !m.closed && ticked.isNotEmpty()) MetroButton(stringResource(R.string.tg_poll_vote), Modifier.fillMaxWidth().testTag("tg:poll:vote"), ButtonRole.Primary) { store?.vote(b.id, ticked.sorted().toIntArray()) }
+        MetroText(
+            stringResource(R.string.tg_poll_votes, m.total) + if (m.closed) " · " + stringResource(R.string.tg_poll_closed) else if (m.anonymous) " · " + stringResource(R.string.tg_poll_anonymous) else "",
+            size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1,
+        )
+    }
+}
+
+/** The preview of a link under the words of a message: a bar in the accent, the site, the title, a few words, and its picture. A tap asks like any link. */
+@Composable
+internal fun LinkCard(c: TgLinkCard, ink: Color, faint: Color, onLink: (TgTarget) -> Unit) {
+    Row(Modifier.padding(top = 4.dp).metroPress(onClick = { onLink(TgTarget.Url(c.url)) }).testTag("tg:linkcard")) {
+        Box(Modifier.width(3.dp).heightIn(min = 40.dp).background(LocalAccent.current))
+        Column(Modifier.padding(start = 8.dp)) {
+            if (c.site.isNotEmpty()) MetroText(c.site, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
+            if (c.title.isNotEmpty()) MetroText(c.title, size = 15.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 2, modifier = Modifier.testTag("tg:linkcard:title"))
+            if (c.text.isNotEmpty()) MetroText(c.text, size = 13.sp, weight = FontWeight.Normal, color = faint, maxLines = 3)
+            c.photo?.shown()?.let { p -> TgPicture(p.file, c.photo.mini, Modifier.padding(top = 4.dp).width(200.dp).height(110.dp), 480) }
+        }
+    }
+}
+
+private fun start(context: Context, i: Intent): Boolean = runCatching { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+
+/** Opens a downloaded file in the app the phone chooses: a read-only `content://` copy in the private cache, never a `file://` address and no write right. */
+internal fun openFile(context: Context, m: TgMedia.Doc): Boolean {
+    val path = m.file.path ?: return false
+    val uri = TgOut.shareUri(context, File(path), m.name.ifEmpty { File(path).name }) ?: return false
+    val type = m.mime.ifEmpty { MimeTypeMap.getSingleton().getMimeTypeFromExtension(m.name.substringAfterLast('.', "").lowercase()) ?: "*/*" }
+    return start(context, Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+}

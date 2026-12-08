@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_stop">Ferma</string>
+    <string name="tg_download">Scarica</string>
+    <string name="tg_pause">Pausa</string>
+    <string name="tg_play">Riproduci</string>
+    <string name="tg_no_app">Nessuna app del telefono può aprirlo.</string>
+    <string name="tg_sticker_animated">Adesivo animato: l’app non ha ancora un lettore per questi, quindi si vede solo la sua emoji.</string>
+    <string name="tg_open_map">Apri nella mappa</string>
+    <string name="tg_save_contact">Salva contatto</string>
+    <string name="tg_poll_vote">Vota</string>
+    <string name="tg_poll_votes">%1$d voti</string>
+    <string name="tg_poll_closed">chiuso</string>
+    <string name="tg_poll_anonymous">anonimo</string>
+    <string name="tg_saved">Salvato nella galleria.</string>
+    <string name="tg_save_failed">Non è stato possibile salvarlo.</string>
+    <string name="tg_save">Salva</string>
+    <string name="tg_attach">Invia</string>
+    <string name="tg_att_gallery">Foto o video</string>
+    <string name="tg_att_file">File</string>
+    <string name="tg_att_camera">Fotocamera</string>
+    <string name="tg_att_place">La mia posizione</string>
+    <string name="tg_att_contact">Contatto</string>
+    <string name="tg_att_voice">Tieni premuto per registrare un messaggio vocale</string>
+    <string name="tg_send_title">Invia</string>
+    <string name="tg_send_compressed">Foto</string>
+    <string name="tg_send_asfile">Come file</string>
+    <string name="tg_send_caption">Didascalia</string>
+    <string name="tg_send_exif">La posizione salvata in una foto viene tolta prima dell’invio.</string>
+    <string name="tg_send_one">1 elemento</string>
+    <string name="tg_send_many">%1$d elementi</string>
+    <string name="tg_send_failed">Alcuni elementi non si sono potuti leggere o sono troppo grandi.</string>
+    <string name="tg_loc_none">Non trovo la posizione. La localizzazione è attiva?</string>
+    <string name="tg_loc_denied">Nessun permesso per la posizione: non è stato inviato nulla.</string>
+    <string name="tg_place_title">Inviare la tua posizione?</string>
+    <string name="tg_place_ask">Chi è in questa chat vedrà dove sei adesso.</string>
+    <string name="tg_mic_denied">Nessun permesso per il microfono: non è stato registrato nulla.</string>
+    <string name="tg_mic_failed">Il microfono non può registrare un messaggio vocale ora (serve Android 10 o successivo e un microfono libero).</string>
+    <string name="tg_rec_slide">scorri per annullare</string>
+    <string name="tg_rec_release">rilascia per annullare</string>
+    <string name="tg_retry">Invia di nuovo</string>
+    <string name="tg_auto">Scarica i media da solo</string>
+    <string name="tg_auto_tap">Mai</string>
+    <string name="tg_auto_wifi">Con Wi-Fi</string>
+    <string name="tg_auto_always">Sempre</string>
+    <string name="tg_auto_note">La miniatura sfocata arriva sempre col messaggio. Con «Mai» una foto o un file si scarica quando lo tocchi. Solo foto piccole, adesivi, messaggi vocali e GIF; mai video, musica o file.</string>
+</resources>

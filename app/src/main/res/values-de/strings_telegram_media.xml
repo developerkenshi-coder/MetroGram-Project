@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_stop">Stopp</string>
+    <string name="tg_download">Laden</string>
+    <string name="tg_pause">Pause</string>
+    <string name="tg_play">Abspielen</string>
+    <string name="tg_no_app">Keine App auf diesem Telefon kann das öffnen.</string>
+    <string name="tg_sticker_animated">Animierter Sticker: Die App hat dafür noch keinen Player, deshalb wird nur sein Emoji gezeigt.</string>
+    <string name="tg_open_map">In der Karte öffnen</string>
+    <string name="tg_save_contact">Kontakt speichern</string>
+    <string name="tg_poll_vote">Abstimmen</string>
+    <string name="tg_poll_votes">%1$d Stimmen</string>
+    <string name="tg_poll_closed">beendet</string>
+    <string name="tg_poll_anonymous">anonym</string>
+    <string name="tg_saved">In der Galerie gespeichert.</string>
+    <string name="tg_save_failed">Konnte nicht gespeichert werden.</string>
+    <string name="tg_save">Speichern</string>
+    <string name="tg_attach">Senden</string>
+    <string name="tg_att_gallery">Foto oder Video</string>
+    <string name="tg_att_file">Datei</string>
+    <string name="tg_att_camera">Kamera</string>
+    <string name="tg_att_place">Mein Standort</string>
+    <string name="tg_att_contact">Kontakt</string>
+    <string name="tg_att_voice">Halten, um eine Sprachnachricht aufzunehmen</string>
+    <string name="tg_send_title">Senden</string>
+    <string name="tg_send_compressed">Foto</string>
+    <string name="tg_send_asfile">Als Datei</string>
+    <string name="tg_send_caption">Bildunterschrift</string>
+    <string name="tg_send_exif">Der in einem Foto gespeicherte Standort wird vor dem Senden entfernt.</string>
+    <string name="tg_send_one">1 Element</string>
+    <string name="tg_send_many">%1$d Elemente</string>
+    <string name="tg_send_failed">Einige Elemente konnten nicht gelesen werden oder sind zu groß.</string>
+    <string name="tg_loc_none">Der Standort wurde nicht gefunden. Ist die Ortung eingeschaltet?</string>
+    <string name="tg_loc_denied">Keine Berechtigung für den Standort: Es wurde nichts gesendet.</string>
+    <string name="tg_place_title">Deinen Standort senden?</string>
+    <string name="tg_place_ask">Wer in diesem Chat ist, sieht, wo du gerade bist.</string>
+    <string name="tg_mic_denied">Keine Berechtigung für das Mikrofon: Es wurde nichts aufgenommen.</string>
+    <string name="tg_mic_failed">Das Mikrofon kann jetzt keine Sprachnachricht aufnehmen (nötig: Android 10 oder neuer und ein freies Mikrofon).</string>
+    <string name="tg_rec_slide">zum Abbrechen wischen</string>
+    <string name="tg_rec_release">zum Abbrechen loslassen</string>
+    <string name="tg_retry">Erneut senden</string>
+    <string name="tg_auto">Medien selbst laden</string>
+    <string name="tg_auto_tap">Nie</string>
+    <string name="tg_auto_wifi">Im WLAN</string>
+    <string name="tg_auto_always">Immer</string>
+    <string name="tg_auto_note">Die winzige unscharfe Vorschau kommt immer mit der Nachricht. Bei „Nie“ wird ein Foto oder eine Datei beim Antippen geladen. Nur kleine Fotos, Sticker, Sprachnachrichten und GIFs; nie Video, Musik oder Dateien.</string>
+</resources>

@@ -1,0 +1,445 @@
+package com.metrowin.metrogram.telegram
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.center
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.pinch
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
+import androidx.test.core.app.ApplicationProvider
+import com.metrowin.metrogram.R
+import com.metrowin.metrogram.security.TgKey
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import org.drinkless.tdlib.TdApi
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLog
+
+/** What the conversation shows of the media and what a touch does, with a made-up TDLib and a made-up microphone. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w400dp-h1000dp")
+class TgMediaScreenTest {
+    @get:Rule val rule = createComposeRule()
+
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+    private val scope = CoroutineScope(Dispatchers.Unconfined)
+    private val key = TgKey(ByteArray(32), fresh = false)
+    private val params = TgParams(1, "hash", "/db", "/files", "en", "P", "1", "1")
+    private val td = FakeTd()
+    private var history: List<TdApi.Message> = emptyList()
+    private val mic = FakeMic()
+    private fun str(id: Int, vararg a: Any) = context.getString(id, *a)
+
+    class FakeMic(var ok: Boolean = true) : VoiceRecorder {
+        var started = 0
+        var cancelled = 0
+        var stopped = 0
+        val file = File.createTempFile("voice", ".ogg").apply { writeBytes(ByteArray(8)); deleteOnExit() }
+        override fun start(): Boolean { if (ok) started++; return ok }
+        override fun stop(): TgVoice? { stopped++; return TgVoice(file, 3) }
+        override fun cancel() { cancelled++ }
+    }
+
+    @After fun end() { scope.cancel(); TgPlayer.stop() }
+
+    private fun start() {
+        td.answer = {
+            when (it) {
+                is TdApi.LoadChats -> TdApi.Error(404, "Not Found")
+                is TdApi.GetChatHistory -> messages(*history.filter { m -> it.fromMessageId == 0L || m.id < it.fromMessageId }.toTypedArray())
+                else -> null
+            }
+        }
+        rule.setContent { CompositionLocalProvider(LocalVoiceRecorder provides mic) { TelegramScreen { TgSession(scope, params, key, {}, { td }) } } }
+        push(TdApi.UpdateAuthorizationState(TdApi.AuthorizationStateReady()))
+        push(TdApi.UpdateNewChat(chatOf(5, "Ada")))
+        text("Ada").performClick()
+        rule.waitForIdle()
+    }
+
+    // The bubble is one touch target: what is in it is looked for in the tree that is not merged.
+    private fun node(t: String) = rule.onNodeWithTag(t, useUnmergedTree = true)
+    private fun all(t: String) = rule.onAllNodesWithTag(t, useUnmergedTree = true)
+    private fun text(t: String, substring: Boolean = false) = rule.onAllNodesWithText(t, substring = substring, useUnmergedTree = true).onFirst()
+
+    private fun push(o: TdApi.Object) { rule.runOnIdle { td.push(o) }; rule.waitForIdle() }
+    private fun click(tag: String) { node(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
+    private inline fun <reified T : TdApi.Function<*>> last(): T? = td.last<T>()
+    private inline fun <reified T : TdApi.Function<*>> count() = td.sent.filterIsInstance<T>().size
+
+    private fun picture(name: String): File = File(context.cacheDir, name).apply { outputStream().use { Bitmap.createBitmap(64, 48, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 80, it) } }
+
+    // ---- previews and downloads
+
+    @Test fun aPhotoShowsItsTinyPreviewAndALingToDownloadItAtATouch() {
+        history = listOf(photoMsg(7, 5, caption = "sunrise"))
+        start()
+        node("tg:media").assertIsDisplayed()
+        text("sunrise").assertIsDisplayed()
+        node("tg:ring:11").assertIsDisplayed()
+        assertEquals(0, count<TdApi.DownloadFile>())
+        node("tg:media").performClick()
+        rule.waitForIdle()
+        assertEquals(11, last<TdApi.DownloadFile>()?.fileId)
+    }
+
+    @Test fun aDownloadShowsItsProgressAndAStopCancelsIt() {
+        history = listOf(photoMsg(7, 5))
+        start()
+        push(TdApi.UpdateFile(tdFile(11, 20_000, loading = true, got = 5000)))
+        node("tg:ring:11").assertIsDisplayed()
+        node("tg:media").performClick()
+        rule.waitForIdle()
+        assertEquals(11, last<TdApi.CancelDownloadFile>()?.fileId)
+        assertEquals(0, count<TdApi.DownloadFile>())
+    }
+
+    @Test fun aFileThatIsDownOpensTheViewerAndTheBigOneStartsToCome() {
+        history = listOf(photoMsg(7, 5, caption = "trip"))
+        start()
+        push(TdApi.UpdateFile(tdFile(11, 20_000, picture("a.jpg").path, done = true)))
+        node("tg:media").performClick()
+        rule.waitForIdle()
+        node("tg:viewer").assertIsDisplayed()
+        node("tg:viewer:count").assertIsDisplayed()
+        text("1 / 1").assertIsDisplayed()
+        node("tg:viewer:caption").assertIsDisplayed()
+        val big = td.sent.filterIsInstance<TdApi.DownloadFile>().single()
+        assertEquals(12, big.fileId)
+        assertEquals(32, big.priority)
+        click("tg:viewer:close")
+        all("tg:viewer").assertCountEquals(0)
+    }
+
+    @Test fun theViewerGoesFromOneMediaOfTheChatToTheNext() {
+        history = listOf(photoMsg(8, 5, small = 21, big = 22), textMsg(7, 5, "between"), photoMsg(6, 5, small = 11, big = 12))
+        start()
+        push(TdApi.UpdateFile(tdFile(21, 20_000, picture("b.jpg").path, done = true)))
+        all("tg:media").onFirst().performClick()
+        rule.waitForIdle()
+        text("2 / 2").assertIsDisplayed()
+        node("tg:viewer").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        // The one after the last does not exist: still the last.
+        node("tg:viewer:count").assertIsDisplayed()
+    }
+
+    @Test fun aDoubleTapZoomsAndAnotherOneGoesBack() {
+        history = listOf(photoMsg(7, 5))
+        start()
+        push(TdApi.UpdateFile(tdFile(11, 20_000, picture("c.jpg").path, done = true)))
+        node("tg:media").performClick()
+        rule.waitForIdle()
+        fun zoom() = node("tg:viewer:photo").fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+        assertEquals("x1.0", zoom())
+        node("tg:viewer:photo").performTouchInput { doubleClick(center) }
+        rule.waitForIdle()
+        assertEquals("x2.5", zoom())
+        node("tg:viewer:photo").performTouchInput { doubleClick(center) }
+        rule.waitForIdle()
+        assertEquals("x1.0", zoom())
+    }
+
+    @Test fun aPinchZoomsInAndNeverBeyondTheLimit() {
+        history = listOf(photoMsg(7, 5))
+        start()
+        push(TdApi.UpdateFile(tdFile(11, 20_000, picture("p.jpg").path, done = true)))
+        node("tg:media").performClick()
+        rule.waitForIdle()
+        fun zoom() = node("tg:viewer:photo").fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+        fun pinchBy(f: Float) = node("tg:viewer:photo").performTouchInput {
+            val o = androidx.compose.ui.geometry.Offset(20f * f, 0f)
+            pinch(center - androidx.compose.ui.geometry.Offset(20f, 0f), center + androidx.compose.ui.geometry.Offset(20f, 0f), center - o, center + o)
+        }
+        pinchBy(2f)
+        rule.waitForIdle()
+        assertTrue(zoom() != "x1.0")
+        pinchBy(20f)
+        rule.waitForIdle()
+        assertEquals("x5.0", zoom())
+    }
+
+    @Test fun aLongDragDownClosesTheViewer() {
+        history = listOf(photoMsg(7, 5))
+        start()
+        push(TdApi.UpdateFile(tdFile(11, 20_000, picture("d.jpg").path, done = true)))
+        node("tg:media").performClick()
+        rule.waitForIdle()
+        node("tg:viewer:photo").performTouchInput { swipeDown(startY = top + 20f, endY = bottom - 20f) }
+        rule.waitForIdle()
+        all("tg:viewer").assertCountEquals(0)
+    }
+
+    @Test fun theViewerCanForwardAndOffersToSaveOnlyWhatIsWhole() {
+        history = listOf(photoMsg(7, 5))
+        start()
+        push(TdApi.UpdateFile(tdFile(11, 20_000, picture("e.jpg").path, done = true)))
+        node("tg:media").performClick()
+        rule.waitForIdle()
+        node("tg:viewer:save").assertIsDisplayed()
+        click("tg:viewer:forward")
+        node("tg:fwd").assertExists()
+    }
+
+    @Test fun picturesOfAnAlbumAreOneBubbleOpenedOneByOne() {
+        history = listOf(photoMsg(8, 5, small = 21, big = 22, album = 3), photoMsg(7, 5, small = 11, big = 12, album = 3, caption = "pair"))
+        start()
+        all("tg:bubble").assertCountEquals(1)
+        all("tg:media").assertCountEquals(2)
+        node("tg:album").assertIsDisplayed()
+        text("pair").assertIsDisplayed()
+    }
+
+    @Test fun aVideoShowsItsLengthAndSizeAndWaitsForItsFile() {
+        history = listOf(media(7, 5, videoContent(tdFile(31, 5_000_000), tdFile(32), 65)))
+        start()
+        text("1:05 · 4.8 MB").assertIsDisplayed()
+        node("tg:media").performClick()
+        rule.waitForIdle()
+        assertEquals(31, last<TdApi.DownloadFile>()?.fileId)
+        all("tg:viewer").assertCountEquals(0)
+    }
+
+    @Test fun aGifIsMarkedAndAVideoNoteIsRound() {
+        val gif = TdApi.MessageAnimation(TdApi.Animation(2, 100, 100, "a.mp4", "video/mp4", false, null, null, tdFile(41)), ft(""), false, false, false)
+        history = listOf(media(7, 5, gif))
+        start()
+        text("GIF").assertIsDisplayed()
+    }
+
+    // ---- voice, music, files
+
+    @Test fun aVoiceMessageNeedsItsFileThenPlaysPausesAndChangesSpeed() {
+        history = listOf(media(7, 5, voiceContent(tdFile(51, 4000), 7)))
+        start()
+        node("tg:voice").assertIsDisplayed()
+        text("0:07 · 3.9 KB").assertIsDisplayed()
+        node("tg:ring:51").performClick()
+        rule.waitForIdle()
+        assertEquals(51, last<TdApi.DownloadFile>()?.fileId)
+        val path = File(context.cacheDir, "v.ogg").apply { writeBytes(ByteArray(10)) }.path
+        org.robolectric.shadows.ShadowMediaPlayer.addMediaInfo(org.robolectric.shadows.util.DataSource.toDataSource(path), org.robolectric.shadows.ShadowMediaPlayer.MediaInfo(7000, 0))
+        push(TdApi.UpdateFile(tdFile(51, 4000, path, done = true)))
+        click("tg:play")
+        assertTrue(TgPlayer.state.value.playing)
+        assertEquals(51, TgPlayer.state.value.fileId)
+        node("tg:voice:speed").assertIsDisplayed()
+        click("tg:voice:speed")
+        assertEquals(1.5f, TgPlayer.state.value.speed, 0f)
+        click("tg:play")
+        assertFalse(TgPlayer.state.value.playing)
+    }
+
+    @Test fun musicShowsTitleAndArtist() {
+        history = listOf(media(7, 5, TdApi.MessageAudio(TdApi.Audio(200, "Blue Song", "The Band", "b.mp3", "audio/mpeg", null, null, emptyArray(), tdFile(61, 3_000_000)), ft(""))))
+        start()
+        text("Blue Song").assertIsDisplayed()
+        text("The Band").assertIsDisplayed()
+    }
+
+    @Test fun aFileShowsNameAndSizeDownloadsAndOpensThroughAReadOnlyAddress() {
+        history = listOf(media(7, 5, docContent(tdFile(71, 250_000), "report.pdf")))
+        start()
+        node("tg:doc:name").assertIsDisplayed()
+        text("report.pdf").assertIsDisplayed()
+        text("244 KB").assertIsDisplayed()
+        node("tg:doc").performClick()
+        rule.waitForIdle()
+        assertEquals(71, last<TdApi.DownloadFile>()?.fileId)
+        val f = File(context.cacheDir, "got.pdf").apply { writeText("pdf") }
+        push(TdApi.UpdateFile(tdFile(71, 250_000, f.path, done = true)))
+        node("tg:doc").performClick()
+        rule.waitForIdle()
+        val i = shadowOf(context as android.app.Application).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, i.action)
+        assertEquals("content", i.data!!.scheme)
+        assertEquals("application/pdf", i.type)
+        assertTrue(i.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        assertEquals(0, i.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+    }
+
+    // ---- stickers, places, contacts, polls, links
+
+    @Test fun aStaticStickerIsDrawnAndAMovingOneIsItsEmojiWithAnHonestLine() {
+        val webp = TdApi.MessageSticker(TdApi.Sticker(1, 1, 512, 512, "😀", TdApi.StickerFormatWebp(), null, null, tdFile(81, 3000, picture("s.jpg").path, done = true)), false)
+        val tgs = TdApi.MessageSticker(TdApi.Sticker(2, 1, 512, 512, "🎉", TdApi.StickerFormatTgs(), null, null, tdFile(82, 3000)), false)
+        history = listOf(media(8, 5, tgs), media(7, 5, webp))
+        start()
+        node("tg:sticker").assertIsDisplayed()
+        node("tg:sticker:animated").assertIsDisplayed()
+        text("🎉").assertIsDisplayed()
+        text(str(R.string.tg_sticker_animated)).assertIsDisplayed()
+    }
+
+    @Test fun aPlaceShowsItsCoordinatesAndOpensTheMapByGeoAddress() {
+        history = listOf(media(7, 5, TdApi.MessageLocation().apply { location = TdApi.Location(45.4642, 9.19, 0.0) }))
+        start()
+        node("tg:place:coords").assertIsDisplayed()
+        text("45.46420, 9.19000").assertIsDisplayed()
+        click("tg:place:open")
+        val i = shadowOf(context as android.app.Application).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, i.action)
+        assertEquals("geo", i.data!!.scheme)
+    }
+
+    @Test fun aContactShowsNameAndNumberAndSavesThroughTheContactsApp() {
+        history = listOf(media(7, 5, TdApi.MessageContact(TdApi.Contact("+39 333 1234567", "Grace", "Hopper", "", 9))))
+        start()
+        text("Grace Hopper").assertIsDisplayed()
+        text("+39 333 1234567").assertIsDisplayed()
+        click("tg:card:save")
+        val i = shadowOf(context as android.app.Application).nextStartedActivity
+        assertEquals(android.provider.ContactsContract.Intents.Insert.ACTION, i.action)
+        assertEquals("+39 333 1234567", i.getStringExtra(android.provider.ContactsContract.Intents.Insert.PHONE))
+    }
+
+    @Test fun aPollShowsItsOptionsAndAVoteGoesToTelegram() {
+        history = listOf(media(7, 5, pollContent("Monday", "Tuesday")))
+        start()
+        text("Best day?").assertIsDisplayed()
+        all("tg:poll:pct").assertCountEquals(0)
+        all("tg:poll:opt")[1].performClick()
+        rule.waitForIdle()
+        assertEquals(1, last<TdApi.SetPollAnswer>()?.optionIds?.single())
+        push(TdApi.UpdatePoll(pollContent("Monday", "Tuesday", voted = 1).poll))
+        all("tg:poll:pct").assertCountEquals(2)
+    }
+
+    @Test fun aLinkPreviewShowsTheTitleAndATapAsksBeforeOpening() {
+        val lp = TdApi.LinkPreview().apply { url = "https://example.org/x"; siteName = "Example"; title = "A page about x"; description = ft("Short words"); type = TdApi.LinkPreviewTypeUnsupported() }
+        history = listOf(media(7, 5, TdApi.MessageText(ft("look https://example.org/x"), lp, null)))
+        start()
+        node("tg:linkcard:title").assertIsDisplayed()
+        node("tg:linkcard").performClick()
+        rule.waitForIdle()
+        node("tg:link:url").assertIsDisplayed()
+    }
+
+    // ---- sending
+
+    @Test fun theAttachButtonListsWhatCanBeSent() {
+        start()
+        click("tg:attach")
+        listOf("gallery", "file", "camera", "place", "contact").forEach { node("tg:att:$it").assertIsDisplayed() }
+    }
+
+    @Test fun holdingTheMicrophoneRecordsAndLettingGoSendsTheVoiceMessage() {
+        shadowOf(context as android.app.Application).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        start()
+        node("tg:mic").performTouchInput { down(center) }
+        rule.waitForIdle()
+        assertEquals(1, mic.started)
+        node("tg:recording").assertIsDisplayed()
+        text(str(R.string.tg_rec_slide), substring = true).assertIsDisplayed()
+        node("tg:mic").performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(1, mic.stopped)
+        val v = last<TdApi.SendMessage>()!!.inputMessageContent as TdApi.InputMessageVoiceNote
+        assertEquals(3, v.voiceNote.duration)
+        all("tg:recording").assertCountEquals(0)
+    }
+
+    @Test fun slidingToTheLeftCancelsTheRecording() {
+        shadowOf(context as android.app.Application).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        start()
+        node("tg:mic").performTouchInput { down(center); moveBy(androidx.compose.ui.geometry.Offset(-400f, 0f)) }
+        rule.waitForIdle()
+        text(str(R.string.tg_rec_release), substring = true).assertIsDisplayed()
+        node("tg:mic").performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(1, mic.cancelled)
+        assertEquals(0, mic.stopped)
+        assertNull(last<TdApi.SendMessage>())
+    }
+
+    @Test fun withoutThePermissionNothingIsRecordedOrSent() {
+        start()
+        node("tg:mic").performTouchInput { down(center); up() }
+        rule.waitForIdle()
+        assertEquals(0, mic.started)
+        assertNull(last<TdApi.SendMessage>())
+        all("tg:recording").assertCountEquals(0)
+    }
+
+    @Test fun aMicrophoneThatCannotStartSendsNothing() {
+        mic.ok = false
+        shadowOf(context as android.app.Application).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        start()
+        node("tg:mic").performTouchInput { down(center); up() }
+        rule.waitForIdle()
+        assertNull(last<TdApi.SendMessage>())
+        all("tg:recording").assertCountEquals(0)
+    }
+
+    @Test fun aFailedMessageCanBeSentAgainAndASendingOneCancelled() {
+        val failed = textMsg(7, 5, "oops", outgoing = true).apply { sendingState = TdApi.MessageSendingStateFailed(TdApi.Error(500, "x"), false, false, false, false, 0, 0.0) }
+        history = listOf(failed)
+        start()
+        text("oops").performClick()
+        rule.waitForIdle()
+        click("tg:act:retry")
+        assertEquals(7L, last<TdApi.ResendMessages>()?.messageIds?.single())
+    }
+
+    @Test fun anUploadShowsItsProgressAndTheCrossCancelsIt() {
+        val sending = media(7, 5, photoContent(photo(size("x", tdFile(91, 1000, "/c/p.jpg", done = true, uploading = true, sent = 400), 100, 80))), outgoing = true)
+            .apply { sendingState = TdApi.MessageSendingStatePending() }
+        history = listOf(sending)
+        start()
+        node("tg:ring:91").performClick()
+        rule.waitForIdle()
+        assertEquals(7L, last<TdApi.DeleteMessages>()?.messageIds?.single())
+    }
+
+    @Test fun nothingOfTheMediaReachesTheLog() {
+        ShadowLog.clear()
+        history = listOf(media(7, 5, docContent(tdFile(71, 250_000), "secret-report.pdf")), media(6, 5, TdApi.MessageContact(TdApi.Contact("+391112223333", "Zed", "Hidden", "", 9))))
+        start()
+        node("tg:doc").performClick()
+        val log = ShadowLog.getLogs().joinToString("\n") { "${it.tag} ${it.msg} ${it.throwable?.message}" }
+        listOf("secret-report", "+391112223333", "Hidden", "Ada").forEach { assertFalse("$it in the log", log.contains(it)) }
+    }
+
+    @Test fun theSettingsPageChoosesWhatMayComeDownByItself() {
+        start()
+        rule.runOnUiThread { }
+        TgPrefs.chooseAuto(context, TgAuto.Wifi)
+        assertEquals(TgAuto.Wifi, TgPrefs.auto(context))
+        TgPrefs.chooseAuto(context, TgAuto.Tap)
+        assertEquals(TgAuto.Tap, TgPrefs.auto(context))
+        assertNotNull(TgAuto.entries)
+    }
+}

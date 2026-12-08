@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -80,12 +81,14 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession) {
     var chat by rememberSaveable { mutableStateOf<Long?>(null) }
+    CompositionLocalProvider(LocalTgStore provides s.store) {
     PageSwitch(
         page = chat,
         onBack = { chat = null },
         list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = { chat = it }) } },
         detail = { id -> MetroFrame(ime = true) { TgConversationPage(id, s.store, offline, onBack = { chat = null }, onOpen = { chat = it }) } },
     )
+    }
 }
 
 /** The line that says what is wrong with the connection, if anything: no network, or still reaching for Telegram. */
@@ -217,7 +220,7 @@ private fun ChatRow(row: TgChatRow, modifier: Modifier) {
     val pinned = stringResource(R.string.tg_pinned)
     val muted = stringResource(R.string.tg_muted)
     Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        TgAvatar(row.title, 48.dp)
+        TgAvatar(row.title, 48.dp, face = row.face)
         Box(Modifier.size(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -262,7 +265,7 @@ private fun ContactsPage(store: TgStore, query: String, composing: Boolean, onOp
             items(shown.size, key = { shown[it].id }) { i ->
                 val c = shown[i]
                 Row(Modifier.fillMaxWidth().featherRow(i).metroPress(onClick = { scope.launch { store.privateChat(c.id)?.let(onOpen) } }).padding(vertical = 7.dp).testTag("tg:contact"), verticalAlignment = Alignment.CenterVertically) {
-                    TgAvatar(c.name, 44.dp)
+                    TgAvatar(c.name, 44.dp, face = c.face)
                     Box(Modifier.size(10.dp))
                     MetroText(c.name, size = 22.sp, weight = FontWeight.Light, maxLines = 1)
                 }
@@ -276,6 +279,7 @@ private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PageNote(state.name?.let { stringResource(R.string.tg_ready_as, it) } ?: stringResource(R.string.tg_ready_plain), Modifier.testTag("tg:ready"))
         LookSettings()
+        MediaSettings()
         MetroButton(stringResource(R.string.tg_logout), Modifier.fillMaxWidth().testTag("tg:exit"), ButtonRole.Danger, onClick = onExit)
         PageNote(stringResource(R.string.tg_api_note), Modifier.padding(top = 8.dp).testTag("tg:unofficial"))
     }
@@ -313,4 +317,25 @@ private fun LookSettings() {
             }
         }
     }
+}
+
+/** What may come down without a tap: nothing (the default: the tiny preview is in the message, the file comes at a touch), on Wi-Fi only, or always. Small files only, never video or music. */
+@Composable
+private fun MediaSettings() {
+    val context = LocalContext.current
+    val accent = LocalAccent.current
+    val ink = LocalMetroColors.current.foreground
+    var auto by remember { mutableStateOf(TgPrefs.auto(context)) }
+    PageNote(stringResource(R.string.tg_auto), Modifier.padding(top = 4.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(TgAuto.Tap to R.string.tg_auto_tap, TgAuto.Wifi to R.string.tg_auto_wifi, TgAuto.Always to R.string.tg_auto_always).forEach { (mode, label) ->
+            val on = auto == mode
+            Box(
+                Modifier.weight(1f).metroPress(onClick = { auto = mode; TgPrefs.chooseAuto(context, mode) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
+                    .padding(vertical = 8.dp).testTag("tg:auto:${mode.name}"),
+                contentAlignment = Alignment.Center,
+            ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
+        }
+    }
+    PageNote(stringResource(R.string.tg_auto_note))
 }

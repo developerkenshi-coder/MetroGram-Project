@@ -125,8 +125,9 @@ object TgOut {
     fun prepare(context: Context, uri: Uri, asFile: Boolean): TgOutgoing? {
         val (name, size) = nameAndSize(context, uri)
         if (size > MAX_BYTES) return null
-        val mime = context.contentResolver.getType(uri).orEmpty()
-        val open = { context.contentResolver.openInputStream(uri) }
+        val mime = context.contentResolver.getType(uri)?.takeIf { it.isNotEmpty() }
+            ?: android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()).orEmpty()
+        val open = { runCatching { context.contentResolver.openInputStream(uri) }.getOrNull() }
         if (mime.startsWith("image/") && mime != "image/gif" && !asFile) {
             val out = target(context, "send", name.substringBeforeLast('.').ifEmpty { "photo" } + ".jpg")
             val dims = open()?.use { redraw(it, open, out) }

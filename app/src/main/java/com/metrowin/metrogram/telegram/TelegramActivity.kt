@@ -16,6 +16,11 @@ class TelegramActivity : MetroActivity() {
         super.onCreate(savedInstanceState)
     }
 
+    override fun onStop() {
+        super.onStop()
+        TgPlayer.stop()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         if (isFinishing) Telegram.release()

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_stop">Parar</string>
+    <string name="tg_download">Descargar</string>
+    <string name="tg_pause">Pausa</string>
+    <string name="tg_play">Reproducir</string>
+    <string name="tg_no_app">Ninguna app del teléfono puede abrirlo.</string>
+    <string name="tg_sticker_animated">Sticker animado: la app aún no tiene reproductor para ellos, así que solo se ve su emoji.</string>
+    <string name="tg_open_map">Abrir en el mapa</string>
+    <string name="tg_save_contact">Guardar contacto</string>
+    <string name="tg_poll_vote">Votar</string>
+    <string name="tg_poll_votes">%1$d votos</string>
+    <string name="tg_poll_closed">cerrada</string>
+    <string name="tg_poll_anonymous">anónima</string>
+    <string name="tg_saved">Guardado en la galería.</string>
+    <string name="tg_save_failed">No se pudo guardar.</string>
+    <string name="tg_save">Guardar</string>
+    <string name="tg_attach">Enviar</string>
+    <string name="tg_att_gallery">Foto o vídeo</string>
+    <string name="tg_att_file">Archivo</string>
+    <string name="tg_att_camera">Cámara</string>
+    <string name="tg_att_place">Mi ubicación</string>
+    <string name="tg_att_contact">Contacto</string>
+    <string name="tg_att_voice">Mantén pulsado para grabar un mensaje de voz</string>
+    <string name="tg_send_title">Enviar</string>
+    <string name="tg_send_compressed">Foto</string>
+    <string name="tg_send_asfile">Como archivo</string>
+    <string name="tg_send_caption">Pie de foto</string>
+    <string name="tg_send_exif">La posición guardada en una foto se quita antes de enviarla.</string>
+    <string name="tg_send_one">1 elemento</string>
+    <string name="tg_send_many">%1$d elementos</string>
+    <string name="tg_send_failed">Algunos elementos no se pudieron leer o son demasiado grandes.</string>
+    <string name="tg_loc_none">No se encontró la ubicación. ¿Está activada la localización?</string>
+    <string name="tg_loc_denied">Sin permiso para la ubicación: no se envió nada.</string>
+    <string name="tg_place_title">¿Enviar tu ubicación?</string>
+    <string name="tg_place_ask">Quien esté en este chat verá dónde estás ahora.</string>
+    <string name="tg_mic_denied">Sin permiso para el micrófono: no se grabó nada.</string>
+    <string name="tg_mic_failed">El micrófono no puede grabar un mensaje de voz ahora (hace falta Android 10 o posterior y un micrófono libre).</string>
+    <string name="tg_rec_slide">desliza para cancelar</string>
+    <string name="tg_rec_release">suelta para cancelar</string>
+    <string name="tg_retry">Enviar de nuevo</string>
+    <string name="tg_auto">Descargar medios solo</string>
+    <string name="tg_auto_tap">Nunca</string>
+    <string name="tg_auto_wifi">Con Wi-Fi</string>
+    <string name="tg_auto_always">Siempre</string>
+    <string name="tg_auto_note">La miniatura borrosa siempre llega con el mensaje. Con «Nunca» una foto o un archivo se descarga al tocarlo. Solo fotos pequeñas, stickers, mensajes de voz y GIF; nunca vídeo, música ni archivos.</string>
+</resources>
