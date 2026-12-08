@@ -72,6 +72,11 @@ import com.metrowin.metrogram.ui.metroPress
 import com.metrowin.metrogram.ui.onAccent
 import com.metrowin.metrogram.ui.scrollIndicator
 import com.metrowin.metrogram.ui.whenText
+import com.metrowin.metrogram.notify.LocalAskNotifications
+import com.metrowin.metrogram.notify.NotifyAskDialog
+import com.metrowin.metrogram.notify.NotifyControl
+import com.metrowin.metrogram.notify.NotifyPage
+import com.metrowin.metrogram.notify.TgOpen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -89,12 +94,17 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     // A chat that is a forum opens on its topics; the chats reached from a page go over the pages, not on top of them.
     fun jump(id: Long) = set(listOf(if (s.store.isForum(id)) TgRoute.Topics(id) else TgRoute.Chat(id)))
     val incoming by TgIncoming.link.collectAsState()
+    // The account is ready: the background mode the person chose (if any) is put in place; and a tap on a notification or a shortcut goes to its chat.
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { NotifyControl.apply(context) }
+    val wanted by TgOpen.chat.collectAsState()
+    LaunchedEffect(wanted) { if (wanted != 0L) { TgOpen.chat.value = 0; jump(wanted) } }
     CompositionLocalProvider(LocalTgStore provides s.store) {
     Box(Modifier.fillMaxSize()) {
     PageSwitch(
         page = stack.lastOrNull(),
         onBack = { set(stack.dropLast(1)) },
-        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }) } },
+        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }) } },
         detail = { r ->
             MetroFrame(ime = true) {
                 key(r) {
@@ -104,12 +114,14 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         is TgRoute.Members -> TgMembersPage(r.id, s, onOpen = ::jump)
                         is TgRoute.Topics -> TgTopicsPage(r.id, s, onPick = { t -> push(TgRoute.Chat(r.id, TgTopic.Forum(t))) }, onInfo = { push(TgRoute.Info(r.id)) })
                         TgRoute.New -> TgCreatePage(s, onDone = ::jump)
+                        TgRoute.Notify -> NotifyPage()
                     }
                 }
             }
         },
     )
     // A `t.me` link that Android handed to the app: shown with its address and asked about, never followed by itself.
+    if (LocalAskNotifications.current) NotifyAskDialog()
     incoming?.let { raw -> tmeOf(raw)?.let { t -> TgLinkDialog(t, raw, s, onOpenChat = ::jump, onClose = TgIncoming::clear) } ?: TgIncoming.clear() }
     }
     }
@@ -124,13 +136,16 @@ internal fun ConnectionLine(offline: Boolean, connecting: Boolean, modifier: Mod
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit, onNew: () -> Unit) {
+private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit, onNew: () -> Unit, onNotify: () -> Unit) {
     val store = s.store
     val pager = rememberPagerState { 3 }
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var composing by remember { mutableStateOf(false) }
     BackHandler(enabled = searching || composing) { searching = false; query = ""; composing = false }
+    // The shortcut "new message": the contacts page, ready to choose someone.
+    val newMessage by TgOpen.compose.collectAsState()
+    LaunchedEffect(newMessage) { if (newMessage) { TgOpen.compose.value = false; pager.scrollToPage(1); composing = true } }
     var ask by rememberSaveable { mutableStateOf(false) }
     // The question of the exit sits over the whole page, in a box of its own: in the frame (a column) it would be put under it.
     Box(Modifier.fillMaxSize()) {
@@ -148,7 +163,7 @@ private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean,
             when (page) {
                 0 -> ChatsPage(store, if (searching) query else "", onOpen)
                 1 -> ContactsPage(store, if (searching) query else "", composing, onOpen = { composing = false; onOpen(it) })
-                else -> SettingsPage(state, onExit = { ask = true })
+                else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify)
             }
         }
         when (pager.currentPage) {
@@ -304,11 +319,12 @@ private fun ContactsPage(store: TgStore, query: String, composing: Boolean, onOp
 }
 
 @Composable
-private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit) {
+private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PageNote(state.name?.let { stringResource(R.string.tg_ready_as, it) } ?: stringResource(R.string.tg_ready_plain), Modifier.testTag("tg:ready"))
         LookSettings()
         MediaSettings()
+        MetroButton(stringResource(R.string.tg_n_title), Modifier.fillMaxWidth().testTag("tg:notify"), onClick = onNotify)
         MetroButton(stringResource(R.string.tg_logout), Modifier.fillMaxWidth().testTag("tg:exit"), ButtonRole.Danger, onClick = onExit)
         PageNote(stringResource(R.string.tg_api_note), Modifier.padding(top = 8.dp).testTag("tg:unofficial"))
     }

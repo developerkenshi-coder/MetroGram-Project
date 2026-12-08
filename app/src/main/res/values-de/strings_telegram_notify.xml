@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notifications, the background modes, the number for the tile and the shortcuts (stage 6). -->
+<resources>
+    <string name="tg_n_title">Benachrichtigungen</string>
+    <string name="tg_n_ch_private">Private Chats</string>
+    <string name="tg_n_ch_group">Gruppen</string>
+    <string name="tg_n_ch_channel">Kanäle</string>
+    <string name="tg_n_ch_other">Anrufe und Sonstiges</string>
+    <string name="tg_n_ch_service">Verbindung</string>
+    <string name="tg_n_v_none">leise</string>
+    <string name="tg_n_v_sound">Ton</string>
+    <string name="tg_n_v_vib">Vibration</string>
+    <string name="tg_n_v_both">Ton und Vibration</string>
+    <string name="tg_n_new">Neue Nachricht</string>
+    <string name="tg_n_you">Du</string>
+    <string name="tg_n_reply">Antworten</string>
+    <string name="tg_n_read">Als gelesen markieren</string>
+    <string name="tg_n_summary">%1$d Chats mit neuen Nachrichten</string>
+    <string name="tg_n_secret_new">Neuer geheimer Chat</string>
+    <string name="tg_n_service_text">Mit Telegram verbunden</string>
+    <string name="tg_n_ask_text">MetroGram kann dich über neue Nachrichten informieren. Android fragt dich einmal. Der Text einer Nachricht bleibt auf dem Sperrbildschirm verborgen, solange du das nicht änderst, und du kannst Benachrichtigungen jederzeit ausschalten.</string>
+    <string name="tg_n_ask_yes">Erlauben</string>
+    <string name="tg_n_ask_no">Nicht jetzt</string>
+    <string name="tg_n_perm_off">Benachrichtigungen sind für diese App in Android ausgeschaltet.</string>
+    <string name="tg_n_perm_btn">Benachrichtigungen erlauben</string>
+    <string name="tg_n_mode">Wenn die App geschlossen ist, kommen Nachrichten</string>
+    <string name="tg_n_mode_open">Nur bei geöffneter App</string>
+    <string name="tg_n_mode_periodic">Alle 15 Min.</string>
+    <string name="tg_n_mode_realtime">In Echtzeit</string>
+    <string name="tg_n_mode_open_note">Im Hintergrund läuft nichts. Neue Nachrichten siehst du, wenn du die App öffnest. Die sparsamste Wahl.</string>
+    <string name="tg_n_mode_periodic_note">Etwa alle 15 Minuten startet das Telefon die App für ein paar Sekunden und holt neue Nachrichten. Schont den Akku, aber Nachrichten können verspätet kommen.</string>
+    <string name="tg_n_mode_realtime_note">Eine unauffällige Dauerbenachrichtigung hält die App mit Telegram verbunden, sodass Nachrichten sofort ankommen. Das braucht mehr Akku. Der Push von Telegram benötigt Google-Dienste, die diese App nicht nutzt.</string>
+    <string name="tg_n_status_none">Im Hintergrund läuft nichts.</string>
+    <string name="tg_n_status_job">Etwa alle 15 Minuten ist eine Abfrage geplant.</string>
+    <string name="tg_n_status_svc_on">Der Dienst läuft.</string>
+    <string name="tg_n_status_svc_off">Der Dienst läuft nicht. Er startet, wenn du angemeldet bist und die App geöffnet wird.</string>
+    <string name="tg_n_battery_note">Android kann die App im Hintergrund stoppen, um Akku zu sparen, und Nachrichten kommen verspätet. Du kannst darum bitten, es nicht zu tun; das System fragt nach.</string>
+    <string name="tg_n_battery_btn">Vom Akkusparen ausnehmen</string>
+    <string name="tg_n_battery_done">Die App ist vom Akkusparen ausgenommen.</string>
+    <string name="tg_n_reveal">Was eine Benachrichtigung von einer Nachricht zeigt</string>
+    <string name="tg_n_reveal_never">Nichts</string>
+    <string name="tg_n_reveal_unlocked">Nur entsperrt</string>
+    <string name="tg_n_reveal_always">Immer</string>
+    <string name="tg_n_reveal_note">Bei \"Nur entsperrt\" steht auf dem Sperrbildschirm nur \"Neue Nachricht\". Ein geheimer Chat zeigt nie seinen Text.</string>
+    <string name="tg_n_names">Namen des Chats zeigen, wenn der Text verborgen ist</string>
+    <string name="tg_n_sound">Ton</string>
+    <string name="tg_n_vib">Vibration</string>
+    <string name="tg_n_says">In Telegram stummgeschaltet, ohne Vorschau oder ohne Ton: %1$s.</string>
+    <string name="tg_n_mute">Alles stummschalten für</string>
+    <string name="tg_n_mute_1h">1 Stunde</string>
+    <string name="tg_n_mute_8h">8 Stunden</string>
+    <string name="tg_n_mute_24h">24 Stunden</string>
+    <string name="tg_n_mute_off">Nicht stummgeschaltet</string>
+    <string name="tg_n_muted_until">Leise bis %1$s</string>
+    <string name="tg_n_shortcut_new">Neue Nachricht</string>
+    <string name="tg_n_shortcut_new_long">Neue Nachricht</string>
+</resources>

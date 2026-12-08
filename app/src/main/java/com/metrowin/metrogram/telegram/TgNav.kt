@@ -14,12 +14,16 @@ sealed interface TgRoute {
     /** The page that makes a group or a channel. */
     data object New : TgRoute
 
+    /** The page of the notifications. */
+    data object Notify : TgRoute
+
     fun encode(): String = when (this) {
         is Chat -> "c:$id:" + when (topic) { null -> "n:0"; is TgTopic.Thread -> "t:${topic.id}"; is TgTopic.Forum -> "f:${topic.id}" }
         is Info -> "i:$id"
         is Members -> "m:$id"
         is Topics -> "o:$id"
         New -> "n"
+        Notify -> "y"
     }
 
     companion object {
@@ -32,6 +36,7 @@ sealed interface TgRoute {
                 "m" -> id?.let(::Members)
                 "o" -> id?.let(::Topics)
                 "n" -> New
+                "y" -> Notify
                 else -> null
             }
         }

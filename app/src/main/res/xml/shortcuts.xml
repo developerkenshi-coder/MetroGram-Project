@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The static shortcut "new message": opens the contacts page ready to choose someone. The dynamic ones (the latest chats, by name only) are made by TgShortcuts. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_message"
+        android:enabled="true"
+        android:icon="@drawable/ic_notify"
+        android:shortcutShortLabel="@string/tg_n_shortcut_new"
+        android:shortcutLongLabel="@string/tg_n_shortcut_new_long">
+        <intent
+            android:action="com.metrowin.metrogram.NEW_MESSAGE"
+            android:targetClass="com.metrowin.metrogram.telegram.TelegramActivity"
+            android:targetPackage="com.metrowin.metrogram" />
+    </shortcut>
+</shortcuts>
