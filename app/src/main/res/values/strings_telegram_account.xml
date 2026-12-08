@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The account: sessions, two steps, privacy, blocked people, proxy, storage -->
+    <!-- Active sessions -->
+    <string name="tg_acc_ses_note">These are the devices where your account is signed in. End the ones you do not know: whoever signed in there can read your chats.</string>
+    <string name="tg_acc_ses_unknown">Unknown app</string>
+    <string name="tg_acc_ses_this">This device</string>
+    <string name="tg_acc_ses_unconfirmed">A new device signed in and waits for you to say if it was you.</string>
+    <string name="tg_acc_ses_me">It was me</string>
+    <string name="tg_acc_ses_notme">It was not me</string>
+    <string name="tg_acc_ses_end">End session</string>
+    <string name="tg_acc_ses_end_title">End the session?</string>
+    <string name="tg_acc_ses_end_text">That device is signed out at once and cannot read your chats until it signs in again.</string>
+    <string name="tg_acc_ses_endall">End all other sessions</string>
+    <string name="tg_acc_ses_endall_text">Every device except this one is signed out at once.</string>
+    <!-- Two-step verification -->
+    <string name="tg_acc_two_note">A password that Telegram asks for besides the code of the SMS, when someone signs in to your account. If you forget it and have no recovery e-mail, nobody can give it back.</string>
+    <string name="tg_acc_two_on">Two-step verification is on.</string>
+    <string name="tg_acc_two_off">Two-step verification is off.</string>
+    <string name="tg_acc_two_pending">A code was sent to %1$s. Type it to confirm the recovery e-mail.</string>
+    <string name="tg_acc_two_code">Confirm the e-mail</string>
+    <string name="tg_acc_two_email_set">A recovery e-mail is set.</string>
+    <string name="tg_acc_two_change">Change the password</string>
+    <string name="tg_acc_two_remove">Remove the password</string>
+    <string name="tg_acc_two_set">Set a password</string>
+    <string name="tg_acc_two_remove_text">Your account will be protected only by the code that arrives by SMS or in another Telegram app. Type the password to remove it.</string>
+    <string name="tg_acc_two_old">current password</string>
+    <string name="tg_acc_two_new">new password</string>
+    <string name="tg_acc_two_again">new password again</string>
+    <string name="tg_acc_two_hint">hint (optional)</string>
+    <string name="tg_acc_two_email">recovery e-mail (optional)</string>
+    <string name="tg_acc_two_email_note">Without a recovery e-mail, a forgotten password cannot be recovered.</string>
+    <!-- Privacy and an idle account -->
+    <string name="tg_acc_pri_note">Who can see what about you. Telegram applies these on its servers, for all your devices.</string>
+    <string name="tg_acc_pri_seen">Last seen and online</string>
+    <string name="tg_acc_pri_phone">Phone number</string>
+    <string name="tg_acc_pri_photo">Profile photo</string>
+    <string name="tg_acc_pri_invites">Who can add me to groups</string>
+    <string name="tg_acc_who_all">Everybody</string>
+    <string name="tg_acc_who_contacts">Contacts</string>
+    <string name="tg_acc_who_nobody">Nobody</string>
+    <string name="tg_acc_pri_exceptions">The exceptions you made for named people or groups in another Telegram app are kept as they are.</string>
+    <string name="tg_acc_ttl_1">1 month</string>
+    <string name="tg_acc_ttl_3">3 months</string>
+    <string name="tg_acc_ttl_6">6 months</string>
+    <string name="tg_acc_ttl_12">1 year</string>
+    <string name="tg_acc_ttl_note">If you do not use Telegram on any device for this long, the account and everything in it are deleted by Telegram.</string>
+    <!-- Blocked users -->
+    <string name="tg_acc_blk_none">You have not blocked anybody.</string>
+    <string name="tg_acc_blk_unblock">Unblock</string>
+    <!-- Proxy -->
+    <string name="tg_acc_prx_note">A proxy is a server between this phone and Telegram, for where Telegram is blocked. It sees that you use Telegram and when, but not your messages, which stay encrypted. Use only one you trust.</string>
+    <string name="tg_acc_prx_off">Stop using the proxy</string>
+    <string name="tg_acc_prx_mtproto">MTProto</string>
+    <string name="tg_acc_prx_socks">SOCKS5</string>
+    <string name="tg_acc_prx_in_use">in use</string>
+    <string name="tg_acc_prx_use">Use</string>
+    <string name="tg_acc_prx_remove">Remove</string>
+    <string name="tg_acc_prx_add">Add a proxy</string>
+    <string name="tg_acc_prx_link">paste a proxy link (tg://proxy…)</string>
+    <string name="tg_acc_prx_server">server</string>
+    <string name="tg_acc_prx_port">port</string>
+    <string name="tg_acc_prx_secret">secret</string>
+    <string name="tg_acc_prx_user">user name (optional)</string>
+    <string name="tg_acc_prx_pass">password (optional)</string>
+    <string name="tg_acc_prx_test">Test</string>
+    <string name="tg_acc_prx_testing">Testing…</string>
+    <string name="tg_acc_prx_works">It works: Telegram answered through this proxy.</string>
+    <string name="tg_acc_prx_fails">It does not work: no answer from Telegram through this proxy.</string>
+    <string name="tg_acc_prx_invalid">Write the server and a port from 1 to 65535 (and the secret for MTProto).</string>
+    <string name="tg_acc_prx_add_go">Add and use</string>
+    <!-- Data and storage -->
+    <string name="tg_acc_sto_files">Downloaded files: %1$s (%2$d)</string>
+    <string name="tg_acc_sto_db">Database of the chats: %1$s</string>
+    <string name="tg_acc_sto_traffic">Data used by Telegram in this app: %1$s sent, %2$s received.</string>
+    <string name="tg_acc_sto_clear">Clear the cache</string>
+    <string name="tg_acc_sto_clear_text">Deletes the downloaded photos, videos and files that can be downloaded again. The chats stay.</string>
+    <string name="tg_acc_sto_clear_yes">Clear</string>
+    <string name="tg_acc_sto_note">Messages are not deleted by this: they live on Telegram and come back when you open the chat.</string>
+    <string name="tg_acc_sto_where">Everything is kept in the private folder of this app, outside the backups. The database is encrypted with a key of the Android Keystore; the downloaded files are not.</string>
+    <!-- Signing out -->
+    <string name="tg_logout_wipe">Also delete what this app keeps on the phone: its choices, the code of the lock and the temporary files.</string>
+</resources>

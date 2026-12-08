@@ -1,0 +1,321 @@
+package com.metrowin.metrogram.telegram
+
+import android.text.format.Formatter
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.metrowin.metrogram.R
+import com.metrowin.metrogram.notify.Choice
+import com.metrowin.metrogram.ui.ButtonRole
+import com.metrowin.metrogram.ui.DialogFrame
+import com.metrowin.metrogram.ui.LocalMetroColors
+import com.metrowin.metrogram.ui.MetroButton
+import com.metrowin.metrogram.ui.MetroText
+import com.metrowin.metrogram.ui.MetroTextField
+import com.metrowin.metrogram.ui.MetroType
+import com.metrowin.metrogram.ui.PageNote
+import com.metrowin.metrogram.ui.whenText
+import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import org.drinkless.tdlib.TdApi
+
+/** The title and the column of an account page, in the manner of the page of the notifications. */
+@Composable
+private fun AccountPage(title: Int, tag: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        MetroText(stringResource(title).lowercase(Locale.getDefault()), size = MetroType.Pivot, modifier = Modifier.testTag("$tag:title"))
+        content()
+    }
+}
+
+/** A thing asked of TDLib once and again after a change: [reply] is null while it comes. */
+private class Load<T>(private val scope: CoroutineScope, private val fetch: suspend () -> TgAnswer<T>) {
+    var reply by mutableStateOf<TgAnswer<T>?>(null)
+    fun reload() { scope.launch { reply = fetch() } }
+}
+
+@Composable
+private fun <T> rememberLoad(fetch: suspend () -> TgAnswer<T>): Load<T> {
+    val scope = rememberCoroutineScope()
+    return remember { Load(scope, fetch).also { it.reload() } }
+}
+
+@Composable
+private fun Failure(e: TgError?, tag: String) { errorText(e)?.let { ErrorText(it, tag) } }
+
+/** "Are you sure?": the title, the words, and a red button that does it. */
+@Composable
+private fun Confirm(title: Int, text: Int, yes: Int, tag: String, onNo: () -> Unit, onYes: () -> Unit) {
+    DialogFrame(onNo, title = stringResource(title), modifier = Modifier.testTag(tag)) {
+        PageNote(stringResource(text))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MetroButton(stringResource(yes), Modifier.weight(1f).testTag("$tag:yes"), ButtonRole.Danger, onYes)
+            MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("$tag:no"), onClick = onNo)
+        }
+    }
+}
+
+// ---- sessions
+
+@Composable
+fun TgSessionsPage(s: TgSession) {
+    val load = rememberLoad { s.account.sessions() }
+    val scope = rememberCoroutineScope()
+    var ask by remember { mutableStateOf<Long?>(null) }
+    var error by remember { mutableStateOf<TgError?>(null) }
+    fun run(f: suspend () -> TgError?) { scope.launch { error = f(); load.reload() } }
+    AccountPage(R.string.tg_sec_sessions, "tg:ses") {
+        PageNote(stringResource(R.string.tg_acc_ses_note))
+        Failure(load.reply?.error ?: error, "tg:ses:error")
+        val rows = load.reply?.value.orEmpty()
+        rows.sortedByDescending { it.current }.forEach { r ->
+            Column(Modifier.fillMaxWidth().testTag("tg:ses:row:${r.id}"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                MetroText(r.app.ifBlank { stringResource(R.string.tg_acc_ses_unknown) }, size = 20.sp, maxLines = 1)
+                PageNote(listOf(r.device, r.place).filter { it.isNotBlank() }.joinToString(" · "))
+                PageNote(if (r.current) stringResource(R.string.tg_acc_ses_this) else whenText(r.lastActive * 1000L))
+                if (r.unconfirmed) {
+                    PageNote(stringResource(R.string.tg_acc_ses_unconfirmed), Modifier.testTag("tg:ses:unconfirmed"))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MetroButton(stringResource(R.string.tg_acc_ses_me), Modifier.testTag("tg:ses:confirm:${r.id}")) { run { s.account.confirm(r.id) } }
+                        MetroButton(stringResource(R.string.tg_acc_ses_notme), Modifier.testTag("tg:ses:reject:${r.id}"), ButtonRole.Danger) { run { s.account.terminate(r.id) } }
+                    }
+                } else if (!r.current) MetroButton(stringResource(R.string.tg_acc_ses_end), Modifier.padding(top = 4.dp).testTag("tg:ses:end:${r.id}")) { ask = r.id }
+            }
+        }
+        if (rows.any { !it.current }) MetroButton(stringResource(R.string.tg_acc_ses_endall), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:ses:endall"), ButtonRole.Danger) { ask = 0 }
+    }
+    ask?.let { id ->
+        Confirm(
+            R.string.tg_acc_ses_end_title, if (id == 0L) R.string.tg_acc_ses_endall_text else R.string.tg_acc_ses_end_text, R.string.tg_acc_ses_end, "tg:ses:confirmend", { ask = null },
+        ) { ask = null; run { if (id == 0L) s.account.terminateOthers() else s.account.terminate(id) } }
+    }
+}
+
+// ---- two steps
+
+@Composable
+fun TgTwoStepPage(s: TgSession) {
+    val load = rememberLoad { s.account.password() }
+    var form by remember { mutableStateOf<String?>(null) }
+    val state = load.reply?.value
+    AccountPage(R.string.tg_sec_twostep, "tg:two") {
+        PageNote(stringResource(R.string.tg_acc_two_note))
+        Failure(load.reply?.error, "tg:two:error")
+        if (state != null) {
+            if (state.hasPassword) {
+                PageNote(stringResource(R.string.tg_acc_two_on) + if (state.passwordHint.isNotBlank()) "\n" + stringResource(R.string.tg_password_tip, state.passwordHint) else "", Modifier.testTag("tg:two:on"))
+                if (state.recoveryEmailAddressCodeInfo != null) {
+                    PageNote(stringResource(R.string.tg_acc_two_pending, state.recoveryEmailAddressCodeInfo.emailAddressPattern), Modifier.testTag("tg:two:pending"))
+                    MetroButton(stringResource(R.string.tg_acc_two_code), Modifier.fillMaxWidth().testTag("tg:two:code")) { form = "code" }
+                } else if (state.hasRecoveryEmailAddress) PageNote(stringResource(R.string.tg_acc_two_email_set))
+                MetroButton(stringResource(R.string.tg_acc_two_change), Modifier.fillMaxWidth().testTag("tg:two:change")) { form = "change" }
+                MetroButton(stringResource(R.string.tg_acc_two_remove), Modifier.fillMaxWidth().testTag("tg:two:remove"), ButtonRole.Danger) { form = "remove" }
+            } else {
+                PageNote(stringResource(R.string.tg_acc_two_off), Modifier.testTag("tg:two:off"))
+                MetroButton(stringResource(R.string.tg_acc_two_set), Modifier.fillMaxWidth().testTag("tg:two:set"), ButtonRole.Primary) { form = "set" }
+            }
+        }
+    }
+    form?.let { mode -> TwoStepForm(mode, s, state, onDone = { ok -> form = null; if (ok) load.reload() }) }
+}
+
+@Composable
+private fun TwoStepForm(mode: String, s: TgSession, state: TdApi.PasswordState?, onDone: (Boolean) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var old by remember { mutableStateOf("") }
+    var new by remember { mutableStateOf("") }
+    var again by remember { mutableStateOf("") }
+    var hint by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<TgError?>(null) }
+    var mismatch by remember { mutableStateOf(false) }
+    val needsOld = mode == "change" || mode == "remove"
+    val needsNew = mode == "set" || mode == "change"
+    fun go() {
+        mismatch = needsNew && (new.isEmpty() || new != again)
+        if (mismatch) return
+        scope.launch {
+            val r = if (mode == "code") s.account.confirmEmail(code) else s.account.setPassword(old, if (needsNew) new else "", if (needsNew) hint else "", if (needsNew) email else "")
+            if (r.ok) onDone(true) else error = r.error
+        }
+    }
+    DialogFrame({ onDone(false) }, title = stringResource(when (mode) { "set" -> R.string.tg_acc_two_set; "change" -> R.string.tg_acc_two_change; "remove" -> R.string.tg_acc_two_remove; else -> R.string.tg_acc_two_code }), modifier = Modifier.testTag("tg:two:form")) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (mode == "remove") PageNote(stringResource(R.string.tg_acc_two_remove_text))
+            if (mode == "code") MetroTextField(code, { code = it.filter(Char::isDigit).take(12); error = null }, stringResource(R.string.tg_code_hint), Modifier.testTag("tg:two:f:code"), keyboardType = KeyboardType.Number, onSearch = ::go)
+            if (needsOld) MetroTextField(old, { old = it.take(256); error = null }, stringResource(R.string.tg_acc_two_old), Modifier.testTag("tg:two:f:old"), password = true)
+            if (needsNew) {
+                MetroTextField(new, { new = it.take(256); mismatch = false }, stringResource(R.string.tg_acc_two_new), Modifier.testTag("tg:two:f:new"), password = true)
+                MetroTextField(again, { again = it.take(256); mismatch = false }, stringResource(R.string.tg_acc_two_again), Modifier.testTag("tg:two:f:again"), password = true)
+                MetroTextField(hint, { hint = it.take(64) }, stringResource(R.string.tg_acc_two_hint), Modifier.testTag("tg:two:f:hint"))
+                MetroTextField(email, { email = it.take(128) }, stringResource(R.string.tg_acc_two_email), Modifier.testTag("tg:two:f:email"), keyboardType = KeyboardType.Email, onSearch = ::go)
+                PageNote(stringResource(R.string.tg_acc_two_email_note))
+            }
+            if (mismatch) ErrorText(stringResource(R.string.tg_sec_mismatch), "tg:two:f:mismatch")
+            Failure(error, "tg:two:f:error")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MetroButton(stringResource(if (mode == "remove") R.string.tg_acc_two_remove else R.string.tg_sec_save), Modifier.weight(1f).testTag("tg:two:f:go"), if (mode == "remove") ButtonRole.Danger else ButtonRole.Primary, ::go)
+                MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:two:f:cancel")) { onDone(false) }
+            }
+        }
+    }
+}
+
+// ---- privacy and an idle account
+
+@Composable
+fun TgPrivacyPage(s: TgSession) {
+    val scope = rememberCoroutineScope()
+    val ttl = rememberLoad { s.account.ttlDays().let { TgAnswer(it, if (it == null) TgError.Other else null) } }
+    var error by remember { mutableStateOf<TgError?>(null) }
+    AccountPage(R.string.tg_sec_privacy, "tg:pri") {
+        PageNote(stringResource(R.string.tg_acc_pri_note))
+        Failure(error, "tg:pri:error")
+        TgPrivacy.entries.forEach { k ->
+            val load = rememberLoad { s.account.privacy(k) }
+            PageNote(stringResource(when (k) { TgPrivacy.LastSeen -> R.string.tg_acc_pri_seen; TgPrivacy.Phone -> R.string.tg_acc_pri_phone; TgPrivacy.Photo -> R.string.tg_acc_pri_photo; TgPrivacy.Invites -> R.string.tg_acc_pri_invites }), Modifier.padding(top = 4.dp))
+            if (load.reply?.error != null) Failure(load.reply?.error, "tg:pri:${k.name}:error")
+            else Choice(
+                listOf(TgWho.Everybody to R.string.tg_acc_who_all, TgWho.Contacts to R.string.tg_acc_who_contacts, TgWho.Nobody to R.string.tg_acc_who_nobody), load.reply?.value, "tg:pri:${k.name}",
+            ) { who -> scope.launch { error = s.account.setPrivacy(k, who); load.reload() } }
+        }
+        PageNote(stringResource(R.string.tg_acc_pri_exceptions))
+        PageNote(stringResource(R.string.tg_sec_ttl), Modifier.padding(top = 8.dp))
+        Choice(listOf(30 to R.string.tg_acc_ttl_1, 90 to R.string.tg_acc_ttl_3, 180 to R.string.tg_acc_ttl_6, 365 to R.string.tg_acc_ttl_12), ttl.reply?.value, "tg:pri:ttl") { d ->
+            scope.launch { error = s.account.setTtlDays(d); ttl.reload() }
+        }
+        PageNote(stringResource(R.string.tg_acc_ttl_note))
+    }
+}
+
+// ---- blocked people
+
+@Composable
+fun TgBlockedPage(s: TgSession) {
+    val load = rememberLoad { s.account.blocked(0) }
+    val scope = rememberCoroutineScope()
+    AccountPage(R.string.tg_sec_blocked, "tg:blk") {
+        Failure(load.reply?.error, "tg:blk:error")
+        val rows = load.reply?.value
+        if (rows != null && rows.isEmpty()) PageNote(stringResource(R.string.tg_acc_blk_none), Modifier.testTag("tg:blk:none"))
+        rows.orEmpty().forEach { (id, name) ->
+            Row(Modifier.fillMaxWidth().testTag("tg:blk:row:$id"), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                MetroText(name.ifBlank { stringResource(R.string.tg_acc_ses_unknown) }, Modifier.weight(1f), size = 20.sp, maxLines = 1)
+                MetroButton(stringResource(R.string.tg_acc_blk_unblock), Modifier.testTag("tg:blk:unblock:$id")) { scope.launch { s.account.unblock(id); load.reload() } }
+            }
+        }
+    }
+}
+
+// ---- proxy
+
+@Composable
+fun TgProxyPage(s: TgSession) {
+    val load = rememberLoad { s.account.proxies() }
+    val scope = rememberCoroutineScope()
+    var kind by remember { mutableStateOf(TgProxyKind.Mtproto) }
+    var server by remember { mutableStateOf("") }
+    var port by remember { mutableStateOf("") }
+    var secret by remember { mutableStateOf("") }
+    var user by remember { mutableStateOf("") }
+    var pass by remember { mutableStateOf("") }
+    var link by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf<Int?>(null) }
+    var error by remember { mutableStateOf<TgError?>(null) }
+    fun input() = TgProxyInput(kind, server.trim(), port.toIntOrNull() ?: 0, secret.trim(), user, pass)
+    AccountPage(R.string.tg_sec_proxy, "tg:prx") {
+        PageNote(stringResource(R.string.tg_acc_prx_note))
+        Failure(load.reply?.error ?: error, "tg:prx:error")
+        val rows = load.reply?.value.orEmpty()
+        if (rows.any { it.enabled }) MetroButton(stringResource(R.string.tg_acc_prx_off), Modifier.fillMaxWidth().testTag("tg:prx:off")) { scope.launch { error = s.account.disableProxy(); load.reload() } }
+        rows.forEach { r ->
+            Column(Modifier.fillMaxWidth().testTag("tg:prx:row:${r.id}"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                MetroText("${r.server}:${r.port}", size = 20.sp, maxLines = 1)
+                PageNote(stringResource(if (r.kind == TgProxyKind.Mtproto) R.string.tg_acc_prx_mtproto else R.string.tg_acc_prx_socks) + if (r.enabled) " · " + stringResource(R.string.tg_acc_prx_in_use) else "")
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (!r.enabled) MetroButton(stringResource(R.string.tg_acc_prx_use), Modifier.testTag("tg:prx:use:${r.id}")) { scope.launch { error = s.account.enableProxy(r.id); load.reload() } }
+                    MetroButton(stringResource(R.string.tg_acc_prx_remove), Modifier.testTag("tg:prx:remove:${r.id}"), ButtonRole.Danger) { scope.launch { error = s.account.removeProxy(r.id); load.reload() } }
+                }
+            }
+        }
+        PageNote(stringResource(R.string.tg_acc_prx_add), Modifier.padding(top = 8.dp))
+        MetroTextField(link, { v ->
+            link = v.take(512)
+            TgProxyLink.parse(v)?.let { p -> kind = p.kind; server = p.server; port = p.port.toString(); secret = p.secret; user = p.user; pass = p.password; link = ""; result = null }
+        }, stringResource(R.string.tg_acc_prx_link), Modifier.testTag("tg:prx:link"))
+        Choice(listOf(TgProxyKind.Mtproto to R.string.tg_acc_prx_mtproto, TgProxyKind.Socks5 to R.string.tg_acc_prx_socks), kind, "tg:prx:kind") { kind = it; result = null }
+        MetroTextField(server, { server = it.take(255); result = null }, stringResource(R.string.tg_acc_prx_server), Modifier.testTag("tg:prx:server"))
+        MetroTextField(port, { port = it.filter(Char::isDigit).take(5); result = null }, stringResource(R.string.tg_acc_prx_port), Modifier.testTag("tg:prx:port"), keyboardType = KeyboardType.Number)
+        if (kind == TgProxyKind.Mtproto) MetroTextField(secret, { secret = it.take(256); result = null }, stringResource(R.string.tg_acc_prx_secret), Modifier.testTag("tg:prx:secret"), password = true)
+        else {
+            MetroTextField(user, { user = it.take(128); result = null }, stringResource(R.string.tg_acc_prx_user), Modifier.testTag("tg:prx:user"))
+            MetroTextField(pass, { pass = it.take(128); result = null }, stringResource(R.string.tg_acc_prx_pass), Modifier.testTag("tg:prx:pass"), password = true)
+        }
+        result?.let { r -> if (r == R.string.tg_acc_prx_works) PageNote(stringResource(r), Modifier.testTag("tg:prx:result")) else ErrorText(stringResource(r), "tg:prx:result") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MetroButton(stringResource(R.string.tg_acc_prx_test), Modifier.weight(1f).testTag("tg:prx:test")) {
+                result = if (TgProxyLink.valid(input())) R.string.tg_acc_prx_testing else R.string.tg_acc_prx_invalid
+                if (TgProxyLink.valid(input())) scope.launch { result = if (s.account.testProxy(input()) == null) R.string.tg_acc_prx_works else R.string.tg_acc_prx_fails }
+            }
+            MetroButton(stringResource(R.string.tg_acc_prx_add_go), Modifier.weight(1f).testTag("tg:prx:add"), ButtonRole.Primary) {
+                if (!TgProxyLink.valid(input())) result = R.string.tg_acc_prx_invalid
+                else scope.launch {
+                    error = s.account.addProxy(input(), true)
+                    if (error == null) { server = ""; port = ""; secret = ""; user = ""; pass = ""; result = null }
+                    load.reload()
+                }
+            }
+        }
+    }
+}
+
+// ---- data and space
+
+@Composable
+fun TgStoragePage(s: TgSession) {
+    val context = LocalContext.current
+    val load = rememberLoad { s.account.storage() }
+    val traffic = rememberLoad { s.account.traffic().let { TgAnswer(it, if (it == null) TgError.Other else null) } }
+    val scope = rememberCoroutineScope()
+    var ask by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<TgError?>(null) }
+    fun size(b: Long) = Formatter.formatShortFileSize(context, b)
+    AccountPage(R.string.tg_sec_storage, "tg:sto") {
+        Failure(load.reply?.error ?: error, "tg:sto:error")
+        load.reply?.value?.let { st ->
+            MetroText(size(st.filesBytes + st.databaseBytes), size = 36.sp, weight = FontWeight.Light, modifier = Modifier.testTag("tg:sto:total"))
+            PageNote(stringResource(R.string.tg_acc_sto_files, size(st.filesBytes), st.fileCount), Modifier.testTag("tg:sto:files"))
+            PageNote(stringResource(R.string.tg_acc_sto_db, size(st.databaseBytes)))
+        }
+        traffic.reply?.value?.let { (sent, received) -> PageNote(stringResource(R.string.tg_acc_sto_traffic, size(sent), size(received)), Modifier.testTag("tg:sto:traffic")) }
+        MetroButton(stringResource(R.string.tg_acc_sto_clear), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:sto:clear")) { ask = true }
+        PageNote(stringResource(R.string.tg_acc_sto_note))
+        PageNote(stringResource(R.string.tg_acc_sto_where), Modifier.testTag("tg:sto:where"))
+    }
+    if (ask) Confirm(R.string.tg_acc_sto_clear, R.string.tg_acc_sto_clear_text, R.string.tg_acc_sto_clear_yes, "tg:sto:confirm", { ask = false }) {
+        ask = false
+        scope.launch { error = s.account.clearCache(); load.reload() }
+    }
+}

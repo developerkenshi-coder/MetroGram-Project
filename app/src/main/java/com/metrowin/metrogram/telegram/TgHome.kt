@@ -76,6 +76,9 @@ import com.metrowin.metrogram.notify.LocalAskNotifications
 import com.metrowin.metrogram.notify.NotifyAskDialog
 import com.metrowin.metrogram.notify.NotifyControl
 import com.metrowin.metrogram.notify.NotifyPage
+import com.metrowin.metrogram.notify.Toggle
+import com.metrowin.metrogram.lock.LocalData
+import com.metrowin.metrogram.lock.SecurityPage
 import com.metrowin.metrogram.notify.TgOpen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -112,7 +115,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     PageSwitch(
         page = stack.lastOrNull(),
         onBack = { set(stack.dropLast(1)) },
-        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }) } },
+        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }) } },
         detail = { r ->
             MetroFrame(ime = true) {
                 key(r) {
@@ -123,6 +126,13 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         is TgRoute.Topics -> TgTopicsPage(r.id, s, onPick = { t -> push(TgRoute.Chat(r.id, TgTopic.Forum(t))) }, onInfo = { push(TgRoute.Info(r.id)) })
                         TgRoute.New -> TgCreatePage(s, onDone = ::jump)
                         TgRoute.Notify -> NotifyPage()
+                        TgRoute.Security -> SecurityPage(onOpen = ::push)
+                        TgRoute.Sessions -> TgSessionsPage(s)
+                        TgRoute.TwoStep -> TgTwoStepPage(s)
+                        TgRoute.Privacy -> TgPrivacyPage(s)
+                        TgRoute.Blocked -> TgBlockedPage(s)
+                        TgRoute.Proxy -> TgProxyPage(s)
+                        TgRoute.Storage -> TgStoragePage(s)
                     }
                 }
             }
@@ -144,7 +154,7 @@ internal fun ConnectionLine(offline: Boolean, connecting: Boolean, modifier: Mod
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit, onNew: () -> Unit, onNotify: () -> Unit) {
+private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit, onNew: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit) {
     val store = s.store
     val pager = rememberPagerState { 3 }
     var searching by remember { mutableStateOf(false) }
@@ -155,6 +165,8 @@ private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean,
     val newMessage by TgOpen.compose.collectAsState()
     LaunchedEffect(newMessage) { if (newMessage) { TgOpen.compose.value = false; pager.scrollToPage(1); composing = true } }
     var ask by rememberSaveable { mutableStateOf(false) }
+    var wipe by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     // The question of the exit sits over the whole page, in a box of its own: in the frame (a column) it would be put under it.
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
@@ -171,7 +183,7 @@ private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean,
             when (page) {
                 0 -> ChatsPage(store, if (searching) query else "", onOpen)
                 1 -> ContactsPage(store, if (searching) query else "", composing, onOpen = { composing = false; onOpen(it) })
-                else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify)
+                else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify, onSecurity = onSecurity)
             }
         }
         when (pager.currentPage) {
@@ -194,8 +206,9 @@ private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean,
     if (ask) {
         DialogFrame({ ask = false }, title = stringResource(R.string.tg_logout_title)) {
             PageNote(stringResource(R.string.tg_logout_text))
+            Toggle(stringResource(R.string.tg_logout_wipe), wipe, "tg:exit:wipe", Modifier.fillMaxWidth().padding(vertical = 8.dp)) { wipe = !wipe }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetroButton(stringResource(R.string.tg_logout_yes), Modifier.weight(1f).testTag("tg:exit:ok"), ButtonRole.Danger) { ask = false; s.logOut() }
+                MetroButton(stringResource(R.string.tg_logout_yes), Modifier.weight(1f).testTag("tg:exit:ok"), ButtonRole.Danger) { ask = false; s.logOut(); if (wipe) LocalData.wipe(context, logOut = false) }
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:exit:no")) { ask = false }
             }
         }
@@ -327,12 +340,13 @@ private fun ContactsPage(store: TgStore, query: String, composing: Boolean, onOp
 }
 
 @Composable
-private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -> Unit) {
+private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PageNote(state.name?.let { stringResource(R.string.tg_ready_as, it) } ?: stringResource(R.string.tg_ready_plain), Modifier.testTag("tg:ready"))
         LookSettings()
         MediaSettings()
         MetroButton(stringResource(R.string.tg_n_title), Modifier.fillMaxWidth().testTag("tg:notify"), onClick = onNotify)
+        MetroButton(stringResource(R.string.tg_sec_open), Modifier.fillMaxWidth().testTag("tg:security"), onClick = onSecurity)
         MetroButton(stringResource(R.string.tg_logout), Modifier.fillMaxWidth().testTag("tg:exit"), ButtonRole.Danger, onClick = onExit)
         PageNote(stringResource(R.string.tg_api_note), Modifier.padding(top = 8.dp).testTag("tg:unofficial"))
     }

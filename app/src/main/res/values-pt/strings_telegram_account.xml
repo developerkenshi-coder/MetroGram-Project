@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The account: sessions, two steps, privacy, blocked people, proxy, storage -->
+    <!-- Active sessions -->
+    <string name="tg_acc_ses_note">Estes são os dispositivos onde a sua conta tem a sessão iniciada. Termine os que não conhece: quem entrou ali pode ler as suas conversas.</string>
+    <string name="tg_acc_ses_unknown">App desconhecido</string>
+    <string name="tg_acc_ses_this">Este dispositivo</string>
+    <string name="tg_acc_ses_unconfirmed">Um novo dispositivo entrou e aguarda que diga se foi você.</string>
+    <string name="tg_acc_ses_me">Fui eu</string>
+    <string name="tg_acc_ses_notme">Não fui eu</string>
+    <string name="tg_acc_ses_end">Terminar sessão</string>
+    <string name="tg_acc_ses_end_title">Terminar a sessão?</string>
+    <string name="tg_acc_ses_end_text">Esse dispositivo sai de imediato e não pode ler as suas conversas até entrar de novo.</string>
+    <string name="tg_acc_ses_endall">Terminar todas as outras sessões</string>
+    <string name="tg_acc_ses_endall_text">Todos os dispositivos, exceto este, saem de imediato.</string>
+    <!-- Two-step verification -->
+    <string name="tg_acc_two_note">Uma senha que o Telegram pede além do código do SMS quando alguém entra na sua conta. Se a esquecer e não tiver e-mail de recuperação, ninguém a pode devolver.</string>
+    <string name="tg_acc_two_on">A verificação em dois passos está ativa.</string>
+    <string name="tg_acc_two_off">A verificação em dois passos está desativada.</string>
+    <string name="tg_acc_two_pending">Foi enviado um código para %1$s. Digite-o para confirmar o e-mail de recuperação.</string>
+    <string name="tg_acc_two_code">Confirmar o e-mail</string>
+    <string name="tg_acc_two_email_set">Há um e-mail de recuperação.</string>
+    <string name="tg_acc_two_change">Alterar a senha</string>
+    <string name="tg_acc_two_remove">Remover a senha</string>
+    <string name="tg_acc_two_set">Definir uma senha</string>
+    <string name="tg_acc_two_remove_text">A sua conta ficará protegida só pelo código que chega por SMS ou noutra app do Telegram. Digite a senha para a remover.</string>
+    <string name="tg_acc_two_old">senha atual</string>
+    <string name="tg_acc_two_new">nova senha</string>
+    <string name="tg_acc_two_again">nova senha de novo</string>
+    <string name="tg_acc_two_hint">dica (opcional)</string>
+    <string name="tg_acc_two_email">e-mail de recuperação (opcional)</string>
+    <string name="tg_acc_two_email_note">Sem e-mail de recuperação, uma senha esquecida não pode ser recuperada.</string>
+    <!-- Privacy and an idle account -->
+    <string name="tg_acc_pri_note">Quem pode ver o quê sobre si. O Telegram aplica isto nos seus servidores, para todos os seus dispositivos.</string>
+    <string name="tg_acc_pri_seen">Visto por último e online</string>
+    <string name="tg_acc_pri_phone">Número de telefone</string>
+    <string name="tg_acc_pri_photo">Foto de perfil</string>
+    <string name="tg_acc_pri_invites">Quem me pode adicionar a grupos</string>
+    <string name="tg_acc_who_all">Todos</string>
+    <string name="tg_acc_who_contacts">Contactos</string>
+    <string name="tg_acc_who_nobody">Ninguém</string>
+    <string name="tg_acc_pri_exceptions">As exceções que fez para pessoas ou grupos noutra app do Telegram mantêm-se como estão.</string>
+    <string name="tg_acc_ttl_1">1 mês</string>
+    <string name="tg_acc_ttl_3">3 meses</string>
+    <string name="tg_acc_ttl_6">6 meses</string>
+    <string name="tg_acc_ttl_12">1 ano</string>
+    <string name="tg_acc_ttl_note">Se durante todo este tempo não usar o Telegram em nenhum dispositivo, o Telegram elimina a conta e tudo o que ela contém.</string>
+    <!-- Blocked users -->
+    <string name="tg_acc_blk_none">Não bloqueou ninguém.</string>
+    <string name="tg_acc_blk_unblock">Desbloquear</string>
+    <!-- Proxy -->
+    <string name="tg_acc_prx_note">Um proxy é um servidor entre este telefone e o Telegram, para onde o Telegram está bloqueado. Vê que usa o Telegram e quando, mas não as mensagens, que ficam cifradas. Use só um em que confie.</string>
+    <string name="tg_acc_prx_off">Deixar de usar o proxy</string>
+    <string name="tg_acc_prx_mtproto">MTProto</string>
+    <string name="tg_acc_prx_socks">SOCKS5</string>
+    <string name="tg_acc_prx_in_use">em uso</string>
+    <string name="tg_acc_prx_use">Usar</string>
+    <string name="tg_acc_prx_remove">Remover</string>
+    <string name="tg_acc_prx_add">Adicionar um proxy</string>
+    <string name="tg_acc_prx_link">cole um link de proxy (tg://proxy…)</string>
+    <string name="tg_acc_prx_server">servidor</string>
+    <string name="tg_acc_prx_port">porta</string>
+    <string name="tg_acc_prx_secret">segredo</string>
+    <string name="tg_acc_prx_user">nome de utilizador (opcional)</string>
+    <string name="tg_acc_prx_pass">senha (opcional)</string>
+    <string name="tg_acc_prx_test">Testar</string>
+    <string name="tg_acc_prx_testing">A testar…</string>
+    <string name="tg_acc_prx_works">Funciona: o Telegram respondeu através deste proxy.</string>
+    <string name="tg_acc_prx_fails">Não funciona: o Telegram não respondeu através deste proxy.</string>
+    <string name="tg_acc_prx_invalid">Escreva o servidor e uma porta de 1 a 65535 (e o segredo para MTProto).</string>
+    <string name="tg_acc_prx_add_go">Adicionar e usar</string>
+    <!-- Data and storage -->
+    <string name="tg_acc_sto_files">Ficheiros transferidos: %1$s (%2$d)</string>
+    <string name="tg_acc_sto_db">Base de dados das conversas: %1$s</string>
+    <string name="tg_acc_sto_traffic">Dados usados pelo Telegram neste app: %1$s enviados, %2$s recebidos.</string>
+    <string name="tg_acc_sto_clear">Limpar a cache</string>
+    <string name="tg_acc_sto_clear_text">Apaga as fotos, vídeos e ficheiros transferidos que se podem transferir de novo. As conversas ficam.</string>
+    <string name="tg_acc_sto_clear_yes">Limpar</string>
+    <string name="tg_acc_sto_note">Isto não apaga as mensagens: vivem no Telegram e voltam ao abrir a conversa.</string>
+    <string name="tg_acc_sto_where">Tudo fica na pasta privada deste app, fora das cópias de segurança. A base de dados é cifrada com uma chave do Keystore do Android; os ficheiros transferidos não.</string>
+    <!-- Signing out -->
+    <string name="tg_logout_wipe">Apagar também o que o app guarda no telefone: as suas escolhas, o código do bloqueio e os ficheiros temporários.</string>
+</resources>
