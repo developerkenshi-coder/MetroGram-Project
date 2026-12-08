@@ -1,0 +1,205 @@
+package com.metrowin.metrogram.telegram
+
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import org.drinkless.tdlib.TdApi
+
+/** What the page of information of a chat shows. Everything here comes from Telegram as it is: a status or a number that Telegram does not give is [presence] null or 0, never made up. */
+data class TgInfoData(
+    val chatId: Long, val title: String, val kind: TgChatKind, val face: TgFace?, val description: String, val username: String?, val members: Int, val rights: TgRights,
+    val muteFor: Int, val userId: Long = 0, val presence: TgPresence? = null, val phone: String = "", val blocked: Boolean = false, val inCommon: Int = 0, val forum: Boolean = false,
+    val protectedContent: Boolean = false, val inviteLink: String? = null, val canSeeMembers: Boolean = false, val linkedChat: Long = 0, val bot: Boolean = false,
+)
+
+/** A member of a group, with the role Telegram gives. */
+data class TgMember(val userId: Long, val name: String, val role: TgRole, val tag: String, val face: TgFace?)
+
+/** A link of invitation of a chat. */
+data class TgInvite(val link: String, val name: String, val members: Int, val revoked: Boolean, val primary: Boolean)
+
+enum class TgShared { Media, Files, Links }
+
+/** What can be done to a member (by an administrator who may). */
+enum class TgMemberAction { Ban, Unban, Restrict, Unrestrict, Promote, Demote }
+
+/**
+ * The information of chats, groups and channels, and what is done there: members, shared things, silencing, blocking, links of invitation, creating, joining.
+ * It keeps nothing: every ask goes to TDLib through [store], and a refusal shows as the notice of the store (the reason Telegram gives, in plain words, with no content). Nothing is logged.
+ */
+class TgInfo(private val store: TgStore) {
+    private suspend fun call(f: TdApi.Function<*>) = store.callTd(f)
+    private suspend fun ok(f: TdApi.Function<*>): Boolean = !store.failed(call(f))
+
+    private fun userName(u: TdApi.User?) = listOfNotNull(u?.firstName, u?.lastName).filter { it.isNotBlank() }.joinToString(" ")
+
+    private suspend fun chat(id: Long): TdApi.Chat? = store.chatOf(id) ?: (call(TdApi.GetChat(id)) as? TdApi.Chat)?.also { store.knowChat(it) }
+
+    suspend fun info(chatId: Long): TgInfoData? {
+        val c = chat(chatId) ?: return null
+        val n = c.notificationSettings
+        val mute = if (n != null && !n.useDefaultMuteFor) n.muteFor else 0
+        val kind = when (val t = c.type) {
+            is TdApi.ChatTypeSupergroup -> if (t.isChannel) TgChatKind.Channel else TgChatKind.Group
+            is TdApi.ChatTypeBasicGroup -> TgChatKind.Group
+            is TdApi.ChatTypeSecret -> TgChatKind.Secret
+            else -> TgChatKind.Private
+        }
+        val base = TgInfoData(chatId, c.title.orEmpty(), kind, null, "", null, 0, store.rightsIn(chatId), mute, protectedContent = c.hasProtectedContent)
+        return when (val t = c.type) {
+            is TdApi.ChatTypePrivate -> person(base, t.userId)
+            is TdApi.ChatTypeSecret -> person(base, t.userId)
+            is TdApi.ChatTypeBasicGroup -> {
+                val bg = call(TdApi.GetBasicGroup(t.basicGroupId)) as? TdApi.BasicGroup
+                val full = call(TdApi.GetBasicGroupFullInfo(t.basicGroupId)).also(store::failed) as? TdApi.BasicGroupFullInfo
+                store.knowGroups(null, bg)
+                base.copy(description = full?.description.orEmpty(), members = full?.members?.size ?: bg?.memberCount ?: 0, inviteLink = full?.inviteLink?.inviteLink, canSeeMembers = true, rights = store.rightsIn(chatId))
+            }
+            is TdApi.ChatTypeSupergroup -> {
+                val sg = call(TdApi.GetSupergroup(t.supergroupId)) as? TdApi.Supergroup
+                val full = call(TdApi.GetSupergroupFullInfo(t.supergroupId)).also(store::failed) as? TdApi.SupergroupFullInfo
+                store.knowGroups(sg, null)
+                base.copy(
+                    description = full?.description.orEmpty(), username = sg?.usernames?.editableUsername?.takeIf { it.isNotBlank() }, members = full?.memberCount ?: sg?.memberCount ?: 0,
+                    inviteLink = full?.inviteLink?.inviteLink, canSeeMembers = full?.canGetMembers == true, linkedChat = full?.linkedChatId ?: 0, forum = sg?.isForum == true, rights = store.rightsIn(chatId),
+                )
+            }
+            else -> base
+        }
+    }
+
+    private suspend fun person(base: TgInfoData, userId: Long): TgInfoData {
+        val u = store.userOf(userId) ?: (call(TdApi.GetUser(userId)) as? TdApi.User)?.also(store::knowUser)
+        val full = call(TdApi.GetUserFullInfo(userId)) as? TdApi.UserFullInfo
+        val bot = u?.type is TdApi.UserTypeBot
+        return base.copy(
+            userId = userId, description = full?.bio?.text.orEmpty(), username = u?.usernames?.editableUsername?.takeIf { it.isNotBlank() }, presence = if (bot) null else presenceOf(u?.status),
+            phone = u?.phoneNumber.orEmpty(), blocked = full?.blockList != null, inCommon = full?.groupInCommonCount ?: 0, bot = bot, face = store.faceOf(u),
+        )
+    }
+
+    // ---- members
+
+    /** A page of the members of [chatId] from [offset] (50 at most); [query] searches by name. A basic group comes whole in the first page. */
+    suspend fun members(chatId: Long, query: String, offset: Int): List<TgMember> {
+        val c = chat(chatId) ?: return emptyList()
+        val q = query.trim()
+        val list: List<TdApi.ChatMember> = when (val t = c.type) {
+            is TdApi.ChatTypeSupergroup -> {
+                val filter: TdApi.SupergroupMembersFilter = if (q.isEmpty()) TdApi.SupergroupMembersFilterRecent() else TdApi.SupergroupMembersFilterSearch(q)
+                (call(TdApi.GetSupergroupMembers(t.supergroupId, filter, offset, PAGE)).also(store::failed) as? TdApi.ChatMembers)?.members.orEmpty().filterNotNull()
+            }
+            is TdApi.ChatTypeBasicGroup -> if (offset > 0) emptyList() else (call(TdApi.GetBasicGroupFullInfo(t.basicGroupId)).also(store::failed) as? TdApi.BasicGroupFullInfo)?.members.orEmpty().filterNotNull()
+            else -> emptyList()
+        }
+        val ids = list.mapNotNull { (it.memberId as? TdApi.MessageSenderUser)?.userId }
+        val users = coroutineScope { ids.map { id -> async { id to (store.userOf(id) ?: (call(TdApi.GetUser(id)) as? TdApi.User)?.also(store::knowUser)) } }.awaitAll().toMap() }
+        return list.mapNotNull { m ->
+            val id = (m.memberId as? TdApi.MessageSenderUser)?.userId ?: return@mapNotNull null
+            TgMember(id, userName(users[id]).ifBlank { users[id]?.usernames?.editableUsername.orEmpty() }, roleOf(m.status), m.tag.orEmpty(), store.faceOf(users[id]))
+        }.filter { q.isEmpty() || it.name.contains(q, true) }
+    }
+
+    /** What the person may do to [userId] in [chatId]: the status of that member (Telegram refuses what the rights do not allow). */
+    suspend fun memberRole(chatId: Long, userId: Long): TgRole? = (call(TdApi.GetChatMember(chatId, TdApi.MessageSenderUser(userId))) as? TdApi.ChatMember)?.let { roleOf(it.status) }
+
+    suspend fun setMember(chatId: Long, userId: Long, action: TgMemberAction): Boolean {
+        if (!store.rightsIn(chatId).let { if (action == TgMemberAction.Promote || action == TgMemberAction.Demote) it.canPromote else it.canRestrict }) return false
+        val none = TdApi.ChatPermissions()
+        val status: TdApi.ChatMemberStatus = when (action) {
+            TgMemberAction.Ban -> TdApi.ChatMemberStatusBanned(0)
+            TgMemberAction.Unban -> TdApi.ChatMemberStatusLeft()
+            TgMemberAction.Restrict -> TdApi.ChatMemberStatusRestricted(true, 0, none)
+            TgMemberAction.Unrestrict, TgMemberAction.Demote -> TdApi.ChatMemberStatusMember(0)
+            // The base rights of a helper: tidy up, pin, invite, silence people. Nothing that makes others administrators or changes the group.
+            TgMemberAction.Promote -> TdApi.ChatMemberStatusAdministrator(true, TdApi.ChatAdministratorRights(true, false, false, false, true, true, true, true, false, false, false, false, false, false, false, false, false, false))
+        }
+        return ok(TdApi.SetChatMemberStatus(chatId, TdApi.MessageSenderUser(userId), status))
+    }
+
+    suspend fun addMembers(chatId: Long, userIds: List<Long>): Boolean = userIds.isNotEmpty() && ok(TdApi.AddChatMembers(chatId, userIds.toLongArray()))
+
+    // ---- what is shared in a chat
+
+    private fun filterOf(k: TgShared): TdApi.SearchMessagesFilter = when (k) {
+        TgShared.Media -> TdApi.SearchMessagesFilterPhotoAndVideo()
+        TgShared.Files -> TdApi.SearchMessagesFilterDocument()
+        TgShared.Links -> TdApi.SearchMessagesFilterUrl()
+    }
+
+    /** A page of the photos and videos, files or links of [chatId], newest first, from the message [from] (0: the newest); [next] is where the following page starts (0: no more). */
+    suspend fun shared(chatId: Long, kind: TgShared, from: Long): Pair<List<TgBubble>, Long> {
+        val r = call(TdApi.SearchChatMessages(chatId, null, "", null, from, 0, PAGE, filterOf(kind))).also(store::failed) as? TdApi.FoundChatMessages ?: return emptyList<TgBubble>() to 0L
+        return store.bubblesOf(r.messages.orEmpty().filterNotNull(), chatId) to r.nextFromMessageId
+    }
+
+    suspend fun inCommon(userId: Long): List<TgChatRow> = store.chatRows((call(TdApi.GetGroupsInCommon(userId, 0, 50)).also(store::failed) as? TdApi.Chats)?.chatIds)
+
+    // ---- what is done to a chat
+
+    suspend fun mute(chatId: Long, seconds: Int): Boolean = ok(TdApi.SetChatNotificationSettings(chatId, muted(store.chatOf(chatId)?.notificationSettings, seconds)))
+
+    suspend fun block(userId: Long, on: Boolean): Boolean = ok(TdApi.SetMessageSenderBlockList(TdApi.MessageSenderUser(userId), if (on) TdApi.BlockListMain() else null))
+
+    /** Empties the chat for this account, or for everybody when [forAll] (only where Telegram allows it). */
+    suspend fun clear(chatId: Long, forAll: Boolean): Boolean = ok(TdApi.DeleteChatHistory(chatId, false, forAll))
+
+    /** Leaves a group or a channel; a private chat is only taken off the list (the other person keeps theirs). */
+    suspend fun leave(chatId: Long): Boolean {
+        val private = store.chatOf(chatId)?.type.let { it is TdApi.ChatTypePrivate || it is TdApi.ChatTypeSecret }
+        return ok(if (private) TdApi.DeleteChatHistory(chatId, true, false) else TdApi.LeaveChat(chatId))
+    }
+
+    suspend fun join(chatId: Long): Boolean = ok(TdApi.JoinChat(chatId))
+
+    // ---- making groups and channels
+
+    /** A group with the people [userIds] (it may be empty: the person is alone in it until others are added); the id of its chat, or null. */
+    suspend fun createGroup(title: String, userIds: List<Long>): Long? {
+        val t = title.trim().take(MAX_TITLE)
+        if (t.isEmpty()) return null
+        return (call(TdApi.CreateNewBasicGroupChat(userIds.toLongArray(), t, 0)).also(store::failed) as? TdApi.CreatedBasicGroupChat)?.chatId
+    }
+
+    /** Whether the public name [username] is free for a new channel (empty is free: a private channel). */
+    suspend fun nameFree(username: String): Boolean = username.isEmpty() || call(TdApi.CheckChatUsername(0, username)) is TdApi.CheckChatUsernameResultOk
+
+    /** A channel: private, or public when [username] is not empty (it must be free). The id of its chat, or null. */
+    suspend fun createChannel(title: String, description: String, username: String): Long? {
+        val t = title.trim().take(MAX_TITLE)
+        if (t.isEmpty()) return null
+        val chat = call(TdApi.CreateNewSupergroupChat(t, false, true, description.trim().take(MAX_DESCRIPTION), null, 0, false)).also(store::failed) as? TdApi.Chat ?: return null
+        store.knowChat(chat)
+        if (username.isNotEmpty()) {
+            val id = (chat.type as? TdApi.ChatTypeSupergroup)?.supergroupId ?: return chat.id
+            // The channel exists even if the name is refused at this step: it stays private and the notice says why.
+            ok(TdApi.SetSupergroupUsername(id, username))
+        }
+        return chat.id
+    }
+
+    // ---- links of invitation
+
+    suspend fun invites(chatId: Long): List<TgInvite> {
+        val me = (call(TdApi.GetMe()) as? TdApi.User)?.id ?: return emptyList()
+        val r = call(TdApi.GetChatInviteLinks(chatId, me, false, 0, "", 20)).also(store::failed) as? TdApi.ChatInviteLinks ?: return emptyList()
+        return r.inviteLinks.orEmpty().filterNotNull().map { TgInvite(it.inviteLink, it.name.orEmpty(), it.memberCount, it.isRevoked, it.isPrimary) }
+    }
+
+    suspend fun createInvite(chatId: Long): String? =
+        if (!store.rightsIn(chatId).canInvite) null else (call(TdApi.CreateChatInviteLink(chatId, "", 0, 0, false)).also(store::failed) as? TdApi.ChatInviteLink)?.inviteLink
+
+    suspend fun revokeInvite(chatId: Long, link: String): Boolean = store.rightsIn(chatId).canInvite && ok(TdApi.RevokeChatInviteLink(chatId, link))
+
+    /** What a link of invitation leads to (the group or channel, its size), to show before anything is joined. */
+    suspend fun check(link: String): TdApi.ChatInviteLinkInfo? = call(TdApi.CheckChatInviteLink(link)).also(store::failed) as? TdApi.ChatInviteLinkInfo
+
+    /** Joins by the link; the id of the chat, or null. Only after the person said yes to what [check] showed. */
+    suspend fun joinByLink(link: String): Long? = (call(TdApi.JoinChatByInviteLink(link)).also(store::failed) as? TdApi.Chat)?.also(store::knowChat)?.id
+
+    companion object {
+        const val PAGE = 50
+        const val MAX_TITLE = 128
+        const val MAX_DESCRIPTION = 255
+    }
+}

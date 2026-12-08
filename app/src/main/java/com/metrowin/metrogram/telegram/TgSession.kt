@@ -19,6 +19,15 @@ sealed interface TgError {
     data object CodeExpired : TgError
     data object WrongPassword : TgError
     data class FloodWait(val seconds: Int) : TgError
+
+    /** Telegram says the account may not do this here (the [code] it gave, e.g. CHAT_ADMIN_REQUIRED: no name or text of anyone in it). */
+    data class Forbidden(val code: String) : TgError
+
+    /** The person does not take part in what was asked (privacy of the other side, the group is full). */
+    data object Privacy : TgError
+
+    /** The link of invitation is wrong, expired or revoked; or the name is taken or not valid. */
+    data object BadLink : TgError
     data object Other : TgError
 }
 
@@ -100,6 +109,9 @@ class TgSession(
 
     /** The chats and the conversation of the account: fed by every update that comes, asked through the client. */
     val store = TgStore(scope, { f -> client?.send(f) ?: TdApi.Error(500, "no client") }, auto = auto, wifi = wifi)
+
+    /** Information, members, links and the making of groups and channels. */
+    val info = TgInfo(store)
 
     private val done: CompletableJob = Job()
 
@@ -220,10 +232,17 @@ object TgErrors {
             m.contains("PHONE_CODE_EXPIRED", true) -> TgError.CodeExpired
             m.contains("PHONE_CODE_INVALID", true) || m.contains("PHONE_CODE_EMPTY", true) -> TgError.WrongCode
             m.contains("PASSWORD_HASH_INVALID", true) || m.contains("PASSWORD_EMPTY", true) -> TgError.WrongPassword
+            m.contains("INVITE_HASH", true) || m.contains("USERNAME_OCCUPIED", true) || m.contains("USERNAME_INVALID", true) -> TgError.BadLink
+            m.contains("USER_PRIVACY", true) || m.contains("USER_NOT_MUTUAL", true) || m.contains("USERS_TOO_MUCH", true) || m.contains("USER_CHANNELS_TOO_MUCH", true) -> TgError.Privacy
+            code403(e, m) -> TgError.Forbidden(m.take(60).filter { it.isLetterOrDigit() || it == '_' || it == ' ' })
             else -> TgError.Other
         }
     }
 }
+
+private val forbidden = listOf("FORBIDDEN", "ADMIN_REQUIRED", "RIGHT", "NOT_PARTICIPANT", "BANNED", "RESTRICTED", "CHANNEL_PRIVATE", "not enough rights", "PROTECTED", "FORWARDS", "PEER_ID_INVALID", "CHAT_SEND")
+
+private fun code403(e: TdApi.Error, m: String) = e.code == 403 || forbidden.any { m.contains(it, true) }
 
 /** "+39 333-123 4567" as "+393331234567"; null when it is not a number with a prefix (a + and 6 to 15 digits). */
 fun normalizePhone(raw: String): String? {

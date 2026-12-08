@@ -113,6 +113,9 @@ internal fun errorText(e: TgError?): String? = when (e) {
     TgError.CodeExpired -> stringResource(R.string.tg_err_expired)
     TgError.WrongPassword -> stringResource(R.string.tg_err_password)
     is TgError.FloodWait -> if (e.seconds > 0) stringResource(R.string.tg_err_flood, duration(e.seconds)) else stringResource(R.string.tg_err_flood0)
+    is TgError.Forbidden -> stringResource(R.string.tg_err_forbidden, e.code)
+    TgError.Privacy -> stringResource(R.string.tg_err_privacy)
+    TgError.BadLink -> stringResource(R.string.tg_err_badlink)
     TgError.Other -> stringResource(R.string.tg_err_other)
 }
 

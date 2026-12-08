@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_err_forbidden">Telegram erlaubt das hier nicht (%1$s).</string>
+    <string name="tg_err_privacy">Diese Person kann nicht hinzugefügt werden: ihre Datenschutzeinstellungen oder die Gruppe ist voll.</string>
+    <string name="tg_err_badlink">Der Link oder der Name ist ungültig, vergeben oder abgelaufen.</string>
+</resources>

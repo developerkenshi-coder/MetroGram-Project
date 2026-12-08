@@ -1,0 +1,141 @@
+package com.metrowin.metrogram.telegram
+
+import org.drinkless.tdlib.TdApi
+
+/** What a person is in a group or a channel, from the status Telegram gives. */
+enum class TgRole { Owner, Admin, Member, Restricted, Banned, Left }
+
+fun roleOf(s: TdApi.ChatMemberStatus?): TgRole = when (s) {
+    is TdApi.ChatMemberStatusCreator -> TgRole.Owner
+    is TdApi.ChatMemberStatusAdministrator -> TgRole.Admin
+    is TdApi.ChatMemberStatusRestricted -> TgRole.Restricted
+    is TdApi.ChatMemberStatusBanned -> TgRole.Banned
+    is TdApi.ChatMemberStatusLeft -> TgRole.Left
+    else -> TgRole.Member
+}
+
+/**
+ * What the person may do in a chat: the commands are shown only when this says yes (Telegram checks again and says no with a reason when it is not so).
+ * [member] is false for a channel or a group that was left or never joined: the screen then offers "join".
+ */
+data class TgRights(
+    val member: Boolean = true, val canWrite: Boolean = true, val canMedia: Boolean = true, val canPin: Boolean = false, val canDelete: Boolean = false,
+    val canRestrict: Boolean = false, val canInvite: Boolean = false, val canPromote: Boolean = false, val canChangeInfo: Boolean = false, val role: TgRole = TgRole.Member,
+)
+
+private fun media(p: TdApi.ChatPermissions) = p.canSendPhotos || p.canSendVideos || p.canSendDocuments || p.canSendAudios || p.canSendVoiceNotes || p.canSendOtherMessages
+
+/**
+ * The rights in [chat] of someone whose status is [status] (null: not known yet). In a private chat the permissions of the chat say it all; in a channel only the
+ * administrators post; an unknown status in a group counts as a plain member, which is the safe side: Telegram refuses what the person may not do.
+ */
+fun rightsOf(chat: TdApi.Chat?, status: TdApi.ChatMemberStatus?, channel: Boolean, group: Boolean): TgRights {
+    val perms = chat?.permissions
+    if (!group && !channel) return TgRights(canWrite = perms?.canSendBasicMessages != false, canMedia = perms == null || media(perms))
+    if (status == null && channel) return TgRights(member = false, canWrite = false, canMedia = false)
+    return when (status) {
+        is TdApi.ChatMemberStatusCreator -> TgRights(status.isMember, true, true, true, true, true, true, true, true, TgRole.Owner)
+        is TdApi.ChatMemberStatusAdministrator -> status.rights.let {
+            TgRights(true, !channel || it.canPostMessages, true, it.canPinMessages || channel && it.canEditMessages, it.canDeleteMessages, it.canRestrictMembers, it.canInviteUsers, it.canPromoteMembers, it.canChangeInfo, TgRole.Admin)
+        }
+        is TdApi.ChatMemberStatusRestricted -> status.permissions.let {
+            TgRights(status.isMember, status.isMember && it.canSendBasicMessages, status.isMember && media(it), it.canPinMessages, false, false, it.canInviteUsers, false, it.canChangeInfo, TgRole.Restricted)
+        }
+        is TdApi.ChatMemberStatusBanned -> TgRights(false, false, false, role = TgRole.Banned)
+        is TdApi.ChatMemberStatusLeft -> TgRights(false, false, false, role = TgRole.Left)
+        else -> TgRights(
+            true, !channel && perms?.canSendBasicMessages != false, !channel && (perms == null || media(perms)), perms?.canPinMessages == true, false, false, perms?.canInviteUsers == true, false,
+            perms?.canChangeInfo == true,
+        )
+    }
+}
+
+/** How long a chat is silenced, in seconds: an hour, 8 hours, 2 days, a week, and for good (Telegram counts more than a year as for good). 0 takes the silence away. */
+object TgMute {
+    const val FOREVER = 400 * 86_400
+    val choices = listOf(3600, 8 * 3600, 2 * 86_400, 7 * 86_400, FOREVER)
+}
+
+/** The notification settings of [old] with the silence set to [seconds] (0: sound again); every other choice of the person is kept. */
+fun muted(old: TdApi.ChatNotificationSettings?, seconds: Int): TdApi.ChatNotificationSettings =
+    (old ?: TdApi.ChatNotificationSettings()).let { n ->
+        TdApi.ChatNotificationSettings(
+            false, seconds, n.useDefaultSound, n.soundId, n.useDefaultShowPreview, n.showPreview, n.useDefaultMuteStories, n.muteStories, n.useDefaultStorySound, n.storySoundId,
+            n.useDefaultShowStoryPoster, n.showStoryPoster, n.useDefaultDisablePinnedMessageNotifications, n.disablePinnedMessageNotifications, n.useDefaultDisableMentionNotifications, n.disableMentionNotifications,
+        )
+    }
+
+/** Whether the person is online: what Telegram says and nothing more (the "recently" and "last week" of a hidden status are shown as such, never turned into a time). */
+sealed interface TgPresence {
+    data object Online : TgPresence
+    data class Seen(val date: Int) : TgPresence
+    data object Recently : TgPresence
+    data object LastWeek : TgPresence
+    data object LastMonth : TgPresence
+
+    /** No status at all (a bot, a deleted account, or no right to see it). */
+    data object Unknown : TgPresence
+}
+
+fun presenceOf(s: TdApi.UserStatus?, now: Int = (System.currentTimeMillis() / 1000).toInt()): TgPresence = when (s) {
+    is TdApi.UserStatusOnline -> if (s.expires > now) TgPresence.Online else TgPresence.Seen(s.expires)
+    is TdApi.UserStatusOffline -> TgPresence.Seen(s.wasOnline)
+    is TdApi.UserStatusRecently -> TgPresence.Recently
+    is TdApi.UserStatusLastWeek -> TgPresence.LastWeek
+    is TdApi.UserStatusLastMonth -> TgPresence.LastMonth
+    else -> TgPresence.Unknown
+}
+
+/** A `t.me` link the app can follow, after the person says yes. */
+sealed interface TgTme {
+    /** A link of invitation to a private group or channel, as `https://t.me/+hash`. */
+    data class Invite(val link: String) : TgTme
+
+    /** The public name of a user, a bot, a group or a channel (without the @). */
+    data class Name(val name: String) : TgTme
+}
+
+private val reserved = setOf(
+    "addstickers", "addemoji", "addtheme", "addlist", "share", "proxy", "socks", "login", "setlanguage", "confirmphone", "bg", "invoice", "giftcode", "boost", "c", "m", "iv", "joinchat",
+    "contact", "msg", "web", "k", "a", "s", "telegrampassport", "auth", "wallet", "nft", "story", "stickers", "emoji", "settings",
+)
+private val name = Regex("[A-Za-z][A-Za-z0-9_]{3,31}")
+private val hash = Regex("[A-Za-z0-9_-]{8,64}")
+
+/**
+ * The link of Telegram in [raw], or null: only `https://t.me/...` (and `telegram.me`, `telegram.dog`), `tg://join?invite=` and `tg://resolve?domain=`.
+ * Pages of the site that are no chat (stickers, themes, proxies, logins), links of single messages and links of private chats by number are left to the browser.
+ */
+fun tmeOf(raw: String): TgTme? {
+    val t = raw.trim()
+    Regex("""^tg://join\?invite=([A-Za-z0-9_-]+)$""").find(t)?.let { return if (hash.matches(it.groupValues[1])) TgTme.Invite("https://t.me/+${it.groupValues[1]}") else null }
+    Regex("""^tg://resolve\?domain=([A-Za-z0-9_]+)$""").find(t)?.let { return if (name.matches(it.groupValues[1])) TgTme.Name(it.groupValues[1]) else null }
+    val m = Regex("""^https://(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)/([^/?#]+)(?:/([^/?#]*))?(?:[?#].*)?$""", RegexOption.IGNORE_CASE).find(t) ?: return null
+    val first = m.groupValues[1]
+    val rest = m.groupValues[2]
+    return when {
+        first.startsWith("+") -> first.drop(1).takeIf(hash::matches)?.let { TgTme.Invite("https://t.me/+$it") }
+        first.equals("joinchat", true) -> rest.takeIf(hash::matches)?.let { TgTme.Invite("https://t.me/+$it") }
+        first.lowercase() in reserved || !name.matches(first) -> null
+        rest.isEmpty() -> TgTme.Name(first)
+        else -> null
+    }
+}
+
+/** A reaction under a message: the emoji, how many people chose it, and whether this account did. */
+data class TgReaction(val emoji: String, val count: Int, val mine: Boolean)
+
+/** What a sponsored message shows. The words are the ones Telegram sent; [why] is the information about the sponsor that the person may read. */
+data class TgSponsored(
+    val id: Long, val title: String, val text: String, val button: String, val sponsor: String, val why: String, val url: String, val canReport: Boolean, val recommended: Boolean,
+)
+
+/** One topic of a forum, or the thread of the replies of a message: what a conversation is limited to. */
+sealed interface TgTopic {
+    val id: Long
+    data class Thread(override val id: Long) : TgTopic
+    data class Forum(override val id: Long) : TgTopic
+}
+
+/** A topic of a forum as a line of the list. */
+data class TgTopicRow(val id: Int, val name: String, val unread: Int, val closed: Boolean, val pinned: Boolean, val preview: TgPreview?, val date: Int)

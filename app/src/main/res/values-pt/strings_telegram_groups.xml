@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_err_forbidden">O Telegram não permite isso aqui (%1$s).</string>
+    <string name="tg_err_privacy">Esta pessoa não pode ser adicionada: a privacidade dela, ou o grupo está cheio.</string>
+    <string name="tg_err_badlink">O link ou o nome não é válido, já está em uso ou expirou.</string>
+</resources>
