@@ -379,7 +379,7 @@ class TgStore(
             else -> TgSend.Sent
         }
         return TgBubble(
-            m.id, m.date, m.isOutgoing, if (!m.isOutgoing && (kind == TgChatKind.Group)) senderName(m.senderId) else null, preview.kind, words?.text ?: preview.text, spansOf(words),
+            m.id, m.date, m.isOutgoing, if (!m.isOutgoing && (kind == TgChatKind.Group)) senderName(m.senderId) else null, preview.kind, words?.text.orEmpty(), spansOf(words),
             reply, origin(m.forwardInfo?.origin), m.editDate > 0, send, mediaOf(m.content, ::latest), linkOf(m.content, ::latest), m.mediaAlbumId,
         )
     }

@@ -233,7 +233,7 @@ object TgOut {
         val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
         if (provider == null) { done(null); return }
         try {
-            LocationManagerCompat.getCurrentLocation(lm, provider, null as android.os.CancellationSignal?, context.mainExecutor, Consumer<Location> { done(it) })
+            LocationManagerCompat.getCurrentLocation(lm, provider, null as android.os.CancellationSignal?, androidx.core.content.ContextCompat.getMainExecutor(context), Consumer<Location> { done(it) })
         } catch (_: SecurityException) { done(null) }
     }
 }
@@ -273,7 +273,7 @@ class MediaVoiceRecorder(private val context: Context) : VoiceRecorder {
         val ms = System.currentTimeMillis() - began
         val ok = runCatching { r.stop() }.isSuccess
         runCatching { r.release() }
-        val head = runCatching { file.inputStream().use { it.readNBytes(128) } }.getOrDefault(ByteArray(0))
+        val head = runCatching { file.inputStream().use { i -> ByteArray(128).let { b -> b.copyOf(maxOf(i.read(b), 0)) } } }.getOrDefault(ByteArray(0))
         if (!ok || ms < 800 || !looksLikeOpus(head)) { TgOut.drop(file); return null }
         return TgVoice(file, ((ms + 500) / 1000).toInt().coerceAtLeast(1))
     }
