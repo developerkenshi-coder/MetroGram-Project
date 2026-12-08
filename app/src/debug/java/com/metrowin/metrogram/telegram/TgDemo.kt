@@ -167,7 +167,26 @@ class TgDemo : TdGateway {
         if (id == 1L || id == 2L) photo = TdApi.ChatPhotoInfo(file(300 + id.toInt(), 6000), file(310 + id.toInt(), 90_000), TdApi.Minithumbnail(8, 6, miniBytes(id.toInt())), false, false)
     }
 
+    /** Notifications need these two options (see the notifier): when they come, a few made-up messages arrive from Bob (private) and Family (group), one every 25 seconds. */
+    private var incoming: kotlinx.coroutines.Job? = null
+
+    private fun startIncoming() {
+        if (incoming != null) return
+        incoming = scope.launch {
+            delay(5000)
+            repeat(4) { n ->
+                val bob = n % 2 == 0
+                val chat = if (bob) 5L else 2L
+                val m = text(2000L + n, chat, if (bob) "Are you free tonight? (demo $n)" else "Mum: who takes the dog out? (demo $n)", false, 0, from = if (bob) 5 else 1)
+                queue.trySend(TdApi.UpdateNotificationGroup(if (bob) 105 else 102, TdApi.NotificationGroupTypeMessages(), chat, chat, 1, n / 2 + 1, arrayOf(TdApi.Notification(700 + n, now, false, TdApi.NotificationTypeNewMessage(m, true))), IntArray(0)))
+                queue.trySend(TdApi.UpdateUnreadMessageCount(TdApi.ChatListMain(), 17 + n, 4 + n))
+                delay(25_000)
+            }
+        }
+    }
+
     override suspend fun send(function: TdApi.Function<*>): TdApi.Object = when (function) {
+        is TdApi.SetOption -> { if (function.name == "notification_group_count_max") startIncoming(); TdApi.Ok() }
         is TdApi.SetTdlibParameters -> { queue.trySend(TdApi.UpdateAuthorizationState(TdApi.AuthorizationStateReady())); TdApi.Ok() }
         is TdApi.GetMe -> TdApi.User().apply { firstName = "Demo"; lastName = "Account" }
         is TdApi.LoadChats -> {
