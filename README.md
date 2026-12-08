@@ -9,8 +9,8 @@ It talks to Telegram through TDLib, the official library, built from source. It 
 
 ## Status
 
-Version 0.1.0, work in progress. Done: TDLib built from source, login (phone number, code, two-step password, QR code), the chat list, contacts, conversations (send, reply, edit, delete, forward, read marks, "is typing", search), the look (theme and accent colour).
-Not done yet: photos, video, files, voice messages and stickers (shown only as a description), groups and channels in full, notifications and live tile, the app lock, secret chats, F-Droid recipe. See [`docs/telegram.md`](docs/telegram.md).
+Version 0.1.0, work in progress. Done: TDLib built from source, login (phone number, code, two-step password, QR code), the chat list, contacts, conversations (send, reply, edit, delete, forward, read marks, "is typing", search), the look (theme and accent colour), media (photos, video, files, voice messages, music, static stickers, places, contacts, polls, link previews; full-screen viewer; send from gallery, files, camera, voice, location, contact).
+Not done yet: animated stickers (only the emoji is shown), groups and channels in full, notifications and live tile, the app lock, secret chats, F-Droid recipe. See [`docs/telegram.md`](docs/telegram.md).
 The real login has not been tried on a real account yet: the screens are tried with a fake TDLib in the tests and with a demo mode in the debug build.
 
 ## Build
@@ -46,7 +46,8 @@ You need the Android SDK (platform 36, NDK 27.2.12479018, CMake 3.22.1), JDK 21,
 - The database of TDLib is encrypted with a random 32 byte key that is kept only encrypted by the Android Keystore, never in the clear on disk. If the Keystore cannot hold it, TDLib does not start.
 - Everything lives in the private folder that is not backed up; backup and device transfer are switched off.
 - The window is `FLAG_SECURE`: no screenshots, no preview in the recent apps.
-- No clear text traffic (`usesCleartextTraffic=false`), one permission only (`INTERNET`), no analytics, no network except the servers of Telegram.
+- No clear text traffic (`usesCleartextTraffic=false`), no analytics, no network except the servers of Telegram. Permissions: `INTERNET`, `ACCESS_NETWORK_STATE` (only for the "Wi-Fi only" download choice), `RECORD_AUDIO` and location (asked at first use only, never at start; the camera needs none). No access to the whole storage: pictures and files come from the system pickers.
+- Media: by default only a tiny preview downloads by itself; the file comes on tap (the user can choose Wi-Fi only or always). Nothing is copied to a public folder unless you press Save. Files open through a read-only `FileProvider` with a temporary grant, never `file://`. Photos you send are redrawn without EXIF (no position) and the app says so; temporary copies are deleted after sending.
 - No text of a message, name or number is written to the log; the text of the messages is not copied out of the database of TDLib.
 - Links open only if they are http, https, mailto or tel, after a question that shows the real address.
 - Read marks and "is typing" are the ones Telegram's rules allow: no "ghost mode".
@@ -66,8 +67,8 @@ Parla con Telegram tramite TDLib, la libreria ufficiale, compilata dai sorgenti.
 
 ### Stato
 
-Versione 0.1.0, in lavorazione. Fatto: TDLib dai sorgenti, accesso (numero, codice, password a due passaggi, codice QR), elenco chat, contatti, conversazioni (invio, risposta, modifica, elimina, inoltra, letti, «sta scrivendo», ricerca), aspetto (tema e colore d'accento).
-Da fare: foto, video, file, messaggi vocali e adesivi (per ora solo descritti), gruppi e canali completi, notifiche e tile dal vivo, blocco dell'app, chat segrete, ricetta F-Droid. Vedi [`docs/telegram.md`](docs/telegram.md).
+Versione 0.1.0, in lavorazione. Fatto: TDLib dai sorgenti, accesso (numero, codice, password a due passaggi, codice QR), elenco chat, contatti, conversazioni (invio, risposta, modifica, elimina, inoltra, letti, «sta scrivendo», ricerca), aspetto (tema e colore d'accento), media (foto, video, file, vocali, musica, adesivi fermi, posizioni, contatti, sondaggi, anteprime dei link; visore a schermo intero; invio da galleria, file, fotocamera, voce, posizione, contatto).
+Da fare: adesivi animati (solo l'emoji), gruppi e canali completi, notifiche e tile dal vivo, blocco dell'app, chat segrete, ricetta F-Droid. Vedi [`docs/telegram.md`](docs/telegram.md).
 L'accesso vero non è ancora stato provato con un account reale: le schermate si provano con un finto TDLib nei test e con una modalità dimostrativa nella build debug.
 
 ### Come compilare
@@ -99,7 +100,8 @@ Servono Android SDK (piattaforma 36, NDK 27.2.12479018, CMake 3.22.1), JDK 21, `
 - Il database di TDLib è cifrato con una chiave casuale di 32 byte, tenuta solo cifrata dal Keystore di Android, mai in chiaro su disco. Se il Keystore non può tenerla, TDLib non parte.
 - Tutto sta nella cartella privata esclusa dai backup; backup e trasferimento tra telefoni sono spenti.
 - La finestra è `FLAG_SECURE`: niente schermate, niente anteprima negli ultimi usati.
-- Nessun traffico in chiaro (`usesCleartextTraffic=false`), un solo permesso (`INTERNET`), nessuna analisi, nessuna rete oltre ai server di Telegram.
+- Nessun traffico in chiaro (`usesCleartextTraffic=false`), nessuna analisi, nessuna rete oltre ai server di Telegram. Permessi: `INTERNET`, `ACCESS_NETWORK_STATE` (solo per la scelta «solo Wi-Fi»), `RECORD_AUDIO` e posizione (chiesti solo al primo uso; la fotocamera non ne chiede). Niente accesso a tutta la memoria: foto e file arrivano dai selettori di sistema.
+- Media: di norma si scarica da sola solo una piccola anteprima; il file arriva al tocco (si può scegliere solo Wi-Fi o sempre). Niente finisce in cartelle pubbliche senza premere Salva. I file si aprono con un `FileProvider` in sola lettura e permesso temporaneo, mai `file://`. Le foto inviate sono ridisegnate senza EXIF (niente posizione) e l'app lo dice; le copie temporanee si cancellano dopo l'invio.
 - Nessun testo di messaggio, nome o numero finisce nei log; il testo dei messaggi non viene copiato fuori dal database di TDLib.
 - I link si aprono solo se sono http, https, mailto o tel, dopo una domanda che mostra l'indirizzo vero.
 - Conferme di lettura e «sta scrivendo» seguono le regole di Telegram: niente «modalità fantasma».
