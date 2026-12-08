@@ -1,0 +1,19 @@
+*.iml
+.gradle/
+/local.properties
+/keystore.properties
+.idea/
+.DS_Store
+/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+app/build/
+*.apk
+*.aab
+*.keystore
+*.jks
+.kotlin/
+# TDLib: libraries and bindings are rebuilt by scripts/tdlib/build.sh, never committed
+/app/src/main/jniLibs/
+/app/src/main/java/org/drinkless/
