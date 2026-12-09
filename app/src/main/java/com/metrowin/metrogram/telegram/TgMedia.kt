@@ -43,9 +43,10 @@ sealed interface TgMedia {
     class Audio(val file: TgFile, val duration: Int, val title: String, val performer: String, val name: String) : TgMedia
     class Doc(val file: TgFile, val name: String, val mime: String, val thumb: TgPic?, override val mini: ByteArray?) : TgMedia
     class Sticker(val file: TgFile, val thumb: TgPic?, val emoji: String, val animated: Boolean, val w: Int, val h: Int) : TgMedia
-    class Place(val lat: Double, val lon: Double) : TgMedia
+    /** [live] when it is a live location; [expiresIn] is the seconds it still has to go (0 when it ended). */
+    class Place(val lat: Double, val lon: Double, val live: Boolean = false, val expiresIn: Int = 0) : TgMedia
     class Card(val name: String, val phone: String, val userId: Long) : TgMedia
-    class Poll(val question: String, val options: List<TgPollOption>, val total: Int, val closed: Boolean, val anonymous: Boolean, val multiple: Boolean, val voted: Boolean, val quiz: Boolean) : TgMedia
+    class Poll(val question: String, val options: List<TgPollOption>, val total: Int, val closed: Boolean, val anonymous: Boolean, val multiple: Boolean, val voted: Boolean, val quiz: Boolean, val canVoters: Boolean = false, val explanation: String = "") : TgMedia
 }
 
 class TgPollOption(val text: String, val votes: Int, val percent: Int, val chosen: Boolean, val correct: Boolean)
@@ -75,11 +76,12 @@ fun mediaOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgMedia? = w
         f(s.sticker)?.let { TgMedia.Sticker(it, pic(s.thumbnail, f), s.emoji.orEmpty(), s.format !is TdApi.StickerFormatWebp, s.width, s.height) }
     }
     is TdApi.MessageLocation -> c.location?.let { TgMedia.Place(it.latitude, it.longitude) }
+    is TdApi.MessageLiveLocation -> c.location?.location?.let { TgMedia.Place(it.latitude, it.longitude, true, c.expiresIn) }
     is TdApi.MessageContact -> c.contact?.let { TgMedia.Card(listOf(it.firstName, it.lastName).filter { n -> !n.isNullOrBlank() }.joinToString(" "), it.phoneNumber.orEmpty(), it.userId) }
     is TdApi.MessagePoll -> c.poll?.let { p ->
         val quiz = p.type as? TdApi.PollTypeQuiz
         val options = p.options.orEmpty().mapIndexed { i, o -> TgPollOption(o.text?.text.orEmpty(), o.voterCount, o.votePercentage, o.isChosen, quiz?.correctOptionIds?.contains(i) == true) }
-        TgMedia.Poll(p.question?.text.orEmpty(), options, p.totalVoterCount, p.isClosed, p.isAnonymous, p.allowsMultipleAnswers, options.any { it.chosen }, quiz != null)
+        TgMedia.Poll(p.question?.text.orEmpty(), options, p.totalVoterCount, p.isClosed, p.isAnonymous, p.allowsMultipleAnswers, options.any { it.chosen }, quiz != null, p.canGetVoters && !p.isAnonymous, quiz?.explanation?.text.orEmpty())
     }
     else -> null
 }

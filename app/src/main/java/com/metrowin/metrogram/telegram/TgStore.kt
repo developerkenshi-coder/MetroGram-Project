@@ -51,6 +51,8 @@ data class TgBubble(
     val senderId: Long = 0, val spoiler: Boolean = false, val scheduled: Int = 0,
     /** A picture or video to be seen once: it shows no preview and leaves when it has been seen. */
     val oneView: Boolean = false,
+    /** The buttons a bot put under this message (null when none). */
+    val markup: TgMarkup? = null,
 )
 
 /** The open conversation: [bubbles] oldest first; [atStart] when the whole history is here; [draft] the text kept for this chat when it was opened. */
@@ -65,6 +67,8 @@ data class TgConv(
     val autoDelete: Int = 0,
     /** The chat is the Saved messages; some message of it waits to be sent later. */
     val saved: Boolean = false, val hasScheduled: Boolean = false,
+    /** The keyboard a bot asked for in place of the one of the phone (null when none); [botId] is the bot of a private chat with one (0 otherwise). */
+    val keyboard: TgMarkup? = null, val botId: Long = 0,
 )
 
 /** The message of a group that is answered from the private chat with its writer: the place of the answer is [toChat]. */
@@ -96,6 +100,8 @@ class TgStore(
     /** The kind of network now, and whether the phone is charging (for the rules by network and the smart download). */
     private val net: () -> TgNet = { if (wifi()) TgNet.Wifi else TgNet.Mobile },
     private val charging: () -> Boolean = { false },
+    /** What the app keeps about rich contents on this phone: the language of translations, the reading mode, the queue to read offline, the live locations (see [TgRich]). */
+    val rich: TgRich = TgRich(),
 ) {
     private val lock = Any()
     private val chats = HashMap<Long, TdApi.Chat>()
@@ -112,6 +118,8 @@ class TgStore(
     private var floodUntil = 0L
     private var meId = 0L
     private val pending = LinkedHashMap<Pair<Long, Long>, TdApi.Message>()
+    private var keyboardMessage: TdApi.Message? = null
+    private val liveExpected = HashMap<Pair<Long, Long>, Long>()
     private class FileInfo(val chatId: Long, val name: String, val size: Long)
     private val fileInfo = HashMap<Int, FileInfo>()
     private val queue = TgQueue()
@@ -387,6 +395,11 @@ class TgStore(
             is TdApi.UpdateChatMessageAutoDeleteTime -> chat(u.chatId)?.let { it.messageAutoDeleteTime = u.messageAutoDeleteTime; publish() }
             is TdApi.UpdateChatHasProtectedContent -> chat(u.chatId)?.let { it.hasProtectedContent = u.hasProtectedContent; publish() }
             is TdApi.UpdateChatUnreadMentionCount -> chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount; publish() }
+            is TdApi.UpdateChatReplyMarkup -> chat(u.chatId)?.let {
+                it.replyMarkupMessageId = u.replyMarkupMessage?.id ?: 0L
+                if (u.chatId == openId) keyboardMessage = u.replyMarkupMessage
+                publishConv()
+            }
             is TdApi.UpdateChatHasScheduledMessages -> chat(u.chatId)?.let { it.hasScheduledMessages = u.hasScheduledMessages; publishConv() }
             is TdApi.UpdateChatAvailableReactions -> chat(u.chatId)?.let { it.availableReactions = u.availableReactions }
             is TdApi.UpdateMessageInteractionInfo -> if (u.chatId == openId) msgs[u.messageId]?.let { it.interactionInfo = u.interactionInfo; publishConv() }
@@ -416,6 +429,7 @@ class TgStore(
             }
             is TdApi.UpdateMessageSendSucceeded -> {
                 dropTemp(u.oldMessageId)
+                liveExpected.remove(u.message.chatId to u.oldMessageId)?.let { until -> rich.startLive(TgLiveShare(u.message.chatId, u.message.id, until, chats[u.message.chatId]?.title.orEmpty())) }
                 if (pending.remove(u.message.chatId to u.oldMessageId) != null) publishOutbox()
                 if (u.message.chatId == openId) { msgs.remove(u.oldMessageId); msgs[u.message.id] = u.message; publishConv() }
             }
@@ -649,6 +663,8 @@ class TgStore(
             rights.canWrite && secret != TgSecretState.Closed, draftOpened, face(c?.photo), rights, protectedOf(c), pinnedMessage?.let { bubble(it, c) }, c?.unreadMentionCount ?: 0,
             sponsored.map(::sponsoredOf), openTopic, isForum(c), if (c?.type is TdApi.ChatTypeSecret) secret ?: TgSecretState.Pending else null, c?.messageAutoDeleteTime ?: 0,
             isSaved(c), c?.hasScheduledMessages == true,
+            c?.replyMarkupMessageId?.takeIf { it != 0L }?.let { msgs[it] ?: keyboardMessage?.takeIf { k -> k.id == it } }?.let { markupOf(it.replyMarkup) }?.takeIf { !it.inline },
+            ((c?.type as? TdApi.ChatTypePrivate)?.userId ?: 0L).takeIf { it != 0L && users[it]?.type is TdApi.UserTypeBot } ?: 0L,
         )
     }
 
@@ -690,6 +706,7 @@ class TgStore(
             reactions = m.interactionInfo?.reactions?.reactions.orEmpty().mapNotNull { r -> (r.type as? TdApi.ReactionTypeEmoji)?.let { TgReaction(it.emoji, r.totalCount, r.isChosen) } },
             replies = m.interactionInfo?.replyInfo?.replyCount ?: 0, pinned = m.isPinned, mentioned = m.containsUnreadMention,
             senderId = (m.senderId as? TdApi.MessageSenderUser)?.userId ?: 0, spoiler = spoilerOf(m.content), scheduled = scheduledOf(m), oneView = oneViewOf(m.content),
+            markup = markupOf(m.replyMarkup)?.takeIf { it.inline },
         )
     }
 
@@ -1055,6 +1072,32 @@ class TgStore(
         }
     }
 
+    /** Sends prepared content (a poll, a sticker, a GIF) to the open chat as a message, as an answer to [replyTo] when it is not 0. */
+    fun sendContent(content: TdApi.InputMessageContent, replyTo: Long = 0, silent: Boolean = false) {
+        val id = synchronized(lock) { openId }
+        if (id != 0L) fire(TdApi.SendMessage(id, topic(), replyOf(replyTo, null, null), options(silent, null), null, content))
+    }
+
+    /** The same, but waits for the message that Telegram makes of it (still sending, with a temporary number); null when it was refused or the wait is on. */
+    suspend fun sendContentNow(content: TdApi.InputMessageContent): TdApi.Message? {
+        val id = synchronized(lock) { openId }
+        if (id == 0L || waiting()) return null
+        return call(TdApi.SendMessage(id, topic(), null, null, null, content)).also(::fail) as? TdApi.Message
+    }
+
+    /** The result of an inline query of a bot goes to the open chat (the name of the bot is shown with it: [hideViaBot] stays false). */
+    fun sendInline(queryId: Long, resultId: String, replyTo: Long = 0) {
+        val id = synchronized(lock) { openId }
+        if (id != 0L) fire(TdApi.SendInlineQueryResultMessage(id, topic(), replyOf(replyTo, null, null), null, queryId, resultId, false))
+    }
+
+    /** A live location was sent as [messageId] (a temporary number): when Telegram gives it its own, the share is put on the list with its end ([until], seconds since 1970). */
+    internal fun expectLive(chatId: Long, messageId: Long, until: Long) { synchronized(lock) { liveExpected[chatId to messageId] = until } }
+
+    /** The latest state of a file TDLib told of. */
+    internal fun fileOfTd(f: TdApi.File?): TgFile? = synchronized(lock) { latest(f) }
+    internal fun fileNow(id: Int): TgFile? = synchronized(lock) { files[id]?.let(::fileOf) }
+
     fun sendLocation(lat: Double, lon: Double) {
         val id = synchronized(lock) { openId }
         if (id != 0L) fire(TdApi.SendMessage(id, topic(), null, null, null, TdApi.InputMessageLocation(TdApi.Location(lat, lon, 0.0))))
@@ -1287,7 +1330,10 @@ class TgStore(
         return users.filter { it.id != meId }.map(::mention)
     }
 
-    private suspend fun commands(q: String): List<TgSuggest> {
+    /** Every command of the bot (or bots) of the open chat, for the menu of the commands. */
+    suspend fun botCommands(): List<TgSuggest> = commands("", 60)
+
+    private suspend fun commands(q: String, limit: Int = 8): List<TgSuggest> {
         val id = synchronized(lock) { openId }
         val c = synchronized(lock) { chats[id] } ?: return emptyList()
         val lists: List<Pair<Long, List<TdApi.BotCommand>>> = when (val type = c.type) {
@@ -1303,7 +1349,7 @@ class TgStore(
         return lists.flatMap { (bot, list) ->
             val handle = synchronized(lock) { users[bot]?.usernames?.editableUsername }
             list.filter { it.command.startsWith(q.removePrefix("/"), true) }.map { cmd -> TgSuggest("/" + cmd.command + "  " + cmd.description.orEmpty(), "/" + cmd.command + if (inGroup && handle != null) "@$handle" else "") }
-        }.take(8)
+        }.take(limit)
     }
 
     // ---- an answer from another chat

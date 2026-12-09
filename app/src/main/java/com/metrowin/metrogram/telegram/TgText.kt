@@ -21,7 +21,7 @@ fun previewOf(c: TdApi.MessageContent?): TgPreview = when (c) {
     is TdApi.MessageSticker -> TgPreview(TgKind.Sticker, c.sticker?.emoji.orEmpty())
     is TdApi.MessageDocument -> TgPreview(TgKind.Document, c.caption.words())
     is TdApi.MessageAnimation -> TgPreview(TgKind.Animation, c.caption.words())
-    is TdApi.MessageLocation -> TgPreview(TgKind.Location, "")
+    is TdApi.MessageLocation, is TdApi.MessageLiveLocation -> TgPreview(TgKind.Location, "")
     is TdApi.MessageContact -> TgPreview(TgKind.Contact, listOf(c.contact?.firstName, c.contact?.lastName).filter { !it.isNullOrBlank() }.joinToString(" "))
     is TdApi.MessagePoll -> TgPreview(TgKind.Poll, c.poll?.question.words())
     is TdApi.MessageCall -> TgPreview(TgKind.Call, "")

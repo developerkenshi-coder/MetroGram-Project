@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.drinkless.tdlib.TdApi
 
 /** Where an access went wrong, in words the screen can say. */
@@ -94,6 +95,7 @@ class TgSession(
     box: TgMediaBox = TgMediaBox(),
     net: (() -> TgNet)? = null,
     charging: () -> Boolean = { false },
+    rich: TgRich = TgRich(),
 ) {
     private val _state = MutableStateFlow<TgAuth>(
         when {
@@ -115,7 +117,7 @@ class TgSession(
     val connecting: StateFlow<Boolean> = _connecting.asStateFlow()
 
     /** The chats and the conversation of the account: fed by every update that comes, asked through the client. */
-    val store = TgStore(scope, { f -> client?.send(f) ?: TdApi.Error(500, "no client") }, auto = auto, wifi = wifi, local = local, box = box, net = net ?: { if (wifi()) TgNet.Wifi else TgNet.Mobile }, charging = charging)
+    val store = TgStore(scope, { f -> client?.send(f) ?: TdApi.Error(500, "no client") }, auto = auto, wifi = wifi, local = local, box = box, net = net ?: { if (wifi()) TgNet.Wifi else TgNet.Mobile }, charging = charging, rich = rich)
 
     /** The timeline, searches by type and person, and the topics of forums. */
     val organize = TgOrganize(store)
@@ -128,6 +130,9 @@ class TgSession(
 
     /** Secret chats. */
     val secret = TgSecret(store)
+
+    /** Translation, polls, stickers, GIFs, emoji, bots, live locations and the posts to read offline. */
+    val content = TgContent(store)
 
     private val done: CompletableJob = Job()
 
@@ -236,7 +241,11 @@ class TgSession(
     fun backToPhone() { _state.value = TgAuth.Phone() }
 
     /** Ends the access of this phone at Telegram and wipes what TDLib kept; the client closes by itself after it. */
-    fun logOut() = request(TdApi.LogOut())
+    fun logOut() {
+        // A live location still running is ended first (a few seconds at most): after the exit nothing could update or end it.
+        if (content.liveNow().isEmpty()) request(TdApi.LogOut())
+        else scope.launch { withTimeoutOrNull(4_000) { content.stopAllLive() }; request(TdApi.LogOut()) }
+    }
 
     /** Closes the client (the screen is gone): the database is unlocked when [closed] ends. */
     fun close() {

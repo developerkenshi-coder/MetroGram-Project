@@ -72,7 +72,7 @@ object Telegram {
         current?.takeIf { it.state.value != TgAuth.Closed }?.let { return it }
         // Debug build only: a file `tgdemo` in the files folder of the app (adb run-as) switches the made-up Telegram on.
         if (BuildConfig.DEBUG && File(context.applicationContext.filesDir, "tgdemo").exists()) demo()?.let { g ->
-            return TgSession(scope, TgParams(1, "demo", "", "", "en", "demo", "1", "1"), TgKey(ByteArray(32), fresh = false), {}, { g }, current?.closed, { TgPrefs.auto(context) }, { TgPrefs.onWifi(context) }, attach(context.applicationContext), TgLocalBook.of(context), TgMediaBoxBook.of(context), { TgPrefs.net(context) }, { TgPrefs.charging(context) }).also { current = it }
+            return TgSession(scope, TgParams(1, "demo", "", "", "en", "demo", "1", "1"), TgKey(ByteArray(32), fresh = false), {}, { g }, current?.closed, { TgPrefs.auto(context) }, { TgPrefs.onWifi(context) }, attach(context.applicationContext), TgLocalBook.of(context), TgMediaBoxBook.of(context), { TgPrefs.net(context) }, { TgPrefs.charging(context) }, TgRichBook.of(context)).also { current = it }
         }
         val app = context.applicationContext
         TgOut.sweep(app)
@@ -84,6 +84,6 @@ object Telegram {
         )
         val keyed = BuildConfig.TELEGRAM_API_ID > 0 && BuildConfig.TELEGRAM_API_HASH.isNotBlank()
         val key = if (keyed) TgKeyStore(File(app.noBackupFilesDir, "tdlib.key")).load() else null
-        return TgSession(scope, params, key, { root.deleteRecursively() }, { RealTdGateway() }, current?.closed, { TgPrefs.auto(app) }, { TgPrefs.onWifi(app) }, attach(app), TgLocalBook.of(app), TgMediaBoxBook.of(app), { TgPrefs.net(app) }, { TgPrefs.charging(app) }).also { current = it }
+        return TgSession(scope, params, key, { root.deleteRecursively() }, { RealTdGateway() }, current?.closed, { TgPrefs.auto(app) }, { TgPrefs.onWifi(app) }, attach(app), TgLocalBook.of(app), TgMediaBoxBook.of(app), { TgPrefs.net(app) }, { TgPrefs.charging(app) }, TgRichBook.of(app)).also { current = it }
     }
 }

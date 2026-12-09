@@ -1,0 +1,347 @@
+package com.metrowin.metrogram.telegram
+
+import java.util.Locale
+import org.drinkless.tdlib.TdApi
+
+// ---- bots: the buttons of a message
+
+enum class TgBtnKind { Callback, Url, WebApp, Text, Other }
+
+/** One button of a bot: [payload] is the data of a callback button (hex) or the address of a link or mini app. A kind this app cannot do ([Other]) is shown but does nothing. */
+data class TgButton(val text: String, val kind: TgBtnKind, val payload: String = "")
+
+/** The buttons a bot put under a message ([inline]) or in place of the keyboard of the phone; [oneTime] hides the keyboard after one touch. */
+data class TgMarkup(val inline: Boolean, val rows: List<List<TgButton>>, val oneTime: Boolean = false, val placeholder: String = "")
+
+fun hex(b: ByteArray): String = b.joinToString("") { "%02x".format(it) }
+fun unhex(s: String): ByteArray = ByteArray(s.length / 2) { s.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+
+/** The markup of Telegram as the screens use it; null when the message has none (or asks to remove the keyboard, or to force a reply). */
+fun markupOf(m: TdApi.ReplyMarkup?): TgMarkup? = when (m) {
+    is TdApi.ReplyMarkupInlineKeyboard -> TgMarkup(true, m.rows.orEmpty().map { row -> row.orEmpty().mapNotNull { b -> b?.let(::inlineButton) } }.filter { it.isNotEmpty() })
+    is TdApi.ReplyMarkupShowKeyboard -> TgMarkup(
+        false,
+        m.rows.orEmpty().map { row -> row.orEmpty().mapNotNull { b -> b?.let { TgButton(it.text.orEmpty(), if (it.type is TdApi.KeyboardButtonTypeText) TgBtnKind.Text else TgBtnKind.Other) } } }.filter { it.isNotEmpty() },
+        m.oneTime, m.inputFieldPlaceholder.orEmpty(),
+    )
+    else -> null
+}?.takeIf { it.rows.isNotEmpty() }
+
+private fun inlineButton(b: TdApi.InlineKeyboardButton): TgButton {
+    val text = b.text.orEmpty()
+    return when (val t = b.type) {
+        is TdApi.InlineKeyboardButtonTypeCallback -> TgButton(text, TgBtnKind.Callback, hex(t.data ?: ByteArray(0)))
+        is TdApi.InlineKeyboardButtonTypeUrl -> TgButton(text, TgBtnKind.Url, t.url.orEmpty())
+        is TdApi.InlineKeyboardButtonTypeWebApp -> TgButton(text, TgBtnKind.WebApp, t.url.orEmpty())
+        else -> TgButton(text, TgBtnKind.Other)
+    }
+}
+
+/** What a bot answered to a callback button: a short [text] (a sheet when [alert]) or an address to open. */
+data class TgCallbackAnswer(val text: String, val alert: Boolean, val url: String)
+
+// ---- inline queries: `@bot something`
+
+/** One line of the results of an inline bot. */
+data class TgInlineHit(val id: String, val kind: String, val title: String, val text: String)
+
+data class TgInlineList(val queryId: Long, val hits: List<TgInlineHit>, val button: String = "")
+
+object TgInline {
+    private val form = Regex("^@([A-Za-z][A-Za-z0-9_]{1,30}[Bb][Oo][Tt]) (.*)$", RegexOption.DOT_MATCHES_ALL)
+
+    /** The bot and the question when the box holds `@somebot words`; null for anything else (a mention without a space is a mention). */
+    fun parse(text: String): Pair<String, String>? = form.matchEntire(text)?.let { it.groupValues[1] to it.groupValues[2] }
+
+    fun hit(r: TdApi.InlineQueryResult): TgInlineHit? = when (r) {
+        is TdApi.InlineQueryResultArticle -> TgInlineHit(r.id, "article", r.title.orEmpty(), r.description.orEmpty())
+        is TdApi.InlineQueryResultPhoto -> TgInlineHit(r.id, "photo", r.title.orEmpty(), r.description.orEmpty())
+        is TdApi.InlineQueryResultAnimation -> TgInlineHit(r.id, "gif", r.title.orEmpty(), "")
+        is TdApi.InlineQueryResultSticker -> TgInlineHit(r.id, "sticker", r.sticker?.emoji.orEmpty(), "")
+        is TdApi.InlineQueryResultVideo -> TgInlineHit(r.id, "video", r.title.orEmpty(), r.description.orEmpty())
+        is TdApi.InlineQueryResultAudio -> TgInlineHit(r.id, "audio", listOfNotNull(r.audio?.performer, r.audio?.title).filter { it.isNotBlank() }.joinToString(" - "), "")
+        is TdApi.InlineQueryResultDocument -> TgInlineHit(r.id, "file", r.title.orEmpty(), r.description.orEmpty())
+        is TdApi.InlineQueryResultVoiceNote -> TgInlineHit(r.id, "voice", r.title.orEmpty(), "")
+        is TdApi.InlineQueryResultVenue -> TgInlineHit(r.id, "place", r.venue?.title.orEmpty(), r.venue?.address.orEmpty())
+        is TdApi.InlineQueryResultLocation -> TgInlineHit(r.id, "place", r.title.orEmpty(), "")
+        is TdApi.InlineQueryResultContact -> TgInlineHit(r.id, "contact", listOfNotNull(r.contact?.firstName, r.contact?.lastName).filter { it.isNotBlank() }.joinToString(" "), "")
+        is TdApi.InlineQueryResultGame -> TgInlineHit(r.id, "game", r.game?.title.orEmpty(), "")
+        else -> null
+    }
+}
+
+// ---- polls
+
+/** A poll as the person made it. A quiz has one right answer ([correct] is the place in [options]) and an [explanation] that Telegram shows after the answer. */
+data class TgPollDraft(
+    val question: String, val options: List<String>, val anonymous: Boolean = true, val multiple: Boolean = false, val quiz: Boolean = false,
+    val correct: Int = -1, val explanation: String = "",
+)
+
+enum class TgPollProblem { Question, Options, Correct }
+
+object TgPolls {
+    const val MAX_OPTIONS = 10
+    const val MAX_QUESTION = 255
+    const val MAX_OPTION = 100
+    const val MAX_EXPLANATION = 200
+
+    /** The draft cleaned (blank options dropped, long words cut, a quiz cannot take several answers) or the first thing that is wrong. */
+    fun check(d: TgPollDraft): Pair<TgPollDraft?, TgPollProblem?> {
+        val q = d.question.trim().take(MAX_QUESTION)
+        if (q.isEmpty()) return null to TgPollProblem.Question
+        val kept = d.options.mapIndexed { i, o -> i to o.trim().take(MAX_OPTION) }.filter { it.second.isNotEmpty() }.take(MAX_OPTIONS)
+        if (kept.size < 2) return null to TgPollProblem.Options
+        val correct = kept.indexOfFirst { it.first == d.correct }
+        if (d.quiz && correct < 0) return null to TgPollProblem.Correct
+        return TgPollDraft(q, kept.map { it.second }, d.anonymous, d.multiple && !d.quiz, d.quiz, if (d.quiz) correct else -1, d.explanation.trim().take(MAX_EXPLANATION)) to null
+    }
+
+    private fun ft(t: String) = TdApi.FormattedText(t, emptyArray())
+
+    /** The content to send for a draft already checked. */
+    fun input(d: TgPollDraft): TdApi.InputMessagePoll = TdApi.InputMessagePoll(
+        ft(d.question), d.options.map { TdApi.InputPollOption(ft(it), null) }.toTypedArray(), null, null, d.anonymous, d.multiple, !d.quiz, false, emptyArray(), false, false,
+        if (d.quiz) TdApi.InputPollTypeQuiz(intArrayOf(d.correct), d.explanation.takeIf { it.isNotEmpty() }?.let(::ft), null) else TdApi.InputPollTypeRegular(false),
+        0, 0, false,
+    )
+}
+
+// ---- stickers and GIFs
+
+class TgSticker(val id: Int, val setId: Long, val emoji: String, val file: TgFile, val thumb: TgFile?, val animated: Boolean, val w: Int, val h: Int)
+
+data class TgStickerSet(val id: Long, val title: String, val count: Int, val installed: Boolean, val cover: TgSticker?, val official: Boolean)
+
+/** A GIF of Telegram: [fileId] is what saving and sending ask for; a hit of a search also has the [queryId] and [resultId] of the bot that found it. */
+class TgGif(val fileId: Int, val file: TgFile, val thumb: TgFile?, val w: Int, val h: Int, val duration: Int, val queryId: Long = 0, val resultId: String = "")
+
+// ---- the calls
+
+/**
+ * What the rich contents ask of Telegram: translation, polls, stickers, GIFs, emoji names, bots, live locations, the posts to read offline. Nothing is kept here except what the
+ * person made ([TgRich], sealed on the phone); every call goes through [store] and a refusal shows as its notice. Nothing is logged and no text of a message leaves the screen except
+ * to Telegram itself: even a translation is made by Telegram (`TranslateMessageText`), not by a service of a third party.
+ */
+class TgContent(private val store: TgStore, val rich: TgRich = store.rich, private val now: () -> Long = System::currentTimeMillis) {
+    private suspend fun call(f: TdApi.Function<*>) = store.callTd(f)
+    private val translations = HashMap<Triple<Long, Long, String>, String>()
+
+    // ---- translation
+
+    /** The code of the language of the translations: the one the person chose, else the language of the phone. */
+    fun language(): String = rich.data.value.translateTo.ifEmpty { Locale.getDefault().language.ifEmpty { "en" } }
+
+    /** The message in the language of [language] (null when Telegram cannot: not translatable, same language, secret chat). A secret chat is never sent to the servers. */
+    suspend fun translate(chatId: Long, messageId: Long): String? {
+        if (store.chatOf(chatId)?.type is TdApi.ChatTypeSecret) return null
+        val key = Triple(chatId, messageId, language())
+        translations[key]?.let { return it }
+        val r = call(TdApi.TranslateMessageText(chatId, messageId, language(), "")).also(store::failed) as? TdApi.FormattedText ?: return null
+        return r.text?.takeIf { it.isNotBlank() }?.also { translations[key] = it }
+    }
+
+    // ---- polls
+
+    /** Sends the poll to the open chat; the problem when the draft is not good, else null. */
+    fun sendPoll(d: TgPollDraft, replyTo: Long = 0): TgPollProblem? {
+        val (clean, problem) = TgPolls.check(d)
+        if (clean == null) return problem
+        store.sendContent(TgPolls.input(clean), replyTo)
+        return null
+    }
+
+    /** Closes a poll of this account: nobody can vote after. */
+    suspend fun stopPoll(messageId: Long): Boolean = !store.failed(call(TdApi.StopPoll(store.openChatId(), messageId, null)))
+
+    /** The names of who chose option number [option] of a poll that shows its voters (its first [limit]). */
+    suspend fun voters(messageId: Long, option: Int, limit: Int = 50): List<String> {
+        val r = call(TdApi.GetPollVoters(store.openChatId(), messageId, option, 0, limit)).also(store::failed) as? TdApi.PollVoters ?: return emptyList()
+        return r.voters.orEmpty().mapNotNull { v ->
+            when (val s = v?.voterId) {
+                is TdApi.MessageSenderUser -> store.nameOf(s.userId).ifBlank { (call(TdApi.GetUser(s.userId)) as? TdApi.User)?.also(store::knowUser)?.let { listOfNotNull(it.firstName, it.lastName).joinToString(" ") } }
+                is TdApi.MessageSenderChat -> store.chatOf(s.chatId)?.title
+                else -> null
+            }?.trim()?.takeIf { it.isNotEmpty() }
+        }
+    }
+
+    // ---- stickers
+
+    private fun sticker(s: TdApi.Sticker?): TgSticker? = s?.let { x ->
+        store.fileOfTd(x.sticker)?.let { f -> TgSticker(x.sticker.id, x.setId, x.emoji.orEmpty(), f, store.fileOfTd(x.thumbnail?.file), x.format !is TdApi.StickerFormatWebp, x.width, x.height) }
+    }
+
+    private fun stickers(r: TdApi.Object?): List<TgSticker> = (r as? TdApi.Stickers)?.stickers.orEmpty().mapNotNull(::sticker)
+
+    private fun sets(r: TdApi.Object?): List<TgStickerSet> = (r as? TdApi.StickerSets)?.sets.orEmpty().mapNotNull { s ->
+        s?.let { TgStickerSet(it.id, it.title.orEmpty(), it.size, it.isInstalled, it.covers?.firstOrNull()?.let(::sticker), it.isOfficial) }
+    }
+
+    suspend fun installedSets(): List<TgStickerSet> = sets(call(TdApi.GetInstalledStickerSets(TdApi.StickerTypeRegular())).also(store::failed))
+
+    /** The sets whose name holds [query]: the ones of the person first, then the public ones (asked of Telegram). */
+    suspend fun searchSets(query: String): List<TgStickerSet> {
+        val own = sets(call(TdApi.SearchInstalledStickerSets(TdApi.StickerTypeRegular(), query, 20)).also(store::failed))
+        val all = sets(call(TdApi.SearchStickerSets(TdApi.StickerTypeRegular(), query)).also(store::failed))
+        return (own + all).distinctBy { it.id }
+    }
+
+    suspend fun setStickers(setId: Long): List<TgSticker> = ((call(TdApi.GetStickerSet(setId)).also(store::failed)) as? TdApi.StickerSet)?.stickers.orEmpty().mapNotNull(::sticker)
+    suspend fun recentStickers(): List<TgSticker> = stickers(call(TdApi.GetRecentStickers(false)).also(store::failed))
+    suspend fun favoriteStickers(): List<TgSticker> = stickers(call(TdApi.GetFavoriteStickers()).also(store::failed))
+
+    /** The stickers for a word or an emoji. */
+    suspend fun searchStickers(query: String): List<TgSticker> =
+        stickers(call(TdApi.SearchStickers(TdApi.StickerTypeRegular(), if (TgContentText.isEmoji(query)) query else "", if (TgContentText.isEmoji(query)) "" else query, arrayOf(language()), 0, 40)).also(store::failed))
+
+    suspend fun favorite(s: TgSticker, on: Boolean): Boolean = !store.failed(call(if (on) TdApi.AddFavoriteSticker(TdApi.InputFileId(s.id)) else TdApi.RemoveFavoriteSticker(TdApi.InputFileId(s.id))))
+    suspend fun install(setId: Long, on: Boolean): Boolean = !store.failed(call(TdApi.ChangeStickerSet(setId, on, false)))
+    suspend fun clearRecentStickers(): Boolean = !store.failed(call(TdApi.ClearRecentStickers(false)))
+
+    fun sendSticker(s: TgSticker, replyTo: Long = 0) = store.sendContent(TdApi.InputMessageSticker(TdApi.InputSticker(TdApi.InputFileId(s.id), null, s.w, s.h), s.emoji), replyTo)
+
+    // ---- GIFs
+
+    private fun gif(a: TdApi.Animation?, queryId: Long = 0, resultId: String = ""): TgGif? = a?.let { x ->
+        store.fileOfTd(x.animation)?.let { f -> TgGif(x.animation.id, f, store.fileOfTd(x.thumbnail?.file), x.width, x.height, x.duration, queryId, resultId) }
+    }
+
+    suspend fun savedGifs(): List<TgGif> = ((call(TdApi.GetSavedAnimations()).also(store::failed)) as? TdApi.Animations)?.animations.orEmpty().mapNotNull { gif(it) }
+
+    /** GIFs found by the search bot of Telegram (its name comes from the option `animation_search_bot_username`): the search goes to Telegram and through its bot only. */
+    suspend fun searchGifs(query: String): List<TgGif> {
+        val bot = (call(TdApi.GetOption("animation_search_bot_username")) as? TdApi.OptionValueString)?.value?.takeIf { it.isNotBlank() } ?: return emptyList()
+        val list = inline(bot, query) ?: return emptyList()
+        return list.second.mapNotNull { r -> (r as? TdApi.InlineQueryResultAnimation)?.let { gif(it.animation, list.first, it.id) } }
+    }
+
+    suspend fun saveGif(fileId: Int): Boolean = !store.failed(call(TdApi.AddSavedAnimation(TdApi.InputFileId(fileId))))
+    suspend fun removeGif(fileId: Int): Boolean = !store.failed(call(TdApi.RemoveSavedAnimation(TdApi.InputFileId(fileId))))
+
+    /** A GIF of the person goes as it is; one of a search goes through the query that found it. */
+    fun sendGif(g: TgGif, replyTo: Long = 0) {
+        if (g.queryId != 0L) store.sendInline(g.queryId, g.resultId, replyTo)
+        else store.sendContent(TdApi.InputMessageAnimation(TdApi.InputAnimation(TdApi.InputFileId(g.fileId), null, IntArray(0), g.duration, g.w, g.h), TdApi.FormattedText("", emptyArray()), false, false), replyTo)
+    }
+
+    // ---- emoji
+
+    /** The emoji for [query] in the language of the person: what Telegram knows first, then the names of the table of the app. */
+    suspend fun searchEmoji(query: String): List<String> {
+        val q = query.trim()
+        if (q.isEmpty()) return emptyList()
+        val td = (call(TdApi.SearchEmojis(q, arrayOf(language()))) as? TdApi.EmojiKeywords)?.emojiKeywords.orEmpty().mapNotNull { it?.emoji }
+        return (td + TgEmojiSet.search(q)).distinct().take(60)
+    }
+
+    // ---- bots
+
+    /** The answer of a bot to a button of a message; null when it gave none or refused. */
+    suspend fun callback(messageId: Long, payload: String): TgCallbackAnswer? =
+        (call(TdApi.GetCallbackQueryAnswer(store.openChatId(), messageId, TdApi.CallbackQueryPayloadData(unhex(payload)))).also(store::failed) as? TdApi.CallbackQueryAnswer)
+            ?.let { TgCallbackAnswer(it.text.orEmpty(), it.showAlert, it.url.orEmpty()) }
+
+    private suspend fun inline(botName: String, query: String): Pair<Long, List<TdApi.InlineQueryResult>>? {
+        val chat = call(TdApi.SearchPublicChat(botName.removePrefix("@"))).also(store::failed) as? TdApi.Chat ?: return null
+        val bot = (chat.type as? TdApi.ChatTypePrivate)?.userId ?: return null
+        val r = call(TdApi.GetInlineQueryResults(bot, store.openChatId(), null, query, "")).also(store::failed) as? TdApi.InlineQueryResults ?: return null
+        return r.inlineQueryId to r.results.orEmpty().filterNotNull()
+    }
+
+    /** What the bot `@[botName]` finds for [query]. */
+    suspend fun inlineResults(botName: String, query: String): TgInlineList? {
+        val chat = call(TdApi.SearchPublicChat(botName.removePrefix("@"))).also(store::failed) as? TdApi.Chat ?: return null
+        val bot = (chat.type as? TdApi.ChatTypePrivate)?.userId ?: return null
+        val r = call(TdApi.GetInlineQueryResults(bot, store.openChatId(), null, query, "")).also(store::failed) as? TdApi.InlineQueryResults ?: return null
+        return TgInlineList(r.inlineQueryId, r.results.orEmpty().mapNotNull { it?.let(TgInline::hit) }, r.button?.text.orEmpty())
+    }
+
+    fun sendInlineResult(queryId: Long, resultId: String, replyTo: Long = 0) = store.sendInline(queryId, resultId, replyTo)
+
+    /** The mini app of a bot, from the button of a message or the menu of the bot: Telegram gives the address to open, with the data that proves who the person is to that bot (see [TgWebApp]). */
+    suspend fun openWebApp(botUserId: Long, url: String): Pair<Long, String>? {
+        val r = call(TdApi.OpenWebApp(store.openChatId(), botUserId, url, null, null, TdApi.WebAppOpenParameters(null, "MetroGram", TdApi.WebAppOpenModeFullSize()))).also(store::failed) as? TdApi.WebAppInfo ?: return null
+        return r.launchId to r.url?.url.orEmpty()
+    }
+
+    suspend fun closeWebApp(launchId: Long) { call(TdApi.CloseWebApp(launchId)) }
+
+    /** The menu button of the bot of the open chat: its name and the address of its mini app, when it has one. */
+    suspend fun menuApp(botUserId: Long): Pair<String, String>? {
+        val b = ((call(TdApi.GetUserFullInfo(botUserId)) as? TdApi.UserFullInfo)?.botInfo?.menuButton) ?: return null
+        return b.url?.takeIf { it.isNotBlank() }?.let { b.text.orEmpty() to it }
+    }
+
+    // ---- live location
+
+    /** The live locations being shared that have not ended. */
+    fun liveNow(): List<TgLiveShare> = rich.data.value.live.filter { it.until > now() / 1000 }
+
+    /** Starts sharing in the open chat for [seconds] (Telegram takes 60 s to a day, and 0x7FFFFFFF for no end, never used here). False when the chat does not take it. */
+    suspend fun startLive(seconds: Int, lat: Double, lon: Double, accuracy: Double): Boolean {
+        val period = seconds.coerceIn(60, 86_400)
+        val m = store.sendContentNow(TdApi.InputMessageLiveLocation(TdApi.LiveLocation(TdApi.Location(lat, lon, accuracy), period, 0, 0))) ?: return false
+        store.expectLive(m.chatId, m.id, now() / 1000 + period)
+        return true
+    }
+
+    /** A new place for every share that is running; one that ended or that Telegram refuses (the message is gone) is dropped. Returns how many go on. */
+    suspend fun updateLive(lat: Double, lon: Double, accuracy: Double, heading: Int = 0): Int {
+        val t = now() / 1000
+        rich.data.value.live.filter { it.until <= t }.forEach { rich.endLive(it.chatId, it.messageId) }
+        liveNow().forEach { s ->
+            val r = call(TdApi.EditMessageLiveLocation(s.chatId, s.messageId, null, TdApi.LiveLocation(TdApi.Location(lat, lon, accuracy), Int.MAX_VALUE, heading.coerceIn(0, 360), 0)))
+            if (r is TdApi.Error) rich.endLive(s.chatId, s.messageId)
+        }
+        return liveNow().size
+    }
+
+    /** Ends one share (the message stays, with the last place). */
+    suspend fun stopLive(chatId: Long, messageId: Long): Boolean {
+        val r = call(TdApi.EditMessageLiveLocation(chatId, messageId, null, null))
+        rich.endLive(chatId, messageId)
+        return r !is TdApi.Error
+    }
+
+    suspend fun stopAllLive() { rich.data.value.live.forEach { stopLive(it.chatId, it.messageId) } }
+
+    // ---- posts to read offline
+
+    /** Puts a post in the queue and asks for it at once. */
+    fun queuePost(chatId: Long, messageId: Long, title: String): Boolean = rich.queue(chatId, messageId, title)
+
+    /**
+     * Makes the queue ready: each post not ready is asked for (Telegram's database keeps it, sealed, for the time offline) and its pictures, videos and files are downloaded;
+     * a post is [TgRead.ready] when all its files are whole. Returns how many are ready. The text of a post is never copied out of the database of Telegram.
+     */
+    suspend fun prefetch(): Int {
+        for (r in rich.data.value.offline) {
+            val m = call(TdApi.GetMessage(r.chatId, r.messageId)) as? TdApi.Message
+            if (m == null) { rich.ready(r.chatId, r.messageId, false); continue }
+            val files = mediaOf(m.content, store::fileOfTd)?.let { filesOf(it) }.orEmpty()
+            files.filter { !it.done && !it.loading }.forEach { store.download(it.id, 8) }
+            rich.ready(r.chatId, r.messageId, files.all { store.fileNow(it.id)?.done == true || it.done })
+        }
+        return rich.data.value.offline.count { it.ready }
+    }
+
+    /** A queued post, read from the database of Telegram (offline too, when it was kept). */
+    suspend fun post(chatId: Long, messageId: Long): TgBubble? = (call(TdApi.GetMessage(chatId, messageId)) as? TdApi.Message)?.let(store::bubbleOf)
+}
+
+/** The files a post needs to be whole: the picture of the size shown, the video, the document. */
+fun filesOf(m: TgMedia): List<TgFile> = when (m) {
+    is TgMedia.Photo -> listOfNotNull(m.shown()?.file)
+    is TgMedia.Sticker -> listOf(m.file)
+    is TgMedia.Voice -> listOf(m.file)
+    is TgMedia.Clip -> listOf(m.file)
+    is TgMedia.Audio -> listOf(m.file)
+    is TgMedia.Doc -> listOf(m.file)
+    else -> emptyList()
+}
+
+object TgContentText {
+    /** True when [s] is one emoji or more and nothing else that is a letter or digit. */
+    fun isEmoji(s: String): Boolean = s.isNotBlank() && s.none { it.isLetterOrDigit() || it.isWhitespace() } && s.any { it.code > 0x2000 }
+}
