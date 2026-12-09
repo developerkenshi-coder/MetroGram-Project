@@ -28,6 +28,9 @@ object TgPlayer {
     private val _state = MutableStateFlow(TgPlay())
     val state: StateFlow<TgPlay> = _state.asStateFlow()
 
+    /** Called when a file has been played to its end (the queue of voice messages goes to the next one from here). */
+    var onEnd: (() -> Unit)? = null
+
     /** Play [path] (the file [fileId]); the same file again pauses, or goes on. */
     fun toggle(fileId: Int, path: String) {
         val p = mp
@@ -40,7 +43,7 @@ object TgPlayer {
         val m = MediaPlayer()
         try {
             m.setDataSource(path)
-            m.setOnCompletionListener { _state.value = _state.value.copy(playing = false, pos = 0); tick?.cancel() }
+            m.setOnCompletionListener { _state.value = _state.value.copy(playing = false, pos = 0); tick?.cancel(); onEnd?.invoke() }
             m.setOnErrorListener { _, _, _ -> stop(); true }
             m.prepare()
             m.start()

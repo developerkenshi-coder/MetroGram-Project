@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -57,5 +58,23 @@ internal fun VoiceDraftBar(draft: TgVoice, onSend: () -> Unit, onDelete: () -> U
         MetroText(durationText(draft.seconds), Modifier.weight(1f).testTag("tg:draft:length"), size = 18.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.foreground)
         MetroButton(stringResource(R.string.tg_send), Modifier.testTag("tg:draft:send"), ButtonRole.Primary, onClick = onSend)
         MetroButton(stringResource(R.string.tg_delete), Modifier.testTag("tg:draft:delete"), onClick = onDelete)
+    }
+}
+
+/** The queue of voice messages, in the page of any chat while it plays: where it is, previous, pause or go on, next, and stop. */
+@Composable
+internal fun VoiceQueueBar(modifier: Modifier = Modifier) {
+    val queue = TgVoiceQueue.of(LocalContext.current)
+    val st by queue.state.collectAsState()
+    if (st.items.isEmpty()) return
+    Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag("tg:vq"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MetroText(
+            stringResource(R.string.tg_m_vq_count, (st.index + 1).coerceAtLeast(1), st.items.size), Modifier.weight(1f).testTag("tg:vq:count"),
+            size = 14.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.foreground, maxLines = 1,
+        )
+        MetroButton("◀◀", Modifier.testTag("tg:vq:prev")) { queue.previous() }
+        MetroButton(if (st.playing) "❚❚" else "▶", Modifier.testTag("tg:vq:toggle")) { queue.toggle() }
+        MetroButton("▶▶", Modifier.testTag("tg:vq:next")) { queue.next() }
+        MetroButton("■", Modifier.testTag("tg:vq:stop")) { queue.stop() }
     }
 }

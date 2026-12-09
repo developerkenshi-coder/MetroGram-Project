@@ -87,7 +87,8 @@ class TelegramActivity : MetroActivity() {
         super.onStop()
         AppLock.leave(this)
         Telegram.foreground = false
-        TgPlayer.stop()
+        // The queue of voice messages goes on with the screen off (its notification has the buttons); one voice message or a song stops, as before.
+        if (!TgVoiceQueue.active) TgPlayer.stop()
         TgPip.setActive(false)
     }
 

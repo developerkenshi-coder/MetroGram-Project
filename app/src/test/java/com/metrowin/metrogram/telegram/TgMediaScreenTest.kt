@@ -77,7 +77,7 @@ class TgMediaScreenTest {
         override fun resume() { resumes++ }
     }
 
-    @After fun end() { scope.cancel(); TgPlayer.stop() }
+    @After fun end() { scope.cancel(); TgPlayer.stop(); TgVoiceQueue.reset() }
 
     private fun start() {
         td.answer = {
@@ -570,5 +570,35 @@ class TgMediaScreenTest {
         node("tg:act:select").assertIsDisplayed()
         all("tg:act:edit").assertCountEquals(0)
         all("tg:act:replace").assertCountEquals(0)
+    }
+
+    // ---- the queue of voice messages
+
+    private class QuietPlayer : VqPlayer {
+        override fun play(item: VqItem) {}
+        override fun pause() {}
+        override fun resume() {}
+        override fun stop() {}
+    }
+
+    @Test fun aVoiceMessageThatIsDownCanStartTheQueueOfTheUnheardOnesAndTheBarControlsIt() {
+        val heard = mutableListOf<Long>()
+        TgVoiceQueue.install(TgVoiceQueue(QuietPlayer(), { heard += it.messageId }))
+        val v = { id: Long, got: Boolean -> media(id, 5, TdApi.MessageVoiceNote(TdApi.VoiceNote(5, ByteArray(0), "audio/ogg", null, tdFile(30 + id.toInt(), 100, "/v/$id.ogg", done = got)), ft(""), false)) }
+        history = listOf(v(8, true), v(7, false), v(6, true))
+        start()
+        all("tg:vq").assertCountEquals(0)
+        // The page lists the newest first (it is drawn from the bottom): the last node is the oldest message.
+        all("tg:bubble")[2].performSemanticsAction(SemanticsActions.OnLongClick)
+        rule.waitForIdle()
+        node("tg:act:vq:add").assertIsDisplayed()
+        click("tg:act:vq:from")
+        node("tg:vq").assertIsDisplayed()
+        // Only the ones that are down, from the touched one on: the middle one (not down) waits for a download.
+        assertEquals(listOf(6L), heard)
+        text(str(R.string.tg_m_vq_count, 1, 2)).assertIsDisplayed()
+        click("tg:vq:toggle")
+        click("tg:vq:stop")
+        all("tg:vq").assertCountEquals(0)
     }
 }

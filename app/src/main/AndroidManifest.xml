@@ -15,6 +15,8 @@
     <!-- The real time mode: a foreground service of the type specialUse (see the service below and docs/notifiche.md). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- The queue of voice messages with the screen off: a notification with previous, pause and next, and the sound goes on. Only while the queue plays. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Only used when the person chose the periodic or the real time mode: the job comes back after a restart, the service is started again. In the mode "only when open" nothing runs. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Never asked by itself: only a button in the settings, at the touch of the person, opens the question of the system. -->
@@ -81,6 +83,11 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps the connection to the Telegram servers open, only when the user chose real time notifications, because Telegram push needs Google services that this app does not use." />
         </service>
+        <!-- The queue of voice messages: a foreground service of the type mediaPlayback, started by a touch of the person and stopped when the queue ends. Not exported. -->
+        <service
+            android:name=".telegram.TgVoiceService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
         <!-- The periodic mode: a job about every 15 minutes. -->
         <service
             android:name=".notify.PollJob"

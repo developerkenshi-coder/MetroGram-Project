@@ -268,6 +268,7 @@ internal fun TgConversationPage(
                 box, { box = it }, if (c.kind != TgChatKind.Private && c.kind != TgChatKind.Bot && c.kind != TgChatKind.Secret) silent else null, { silent = !silent },
                 onTemplates = { templates = true }, onOptions = { options = true },
             )
+            VoiceQueueBar()
             if (locked) LockedRecordingBar(
                 recorder,
                 onStop = { locked = false; recording = false; recorder.stop()?.let { store.setVoiceDraft(chatId, it) } },
@@ -671,6 +672,18 @@ private fun MessageActions(
                         MetroButton(stringResource(R.string.tg_o_pin_both), Modifier.fillMaxWidth().testTag("tg:act:pin")) { onClose(); store.pin(b.id, true) }
                         MetroButton(stringResource(R.string.tg_o_pin_me), Modifier.fillMaxWidth().testTag("tg:act:pinme")) { onClose(); store.pin(b.id, true, onlySelf = true) }
                     } else MetroButton(stringResource(R.string.tg_o_pin_all), Modifier.fillMaxWidth().testTag("tg:act:pin")) { onClose(); store.pin(b.id, true) }
+                }
+                // A voice message that is down: put it in the queue, or play the ones not heard yet from here (the queue goes on with the screen off).
+                (b.media as? TgMedia.Voice)?.takeIf { it.file.done && it.file.path != null }?.let { v ->
+                    val context = LocalContext.current
+                    MetroButton(stringResource(R.string.tg_m_vq_add), Modifier.fillMaxWidth().testTag("tg:act:vq:add")) {
+                        onClose(); TgVoiceQueue.of(context).add(VqItem(v.file.id, v.file.path!!, c?.chatId ?: 0, b.id, v.duration))
+                    }
+                    MetroButton(stringResource(R.string.tg_m_vq_from), Modifier.fillMaxWidth().testTag("tg:act:vq:from")) {
+                        onClose()
+                        val items = unheardFrom(c?.bubbles.orEmpty(), c?.chatId ?: 0, b.id)
+                        if (items.isEmpty()) Toast.makeText(context, R.string.tg_m_vq_none, Toast.LENGTH_SHORT).show() else TgVoiceQueue.of(context).playFrom(items)
+                    }
                 }
                 if (b.outgoing && b.kind == TgKind.Text && canReply) MetroButton(stringResource(R.string.tg_edit), Modifier.fillMaxWidth().testTag("tg:act:edit"), onClick = onEdit)
                 else if (b.outgoing && canReply && store.canReplace(b.id)) {
