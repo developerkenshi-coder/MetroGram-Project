@@ -22,6 +22,7 @@ MetroGram is an unofficial Telegram client. It is free software (GPL-3.0); you c
 | `USE_BIOMETRIC` | Unlock the app with your fingerprint or face (an option; the system does the check, the app never sees it). |
 | `POST_NOTIFICATIONS` | Show notifications (only if you turn them on). |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | The real-time notification mode (an option): a permanent notification and a connection kept open to Telegram. |
+| `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | The queue of voice messages with the screen off: a notification with previous, pause and next that shows only "Voice messages" and the place in the queue; it stops when the queue ends. |
 | `RECEIVE_BOOT_COMPLETED` | Start the periodic or real-time mode again after a restart. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Only behind a button you press, to keep the real-time mode alive. |
 | `com.metrowin.launcher.permission.PUBLISH_TILE` | Give the number of unread messages to the MetroWin launcher tile (if you use it). |
@@ -63,6 +64,7 @@ MetroGram è un client Telegram non ufficiale. È software libero (GPL-3.0): si 
 | `USE_BIOMETRIC` | Sbloccare l'app con impronta o volto (opzione; il controllo lo fa il sistema, l'app non lo vede). |
 | `POST_NOTIFICATIONS` | Mostrare le notifiche (solo se le attivi). |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Il modo notifiche in tempo reale (opzione): una notifica fissa e una connessione tenuta aperta con Telegram. |
+| `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | La coda dei vocali a schermo spento: una notifica con precedente, pausa e successivo che mostra solo «Messaggi vocali» e il punto nella coda; si ferma quando la coda finisce. |
 | `RECEIVE_BOOT_COMPLETED` | Far ripartire il modo periodico o in tempo reale dopo un riavvio. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Solo dietro un pulsante che premi tu, per tenere vivo il modo in tempo reale. |
 | `com.metrowin.launcher.permission.PUBLISH_TILE` | Dare il numero dei messaggi non letti alla tile del launcher MetroWin (se lo usi). |

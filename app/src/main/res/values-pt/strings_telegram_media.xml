@@ -26,7 +26,7 @@
     <string name="tg_send_compressed">Foto</string>
     <string name="tg_send_asfile">Como arquivo</string>
     <string name="tg_send_caption">Legenda</string>
-    <string name="tg_send_exif">A posição guardada numa foto é removida antes do envio.</string>
+    <string name="tg_send_exif">A posição, a câmara, a data e o nome de uma foto ou vídeo são removidos antes do envio.</string>
     <string name="tg_send_one">1 item</string>
     <string name="tg_send_many">%1$d itens</string>
     <string name="tg_send_failed">Alguns itens não puderam ser lidos ou são grandes demais.</string>

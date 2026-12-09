@@ -109,6 +109,9 @@ class TgDemo : TdGateway {
             options = arrayOf("The lake", "The old mill", "My place").mapIndexed { i, t -> TdApi.PollOption().apply { this.id = "$i"; text = TdApi.FormattedText(t, emptyArray()) } }.toTypedArray()
         }
         return listOf(
+            // A picture to see once (the tile only; it is opened after a question) and a voice message not heard yet (the queue of voice messages starts from it).
+            media(42, chat, TdApi.MessageVoiceNote(TdApi.VoiceNote(7, ByteArray(0), "audio/ogg", null, file(211, 14_000)), none, false), ago = 20),
+            media(41, chat, TdApi.MessagePhoto(pic(107, 108, 8), null, none, false, false, true), ago = 25),
             media(40, chat, TdApi.MessagePoll(poll, null, null, false), ago = 30),
             media(39, chat, TdApi.MessageContact(TdApi.Contact("+39 333 1234567", "Grace", "Hopper", "", 9)), ago = 60),
             media(38, chat, TdApi.MessageLocation().apply { location = TdApi.Location(45.4641, 9.1919, 0.0) }, ago = 90),
@@ -305,6 +308,12 @@ class TgDemo : TdGateway {
         ), 180)
         is TdApi.GetPasswordState -> TdApi.PasswordState().apply { hasPassword = false }
         is TdApi.GetAccountTtl -> TdApi.AccountTtl(365)
+        // The gallery of all the pictures and videos, and the space of each chat: a few made-up ones.
+        is TdApi.SearchMessages -> mediaHistory(1).filter { !(it.content as? TdApi.MessagePhoto)?.isSecret.orFalse() && (it.content is TdApi.MessagePhoto || it.content is TdApi.MessageVideo) }.let { TdApi.FoundMessages(it.size, it.toTypedArray(), "") }
+        is TdApi.EditMessageCaption -> media(function.messageId, function.chatId, TdApi.MessagePhoto(pic(101, 102, 1), null, function.caption, false, false, false), out = true).also { m -> queue.trySend(TdApi.UpdateMessageContent(m.chatId, m.id, m.content)) }
+        is TdApi.GetStorageStatistics -> TdApi.StorageStatistics(60_000_000L, 90, arrayOf(
+            TdApi.StorageStatisticsByChat(1, 38_000_000L, 55, emptyArray()), TdApi.StorageStatisticsByChat(2, 22_000_000L, 35, emptyArray()),
+        ))
         is TdApi.GetStorageStatisticsFast -> TdApi.StorageStatisticsFast(48_000_000L, 120, 12_000_000L, 0L, 0L)
         is TdApi.GetContacts -> TdApi.Users(3, longArrayOf(1, 5, 6))
         is TdApi.GetUser -> TdApi.User().apply { id = function.userId; firstName = listOf("Ada", "Bob", "Carl")[(function.userId % 3).toInt()]; lastName = "Demo"; type = TdApi.UserTypeRegular() }
@@ -313,3 +322,5 @@ class TgDemo : TdGateway {
 
     override fun close() { queue.trySend(TdApi.UpdateAuthorizationState(TdApi.AuthorizationStateClosed())) }
 }
+
+private fun Boolean?.orFalse() = this == true

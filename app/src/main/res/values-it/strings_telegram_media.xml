@@ -26,7 +26,7 @@
     <string name="tg_send_compressed">Foto</string>
     <string name="tg_send_asfile">Come file</string>
     <string name="tg_send_caption">Didascalia</string>
-    <string name="tg_send_exif">La posizione salvata in una foto viene tolta prima dell’invio.</string>
+    <string name="tg_send_exif">Posizione, fotocamera, data e nome di una foto o di un video vengono tolti prima dell’invio.</string>
     <string name="tg_send_one">1 elemento</string>
     <string name="tg_send_many">%1$d elementi</string>
     <string name="tg_send_failed">Alcuni elementi non si sono potuti leggere o sono troppo grandi.</string>

@@ -26,7 +26,7 @@
     <string name="tg_send_compressed">Photo</string>
     <string name="tg_send_asfile">As a file</string>
     <string name="tg_send_caption">Caption</string>
-    <string name="tg_send_exif">The position stored in a photo is removed before it is sent.</string>
+    <string name="tg_send_exif">The position, the camera, the date and the name of a picture or video are removed before it is sent.</string>
     <string name="tg_send_one">1 item</string>
     <string name="tg_send_many">%1$d items</string>
     <string name="tg_send_failed">Some items could not be read or are too big.</string>
