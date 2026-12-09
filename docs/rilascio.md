@@ -1,0 +1,87 @@
+# Rilascio di MetroGram
+
+Una release è un APK firmato con la **chiave ufficiale** più il suo `.sha256`, pubblicati come release di GitHub. Il launcher scarica da lì e controlla l'impronta (SHA-256) del **certificato di firma**: se la chiave cambia, il launcher rifiuta l'aggiornamento e anche Android rifiuta di sovrascrivere l'app. La chiave si crea **una volta sola** e non si perde.
+
+## 1. Creare la chiave (una volta)
+
+Fuori dal repository (esempio: `~/chiavi/`). Un solo file `.jks`, alias `metrogram`, una sola password (per il file e per la chiave: il formato PKCS12 le vuole uguali).
+
+```bash
+mkdir -p ~/chiavi && keytool -genkeypair -v -keystore ~/chiavi/metrogram.jks -storetype PKCS12 -alias metrogram -keyalg RSA -keysize 4096 -validity 36500
+```
+
+Il certificato dura 100 anni (36500 giorni): una scadenza costringerebbe a cambiare chiave, cioè a far reinstallare l'app a tutti.
+
+**Copia di sicurezza, subito**: il `.jks` e la password in due posti diversi (gestore di password + disco cifrato/chiavetta). Senza la chiave non esistono più aggiornamenti per chi ha già l'app. Il file non va mai nel repository (`.gitignore` esclude `*.jks`, `*.keystore`, `keystore.properties`, `local.properties`, `release/`).
+
+Impronta del certificato (da annotare e mettere nel launcher):
+
+```bash
+keytool -list -v -keystore ~/chiavi/metrogram.jks -alias metrogram | grep "SHA-256"
+```
+
+## 2. Compilare in locale
+
+Servono, fuori da git:
+
+- `local.properties`: `telegram.api_id=...` e `telegram.api_hash=...` (si creano su my.telegram.org, vedi `docs/telegram.md`).
+- `keystore.properties` nella radice:
+
+```properties
+storeFile=/Users/tu/chiavi/metrogram.jks
+storePassword=...
+keyAlias=metrogram
+keyPassword=...
+```
+
+Poi:
+
+```bash
+scripts/release.sh
+```
+
+Lo script: controlla i due file (senza stamparne i valori), compila TDLib dai sorgenti se manca (`scripts/tdlib/build.sh`), lancia `assembleRelease` (R8 attivo; Gradle firma con la chiave di `keystore.properties`), verifica con `apksigner verify` (firma v2, un solo firmatario) e che le tre `libtdjni.so` (arm64-v8a, armeabi-v7a, x86_64) siano dentro, legge nome e versione con `aapt2 dump badging`, scrive `release/MetroGram-<versione>.apk` e `release/MetroGram-<versione>.apk.sha256`, e stampa **`Signing certificate SHA-256`**: è quell'impronta che il launcher confronta con il file scaricato. Deve essere sempre la stessa, a ogni release.
+
+## 3. Compilare con GitHub (workflow)
+
+`.github/workflows/release.yml` parte con un tag `v*`. Nelle impostazioni del repository (Settings → Secrets and variables → Actions → New repository secret) vanno i **quattro segreti**:
+
+| Segreto | Contenuto |
+| --- | --- |
+| `TELEGRAM_API_ID` | l'api_id |
+| `TELEGRAM_API_HASH` | l'api_hash |
+| `KEYSTORE_BASE64` | il file `.jks` in base64: `base64 -i ~/chiavi/metrogram.jks \| pbcopy` |
+| `KEYSTORE_PASSWORD` | la password del file e della chiave (l'alias è fisso: `metrogram`) |
+
+Il workflow: lavoro `test` (`testDebugUnitTest lintDebug`, senza segreti) → lavoro `release` (scrive i file dei segreti solo nel runner, lancia `scripts/release.sh`, controlla che il tag e la versione dell'APK coincidano, crea la release con APK e `.sha256`, poi cancella i file delle chiavi). Permessi: `contents: read` per i test, `contents: write` solo per la release. TDLib si compila solo se la cache (chiave = hash di `scripts/tdlib/build.sh`, che contiene le versioni fissate) è vuota: la prima volta è lungo (decine di minuti).
+
+**Non è provato su GitHub**: è stato controllato come YAML e con gli stessi passi fatti a mano (`scripts/release.sh`). Alla prima release, guardare il log; un errore comune sarebbe un pacchetto mancante nella compilazione di TDLib sul runner.
+
+## 4. Versione e tag
+
+- `versionName` e `versionCode` sono in `app/build.gradle.kts`. A ogni release: `versionCode` +1 (sempre crescente, o Android rifiuta l'aggiornamento) e `versionName` nuovo (`0.1.0`, `0.2.0`…).
+- Il tag è `v` + `versionName`: versione `0.2.0` → tag `v0.2.0`. Il workflow fallisce se non coincidono.
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+(La spinta la fa l'utente; il workflow parte da sola.)
+
+## 5. Dopo la release: verifica dell'impronta
+
+Scaricare l'APK dalla release e controllare:
+
+```bash
+shasum -a 256 -c MetroGram-0.2.0.apk.sha256
+$ANDROID_HOME/build-tools/<versione>/apksigner verify --print-certs MetroGram-0.2.0.apk
+```
+
+L'impronta SHA-256 del certificato stampata da `apksigner` deve essere uguale a quella annotata al passo 1 (e a quella scritta nel launcher). Se differisce, **non pubblicare**: la release è stata firmata con un'altra chiave.
+
+## Cosa non è provato
+
+- Il workflow su GitHub (vedi sopra).
+- Una release firmata con la chiave ufficiale: la prova è stata fatta con la chiave di debug di Android e chiavi Telegram finte, solo per vedere che lo script funziona e che l'APK con R8 arriva alla schermata del numero.
+- Compilazione di TDLib sul runner Linux (lo script è provato solo su macOS).
