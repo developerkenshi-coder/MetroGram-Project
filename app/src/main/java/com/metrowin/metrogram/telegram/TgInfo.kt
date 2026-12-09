@@ -10,13 +10,19 @@ data class TgInfoData(
     val chatId: Long, val title: String, val kind: TgChatKind, val face: TgFace?, val description: String, val username: String?, val members: Int, val rights: TgRights,
     val muteFor: Int, val userId: Long = 0, val presence: TgPresence? = null, val phone: String = "", val blocked: Boolean = false, val inCommon: Int = 0, val forum: Boolean = false,
     val protectedContent: Boolean = false, val inviteLink: String? = null, val canSeeMembers: Boolean = false, val linkedChat: Long = 0, val bot: Boolean = false,
+    /** What the administrator tools need: the time after which messages go (0: they stay), slow mode, who waits to join, statistics allowed, Telegram takes a report of the chat. */
+    val autoDelete: Int = 0, val slowMode: Int = 0, val pendingRequests: Int = 0, val canStats: Boolean = false, val canReport: Boolean = false, val supergroup: Boolean = false,
 )
 
 /** A member of a group, with the role Telegram gives. */
 data class TgMember(val userId: Long, val name: String, val role: TgRole, val tag: String, val face: TgFace?)
 
 /** A link of invitation of a chat. */
-data class TgInvite(val link: String, val name: String, val members: Int, val revoked: Boolean, val primary: Boolean)
+data class TgInvite(
+    val link: String, val name: String, val members: Int, val revoked: Boolean, val primary: Boolean,
+    /** When it stops (seconds since 1970, 0 never), how many people it lets in (0 no limit), whether it only makes requests, and how many wait. */
+    val expires: Int = 0, val limit: Int = 0, val request: Boolean = false, val pending: Int = 0,
+)
 
 enum class TgShared { Media, Files, Links }
 
@@ -45,7 +51,10 @@ class TgInfo(private val store: TgStore) {
             is TdApi.ChatTypeSecret -> TgChatKind.Secret
             else -> TgChatKind.Private
         }
-        val base = TgInfoData(chatId, c.title.orEmpty(), kind, null, "", null, 0, store.rightsIn(chatId), mute, protectedContent = c.hasProtectedContent || c.type is TdApi.ChatTypeSecret)
+        val base = TgInfoData(
+            chatId, c.title.orEmpty(), kind, null, "", null, 0, store.rightsIn(chatId), mute, protectedContent = c.hasProtectedContent || c.type is TdApi.ChatTypeSecret,
+            autoDelete = c.messageAutoDeleteTime, pendingRequests = c.pendingJoinRequests?.totalCount ?: 0, canReport = c.canBeReported,
+        )
         return when (val t = c.type) {
             is TdApi.ChatTypePrivate -> person(base, t.userId)
             is TdApi.ChatTypeSecret -> person(base, t.userId)
@@ -62,6 +71,7 @@ class TgInfo(private val store: TgStore) {
                 base.copy(
                     description = full?.description.orEmpty(), username = sg?.usernames?.editableUsername?.takeIf { it.isNotBlank() }, members = full?.memberCount ?: sg?.memberCount ?: 0,
                     inviteLink = full?.inviteLink?.inviteLink, canSeeMembers = full?.canGetMembers == true, linkedChat = full?.linkedChatId ?: 0, forum = sg?.isForum == true, rights = store.rightsIn(chatId),
+                    slowMode = full?.slowModeDelay ?: 0, canStats = full?.canGetStatistics == true, supergroup = true,
                 )
             }
             else -> base
@@ -183,7 +193,7 @@ class TgInfo(private val store: TgStore) {
     suspend fun invites(chatId: Long): List<TgInvite> {
         val me = (call(TdApi.GetMe()) as? TdApi.User)?.id ?: return emptyList()
         val r = call(TdApi.GetChatInviteLinks(chatId, me, false, 0, "", 20)).also(store::failed) as? TdApi.ChatInviteLinks ?: return emptyList()
-        return r.inviteLinks.orEmpty().filterNotNull().map { TgInvite(it.inviteLink, it.name.orEmpty(), it.memberCount, it.isRevoked, it.isPrimary) }
+        return r.inviteLinks.orEmpty().filterNotNull().map { TgInvite(it.inviteLink, it.name.orEmpty(), it.memberCount, it.isRevoked, it.isPrimary, it.expirationDate, it.memberLimit, it.createsJoinRequest, it.pendingJoinRequestCount) }
     }
 
     suspend fun createInvite(chatId: Long): String? =

@@ -124,6 +124,7 @@ class TgSession(
 
     /** Information, members, links and the making of groups and channels. */
     val info = TgInfo(store)
+    val admin = TgAdmin(store)
 
     /** Devices, two steps, privacy, blocked people, proxies and space. */
     val account = TgAccount(store)

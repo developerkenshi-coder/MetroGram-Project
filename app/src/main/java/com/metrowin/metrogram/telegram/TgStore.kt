@@ -69,6 +69,8 @@ data class TgConv(
     val saved: Boolean = false, val hasScheduled: Boolean = false,
     /** The keyboard a bot asked for in place of the one of the phone (null when none); [botId] is the bot of a private chat with one (0 otherwise). */
     val keyboard: TgMarkup? = null, val botId: Long = 0,
+    /** The chat lets the person post as somebody else (a group, a channel); [sendAsChat] is the title of the chat he posts as now (null: as himself). */
+    val sendAs: Boolean = false, val sendAsChat: String? = null,
 )
 
 /** The message of a group that is answered from the private chat with its writer: the place of the answer is [toChat]. */
@@ -393,6 +395,7 @@ class TgStore(
             is TdApi.UpdateChatPermissions -> chat(u.chatId)?.let { it.permissions = u.permissions; publish() }
             is TdApi.UpdateSecretChat -> { secrets[u.secretChat.id] = u.secretChat; publish() }
             is TdApi.UpdateChatMessageAutoDeleteTime -> chat(u.chatId)?.let { it.messageAutoDeleteTime = u.messageAutoDeleteTime; publish() }
+            is TdApi.UpdateChatMessageSender -> chat(u.chatId)?.let { it.messageSenderId = u.messageSenderId; publish() }
             is TdApi.UpdateChatHasProtectedContent -> chat(u.chatId)?.let { it.hasProtectedContent = u.hasProtectedContent; publish() }
             is TdApi.UpdateChatUnreadMentionCount -> chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount; publish() }
             is TdApi.UpdateChatReplyMarkup -> chat(u.chatId)?.let {
@@ -665,6 +668,7 @@ class TgStore(
             isSaved(c), c?.hasScheduledMessages == true,
             c?.replyMarkupMessageId?.takeIf { it != 0L }?.let { msgs[it] ?: keyboardMessage?.takeIf { k -> k.id == it } }?.let { markupOf(it.replyMarkup) }?.takeIf { !it.inline },
             ((c?.type as? TdApi.ChatTypePrivate)?.userId ?: 0L).takeIf { it != 0L && users[it]?.type is TdApi.UserTypeBot } ?: 0L,
+            c?.messageSenderId != null, (c?.messageSenderId as? TdApi.MessageSenderChat)?.let { chats[it.chatId]?.title.orEmpty() },
         )
     }
 
