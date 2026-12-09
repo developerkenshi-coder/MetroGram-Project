@@ -20,7 +20,15 @@ data class TgChatRow(
     val muted: Boolean, val pinned: Boolean, val draft: String?, val typing: String?, val face: TgFace? = null, val mentions: Int = 0,
     /** The chat with oneself: the Saved messages. */
     val saved: Boolean = false,
+    /** The person marked it as unread by hand (a dot in place of a number). */
+    val markedUnread: Boolean = false,
 )
+
+/** A folder of chats of the account (Telegram keeps them, so they come on every device). */
+data class TgFolder(val id: Int, val name: String)
+
+/** The folders in the order the account has them; [mainAt] is the place of the list of all chats among them. */
+data class TgFolders(val items: List<TgFolder> = emptyList(), val mainAt: Int = 0)
 
 /** The photo of a chat or a person: the tiny blurred [mini] first, then the small [file] when it is down. */
 class TgFace(val file: TgFile, val mini: ByteArray?)
@@ -76,6 +84,8 @@ class TgStore(
     /** What the user lets the app download by itself, and whether the phone is on Wi-Fi now. */
     private val auto: () -> TgAuto = { TgAuto.Tap },
     private val wifi: () -> Boolean = { false },
+    /** What the app keeps on this phone about the organization of chats (notes, labels, read later, rules): sealed, never sent. */
+    val local: TgLocal = TgLocal(),
 ) {
     private val lock = Any()
     private val chats = HashMap<Long, TdApi.Chat>()
@@ -97,6 +107,19 @@ class TgStore(
     private val _archive = MutableStateFlow<List<TgChatRow>>(emptyList())
     val main: StateFlow<List<TgChatRow>> = _main.asStateFlow()
     val archive: StateFlow<List<TgChatRow>> = _archive.asStateFlow()
+
+    private val _folders = MutableStateFlow(TgFolders())
+
+    /** The folders of the account, as Telegram last said. */
+    val folders: StateFlow<TgFolders> = _folders.asStateFlow()
+    private var folderOpen = 0
+    private val folderDone = HashSet<Int>()
+    private var folderBusy = false
+    private val _folder = MutableStateFlow<List<TgChatRow>>(emptyList())
+
+    /** The chats of the folder chosen with [selectFolder] (empty when none is). */
+    val folder: StateFlow<List<TgChatRow>> = _folder.asStateFlow()
+    private val ruled = HashSet<Long>()
 
     private val _drafts = MutableStateFlow<List<TgChatRow>>(emptyList())
 
@@ -194,6 +217,7 @@ class TgStore(
 
     /** The chat on the screen (0 for none): its notifications are not shown. */
     internal fun openChatId(): Long = synchronized(lock) { openId }
+    internal fun meId(): Long = synchronized(lock) { meId }
     internal fun userOf(id: Long): TdApi.User? = synchronized(lock) { users[id] }
     internal fun nameOf(id: Long): String = synchronized(lock) { userName(users[id]) }
     internal fun faceOf(u: TdApi.User?): TgFace? = synchronized(lock) { face(u?.profilePhoto) }
@@ -287,7 +311,7 @@ class TgStore(
         val draft = (c.draftMessage?.content as? TdApi.DraftMessageContentText)?.text?.text?.takeIf { it.isNotBlank() }
         return TgChatRow(
             c.id, c.title.orEmpty(), kindOf(c), previewOf(c.lastMessage?.content), c.lastMessage?.date ?: 0, c.unreadCount,
-            n != null && !n.useDefaultMuteFor && n.muteFor > 0, position(c, list)?.isPinned == true, draft, writingNames(c.id), face(c.photo), c.unreadMentionCount, isSaved(c),
+            n != null && !n.useDefaultMuteFor && n.muteFor > 0, position(c, list)?.isPinned == true, draft, writingNames(c.id), face(c.photo), c.unreadMentionCount, isSaved(c), c.isMarkedAsUnread,
         )
     }
 
@@ -304,6 +328,7 @@ class TgStore(
         _main.value = rows(TdApi.ChatListMain())
         _archive.value = rows(TdApi.ChatListArchive())
         _drafts.value = (_main.value + _archive.value).filter { it.draft != null }
+        _folder.value = if (folderOpen != 0) rows(TdApi.ChatListFolder(folderOpen)) else emptyList()
         publishConv()
     }
 
@@ -321,7 +346,7 @@ class TgStore(
     private fun apply(u: TdApi.Object) {
         fun chat(id: Long) = chats[id]
         when (u) {
-            is TdApi.UpdateNewChat -> { chats[u.chat.id] = u.chat; (u.chat.type as? TdApi.ChatTypePrivate)?.let { ensureUser(it.userId) }; publish() }
+            is TdApi.UpdateNewChat -> { chats[u.chat.id] = u.chat; (u.chat.type as? TdApi.ChatTypePrivate)?.let { ensureUser(it.userId) }; publish(); ruleFor(u.chat) }
             is TdApi.UpdateChatTitle -> chat(u.chatId)?.let { it.title = u.title; publish() }
             is TdApi.UpdateChatLastMessage -> chat(u.chatId)?.let { it.lastMessage = u.lastMessage; it.positions = u.positions; publish() }
             is TdApi.UpdateChatPosition -> chat(u.chatId)?.let { c ->
@@ -330,9 +355,14 @@ class TgStore(
             }
             is TdApi.UpdateChatReadInbox -> chat(u.chatId)?.let { it.lastReadInboxMessageId = u.lastReadInboxMessageId; it.unreadCount = u.unreadCount; publish() }
             is TdApi.UpdateChatReadOutbox -> chat(u.chatId)?.let { it.lastReadOutboxMessageId = u.lastReadOutboxMessageId; publish() }
-            is TdApi.UpdateChatNotificationSettings -> chat(u.chatId)?.let { it.notificationSettings = u.notificationSettings; publish() }
+            is TdApi.UpdateChatNotificationSettings -> chat(u.chatId)?.let { it.notificationSettings = u.notificationSettings; publish(); ruleFor(it) }
+            is TdApi.UpdateChatIsMarkedAsUnread -> chat(u.chatId)?.let { it.isMarkedAsUnread = u.isMarkedAsUnread; publish() }
+            is TdApi.UpdateChatFolders -> {
+                _folders.value = TgFolders(u.chatFolders.orEmpty().map { TgFolder(it.id, it.name?.text?.text.orEmpty()) }, u.mainChatListPosition)
+                if (folderOpen != 0 && _folders.value.items.none { it.id == folderOpen }) { folderOpen = 0; publish() }
+            }
             is TdApi.UpdateChatDraftMessage -> chat(u.chatId)?.let { it.draftMessage = u.draftMessage; if (u.positions != null) it.positions = u.positions; publish() }
-            is TdApi.UpdateUser -> { users[u.user.id] = u.user; publish() }
+            is TdApi.UpdateUser -> { users[u.user.id] = u.user; publish(); if (local.data.value.archiveRule && !u.user.isContact) chats.values.filter { (it.type as? TdApi.ChatTypePrivate)?.userId == u.user.id }.forEach(::ruleFor) }
             is TdApi.UpdateSupergroup -> { supergroups[u.supergroup.id] = u.supergroup; publish() }
             is TdApi.UpdateBasicGroup -> { basicGroups[u.basicGroup.id] = u.basicGroup; publish() }
             is TdApi.UpdateChatPermissions -> chat(u.chatId)?.let { it.permissions = u.permissions; publish() }
@@ -380,6 +410,81 @@ class TgStore(
             }
         }
     }
+
+    // ---- folders, marks, the archive and its rule
+
+    /** Shows the folder [id] (0 for the list of all chats): its first page of chats is asked for. */
+    fun selectFolder(id: Int) {
+        synchronized(lock) { folderOpen = id; publish() }
+        loadFolder()
+    }
+
+    /** The next page of the open folder; asked again each time the end of the list is on the screen, like the other lists. */
+    fun loadFolder() {
+        val id: Int
+        val before: Int
+        synchronized(lock) {
+            id = folderOpen
+            if (id == 0 || id in folderDone || folderBusy) return
+            folderBusy = true
+            before = chats.values.count { position(it, TdApi.ChatListFolder(id)) != null }
+        }
+        scope.launch {
+            val r = call(TdApi.LoadChats(TdApi.ChatListFolder(id), PAGE_CHATS))
+            synchronized(lock) {
+                folderBusy = false
+                if (r is TdApi.Error && r.code == 404 || r is TdApi.Ok && chats.values.count { position(it, TdApi.ChatListFolder(id)) != null } == before) folderDone += id
+            }
+            _loads.value++
+        }
+    }
+
+    /** Folders in a new order ([ids] without the list of all chats, which sits at [mainAt]); Telegram sends the new order back as an update. */
+    fun reorderFolders(ids: List<Int>, mainAt: Int) { fire(TdApi.ReorderChatFolders(ids.toIntArray(), mainAt.coerceIn(0, ids.size))) }
+
+    /** The archive rule for one chat: a private chat with someone who is not a contact, silenced, in the main list, not pinned, not taken out of the archive by hand, goes to the archive. */
+    private fun ruleFor(c: TdApi.Chat) {
+        if (!local.data.value.archiveRule || c.id in ruled) return
+        val user = (c.type as? TdApi.ChatTypePrivate)?.let { users[it.userId] } ?: return
+        val n = c.notificationSettings
+        val inMain = c.positions?.firstOrNull { it.list is TdApi.ChatListMain && it.order != 0L }
+        if (TgArchive.wants(user.isContact, user.type is TdApi.UserTypeRegular, n != null && !n.useDefaultMuteFor && n.muteFor > 0, inMain != null, inMain?.isPinned == true, isSaved(c), c.id in local.data.value.exempt)) {
+            ruled += c.id
+            scope.launch { call(TdApi.AddChatToList(c.id, TdApi.ChatListArchive())) }
+        }
+    }
+
+    /** The rule is looked at again for every chat (the person turned it on). */
+    fun applyArchiveRule() { synchronized(lock) { ruled.clear(); chats.values.toList().forEach(::ruleFor) } }
+
+    /** Archives or brings back a chat by hand; bringing back also tells the rule to leave this chat alone. */
+    fun archive(chatId: Long, on: Boolean) {
+        local.exempt(chatId, !on)
+        synchronized(lock) { if (on) ruled += chatId else ruled -= chatId }
+        fire(TdApi.AddChatToList(chatId, if (on) TdApi.ChatListArchive() else TdApi.ChatListMain()))
+    }
+
+    /** Marks a chat read (every message, with the same read receipt as opening it would give) or unread by hand. A person asks for either: nothing here marks by itself. */
+    fun markRead(chatId: Long) {
+        val last: Long
+        synchronized(lock) { last = chats[chatId]?.lastMessage?.id ?: 0L }
+        scope.launch {
+            if (last != 0L) fail(call(TdApi.ViewMessages(chatId, longArrayOf(last), null, true)))
+            fail(call(TdApi.ToggleChatIsMarkedAsUnread(chatId, false)))
+        }
+    }
+
+    fun markUnread(chatId: Long) { fire(TdApi.ToggleChatIsMarkedAsUnread(chatId, true)) }
+
+    /** Pins a chat to the top of the list it is in (the list [archive] or main), or takes it off. */
+    fun pinChat(chatId: Long, on: Boolean, inArchive: Boolean = false) { fire(TdApi.ToggleChatIsPinned(if (inArchive) TdApi.ChatListArchive() else TdApi.ChatListMain(), chatId, on)) }
+
+    /** Silences a chat for [seconds] (0 to hear it again). */
+    fun mute(chatId: Long, seconds: Int) { synchronized(lock) { chats[chatId]?.notificationSettings }.let { old -> fire(TdApi.SetChatNotificationSettings(chatId, muted(old, seconds))) } }
+
+    /** The link of a message (a public name or a private link of a channel or a group), or null when Telegram gives none. */
+    suspend fun messageLink(chatId: Long, messageId: Long, inThread: Boolean = false): String? =
+        (call(TdApi.GetMessageLink(chatId, messageId, 0, 0, "", false, inThread)).also(::fail) as? TdApi.MessageLink)?.link?.takeIf { it.isNotBlank() }
 
     // ---- searches
 
@@ -786,14 +891,30 @@ class TgStore(
         val id = synchronized(lock) { openId }
         if (id == 0L) return emptyList()
         val r = call(TdApi.SearchChatMessages(id, null, "", null, 0, 0, 50, TdApi.SearchMessagesFilterPinned())) as? TdApi.FoundChatMessages ?: return emptyList()
-        return bubblesOf(r.messages.orEmpty().filterNotNull(), id)
+        return TgPins.order(bubblesOf(r.messages.orEmpty().filterNotNull(), id), local.data.value.pinOrder[id].orEmpty())
     }
 
-    /** Pins or unpins a message of the open chat; the bar follows the update that Telegram sends. Only when the rights say so (Telegram checks as well). */
-    fun pin(messageId: Long, on: Boolean) {
+    /** Puts the pinned message [messageId] one place up or down in the list shown here (Telegram has one order for all; this one is kept on the phone). */
+    suspend fun movePinned(messageId: Long, delta: Int) {
+        val id = synchronized(lock) { openId }
+        if (id == 0L) return
+        val now = pinnedList().map { it.id }
+        local.setPinOrder(id, TgPins.move(now, messageId, delta))
+    }
+
+    /** Pins or unpins a message of the open chat; the bar follows the update that Telegram sends. Only when the rights say so (Telegram checks as well). [onlySelf] pins it for this account only (a private chat). */
+    fun pin(messageId: Long, on: Boolean, onlySelf: Boolean = false) {
         val id: Long
         synchronized(lock) { id = openId; if (id == 0L || !rightsIn(id).canPin) return }
-        fire(if (on) TdApi.PinChatMessage(id, messageId, false, false) else TdApi.UnpinChatMessage(id, messageId))
+        fire(if (on) TdApi.PinChatMessage(id, messageId, false, onlySelf) else TdApi.UnpinChatMessage(id, messageId))
+    }
+
+    /** Takes every pinned message of the open chat away (the person is asked first). */
+    fun unpinAll() {
+        val id: Long
+        synchronized(lock) { id = openId; if (id == 0L || !rightsIn(id).canPin) return }
+        fire(TdApi.UnpinAllChatMessages(id))
+        local.setPinOrder(id, emptyList())
     }
 
     // ---- reactions
@@ -861,7 +982,7 @@ class TgStore(
     suspend fun topics(chatId: Long, query: String = ""): List<TgTopicRow> {
         val r = call(TdApi.GetForumTopics(chatId, query, 0, false, false, 0, 0, 0, 50)).also(::fail) as? TdApi.ForumTopics ?: return emptyList()
         return r.topics.orEmpty().filterNotNull().map { t ->
-            TgTopicRow(t.info.forumTopicId, t.info.name.orEmpty(), t.unreadCount, t.info.isClosed, t.isPinned, t.lastMessage?.let { previewOf(it.content) }, t.lastMessage?.date ?: 0)
+            TgTopicRow(t.info.forumTopicId, t.info.name.orEmpty(), t.unreadCount, t.info.isClosed, t.isPinned, t.lastMessage?.let { previewOf(it.content) }, t.lastMessage?.date ?: 0, t.notificationSettings?.let { n -> !n.useDefaultMuteFor && n.muteFor > 0 } == true)
         }
     }
 

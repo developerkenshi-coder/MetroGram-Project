@@ -21,6 +21,8 @@ fun roleOf(s: TdApi.ChatMemberStatus?): TgRole = when (s) {
 data class TgRights(
     val member: Boolean = true, val canWrite: Boolean = true, val canMedia: Boolean = true, val canPin: Boolean = false, val canDelete: Boolean = false,
     val canRestrict: Boolean = false, val canInvite: Boolean = false, val canPromote: Boolean = false, val canChangeInfo: Boolean = false, val role: TgRole = TgRole.Member,
+    /** May make, rename and close the topics of a forum. */
+    val canTopics: Boolean = false,
 ) {
     /** Invitation links are made and revoked by administrators only (a member may add people, but the links are not his to manage). */
     val canLinks get() = canInvite && (role == TgRole.Admin || role == TgRole.Owner)
@@ -34,12 +36,13 @@ private fun media(p: TdApi.ChatPermissions) = p.canSendPhotos || p.canSendVideos
  */
 fun rightsOf(chat: TdApi.Chat?, status: TdApi.ChatMemberStatus?, channel: Boolean, group: Boolean): TgRights {
     val perms = chat?.permissions
-    if (!group && !channel) return TgRights(canWrite = perms?.canSendBasicMessages != false, canMedia = perms == null || media(perms))
+    // In a private chat both sides may pin (for both or for oneself); a secret chat has no pinned messages.
+    if (!group && !channel) return TgRights(canWrite = perms?.canSendBasicMessages != false, canMedia = perms == null || media(perms), canPin = chat?.type is TdApi.ChatTypePrivate)
     if (status == null && channel) return TgRights(member = false, canWrite = false, canMedia = false)
     return when (status) {
-        is TdApi.ChatMemberStatusCreator -> TgRights(status.isMember, true, true, true, true, true, true, true, true, TgRole.Owner)
+        is TdApi.ChatMemberStatusCreator -> TgRights(status.isMember, true, true, true, true, true, true, true, true, TgRole.Owner, true)
         is TdApi.ChatMemberStatusAdministrator -> status.rights.let {
-            TgRights(true, !channel || it.canPostMessages, true, it.canPinMessages || channel && it.canEditMessages, it.canDeleteMessages, it.canRestrictMembers, it.canInviteUsers, it.canPromoteMembers, it.canChangeInfo, TgRole.Admin)
+            TgRights(true, !channel || it.canPostMessages, true, it.canPinMessages || channel && it.canEditMessages, it.canDeleteMessages, it.canRestrictMembers, it.canInviteUsers, it.canPromoteMembers, it.canChangeInfo, TgRole.Admin, it.canManageTopics)
         }
         is TdApi.ChatMemberStatusRestricted -> status.permissions.let {
             TgRights(status.isMember, status.isMember && it.canSendBasicMessages, status.isMember && media(it), it.canPinMessages, false, false, it.canInviteUsers, false, it.canChangeInfo, TgRole.Restricted)
@@ -141,4 +144,4 @@ sealed interface TgTopic {
 }
 
 /** A topic of a forum as a line of the list. */
-data class TgTopicRow(val id: Int, val name: String, val unread: Int, val closed: Boolean, val pinned: Boolean, val preview: TgPreview?, val date: Int)
+data class TgTopicRow(val id: Int, val name: String, val unread: Int, val closed: Boolean, val pinned: Boolean, val preview: TgPreview?, val date: Int, val muted: Boolean = false)

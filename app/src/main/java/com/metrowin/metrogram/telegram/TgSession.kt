@@ -89,6 +89,8 @@ class TgSession(
     wifi: () -> Boolean = { false },
     /** Called once, before the first update can come: where whoever listens ([observe]) registers, so that no update is missed. */
     attach: (TgSession) -> Unit = {},
+    /** What the app keeps on this phone about the organization of chats (see [TgLocal]). */
+    local: TgLocal = TgLocal(),
 ) {
     private val _state = MutableStateFlow<TgAuth>(
         when {
@@ -110,7 +112,10 @@ class TgSession(
     val connecting: StateFlow<Boolean> = _connecting.asStateFlow()
 
     /** The chats and the conversation of the account: fed by every update that comes, asked through the client. */
-    val store = TgStore(scope, { f -> client?.send(f) ?: TdApi.Error(500, "no client") }, auto = auto, wifi = wifi)
+    val store = TgStore(scope, { f -> client?.send(f) ?: TdApi.Error(500, "no client") }, auto = auto, wifi = wifi, local = local)
+
+    /** The timeline, searches by type and person, and the topics of forums. */
+    val organize = TgOrganize(store)
 
     /** Information, members, links and the making of groups and channels. */
     val info = TgInfo(store)
