@@ -38,6 +38,7 @@ L'esclusione dall'ottimizzazione batteria (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
 
 ## Privacy
 
+- **Con il blocco dell'app attivo** (tappa 7): il contenuto delle notifiche è nascosto di norma (`TgNotifier`: `lockHides`, a meno che in Sicurezza non si scelga «mostra il contenuto»), e **la risposta rapida non c'è** a meno che l'utente la permetta (Sicurezza > «risposta dalla notifica»); anche se l'azione fosse stata creata prima, `NotifyReceiver` rifiuta `ACTION_REPLY` quando il blocco è attivo e la risposta non è permessa. Le chat segrete non hanno mai risposta rapida né testo. Provato: `TgNotifierTest`, `NotifyRulesTest`.
 - **Mai** il testo delle chat segrete in una notifica (tipo `NotificationTypeNewSecretChat`, e `secret` nelle regole).
 - Opzione «mostra il contenuto»: *mai*, *solo a telefono sbloccato* (**predefinito**: sulla schermata di blocco `VISIBILITY_PRIVATE` con una `publicVersion` che dice solo «Nuovo messaggio»), *sempre*. Opzione a parte per nascondere anche i nomi. Se Telegram dice di non mostrare l'anteprima per quella chat (`showPreview=false`), l'app lo rispetta.
 - Niente nei log (lo prova un test con `ShadowLog`), niente su file o preferenze: le preferenze `tgnotify` hanno solo scelte (modo, contenuto, suono, silenzio fino a quando, «già chiesto»), mai testi né nomi. Lo stato dei gruppi sta in memoria.
