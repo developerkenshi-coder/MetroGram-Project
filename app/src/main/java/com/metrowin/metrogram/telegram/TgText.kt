@@ -43,7 +43,7 @@ fun wordsOf(c: TdApi.MessageContent?): TdApi.FormattedText? = when (c) {
     else -> null
 }
 
-enum class TgStyle { Bold, Italic, Underline, Strike, Code, Pre, Spoiler, Link }
+enum class TgStyle { Bold, Italic, Underline, Strike, Code, Pre, Spoiler, Link, Quote }
 
 /** What a tap on a link does: a web address (it asks first), a user name, a hashtag, a person. */
 sealed interface TgTarget {
@@ -89,6 +89,7 @@ fun spansOf(text: TdApi.FormattedText?): List<TgSpan> {
             is TdApi.TextEntityTypeCode -> TgSpan(start, end, TgStyle.Code)
             is TdApi.TextEntityTypePre, is TdApi.TextEntityTypePreCode -> TgSpan(start, end, TgStyle.Pre)
             is TdApi.TextEntityTypeSpoiler -> TgSpan(start, end, TgStyle.Spoiler)
+            is TdApi.TextEntityTypeBlockQuote, is TdApi.TextEntityTypeExpandableBlockQuote -> TgSpan(start, end, TgStyle.Quote)
             is TdApi.TextEntityTypeUrl -> TgSpan(start, end, TgStyle.Link, TgTarget.Url(part))
             is TdApi.TextEntityTypeTextUrl -> TgSpan(start, end, TgStyle.Link, TgTarget.Url(type.url))
             is TdApi.TextEntityTypeEmailAddress -> TgSpan(start, end, TgStyle.Link, TgTarget.Url("mailto:$part"))

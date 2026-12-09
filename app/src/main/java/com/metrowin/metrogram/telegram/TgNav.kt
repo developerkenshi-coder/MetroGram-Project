@@ -26,6 +26,10 @@ sealed interface TgRoute {
     data object Proxy : TgRoute
     data object Storage : TgRoute
 
+    /** The list of the drafts, and the one of the messages that have not gone. */
+    data object Drafts : TgRoute
+    data object Outbox : TgRoute
+
     fun encode(): String = when (this) {
         is Chat -> "c:$id:" + when (topic) { null -> "n:0"; is TgTopic.Thread -> "t:${topic.id}"; is TgTopic.Forum -> "f:${topic.id}" }
         is Info -> "i:$id"
@@ -40,6 +44,8 @@ sealed interface TgRoute {
         Blocked -> "blk"
         Proxy -> "prx"
         Storage -> "sto"
+        Drafts -> "drf"
+        Outbox -> "out"
     }
 
     companion object {
@@ -60,6 +66,8 @@ sealed interface TgRoute {
                 "blk" -> Blocked
                 "prx" -> Proxy
                 "sto" -> Storage
+                "drf" -> Drafts
+                "out" -> Outbox
                 else -> null
             }
         }

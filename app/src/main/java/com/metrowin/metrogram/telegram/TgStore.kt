@@ -18,6 +18,8 @@ enum class TgChatKind { Private, Group, Channel, Bot, Secret }
 data class TgChatRow(
     val id: Long, val title: String, val kind: TgChatKind, val preview: TgPreview, val date: Int, val unread: Int,
     val muted: Boolean, val pinned: Boolean, val draft: String?, val typing: String?, val face: TgFace? = null, val mentions: Int = 0,
+    /** The chat with oneself: the Saved messages. */
+    val saved: Boolean = false,
 )
 
 /** The photo of a chat or a person: the tiny blurred [mini] first, then the small [file] when it is down. */
@@ -34,6 +36,8 @@ data class TgBubble(
     val media: TgMedia? = null, val link: TgLinkCard? = null, val albumId: Long = 0, val parts: List<TgBubble> = emptyList(),
     /** A post of a channel: how many saw it and who signed it; [replies] is the number of answers (comments) in its thread; [mentioned] is an unread mention of this account. */
     val views: Int = 0, val signature: String? = null, val reactions: List<TgReaction> = emptyList(), val replies: Int = 0, val pinned: Boolean = false, val mentioned: Boolean = false,
+    /** The user who wrote it (0 when it is not a person); a photo or video hidden behind a spoiler; the time it is set to go (seconds since 1970; -1 when it waits for the other side to be online; 0 for a message already sent). */
+    val senderId: Long = 0, val spoiler: Boolean = false, val scheduled: Int = 0,
 )
 
 /** The open conversation: [bubbles] oldest first; [atStart] when the whole history is here; [draft] the text kept for this chat when it was opened. */
@@ -46,7 +50,18 @@ data class TgConv(
     val secret: TgSecretState? = null,
     /** The time after which new messages disappear (a secret chat's self-destruct timer, or the auto-delete of a chat), in seconds; 0 for none. */
     val autoDelete: Int = 0,
+    /** The chat is the Saved messages; some message of it waits to be sent later. */
+    val saved: Boolean = false, val hasScheduled: Boolean = false,
 )
+
+/** The message of a group that is answered from the private chat with its writer: the place of the answer is [toChat]. */
+class TgExternal(val toChat: Long, val chatId: Long, val messageId: Long, val who: String?, val kind: TgKind, val text: String)
+
+/** A message of this account that has not gone yet: still [failed] or sending. */
+data class TgOutItem(val chatId: Long, val title: String, val id: Long, val kind: TgKind, val text: String, val spans: List<TgSpan>, val date: Int, val failed: Boolean, val why: String?)
+
+/** A line of the suggestions under the box: [shown] to read, [insert] to put in the text. */
+data class TgSuggest(val shown: String, val insert: String)
 
 class TgContact(val id: Long, val name: String, val phone: String = "", val face: TgFace? = null)
 
@@ -75,11 +90,26 @@ class TgStore(
     private val basicGroups = HashMap<Long, TdApi.BasicGroup>()
     private val askedGroups = HashSet<Long>()
     private var floodUntil = 0L
+    private var meId = 0L
+    private val pending = LinkedHashMap<Pair<Long, Long>, TdApi.Message>()
 
     private val _main = MutableStateFlow<List<TgChatRow>>(emptyList())
     private val _archive = MutableStateFlow<List<TgChatRow>>(emptyList())
     val main: StateFlow<List<TgChatRow>> = _main.asStateFlow()
     val archive: StateFlow<List<TgChatRow>> = _archive.asStateFlow()
+
+    private val _drafts = MutableStateFlow<List<TgChatRow>>(emptyList())
+
+    /** The chats that hold a text left unsent (Telegram keeps it as the draft), the newest first. */
+    val drafts: StateFlow<List<TgChatRow>> = _drafts.asStateFlow()
+
+    private val _outbox = MutableStateFlow<List<TgOutItem>>(emptyList())
+
+    /** The messages of this account that are still sending or did not go, in any chat, as seen since the app opened. */
+    val outbox: StateFlow<List<TgOutItem>> = _outbox.asStateFlow()
+
+    private val _external = MutableStateFlow<TgExternal?>(null)
+    val external: StateFlow<TgExternal?> = _external.asStateFlow()
 
     private val done = booleanArrayOf(false, false)
     private val busy = booleanArrayOf(false, false)
@@ -188,7 +218,12 @@ class TgStore(
     // ---- the list of chats
 
     /** The account is ready: the first pages of the chats and of the archive. */
-    fun start() { loadMore(false); loadMore(true) }
+    fun start() {
+        loadMore(false); loadMore(true)
+        scope.launch { (call(TdApi.GetMe()) as? TdApi.User)?.let { u -> synchronized(lock) { meId = u.id; users[u.id] = u; publish() } } }
+    }
+
+    private fun isSaved(c: TdApi.Chat?) = meId != 0L && (c?.type as? TdApi.ChatTypePrivate)?.userId == meId
 
     fun loadMore(archive: Boolean) {
         val i = if (archive) 1 else 0
@@ -252,7 +287,7 @@ class TgStore(
         val draft = (c.draftMessage?.content as? TdApi.DraftMessageContentText)?.text?.text?.takeIf { it.isNotBlank() }
         return TgChatRow(
             c.id, c.title.orEmpty(), kindOf(c), previewOf(c.lastMessage?.content), c.lastMessage?.date ?: 0, c.unreadCount,
-            n != null && !n.useDefaultMuteFor && n.muteFor > 0, position(c, list)?.isPinned == true, draft, writingNames(c.id), face(c.photo), c.unreadMentionCount,
+            n != null && !n.useDefaultMuteFor && n.muteFor > 0, position(c, list)?.isPinned == true, draft, writingNames(c.id), face(c.photo), c.unreadMentionCount, isSaved(c),
         )
     }
 
@@ -268,6 +303,7 @@ class TgStore(
     private fun publish() {
         _main.value = rows(TdApi.ChatListMain())
         _archive.value = rows(TdApi.ChatListArchive())
+        _drafts.value = (_main.value + _archive.value).filter { it.draft != null }
         publishConv()
     }
 
@@ -304,6 +340,7 @@ class TgStore(
             is TdApi.UpdateChatMessageAutoDeleteTime -> chat(u.chatId)?.let { it.messageAutoDeleteTime = u.messageAutoDeleteTime; publish() }
             is TdApi.UpdateChatHasProtectedContent -> chat(u.chatId)?.let { it.hasProtectedContent = u.hasProtectedContent; publish() }
             is TdApi.UpdateChatUnreadMentionCount -> chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount; publish() }
+            is TdApi.UpdateChatHasScheduledMessages -> chat(u.chatId)?.let { it.hasScheduledMessages = u.hasScheduledMessages; publishConv() }
             is TdApi.UpdateChatAvailableReactions -> chat(u.chatId)?.let { it.availableReactions = u.availableReactions }
             is TdApi.UpdateMessageInteractionInfo -> if (u.chatId == openId) msgs[u.messageId]?.let { it.interactionInfo = u.interactionInfo; publishConv() }
             is TdApi.UpdateMessageIsPinned -> if (u.chatId == openId) { msgs[u.messageId]?.isPinned = u.isPinned; scope.launch { loadPinned() }; publishConv() }
@@ -319,18 +356,27 @@ class TgStore(
                 }
                 publish()
             }
-            is TdApi.UpdateNewMessage -> if (u.message.chatId == openId && inTopic(u.message)) { msgs[u.message.id] = u.message; autoFetch(u.message); publishConv() }
+            // A message that waits for its time is not part of the history: it is in the list of the scheduled ones.
+            is TdApi.UpdateNewMessage -> {
+                track(u.message)
+                if (u.message.chatId == openId && inTopic(u.message) && u.message.schedulingState == null) { msgs[u.message.id] = u.message; autoFetch(u.message); publishConv() }
+            }
             is TdApi.UpdateMessageContent -> if (u.chatId == openId) msgs[u.messageId]?.let { it.content = u.newContent; publishConv() }
             is TdApi.UpdateMessageEdited -> if (u.chatId == openId) msgs[u.messageId]?.let { it.editDate = u.editDate; publishConv() }
-            is TdApi.UpdateDeleteMessages -> if (u.chatId == openId && u.isPermanent) { u.messageIds.forEach { msgs.remove(it) }; publishConv() }
+            is TdApi.UpdateDeleteMessages -> {
+                if (u.isPermanent && u.messageIds.count { pending.remove(u.chatId to it) != null } > 0) publishOutbox()
+                if (u.chatId == openId && u.isPermanent) { u.messageIds.forEach { msgs.remove(it) }; publishConv() }
+            }
             is TdApi.UpdateMessageSendSucceeded -> {
                 dropTemp(u.oldMessageId)
+                if (pending.remove(u.message.chatId to u.oldMessageId) != null) publishOutbox()
                 if (u.message.chatId == openId) { msgs.remove(u.oldMessageId); msgs[u.message.id] = u.message; publishConv() }
             }
-            is TdApi.UpdateMessageSendFailed -> if (u.message.chatId == openId) {
-                msgs.remove(u.oldMessageId); msgs[u.message.id] = u.message
+            is TdApi.UpdateMessageSendFailed -> {
                 if (u.message.sendingState !is TdApi.MessageSendingStateFailed) u.message.sendingState = TdApi.MessageSendingStateFailed(u.error, false, false, false, false, 0, 0.0)
-                publishConv()
+                pending.remove(u.message.chatId to u.oldMessageId)
+                track(u.message)
+                if (u.message.chatId == openId) { msgs.remove(u.oldMessageId); msgs[u.message.id] = u.message; publishConv() }
             }
         }
     }
@@ -391,6 +437,8 @@ class TgStore(
     fun open(chatId: Long, topic: TgTopic? = null) {
         synchronized(lock) {
             if (openId == chatId && openTopic == topic) return
+            // An answer left for another chat does not wait for ever.
+            _external.value?.let { if (it.toChat != chatId && it.chatId != chatId) _external.value = null }
             closeLocked()
             openId = chatId
             openTopic = topic
@@ -458,7 +506,7 @@ class TgStore(
                 if (openId == id) {
                     if (r is TdApi.Messages) {
                         val before = msgs.size
-                        r.messages.orEmpty().filterNotNull().filter { it.chatId == id }.forEach { msgs[it.id] = it; autoFetch(it) }
+                        r.messages.orEmpty().filterNotNull().filter { it.chatId == id }.forEach { msgs[it.id] = it; autoFetch(it); track(it) }
                         if (msgs.size == before) atStart = true
                     } else fail(r)
                     publishConv()
@@ -478,6 +526,7 @@ class TgStore(
             id, c?.title.orEmpty(), kind, groupAlbums(msgs.values.map { bubble(it, c) }), atStart, loadingOlder, writingNames(id),
             rights.canWrite && secret != TgSecretState.Closed, draftOpened, face(c?.photo), rights, protectedOf(c), pinnedMessage?.let { bubble(it, c) }, c?.unreadMentionCount ?: 0,
             sponsored.map(::sponsoredOf), openTopic, isForum(c), if (c?.type is TdApi.ChatTypeSecret) secret ?: TgSecretState.Pending else null, c?.messageAutoDeleteTime ?: 0,
+            isSaved(c), c?.hasScheduledMessages == true,
         )
     }
 
@@ -503,7 +552,7 @@ class TgStore(
             val target = msgs[r.messageId]
             val quoted = r.quote?.text?.text?.takeIf { it.isNotBlank() }
             val p = previewOf(r.content ?: target?.content)
-            TgReply(r.messageId, target?.let { senderName(it.senderId) }, p.kind, quoted ?: p.text)
+            TgReply(r.messageId, target?.let { senderName(it.senderId) } ?: origin(r.origin), p.kind, quoted ?: p.text)
         }
         val send = when {
             m.sendingState is TdApi.MessageSendingStateFailed -> TgSend.Failed
@@ -517,40 +566,76 @@ class TgStore(
             views = m.interactionInfo?.viewCount ?: 0, signature = m.authorSignature?.takeIf { it.isNotBlank() },
             reactions = m.interactionInfo?.reactions?.reactions.orEmpty().mapNotNull { r -> (r.type as? TdApi.ReactionTypeEmoji)?.let { TgReaction(it.emoji, r.totalCount, r.isChosen) } },
             replies = m.interactionInfo?.replyInfo?.replyCount ?: 0, pinned = m.isPinned, mentioned = m.containsUnreadMention,
+            senderId = (m.senderId as? TdApi.MessageSenderUser)?.userId ?: 0, spoiler = spoilerOf(m.content), scheduled = scheduledOf(m),
         )
     }
 
     // ---- what the person does
 
-    private fun text(t: String) = TdApi.InputMessageText(TdApi.FormattedText(t, emptyArray()), null, true)
-
     private fun fire(f: TdApi.Function<*>) { if (!waiting()) scope.launch { fail(call(f)) } }
 
-    /** Sends a text to the open chat, as an answer to [replyTo] when it is not 0. The message comes back as an update, first still sending. */
-    fun send(text: String, replyTo: Long = 0, silent: Boolean = false) {
-        val t = text.trim().take(MAX_TEXT)
-        val id = synchronized(lock) { openId }
-        if (t.isEmpty() || id == 0L) return
-        val reply = if (replyTo != 0L) TdApi.InputMessageReplyToMessage(replyTo, null, 0, null) else null
-        fire(TdApi.SendMessage(id, topic(), reply, if (silent) silentOptions() else null, null, text(t)))
+    /** The words as Telegram takes them: the signs of the box ([TgMarks]) turned into styles. */
+    private fun body(t: String, link: TdApi.LinkPreviewOptions? = null) = TdApi.InputMessageText(TgMarks.parse(t), link, true)
+
+    private fun linkOptions(o: TgLinkOpt): TdApi.LinkPreviewOptions? = when (o) {
+        TgLinkOpt.Normal -> null
+        TgLinkOpt.Off -> TdApi.LinkPreviewOptions(true, "", false, false, false)
+        TgLinkOpt.Above -> TdApi.LinkPreviewOptions(false, "", false, false, true)
+        TgLinkOpt.Small -> TdApi.LinkPreviewOptions(false, "", true, false, false)
+        TgLinkOpt.Large -> TdApi.LinkPreviewOptions(false, "", false, true, false)
     }
 
-    /** No sound for the people who read it: the only options this app sets (no scheduled sending: see the notes). */
-    private fun silentOptions() = TdApi.MessageSendOptions(null, true, false, false, false, 0, false, null, 0, 0, false)
+    private fun inputQuote(q: TgQuote) = TdApi.InputTextQuote(TdApi.FormattedText(q.text, emptyArray()), null, q.position)
+
+    private fun replyOf(to: Long, quote: TgQuote?, external: TgExternal?): TdApi.InputMessageReplyTo? = when {
+        external != null -> TdApi.InputMessageReplyToExternalMessage(external.chatId, external.messageId, quote?.let(::inputQuote), 0, null)
+        to != 0L -> TdApi.InputMessageReplyToMessage(to, quote?.let(::inputQuote), 0, null)
+        else -> null
+    }
+
+    /**
+     * Sends a text to the open chat, as an answer to [replyTo] (all of it, or only the part [quote]) when it is not 0, or to a message of another chat ([external]).
+     * It goes without sound for the others when [silent]; at [at] (seconds since 1970) or when the other side is online ([whenOnline]) instead of now; with the preview of its link as [link] says.
+     * The message comes back as an update, first still sending (a scheduled one only in the list of the scheduled ones).
+     */
+    fun send(
+        text: String, replyTo: Long = 0, silent: Boolean = false, quote: TgQuote? = null, at: Long = 0, link: TgLinkOpt = TgLinkOpt.Normal, external: TgExternal? = null, whenOnline: Boolean = false,
+    ) {
+        val t = text.trim().take(MAX_TEXT)
+        val id = synchronized(lock) { openId }
+        if (t.isEmpty() || id == 0L || TgMarks.parse(t).text.isBlank()) return
+        if (at != 0L && !TgWhen.valid(at, now() / 1000)) return
+        val when_ = when {
+            whenOnline -> TdApi.MessageSchedulingStateSendWhenOnline()
+            at != 0L -> TdApi.MessageSchedulingStateSendAtDate(at.toInt(), 0)
+            else -> null
+        }
+        fire(TdApi.SendMessage(id, topic(), replyOf(replyTo, quote, external), options(silent, when_), null, body(t, linkOptions(link))))
+    }
+
+    /** The options of a send that are not the plain ones (null when none is): no sound for the people who read it, and the time it waits for. No ghost mode here: nothing hides reading or writing. */
+    private fun options(silent: Boolean, scheduling: TdApi.MessageSchedulingState?): TdApi.MessageSendOptions? =
+        if (!silent && scheduling == null) null else TdApi.MessageSendOptions(null, silent, false, false, false, 0, false, scheduling, 0, 0, false)
 
     fun edit(messageId: Long, text: String) {
         val t = text.trim().take(MAX_TEXT)
         val id = synchronized(lock) { openId }
-        if (t.isNotEmpty() && id != 0L) fire(TdApi.EditMessageText(id, messageId, null, text(t)))
+        if (t.isNotEmpty() && id != 0L && TgMarks.parse(t).text.isNotBlank()) fire(TdApi.EditMessageText(id, messageId, null, body(t)))
     }
 
-    fun delete(messageId: Long, forAll: Boolean) {
+    fun delete(messageId: Long, forAll: Boolean) = delete(listOf(messageId), forAll)
+
+    /** Removes [ids] of the open chat: for the person only, or for everybody when [forAll] (the screen asks Telegram first whether it may). */
+    fun delete(ids: List<Long>, forAll: Boolean) {
         val id = synchronized(lock) { openId }
-        if (id != 0L) {
-            synchronized(lock) { dropTemp(messageId) }
-            fire(TdApi.DeleteMessages(id, longArrayOf(messageId), forAll))
+        if (id != 0L && ids.isNotEmpty()) {
+            synchronized(lock) { ids.forEach { dropTemp(it) } }
+            fire(TdApi.DeleteMessages(id, ids.toLongArray(), forAll))
         }
     }
+
+    /** True when every one of [ids] can be deleted for everybody (Telegram knows the rules and the time limits). */
+    suspend fun canDeleteAll(ids: List<Long>): Boolean = ids.isNotEmpty() && ids.all { properties(it)?.canBeDeletedForAllUsers == true }
 
     /** What the person may do to a message (delete it for everybody, edit it): asked of Telegram, which knows the rules and the time limits. */
     suspend fun properties(messageId: Long): TdApi.MessageProperties? {
@@ -629,7 +714,7 @@ class TgStore(
 
     private fun reply(to: Long) = if (to != 0L) TdApi.InputMessageReplyToMessage(to, null, 0, null) else null
 
-    private fun caption(t: String) = TdApi.FormattedText(t.trim().take(MAX_CAPTION), emptyArray())
+    private fun caption(t: String) = TgMarks.parse(t.trim().take(MAX_CAPTION))
 
     /**
      * Sends [items] (files already in the private cache, see [TgOut]) to the open chat with a [caption] on the first: one message, or an album when there are more.
@@ -792,6 +877,162 @@ class TgStore(
         if (id == 0L) return emptyList()
         val r = call(TdApi.SearchChatMessages(id, null, "", null, 0, 0, 50, TdApi.SearchMessagesFilterUnreadMention())) as? TdApi.FoundChatMessages ?: return emptyList()
         return bubblesOf(r.messages.orEmpty().filterNotNull(), id)
+    }
+
+    // ---- messages that wait for their time
+
+    private fun scheduledOf(m: TdApi.Message): Int = when (val x = m.schedulingState) {
+        is TdApi.MessageSchedulingStateSendAtDate -> x.sendDate
+        is TdApi.MessageSchedulingStateSendWhenOnline -> -1
+        else -> 0
+    }
+
+    private fun spoilerOf(c: TdApi.MessageContent?): Boolean = (c as? TdApi.MessagePhoto)?.hasSpoiler == true || (c as? TdApi.MessageVideo)?.hasSpoiler == true
+
+    /** The messages of the open chat that wait to be sent, the nearest time first (the ones that wait for the other side to be online last). */
+    suspend fun scheduled(): List<TgBubble> {
+        val id = synchronized(lock) { openId }
+        if (id == 0L) return emptyList()
+        val r = call(TdApi.GetChatScheduledMessages(id)).also(::fail) as? TdApi.Messages ?: return emptyList()
+        return bubblesOf(r.messages.orEmpty().filterNotNull(), id).sortedBy { if (it.scheduled > 0) it.scheduled else Int.MAX_VALUE }
+    }
+
+    /** A new time for a message that waits (the same limits as for a new one); false when the time is not allowed or Telegram refused. */
+    suspend fun reschedule(messageId: Long, at: Long): Boolean {
+        val id = synchronized(lock) { openId }
+        if (id == 0L || !TgWhen.valid(at, now() / 1000) || waiting()) return false
+        return !fail(call(TdApi.EditMessageSchedulingState(id, messageId, TdApi.MessageSchedulingStateSendAtDate(at.toInt(), 0))))
+    }
+
+    /** A message that waits goes now. */
+    suspend fun sendScheduledNow(messageId: Long): Boolean {
+        val id = synchronized(lock) { openId }
+        if (id == 0L || waiting()) return false
+        return !fail(call(TdApi.EditMessageSchedulingState(id, messageId, null)))
+    }
+
+    /** A message that waits is taken back (it was never sent, so there is nobody to take it away from). */
+    suspend fun cancelScheduled(messageId: Long): Boolean {
+        val id = synchronized(lock) { openId }
+        return id != 0L && !fail(call(TdApi.DeleteMessages(id, longArrayOf(messageId), false)))
+    }
+
+    // ---- saved messages
+
+    /** The chat with oneself (made when it is the first time), or null. */
+    suspend fun saved(): Long? {
+        val me = meId.takeIf { it != 0L } ?: (call(TdApi.GetMe()) as? TdApi.User)?.also { u -> synchronized(lock) { meId = u.id; users[u.id] = u; publish() } }?.id?.takeIf { it != 0L } ?: return null
+        return privateChat(me)
+    }
+
+    /** [ids] of the open chat go to the Saved messages (as forwards, so they say where they come from). A chat that lets nothing out does not. */
+    suspend fun saveToSaved(ids: List<Long>): Boolean {
+        val to = saved() ?: return false
+        forward(ids, listOf(to), false)
+        return true
+    }
+
+    // ---- what is typed: names, tags, commands and emoji
+
+    /** The lines to offer for what is typed ([t]): people of the chat, hashtags used before, the commands of the bots, emoji by name. */
+    suspend fun suggest(t: TgTrigger): List<TgSuggest> = when (t.kind) {
+        TgTrigger.Kind.Emoji -> TgEmoji.search(t.query).map { TgSuggest(it.second + "  :" + it.first + ":", it.second) }
+        TgTrigger.Kind.Hashtag -> (call(TdApi.SearchHashtags(t.query, 8)) as? TdApi.Hashtags)?.hashtags.orEmpty().filterNotNull().map { h -> "#" + h.removePrefix("#") }.map { TgSuggest(it, it) }
+        TgTrigger.Kind.Mention -> mentions(t.query)
+        TgTrigger.Kind.Command -> commands(t.query)
+    }
+
+    private fun mention(u: TdApi.User): TgSuggest {
+        val name = userName(u).ifBlank { u.usernames?.editableUsername.orEmpty() }
+        val handle = u.usernames?.editableUsername?.takeIf { it.isNotBlank() }
+        // A person with no public name is named by a link that Telegram knows how to turn into a mention.
+        return if (handle != null) TgSuggest("$name  @$handle", "@$handle") else TgSuggest(name, "[" + name.replace("[", "(").replace("]", ")") + "](tg://user?id=${u.id})")
+    }
+
+    private suspend fun mentions(q: String): List<TgSuggest> {
+        val id = synchronized(lock) { openId }
+        val c = synchronized(lock) { chats[id] } ?: return emptyList()
+        val users: List<TdApi.User> = when (val type = c.type) {
+            is TdApi.ChatTypePrivate -> listOfNotNull(synchronized(lock) { this.users[type.userId] }).filter { u -> q.isEmpty() || userName(u).contains(q, true) || u.usernames?.editableUsername.orEmpty().startsWith(q, true) }
+            is TdApi.ChatTypeSupergroup, is TdApi.ChatTypeBasicGroup -> {
+                val found = (call(TdApi.SearchChatMembers(id, q, 8, null)) as? TdApi.ChatMembers)?.members.orEmpty().filterNotNull()
+                found.mapNotNull { m -> (m.memberId as? TdApi.MessageSenderUser)?.userId }.mapNotNull { uid -> synchronized(lock) { this.users[uid] } ?: call(TdApi.GetUser(uid)) as? TdApi.User }
+            }
+            else -> emptyList()
+        }
+        return users.filter { it.id != meId }.map(::mention)
+    }
+
+    private suspend fun commands(q: String): List<TgSuggest> {
+        val id = synchronized(lock) { openId }
+        val c = synchronized(lock) { chats[id] } ?: return emptyList()
+        val lists: List<Pair<Long, List<TdApi.BotCommand>>> = when (val type = c.type) {
+            is TdApi.ChatTypePrivate -> {
+                val info = (call(TdApi.GetUserFullInfo(type.userId)) as? TdApi.UserFullInfo)?.botInfo
+                listOf(type.userId to info?.commands.orEmpty().filterNotNull())
+            }
+            is TdApi.ChatTypeSupergroup -> ((call(TdApi.GetSupergroupFullInfo(type.supergroupId)) as? TdApi.SupergroupFullInfo)?.botCommands).orEmpty().filterNotNull().map { it.botUserId to it.commands.orEmpty().filterNotNull() }
+            is TdApi.ChatTypeBasicGroup -> ((call(TdApi.GetBasicGroupFullInfo(type.basicGroupId)) as? TdApi.BasicGroupFullInfo)?.botCommands).orEmpty().filterNotNull().map { it.botUserId to it.commands.orEmpty().filterNotNull() }
+            else -> emptyList()
+        }
+        val inGroup = c.type !is TdApi.ChatTypePrivate
+        return lists.flatMap { (bot, list) ->
+            val handle = synchronized(lock) { users[bot]?.usernames?.editableUsername }
+            list.filter { it.command.startsWith(q.removePrefix("/"), true) }.map { cmd -> TgSuggest("/" + cmd.command + "  " + cmd.description.orEmpty(), "/" + cmd.command + if (inGroup && handle != null) "@$handle" else "") }
+        }.take(8)
+    }
+
+    // ---- an answer from another chat
+
+    /** Leaves the group message [b] to be answered in the private chat with its writer: the chat to open, or null when Telegram does not allow it. */
+    suspend fun replyInPrivate(b: TgBubble): Long? {
+        val from = synchronized(lock) { openId }
+        if (from == 0L || b.senderId == 0L) return null
+        if (properties(b.id)?.canBeRepliedInAnotherChat != true) return null
+        val chat = privateChat(b.senderId) ?: return null
+        _external.value = TgExternal(chat, from, b.id, b.sender, b.kind, b.text)
+        return chat
+    }
+
+    /** The answer from another chat that waits for [chatId] to open (it is given once). */
+    fun takeExternal(chatId: Long): TgExternal? = synchronized(lock) { _external.value?.takeIf { it.toChat == chatId }?.also { _external.value = null } }
+
+    // ---- drafts and the outbox
+
+    /** The draft of [chatId] is thrown away (Telegram keeps none any more). */
+    fun discardDraft(chatId: Long) { scope.launch { call(TdApi.SetChatDraftMessage(chatId, null, null)) } }
+
+    private fun track(m: TdApi.Message) {
+        val key = m.chatId to m.id
+        val was = pending.containsKey(key)
+        if (m.isOutgoing && m.sendingState != null && m.schedulingState == null) { pending[key] = m; publishOutbox() } else if (pending.remove(key) != null || was) publishOutbox()
+    }
+
+    private fun publishOutbox() {
+        _outbox.value = pending.values.sortedBy { it.date }.map { m ->
+            val w = wordsOf(m.content)
+            val state = m.sendingState as? TdApi.MessageSendingStateFailed
+            TgOutItem(m.chatId, chats[m.chatId]?.title.orEmpty(), m.id, previewOf(m.content).kind, w?.text.orEmpty(), spansOf(w), m.date, state != null, state?.error?.message?.takeIf { it.isNotBlank() })
+        }
+    }
+
+    /** A message that did not go is sent again, in the chat it belongs to (not only the open one). */
+    fun retry(chatId: Long, messageId: Long) { fire(TdApi.ResendMessages(chatId, longArrayOf(messageId), null, 0)) }
+
+    /** A message that did not go (or has not gone yet) is dropped. */
+    fun discardOutgoing(chatId: Long, messageId: Long) {
+        synchronized(lock) { pending.remove(chatId to messageId); dropTemp(messageId); publishOutbox() }
+        scope.launch { call(TdApi.DeleteMessages(chatId, longArrayOf(messageId), false)) }
+    }
+
+    /** A message of words that did not go becomes the draft of its chat again (with its styles as signs), so that it can be changed before it is sent. False for anything but words. */
+    suspend fun reopenAsDraft(item: TgOutItem): Boolean {
+        if (item.kind != TgKind.Text || item.text.isBlank()) return false
+        val text = TgMarks.toMarks(item.text, item.spans)
+        val draft = TdApi.DraftMessage(null, (now() / 1000).toInt(), TdApi.DraftMessageContentText(TdApi.FormattedText(text, emptyArray()), null), 0, null)
+        if (fail(call(TdApi.SetChatDraftMessage(item.chatId, null, draft)))) return false
+        discardOutgoing(item.chatId, item.id)
+        return true
     }
 
     companion object {

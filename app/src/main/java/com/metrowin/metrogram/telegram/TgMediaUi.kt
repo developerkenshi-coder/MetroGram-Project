@@ -143,10 +143,20 @@ private fun Thumb(b: TgBubble, store: TgStore?, onView: (Long) -> Unit, onLong: 
     val gate = if (m is TgMedia.Clip) m.file else shown
     val sending = b.send == TgSend.Sending
     val up = transferOf(m)
+    // A picture or video behind a spoiler stays covered until a touch; nothing of it shows (not even the tiny preview) and nothing comes down for it by that touch.
+    var hidden by remember(b.id, b.spoiler) { mutableStateOf(b.spoiler) }
+    val cover = stringResource(R.string.tg_spoiler)
     Box(
-        modifier.background(Color.Black.copy(alpha = 0.15f)).metroPress(onClick = { tapFile(store, if (sending) null else gate) { onView(b.id) } }, onLongClick = onLong).testTag("tg:media"),
+        modifier.background(Color.Black.copy(alpha = 0.15f)).metroPress(onClick = { if (hidden) hidden = false else tapFile(store, if (sending) null else gate) { onView(b.id) } }, onLongClick = onLong)
+            .then(if (hidden) Modifier.semantics { contentDescription = cover } else Modifier).testTag("tg:media"),
         contentAlignment = Alignment.Center,
     ) {
+        if (hidden) {
+            Box(Modifier.matchParentSize().background(Color(0xFF303030)).testTag("tg:spoiler:cover"), contentAlignment = Alignment.Center) {
+                MetroText(cover, size = 14.sp, weight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+            }
+            return@Box
+        }
         TgPicture(shown, m.mini, Modifier.matchParentSize())
         if (sending) Ring(up, true, 44.dp, Color.White, { store?.delete(b.id, false) })
         else if (gate != null && !gate.done) Ring(gate, false, 44.dp, Color.White, { tapFile(store, gate) {} })

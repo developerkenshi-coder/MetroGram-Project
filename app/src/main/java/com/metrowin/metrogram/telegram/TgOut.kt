@@ -25,12 +25,15 @@ import org.drinkless.tdlib.TdApi
 enum class OutKind { Photo, Video, Doc }
 
 /** A file ready to send, already in the private cache: what it is, its size in pixels and its length in seconds when known. */
-class TgOutgoing(val file: File, val kind: OutKind, val w: Int, val h: Int, val duration: Int) {
+class TgOutgoing(val file: File, val kind: OutKind, val w: Int, val h: Int, val duration: Int, val spoiler: Boolean = false) {
+    /** The same file, to go behind a spoiler (the picture is hidden until a touch). */
+    fun hidden(on: Boolean) = if (on && kind != OutKind.Doc) TgOutgoing(file, kind, w, h, duration, true) else this
+
     fun content(caption: TdApi.FormattedText): TdApi.InputMessageContent {
         val f = TdApi.InputFileLocal(file.path)
         return when (kind) {
-            OutKind.Photo -> TdApi.InputMessagePhoto(TdApi.InputPhoto(f, null, null, IntArray(0), w, h), caption, false, null, false)
-            OutKind.Video -> TdApi.InputMessageVideo(TdApi.InputVideo(f, null, null, 0, IntArray(0), duration, w, h, true), caption, false, null, false)
+            OutKind.Photo -> TdApi.InputMessagePhoto(TdApi.InputPhoto(f, null, null, IntArray(0), w, h), caption, false, null, spoiler)
+            OutKind.Video -> TdApi.InputMessageVideo(TdApi.InputVideo(f, null, null, 0, IntArray(0), duration, w, h, true), caption, false, null, spoiler)
             // The type is not guessed again by TDLib: a file sent "as a file" stays a file.
             OutKind.Doc -> TdApi.InputMessageDocument(TdApi.InputDocument(f, null, true), caption)
         }

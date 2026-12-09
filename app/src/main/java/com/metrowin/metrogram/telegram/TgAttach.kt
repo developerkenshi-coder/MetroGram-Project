@@ -80,6 +80,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long): Attach {
     var picked by remember { mutableStateOf<Picked?>(null) }
     var caption by remember { mutableStateOf("") }
     var asFile by remember { mutableStateOf(false) }
+    var spoiler by remember { mutableStateOf(false) }
     var working by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<Int?>(null) }
     var place by remember { mutableStateOf<Location?>(null) }
@@ -89,15 +90,15 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long): Attach {
 
     val fetchPlace = { TgOut.place(context) { loc -> if (loc == null) note = R.string.tg_loc_none else place = loc } }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
-        if (uris.isNotEmpty()) { picked = Picked(uris, null, false); caption = ""; asFile = false }
+        if (uris.isNotEmpty()) { picked = Picked(uris, null, false); caption = ""; asFile = false; spoiler = false }
     }
     val documents = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) { picked = Picked(listOf(uri), null, true); caption = ""; asFile = true }
+        if (uri != null) { picked = Picked(listOf(uri), null, true); caption = ""; asFile = true; spoiler = false }
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val f = shot
         shot = null
-        if (ok && f != null) { picked = Picked(emptyList(), f, false); caption = ""; asFile = false } else f?.let(TgOut::drop)
+        if (ok && f != null) { picked = Picked(emptyList(), f, false); caption = ""; asFile = false; spoiler = false } else f?.let(TgOut::drop)
     }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) fetchPlace() else note = R.string.tg_loc_denied
@@ -143,6 +144,12 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long): Attach {
                             ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else LocalMetroColors.current.foreground) }
                         }
                     }
+                    // A document cannot be hidden: the toggle is for pictures and videos only.
+                    if (!asFile && !p.fixedFile) Box(
+                        Modifier.fillMaxWidth().metroPress(onClick = { spoiler = !spoiler }).border(2.dp, if (spoiler) LocalAccent.current else LocalMetroColors.current.foreground)
+                            .background(if (spoiler) LocalAccent.current else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 8.dp).testTag("tg:send:spoiler"),
+                        contentAlignment = Alignment.Center,
+                    ) { MetroText(stringResource(R.string.tg_spoiler), size = 14.sp, weight = FontWeight.SemiBold, color = if (spoiler) onAccent() else LocalMetroColors.current.foreground) }
                     MetroTextField(caption, { caption = it.take(TgStore.MAX_CAPTION) }, stringResource(R.string.tg_send_caption), Modifier.testTag("tg:send:caption"))
                     MetroText(stringResource(R.string.tg_send_exif), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -156,7 +163,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long): Attach {
                                 working = false
                                 picked = null
                                 if (outs.size < count) note = R.string.tg_send_failed
-                                if (outs.isNotEmpty()) store.sendMedia(outs, caption, replyTo())
+                                if (outs.isNotEmpty()) store.sendMedia(outs.map { it.hidden(spoiler && !asFile) }, caption, replyTo())
                             }
                         }
                         MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:send:no"), onClick = ::cancelPick)

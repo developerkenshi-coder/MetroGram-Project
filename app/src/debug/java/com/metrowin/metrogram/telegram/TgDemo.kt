@@ -151,6 +151,8 @@ class TgDemo : TdGateway {
         return listOf(a, b)
     }
 
+    private companion object { const val DEMO_ME = 99L }
+
     init { queue.trySend(TdApi.UpdateAuthorizationState(TdApi.AuthorizationStateWaitTdlibParameters())) }
 
     private fun text(id: Long, chat: Long, t: String, out: Boolean, ago: Int, from: Long = chat) = TdApi.Message().apply {
@@ -185,12 +187,27 @@ class TgDemo : TdGateway {
         }
     }
 
+    /** A draft left in Bob Stone, a chat that has messages to send later, and one message that did not go (it shows in the list of unsent messages). */
+    private fun demoWriting(chats: List<TdApi.Chat>) {
+        chats.first { it.id == 5L }.draftMessage = TdApi.DraftMessage(null, now - 600, TdApi.DraftMessageContentText(TdApi.FormattedText("Are you free on Saturday?", emptyArray()), null), 0, null)
+        chats.first { it.id == 1L }.hasScheduledMessages = true
+        scope.launch {
+            delay(1500)
+            val failed = text(40, 2, "Who takes the dog out?", true, 30).apply { sendingState = TdApi.MessageSendingStatePending(1) }
+            queue.trySend(TdApi.UpdateNewMessage(failed))
+            queue.trySend(TdApi.UpdateMessageSendFailed(text(41, 2, "Who takes the dog out?", true, 30).apply { sendingState = TdApi.MessageSendingStateFailed() }, 40, TdApi.Error(500, "Network is down (demo)")))
+        }
+    }
+
     private fun demoSecret() = TdApi.SecretChat(3, 7, TdApi.SecretChatStateReady(), true, ByteArray(32) { (it * 7 + 3).toByte() }, 144)
 
     override suspend fun send(function: TdApi.Function<*>): TdApi.Object = when (function) {
         is TdApi.SetOption -> { if (function.name == "notification_group_count_max") startIncoming(); TdApi.Ok() }
         is TdApi.SetTdlibParameters -> { queue.trySend(TdApi.UpdateAuthorizationState(TdApi.AuthorizationStateReady())); TdApi.Ok() }
-        is TdApi.GetMe -> TdApi.User().apply { firstName = "Demo"; lastName = "Account" }
+        is TdApi.GetMe -> TdApi.User().apply { id = DEMO_ME; firstName = "Demo"; lastName = "Account" }
+        // Messages to be sent later (chat 1 has one), and who a group message can be answered in private (Hiking club only).
+        is TdApi.GetChatScheduledMessages -> if (function.chatId == 1L) TdApi.Messages(1, arrayOf(text(50, 1, "Happy birthday! (scheduled)", true, 0).apply { schedulingState = TdApi.MessageSchedulingStateSendAtDate(now + 86_400, 0) })) else TdApi.Messages(0, emptyArray())
+        is TdApi.GetMessageProperties -> TdApi.MessageProperties().apply { canBeRepliedInAnotherChat = function.chatId == 3L; canBeDeletedForAllUsers = true }
         is TdApi.LoadChats -> {
             if (function.chatList is TdApi.ChatListMain) {
                 listOf(
@@ -201,7 +218,8 @@ class TgDemo : TdGateway {
                     chat(5, "Bob Stone", 20, text(14, 5, "ok", false, 90000)),
                     chat(6, "Makers forum", 10, text(15, 6, "New rules in Rules", false, 7000, from = 6), type = TdApi.ChatTypeSupergroup(6, false)),
                     chat(7, "Eve Secret", 70, text(16, 7, "Same place, same time", false, 600), type = TdApi.ChatTypeSecret(3, 7)),
-                ).also { queue.trySend(TdApi.UpdateSecretChat(demoSecret())) }.forEach { queue.trySend(TdApi.UpdateNewChat(it)) }
+                    chat(DEMO_ME, "Saved Messages", 5, text(17, DEMO_ME, "The ridge path: start at the old mill", true, 50000, from = DEMO_ME)),
+                ).also { demoWriting(it) }.also { queue.trySend(TdApi.UpdateSecretChat(demoSecret())) }.forEach { queue.trySend(TdApi.UpdateNewChat(it)) }
                 listOf(3, 4, 6).forEach { supergroup(it) }
             }
             TdApi.Error(404, "Not Found")
@@ -220,8 +238,11 @@ class TgDemo : TdGateway {
         is TdApi.SendMessageAlbum -> TdApi.Messages(function.inputMessageContents.size, function.inputMessageContents.map { echo(function.chatId, it, 4242) }.toTypedArray())
         is TdApi.CancelDownloadFile -> { queue.trySend(TdApi.UpdateFile(file(function.fileId, 900_000, 0))); TdApi.Ok() }
         is TdApi.GetChatHistory -> if (function.chatId == 3L || function.chatId == 4L) TdApi.Messages(2, if (function.fromMessageId != 0L) emptyArray() else groupPosts(function.chatId).toTypedArray()) else if (function.fromMessageId != 0L) TdApi.Messages(0, emptyArray()) else TdApi.Messages(
-            5 + (if (function.chatId == 1L) 13 else 0),
+            6 + (if (function.chatId == 1L) 13 else 0),
             (if (function.chatId == 1L) mediaHistory(1).toTypedArray() else emptyArray()) + arrayOf(
+                text(25, function.chatId, "The spoiler: the notes end with a surprise.", false, 60).apply {
+                    (content as TdApi.MessageText).text = TdApi.FormattedText("The spoiler: the notes end with a surprise.", arrayOf(TdApi.TextEntity(13, 27, TdApi.TextEntityTypeSpoiler())))
+                },
                 text(24, function.chatId, "Sure, I will bring them. Check https://example.org/notes too.", true, 120),
                 text(23, function.chatId, "See you at eight, bring the notes", false, 300).apply {
                     replyTo = TdApi.MessageReplyToMessage(function.chatId, 21, null, 0, null, null, 0, TdApi.MessageText(TdApi.FormattedText("What time tomorrow?", emptyArray()), null, null))

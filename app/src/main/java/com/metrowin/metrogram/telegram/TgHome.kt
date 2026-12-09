@@ -115,7 +115,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     PageSwitch(
         page = stack.lastOrNull(),
         onBack = { set(stack.dropLast(1)) },
-        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }) } },
+        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }) } },
         detail = { r ->
             MetroFrame(ime = true) {
                 key(r) {
@@ -133,6 +133,8 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.Blocked -> Over { TgBlockedPage(s) }
                         TgRoute.Proxy -> Over { TgProxyPage(s) }
                         TgRoute.Storage -> Over { TgStoragePage(s) }
+                        TgRoute.Drafts -> TgDraftsPage(s, onOpen = ::jump)
+                        TgRoute.Outbox -> TgOutboxPage(s, onOpen = ::jump)
                     }
                 }
             }
@@ -158,7 +160,7 @@ internal fun ConnectionLine(offline: Boolean, connecting: Boolean, modifier: Mod
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit, onNew: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit) {
+private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit, onNew: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onDrafts: () -> Unit, onOutbox: () -> Unit) {
     val store = s.store
     val pager = rememberPagerState { 3 }
     var searching by remember { mutableStateOf(false) }
@@ -185,7 +187,7 @@ private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean,
         }
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
             when (page) {
-                0 -> ChatsPage(store, if (searching) query else "", onOpen)
+                0 -> ChatsPage(store, if (searching) query else "", onOpen, onDrafts, onOutbox)
                 1 -> ContactsPage(store, if (searching) query else "", composing, onOpen = { composing = false; onOpen(it) })
                 else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify, onSecurity = onSecurity)
             }
@@ -221,8 +223,11 @@ private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean,
 }
 
 @Composable
-private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit) {
+private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onDrafts: () -> Unit, onOutbox: () -> Unit) {
     val main by store.main.collectAsState()
+    val drafts by store.drafts.collectAsState()
+    val outbox by store.outbox.collectAsState()
+    val scope = rememberCoroutineScope()
     val archive by store.archive.collectAsState()
     val loads by store.loads.collectAsState()
     var inArchive by remember { mutableStateOf(false) }
@@ -233,11 +238,22 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit) {
         if (q.isNotEmpty()) { delay(300); value = store.searchChats(q) }
     }
     val rows = if (inArchive) archive else main
-    val shown = if (q.isEmpty()) rows else (rows.filter { it.title.contains(q, ignoreCase = true) } + found).distinctBy { it.id }
+    // The chat with oneself has a line of its own at the top (the Saved messages), so it is not among the others.
+    val savedRow = main.firstOrNull { it.saved }
+    val shown = if (q.isEmpty()) rows.filter { !it.saved } else (rows.filter { it.title.contains(q, ignoreCase = true) } + found).distinctBy { it.id }
     val listState = rememberLazyListState()
     Column(Modifier.fillMaxSize()) {
         if (shown.isEmpty() && q.isNotEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:empty"))
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).scrollIndicator(listState).testTag("tg:chats"), state = listState) {
+            if (!inArchive && q.isEmpty()) item(key = "saved") {
+                SavedRow(savedRow, Modifier.metroPress(onClick = { scope.launch { store.saved()?.let(onOpen) } }).testTag("tg:saved"))
+            }
+            if (!inArchive && q.isEmpty() && drafts.isNotEmpty()) item(key = "drafts") {
+                CountRow(stringResource(R.string.tg_c_drafts), drafts.size, Modifier.metroPress(onClick = onDrafts).testTag("tg:draftsrow"))
+            }
+            if (!inArchive && q.isEmpty() && outbox.isNotEmpty()) item(key = "outbox") {
+                CountRow(stringResource(R.string.tg_c_outbox), outbox.size, Modifier.metroPress(onClick = onOutbox).testTag("tg:outboxrow"))
+            }
             if (!inArchive && q.isEmpty() && archive.isNotEmpty()) item(key = "archive") {
                 ArchiveRow(archive.sumOf { it.unread }, archive.size, Modifier.testTag("tg:archive").metroPress(onClick = { inArchive = true }))
             }
@@ -248,6 +264,26 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit) {
             // The end of what is here: the next page of chats is asked for, and again each time one came and the end is still on screen.
             if (q.isEmpty()) item(key = "more") { LaunchedEffect(shown.size, loads, inArchive) { store.loadMore(inArchive) } }
         }
+    }
+}
+
+/** The Saved messages: always the first line, with the last thing kept there when the chat is known. */
+@Composable
+private fun SavedRow(row: TgChatRow?, modifier: Modifier) {
+    Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            MetroText(stringResource(R.string.tg_c_saved), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
+            MetroText(row?.let { lineOf(it.preview.kind, it.preview.text) } ?: stringResource(R.string.tg_c_saved_note), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
+        }
+    }
+}
+
+/** A line of the list that stands for a list of its own (the drafts, the outbox), with how many it holds. */
+@Composable
+private fun CountRow(title: String, count: Int, modifier: Modifier) {
+    Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        MetroText(title, Modifier.weight(1f), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
+        Badge(count)
     }
 }
 
