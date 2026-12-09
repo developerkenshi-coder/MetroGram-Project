@@ -10,6 +10,8 @@ MetroGram is an unofficial Telegram client. It is free software (GPL-3.0); you c
 - **A proxy, if you add one.** In Settings > Security > Proxy you can add an MTProto or SOCKS5 proxy. Then the traffic to Telegram goes through the proxy you chose, and its owner can see that you use Telegram.
 - What Telegram receives, stores and may show to others is decided by Telegram, not by this app: see the terms and the privacy policy of Telegram. MetroGram uses the Telegram API and is **not made or endorsed by Telegram**; using an unofficial client is allowed by Telegram under its API terms, but the account is yours and so is the responsibility.
 - Photos you send are redrawn without EXIF data (no location in them); the app says so before sending.
+- **Bot mini apps** open a web page of the bot owner, never of this app: only after a question, only public `https` addresses, in a separate process without any bridge to the data of the app, and with cache, cookies and storage cleared on close. The page sees what any web page sees (your IP address, what you type in it) and Telegram gives the bot the data that says who you are. Do not open mini apps of bots you do not trust.
+- **Translations** are made by Telegram's own translator (the text goes to Telegram, as the message already did), never for secret chats, and are not saved. GIF search goes through Telegram's search bot.
 
 ## Permissions and why
 
@@ -18,7 +20,8 @@ MetroGram is an unofficial Telegram client. It is free software (GPL-3.0); you c
 | `INTERNET` | Talk to Telegram. |
 | `ACCESS_NETWORK_STATE` | The "download on Wi-Fi only" choice. |
 | `RECORD_AUDIO` | Voice messages; asked only the first time you record. |
-| `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` | Send your position; asked only when you do, with a confirmation. |
+| `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` | Send your position, or share it live; asked only when you do, with a confirmation. |
+| `FOREGROUND_SERVICE_LOCATION` | Keep a live location going with the screen off: a notification that names no chat and has a stop button; it ends at its time, on log out and with the panic wipe. |
 | `USE_BIOMETRIC` | Unlock the app with your fingerprint or face (an option; the system does the check, the app never sees it). |
 | `POST_NOTIFICATIONS` | Show notifications (only if you turn them on). |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | The real-time notification mode (an option): a permanent notification and a connection kept open to Telegram. |
@@ -52,6 +55,8 @@ MetroGram è un client Telegram non ufficiale. È software libero (GPL-3.0): si 
 - **Un proxy, se lo aggiungi.** In Impostazioni > Sicurezza > Proxy puoi aggiungere un proxy MTProto o SOCKS5. Da quel momento il traffico verso Telegram passa dal proxy che hai scelto, e il suo gestore vede che usi Telegram.
 - Cosa Telegram riceve, conserva e mostra agli altri lo decide Telegram, non questa app: valgono i termini e l'informativa di Telegram. MetroGram usa le API di Telegram e **non è fatta né approvata da Telegram**; un client non ufficiale è ammesso dai termini delle API, ma l'account è tuo e la responsabilità anche.
 - Le foto inviate sono ridisegnate senza dati EXIF (niente posizione); l'app lo dice prima di inviare.
+- **Le mini app dei bot** aprono una pagina web di chi gestisce il bot, mai di questa app: solo dopo una domanda, solo indirizzi `https` pubblici, in un processo a parte senza alcun ponte verso i dati dell'app, con cache, cookie e archivio cancellati alla chiusura. La pagina vede ciò che vede ogni pagina web (il tuo indirizzo IP, ciò che scrivi) e Telegram dà al bot i dati che dicono chi sei. Non aprire mini app di bot di cui non ti fidi.
+- **Le traduzioni** le fa il traduttore di Telegram (il testo va a Telegram, come già il messaggio), mai per le chat segrete, e non si salvano. La ricerca delle GIF passa dal bot di ricerca di Telegram.
 
 ## Permessi e perché
 
@@ -60,7 +65,8 @@ MetroGram è un client Telegram non ufficiale. È software libero (GPL-3.0): si 
 | `INTERNET` | Parlare con Telegram. |
 | `ACCESS_NETWORK_STATE` | La scelta «scarica solo con il Wi-Fi». |
 | `RECORD_AUDIO` | I messaggi vocali; chiesto solo la prima volta che registri. |
-| `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` | Inviare la posizione; chiesti solo quando lo fai, con conferma. |
+| `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` | Inviare la posizione o condividerla dal vivo; chiesti solo quando lo fai, con conferma. |
+| `FOREGROUND_SERVICE_LOCATION` | Tenere viva la posizione dal vivo a schermo spento: una notifica che non nomina la chat e ha il tasto «ferma»; finisce all'ora stabilita, all'uscita e con la cancellazione di panico. |
 | `USE_BIOMETRIC` | Sbloccare l'app con impronta o volto (opzione; il controllo lo fa il sistema, l'app non lo vede). |
 | `POST_NOTIFICATIONS` | Mostrare le notifiche (solo se le attivi). |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Il modo notifiche in tempo reale (opzione): una notifica fissa e una connessione tenuta aperta con Telegram. |

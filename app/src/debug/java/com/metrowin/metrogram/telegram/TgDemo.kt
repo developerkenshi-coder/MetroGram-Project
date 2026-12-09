@@ -98,6 +98,44 @@ class TgDemo : TdGateway {
         this.id = id; chatId = chat; isOutgoing = out; date = now - ago; senderId = TdApi.MessageSenderUser(chat); this.content = content; mediaAlbumId = album
     }
 
+    private fun fmt(t: String) = TdApi.FormattedText(t, emptyArray())
+
+    private fun pollOf(id: Long, question: String, vararg texts: String, build: TdApi.Poll.() -> Unit = {}) = TdApi.Poll().apply {
+        this.id = id; this.question = fmt(question); type = TdApi.PollTypeRegular(); isAnonymous = true; totalVoterCount = 0
+        options = texts.mapIndexed { i, t -> TdApi.PollOption().apply { this.id = "$i"; text = fmt(t) } }.toTypedArray()
+        build()
+    }
+
+    private fun quiz() = pollOf(78, "Which planet is the closest to the sun?", "Venus", "Mercury", "Mars") {
+        type = TdApi.PollTypeQuiz(intArrayOf(1), fmt("Mercury is the closest."), null)
+    }
+
+    private fun publicPoll() = pollOf(79, "Pizza on Friday?", "Yes", "No") { isAnonymous = false; canGetVoters = true; totalVoterCount = 2 }
+
+    private fun longPost() = (1..40).joinToString("\n\n") { "Paragraph $it. The long post of the demo goes on and on, so that the reading mode has something to cut into pages: a few lines of calm text, then another few." }
+
+    private fun botUser() = TdApi.User().apply {
+        id = 8; firstName = "Demo"; lastName = "Bot"; type = TdApi.UserTypeBot()
+        usernames = TdApi.Usernames(arrayOf("demo_bot"), emptyArray(), "demo_bot", emptyArray(), "")
+    }
+
+    private fun botHistory(): List<TdApi.Message> {
+        val keyboard = text(61, 8, "Pick one:", false, 100, from = 8).apply {
+            replyMarkup = TdApi.ReplyMarkupShowKeyboard(arrayOf(arrayOf(TdApi.KeyboardButton("Weather", 0, null, TdApi.KeyboardButtonTypeText()), TdApi.KeyboardButton("News", 0, null, TdApi.KeyboardButtonTypeText()))), false, true, false, false, false, "Say something")
+        }
+        val inline = text(60, 8, "Hi, I am a demo bot. Try the buttons.", false, 200, from = 8).apply {
+            replyMarkup = TdApi.ReplyMarkupInlineKeyboard(arrayOf(
+                arrayOf(TdApi.InlineKeyboardButton("Count", 0, null, TdApi.InlineKeyboardButtonTypeCallback("count".toByteArray())), TdApi.InlineKeyboardButton("Site", 0, null, TdApi.InlineKeyboardButtonTypeUrl("https://example.org"))),
+                arrayOf(TdApi.InlineKeyboardButton("Mini app", 0, null, TdApi.InlineKeyboardButtonTypeWebApp("https://example.org/app"))),
+            ), false)
+        }
+        return listOf(keyboard, inline)
+    }
+
+    private fun demoSticker(id: Int, emoji: String) = TdApi.Sticker(id.toLong(), 7, 512, 512, emoji, TdApi.StickerFormatWebp(), null, null, file(241, 12_000))
+
+    private fun demoGif(id: Int) = TdApi.Animation(3, 320, 240, "demo$id.mp4", "video/mp4", false, null, TdApi.Thumbnail(TdApi.ThumbnailFormatJpeg(), 320, 240, file(301, 20_000)), file(303 + id, 200_000))
+
     private fun mediaHistory(chat: Long): List<TdApi.Message> {
         val none = TdApi.FormattedText("", emptyArray())
         val link = TdApi.LinkPreview().apply {
@@ -109,6 +147,11 @@ class TgDemo : TdGateway {
             options = arrayOf("The lake", "The old mill", "My place").mapIndexed { i, t -> TdApi.PollOption().apply { this.id = "$i"; text = TdApi.FormattedText(t, emptyArray()) } }.toTypedArray()
         }
         return listOf(
+            // L4: a long post (the reader), a place shared live, a quiz of mine that can be closed, and a public poll that shows who voted.
+            media(46, chat, TdApi.MessageText(TdApi.FormattedText(longPost(), emptyArray()), null, null), ago = 5),
+            media(45, chat, TdApi.MessageLiveLocation(TdApi.LiveLocation(TdApi.Location(45.4641, 9.1919, 0.0), 900, 0, 0), 900), out = true, ago = 8),
+            media(44, chat, TdApi.MessagePoll(quiz(), null, null, false), out = true, ago = 10),
+            media(43, chat, TdApi.MessagePoll(publicPoll(), null, null, false), ago = 12),
             // A picture to see once (the tile only; it is opened after a question) and a voice message not heard yet (the queue of voice messages starts from it).
             media(42, chat, TdApi.MessageVoiceNote(TdApi.VoiceNote(7, ByteArray(0), "audio/ogg", null, file(211, 14_000)), none, false), ago = 20),
             media(41, chat, TdApi.MessagePhoto(pic(107, 108, 8), null, none, false, false, true), ago = 25),
@@ -228,8 +271,10 @@ class TgDemo : TdGateway {
                     chat(5, "Bob Stone", 20, text(14, 5, "ok", false, 90000)),
                     chat(6, "Makers forum", 10, text(15, 6, "New rules in Rules", false, 7000, from = 6), type = TdApi.ChatTypeSupergroup(6, false)),
                     chat(7, "Eve Secret", 70, text(16, 7, "Same place, same time", false, 600), type = TdApi.ChatTypeSecret(3, 7)),
+                    chat(8, "Demo Bot", 80, text(60, 8, "Hi, I am a demo bot. Try the buttons.", false, 200), type = TdApi.ChatTypePrivate(8)).apply { replyMarkupMessageId = 61 },
                     chat(DEMO_ME, "Saved Messages", 5, text(17, DEMO_ME, "The ridge path: start at the old mill", true, 50000, from = DEMO_ME)),
                 ).also { demoWriting(it) }.also { queue.trySend(TdApi.UpdateSecretChat(demoSecret())) }.forEach { queue.trySend(TdApi.UpdateNewChat(it)) }
+                queue.trySend(TdApi.UpdateUser(botUser()))
                 listOf(3, 4, 6).forEach { supergroup(it) }
                 queue.trySend(TdApi.UpdateChatFolders(arrayOf(demoFolder(3, "Work"), demoFolder(4, "Family")), 0, false))
             }
@@ -248,8 +293,8 @@ class TgDemo : TdGateway {
         is TdApi.SendMessage -> echo(function.chatId, function.inputMessageContent)
         is TdApi.SendMessageAlbum -> TdApi.Messages(function.inputMessageContents.size, function.inputMessageContents.map { echo(function.chatId, it, 4242) }.toTypedArray())
         is TdApi.CancelDownloadFile -> { queue.trySend(TdApi.UpdateFile(file(function.fileId, 900_000, 0))); TdApi.Ok() }
-        is TdApi.GetChatHistory -> if (function.chatId == 3L || function.chatId == 4L) TdApi.Messages(2, if (function.fromMessageId != 0L) emptyArray() else groupPosts(function.chatId).toTypedArray()) else if (function.fromMessageId != 0L) TdApi.Messages(0, emptyArray()) else TdApi.Messages(
-            6 + (if (function.chatId == 1L) 13 else 0),
+        is TdApi.GetChatHistory -> if (function.chatId == 8L) TdApi.Messages(2, if (function.fromMessageId != 0L) emptyArray() else botHistory().toTypedArray()) else if (function.chatId == 3L || function.chatId == 4L) TdApi.Messages(2, if (function.fromMessageId != 0L) emptyArray() else groupPosts(function.chatId).toTypedArray()) else if (function.fromMessageId != 0L) TdApi.Messages(0, emptyArray()) else TdApi.Messages(
+            6 + (if (function.chatId == 1L) 17 else 0),
             (if (function.chatId == 1L) mediaHistory(1).toTypedArray() else emptyArray()) + arrayOf(
                 text(25, function.chatId, "The spoiler: the notes end with a surprise.", false, 60).apply {
                     (content as TdApi.MessageText).text = TdApi.FormattedText("The spoiler: the notes end with a surprise.", arrayOf(TdApi.TextEntity(13, 27, TdApi.TextEntityTypeSpoiler())))
@@ -274,7 +319,7 @@ class TgDemo : TdGateway {
             members = demoMembers()
         }
         is TdApi.GetSupergroupMembers -> TdApi.ChatMembers(3, demoMembers())
-        is TdApi.GetUserFullInfo -> TdApi.UserFullInfo().apply { bio = TdApi.FormattedText("Maths, engines and notes.", emptyArray()); groupInCommonCount = 1 }
+        is TdApi.GetUserFullInfo -> TdApi.UserFullInfo().apply { bio = TdApi.FormattedText("Maths, engines and notes.", emptyArray()); groupInCommonCount = 1 ; if (function.userId == 8L) botInfo = TdApi.BotInfo().apply { commands = arrayOf(TdApi.BotCommand("start", "Begin", false), TdApi.BotCommand("help", "What I can do", false)); menuButton = TdApi.BotMenuButton("Open", "https://example.org/app") } }
         is TdApi.GetChatPinnedMessage -> if (function.chatId == 3L) groupPosts(3)[1] else TdApi.Error(404, "Not Found")
         is TdApi.SearchChatMessages -> when (function.filter) {
             is TdApi.SearchMessagesFilterPinned -> TdApi.FoundChatMessages(2, groupPosts(3).toTypedArray(), 0)
@@ -316,6 +361,31 @@ class TgDemo : TdGateway {
         ))
         is TdApi.GetStorageStatisticsFast -> TdApi.StorageStatisticsFast(48_000_000L, 120, 12_000_000L, 0L, 0L)
         is TdApi.GetContacts -> TdApi.Users(3, longArrayOf(1, 5, 6))
+        // L4: translation, polls, stickers, GIFs, emoji, bots, mini apps, live location, posts to read offline (everything made up; no network).
+        is TdApi.TranslateMessageText -> fmt("[demo translation to ${function.toLanguageCode}] Hello, this is the translated text.")
+        is TdApi.StopPoll -> TdApi.Ok()
+        is TdApi.GetPollVoters -> TdApi.PollVoters(2, arrayOf(TdApi.PollVoter(TdApi.MessageSenderUser(1), 0), TdApi.PollVoter(TdApi.MessageSenderUser(5), 0)))
+        is TdApi.GetInstalledStickerSets -> TdApi.StickerSets(1, arrayOf(TdApi.StickerSetInfo().apply { id = 7; title = "Demo faces"; size = 3; isInstalled = true; covers = arrayOf(demoSticker(1, "😀")) }))
+        is TdApi.SearchInstalledStickerSets, is TdApi.SearchStickerSets -> TdApi.StickerSets(0, emptyArray())
+        is TdApi.GetStickerSet -> TdApi.StickerSet().apply { id = 7; title = "Demo faces"; isInstalled = true; stickers = arrayOf(demoSticker(1, "😀"), demoSticker(2, "😂"), demoSticker(3, "🎉")) }
+        is TdApi.GetRecentStickers -> TdApi.Stickers(arrayOf(demoSticker(1, "😀"), demoSticker(2, "😂")))
+        is TdApi.GetFavoriteStickers -> TdApi.Stickers(arrayOf(demoSticker(3, "🎉")))
+        is TdApi.SearchStickers -> TdApi.Stickers(arrayOf(demoSticker(1, "😀")))
+        is TdApi.GetSavedAnimations -> TdApi.Animations(arrayOf(demoGif(1), demoGif(2)))
+        is TdApi.GetOption -> if (function.name == "animation_search_bot_username") TdApi.OptionValueString("gif") else TdApi.OptionValueEmpty()
+        is TdApi.SearchPublicChat -> chat(90, function.username, 0, null, type = TdApi.ChatTypePrivate(90)).also { queue.trySend(TdApi.UpdateUser(TdApi.User().apply { id = 90; firstName = function.username; type = TdApi.UserTypeBot() })) }
+        is TdApi.GetInlineQueryResults -> TdApi.InlineQueryResults(
+            55, null,
+            if (function.query.isBlank()) emptyArray() else arrayOf(TdApi.InlineQueryResultAnimation("g1", demoGif(1), "Demo GIF"), TdApi.InlineQueryResultArticle().apply { id = "a1"; title = "Demo answer: ${function.query}"; description = "An article of the demo bot" }),
+            "",
+        )
+        is TdApi.SendInlineQueryResultMessage -> echo(function.chatId, TdApi.InputMessageText(fmt("(demo) result ${function.resultId}"), null, false))
+        is TdApi.SearchEmojis -> TdApi.EmojiKeywords(arrayOf(TdApi.EmojiKeyword("🐈", function.text)))
+        is TdApi.GetCallbackQueryAnswer -> TdApi.CallbackQueryAnswer("The bot says: pressed (demo)", true, "")
+        is TdApi.OpenWebApp -> TdApi.WebAppInfo(500, TdApi.WebAppUrl(function.url, false))
+        is TdApi.EditMessageLiveLocation -> TdApi.Message()
+        is TdApi.GetMessage -> (groupPosts(function.chatId) + mediaHistory(function.chatId)).firstOrNull { it.id == function.messageId } ?: TdApi.Error(404, "Not Found")
+        is TdApi.AddFavoriteSticker, is TdApi.RemoveFavoriteSticker, is TdApi.AddSavedAnimation, is TdApi.RemoveSavedAnimation, is TdApi.ChangeStickerSet, is TdApi.ClearRecentStickers, is TdApi.CloseWebApp -> TdApi.Ok()
         is TdApi.GetUser -> TdApi.User().apply { id = function.userId; firstName = listOf("Ada", "Bob", "Carl")[(function.userId % 3).toInt()]; lastName = "Demo"; type = TdApi.UserTypeRegular() }
         else -> TdApi.Ok()
     }
