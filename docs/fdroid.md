@@ -17,8 +17,8 @@ Categories:
   - Internet
 License: GPL-3.0-only
 AuthorName: developerkenshi-coder
-SourceCode: https://github.com/developerkenshi-coder/MetroGram
-IssueTracker: https://github.com/developerkenshi-coder/MetroGram/issues
+SourceCode: https://github.com/developerkenshi-coder/MetroGram-Project
+IssueTracker: https://github.com/developerkenshi-coder/MetroGram-Project/issues
 
 AntiFeatures:
   NonFreeNet:
@@ -27,7 +27,7 @@ AntiFeatures:
 AutoName: MetroGram
 
 RepoType: git
-Repo: https://github.com/developerkenshi-coder/MetroGram.git
+Repo: https://github.com/developerkenshi-coder/MetroGram-Project.git
 
 Builds:
   - versionName: 0.1.0
