@@ -14,6 +14,9 @@ import org.drinkless.tdlib.TdApi
 
 enum class TgChatKind { Private, Group, Channel, Bot, Secret }
 
+/** What the gallery of all media shows: both, only pictures, only videos. */
+enum class TgGalleryKind { All, Photos, Videos }
+
 /** A chat as one line of the list. [typing] is not null while someone writes (the names, empty for a private chat); [draft] is the text left unsent. */
 data class TgChatRow(
     val id: Long, val title: String, val kind: TgChatKind, val preview: TgPreview, val date: Int, val unread: Int,
@@ -388,7 +391,7 @@ class TgStore(
             is TdApi.UpdateChatAvailableReactions -> chat(u.chatId)?.let { it.availableReactions = u.availableReactions }
             is TdApi.UpdateMessageInteractionInfo -> if (u.chatId == openId) msgs[u.messageId]?.let { it.interactionInfo = u.interactionInfo; publishConv() }
             is TdApi.UpdateMessageIsPinned -> if (u.chatId == openId) { msgs[u.messageId]?.isPinned = u.isPinned; scope.launch { loadPinned() }; publishConv() }
-            is TdApi.UpdateFile -> { files[u.file.id] = u.file; countFile(u.file); fileDone(u.file); if (u.file.id in faceIds) publish() else if (openId != 0L) publishConv() }
+            is TdApi.UpdateFile -> { files[u.file.id] = u.file; countFile(u.file); fileDone(u.file); if (u.file.id in galleryFiles) _galleryTick.value++; if (u.file.id in faceIds) publish() else if (openId != 0L) publishConv() }
             is TdApi.UpdatePoll -> msgs.values.firstOrNull { (it.content as? TdApi.MessagePoll)?.poll?.id == u.poll.id }?.let { (it.content as TdApi.MessagePoll).poll = u.poll; publishConv() }
             is TdApi.UpdateChatAction -> {
                 val who = when (val s = u.senderId) { is TdApi.MessageSenderUser -> s.userId; is TdApi.MessageSenderChat -> s.chatId; else -> 0L }
@@ -929,6 +932,40 @@ class TgStore(
         }
     }
 
+    // ---- gallery
+
+    private val galleryFiles = HashSet<Int>()
+    private val _galleryTick = MutableStateFlow(0)
+
+    /** Counts up when a file shown in the gallery changes, so that the page draws its tiles again. */
+    val galleryTick: StateFlow<Int> = _galleryTick.asStateFlow()
+
+    /** One picture or video of any chat, as the gallery shows it: [message] is kept so that the tile can be drawn again with the latest state of its file ([bubbleOf]). */
+    class TgGalleryItem(val message: TdApi.Message, val chatId: Long, val title: String)
+
+    class TgGalleryPage(val items: List<TgGalleryItem>, val next: String)
+
+    /** A page of the pictures and videos of all the chats, newest first ([offset] "" for the first page, then the [TgGalleryPage.next] of the last one). Null when Telegram does not answer. */
+    suspend fun gallery(kind: TgGalleryKind, offset: String): TgGalleryPage? {
+        val filter: TdApi.SearchMessagesFilter = when (kind) { TgGalleryKind.All -> TdApi.SearchMessagesFilterPhotoAndVideo(); TgGalleryKind.Photos -> TdApi.SearchMessagesFilterPhoto(); TgGalleryKind.Videos -> TdApi.SearchMessagesFilterVideo() }
+        val r = call(TdApi.SearchMessages(null, "", offset, GALLERY_PAGE, filter, null, 0, 0))
+        if (r !is TdApi.FoundMessages) { fail(r); return null }
+        val items = synchronized(lock) {
+            r.messages.orEmpty().filterNotNull().filter { !oneViewOf(it.content) && (it.content is TdApi.MessagePhoto || it.content is TdApi.MessageVideo) }.map { m ->
+                val b = bubble(m, chats[m.chatId])
+                when (val x = b.media) { is TgMedia.Photo -> x.shown()?.file?.id; is TgMedia.Clip -> x.thumb?.file?.id; else -> null }?.let { galleryFiles.add(it) }
+                TgGalleryItem(m, m.chatId, chats[m.chatId]?.title.orEmpty())
+            }
+        }
+        return TgGalleryPage(items, r.nextOffset.orEmpty())
+    }
+
+    /** The message of a gallery tile as a bubble with the latest state of its files. */
+    fun bubbleOf(m: TdApi.Message): TgBubble = synchronized(lock) { bubble(m, chats[m.chatId]) }
+
+    /** Whether the files of the chat may not leave the app (Telegram's protected content). */
+    fun protectedChat(chatId: Long): Boolean = synchronized(lock) { protectedOf(chats[chatId]) }
+
     // ---- sending
 
     private fun reply(to: Long) = if (to != 0L) TdApi.InputMessageReplyToMessage(to, null, 0, null) else null
@@ -1277,6 +1314,7 @@ class TgStore(
         const val MAX_TEXT = 4096
         const val WRITING_MS = 6000L
         const val ACTION_EVERY_MS = 5000L
+        const val GALLERY_PAGE = 60
 
         /** Files from this size go through the queue; smaller ones (previews, voice messages, small pictures) start at once. */
         const val QUEUE_MIN = 1L shl 20

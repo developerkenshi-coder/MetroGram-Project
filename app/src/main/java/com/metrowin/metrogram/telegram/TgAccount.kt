@@ -158,6 +158,21 @@ class TgAccount(private val store: TgStore) {
     /** Deletes the files TDLib can download again (photos, videos, voice and the rest) and keeps the chats and the database. */
     suspend fun clearCache(): TgError? = done(TdApi.OptimizeStorage(0, -1, -1, -1, emptyArray(), LongArray(0), LongArray(0), false, 1))
 
+    /** The files of one chat on this phone: how many bytes and how many files ([chatId] 0 is what belongs to no chat). */
+    class TgChatSpace(val chatId: Long, val size: Long, val count: Int)
+
+    /** The chats that take most room on this phone, biggest first. */
+    suspend fun spaceByChat(limit: Int = 50): TgAnswer<List<TgChatSpace>> = reply(call(TdApi.GetStorageStatistics(limit))) { o ->
+        (o as? TdApi.StorageStatistics)?.byChat.orEmpty().map { TgChatSpace(it.chatId, it.size, it.count) }.filter { it.size > 0 }.sortedByDescending { it.size }
+    }
+
+    /** Deletes the files of one chat that TDLib can download again. */
+    suspend fun clearChat(chatId: Long): TgError? = done(TdApi.OptimizeStorage(0, -1, -1, -1, emptyArray(), longArrayOf(chatId), LongArray(0), false, 1))
+
+    /** Deletes the files not opened for [days] days (those made in the last hour stay), except those of the chats in [keep]. */
+    suspend fun cleanOlderThan(days: Int, keep: Set<Long>): TgError? =
+        done(TdApi.OptimizeStorage(1L shl 50, days * 86_400, Int.MAX_VALUE, 3_600, emptyArray(), LongArray(0), keep.toLongArray(), false, 1))
+
     /** Bytes sent and received so far, by TDLib, in all kinds of network. */
     suspend fun traffic(): Pair<Long, Long>? = (call(TdApi.GetNetworkStatistics(false)) as? TdApi.NetworkStatistics)?.entries?.fold(0L to 0L) { (s, r), e ->
         when (e) {
