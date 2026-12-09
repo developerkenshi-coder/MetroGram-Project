@@ -1,7 +1,11 @@
 package com.metrowin.metrogram.lock
 
 import android.content.Context
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotSelected
@@ -53,6 +57,14 @@ class SecurityPageTest {
         assertFalse(store.exists())
         assertTrue(SecurityPrefs.secure(context))
         absent("tg:sec:locknow"); absent("tg:sec:auto:Now")
+    }
+
+    @Test
+    fun theDialogOfTheCodeShowsEvenWhenThePageIsInAColumnThatFillsTheScreen() {
+        rule.setContent { Column(Modifier.fillMaxSize()) { SecurityPage(onOpen = {}) } }
+        rule.waitForIdle()
+        click("tg:sec:lock:Pin")
+        rule.onNodeWithTag("tg:sec:set").assertIsDisplayed()
     }
 
     @Test

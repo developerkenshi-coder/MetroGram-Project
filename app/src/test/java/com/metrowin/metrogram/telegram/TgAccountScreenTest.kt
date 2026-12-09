@@ -1,6 +1,10 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -55,6 +59,14 @@ class TgAccountScreenTest {
         assertTrue(sent<TdApi.TerminateSession>().isEmpty())
         click("tg:ses:end:2"); click("tg:ses:confirmend:yes")
         assertEquals(2L, sent<TdApi.TerminateSession>().single().sessionId)
+    }
+
+    @Test
+    fun theDialogsShowOnTheScreenWhenThePageIsHostedAsTheHomeDoes() {
+        td.answer = { if (it is TdApi.GetActiveSessions) TdApi.Sessions(arrayOf(device(1, current = true), device(2)), 180) else null }
+        page { s -> Column(Modifier.fillMaxSize()) { Over { TgSessionsPage(s) } } }
+        click("tg:ses:end:2")
+        rule.onNodeWithTag("tg:ses:confirmend").assertIsDisplayed()
     }
 
     @Test

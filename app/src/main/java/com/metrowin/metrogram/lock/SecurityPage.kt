@@ -1,6 +1,7 @@
 package com.metrowin.metrogram.lock
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,6 +48,8 @@ fun SecurityPage(onOpen: (TgRoute) -> Unit) {
     val sensor = remember { biometrics.available(context) }
     val lockOn = kind != null
 
+    // A box, so that the dialog lies over the page: after a column that fills the screen it would have no room.
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         MetroText(stringResource(R.string.tg_sec_title).lowercase(Locale.getDefault()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:sec:title"))
 
@@ -92,6 +95,7 @@ fun SecurityPage(onOpen: (TgRoute) -> Unit) {
         }
     }
     asking?.let { k -> SetCodeDialog(k, onDone = { ok -> asking = null; if (ok) kind = k }) }
+    }
 }
 
 /** Two fields, the code and the code again; kept only when valid and equal, as a salted slow hash (see [LockStore]). */

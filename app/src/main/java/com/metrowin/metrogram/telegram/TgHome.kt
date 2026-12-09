@@ -127,12 +127,12 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.New -> TgCreatePage(s, onDone = ::jump)
                         TgRoute.Notify -> NotifyPage()
                         TgRoute.Security -> SecurityPage(onOpen = ::push)
-                        TgRoute.Sessions -> TgSessionsPage(s)
-                        TgRoute.TwoStep -> TgTwoStepPage(s)
-                        TgRoute.Privacy -> TgPrivacyPage(s)
-                        TgRoute.Blocked -> TgBlockedPage(s)
-                        TgRoute.Proxy -> TgProxyPage(s)
-                        TgRoute.Storage -> TgStoragePage(s)
+                        TgRoute.Sessions -> Over { TgSessionsPage(s) }
+                        TgRoute.TwoStep -> Over { TgTwoStepPage(s) }
+                        TgRoute.Privacy -> Over { TgPrivacyPage(s) }
+                        TgRoute.Blocked -> Over { TgBlockedPage(s) }
+                        TgRoute.Proxy -> Over { TgProxyPage(s) }
+                        TgRoute.Storage -> Over { TgStoragePage(s) }
                     }
                 }
             }
@@ -144,6 +144,10 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     }
     }
 }
+
+/** A box that fills the page, so that a dialog a page puts after its own column lies over it instead of being left without room. */
+@Composable
+internal fun Over(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize()) { content() }
 
 /** The line that says what is wrong with the connection, if anything: no network, or still reaching for Telegram. */
 @Composable

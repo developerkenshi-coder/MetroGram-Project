@@ -185,6 +185,8 @@ class TgDemo : TdGateway {
         }
     }
 
+    private fun demoSecret() = TdApi.SecretChat(3, 7, TdApi.SecretChatStateReady(), true, ByteArray(32) { (it * 7 + 3).toByte() }, 144)
+
     override suspend fun send(function: TdApi.Function<*>): TdApi.Object = when (function) {
         is TdApi.SetOption -> { if (function.name == "notification_group_count_max") startIncoming(); TdApi.Ok() }
         is TdApi.SetTdlibParameters -> { queue.trySend(TdApi.UpdateAuthorizationState(TdApi.AuthorizationStateReady())); TdApi.Ok() }
@@ -198,7 +200,8 @@ class TgDemo : TdGateway {
                     chat(4, "Daily news", 30, TdApi.Message().apply { id = 13; chatId = 4; date = now - 20000; content = TdApi.MessagePhoto(null, null, TdApi.FormattedText("Sunrise over the lake", emptyArray()), false, false, false) }, unread = 1, type = TdApi.ChatTypeSupergroup(4, true)),
                     chat(5, "Bob Stone", 20, text(14, 5, "ok", false, 90000)),
                     chat(6, "Makers forum", 10, text(15, 6, "New rules in Rules", false, 7000, from = 6), type = TdApi.ChatTypeSupergroup(6, false)),
-                ).forEach { queue.trySend(TdApi.UpdateNewChat(it)) }
+                    chat(7, "Eve Secret", 70, text(16, 7, "Same place, same time", false, 600), type = TdApi.ChatTypeSecret(3, 7)),
+                ).also { queue.trySend(TdApi.UpdateSecretChat(demoSecret())) }.forEach { queue.trySend(TdApi.UpdateNewChat(it)) }
                 listOf(3, 4, 6).forEach { supergroup(it) }
             }
             TdApi.Error(404, "Not Found")
@@ -255,6 +258,15 @@ class TgDemo : TdGateway {
         is TdApi.GetForumTopics -> TdApi.ForumTopics(2, arrayOf("General" to 1, "Rules" to 2).map { (n, i) ->
             TdApi.ForumTopic().apply { info = TdApi.ForumTopicInfo().apply { forumTopicId = i; name = n }; unreadCount = i - 1 }
         }.toTypedArray(), 0, 0, 0)
+        is TdApi.GetSecretChat -> demoSecret()
+        is TdApi.GetActiveSessions -> TdApi.Sessions(arrayOf(
+            TdApi.Session().apply { id = 1; isCurrent = true; applicationName = "MetroGram"; applicationVersion = "0.1.0"; deviceModel = "Pixel"; platform = "Android"; systemVersion = "16"; location = "Italy"; lastActiveDate = now - 10 },
+            TdApi.Session().apply { id = 2; applicationName = "Telegram Desktop"; applicationVersion = "6.0"; deviceModel = "PC"; platform = "Linux"; location = "Germany"; lastActiveDate = now - 7200 },
+            TdApi.Session().apply { id = 3; isUnconfirmed = true; applicationName = "Telegram Web"; deviceModel = "Chrome"; platform = "Web"; location = "France"; lastActiveDate = now - 60 },
+        ), 180)
+        is TdApi.GetPasswordState -> TdApi.PasswordState().apply { hasPassword = false }
+        is TdApi.GetAccountTtl -> TdApi.AccountTtl(365)
+        is TdApi.GetStorageStatisticsFast -> TdApi.StorageStatisticsFast(48_000_000L, 120, 12_000_000L, 0L, 0L)
         is TdApi.GetContacts -> TdApi.Users(3, longArrayOf(1, 5, 6))
         is TdApi.GetUser -> TdApi.User().apply { id = function.userId; firstName = listOf("Ada", "Bob", "Carl")[(function.userId % 3).toInt()]; lastName = "Demo"; type = TdApi.UserTypeRegular() }
         else -> TdApi.Ok()
