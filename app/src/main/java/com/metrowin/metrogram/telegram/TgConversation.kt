@@ -35,6 +35,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -106,6 +107,7 @@ import org.drinkless.tdlib.TdApi
 @Composable
 internal fun TgConversationPage(
     chatId: Long, topic: TgTopic?, s: TgSession, offline: Boolean, onBack: () -> Unit, onOpen: (Long) -> Unit, onInfo: () -> Unit, onThread: (Long, TgTopic.Thread) -> Unit,
+    onTimeline: () -> Unit = {},
 ) {
     val store = s.store
     val context = LocalContext.current
@@ -141,6 +143,9 @@ internal fun TgConversationPage(
     var templates by remember(chatId) { mutableStateOf(false) }
     var linkOpt by remember(chatId) { mutableStateOf(TgLinkOpt.Normal) }
     var list by remember(chatId) { mutableStateOf<Int?>(null) }
+    var listTick by remember(chatId) { mutableIntStateOf(0) }
+    var confirmUnpinAll by remember(chatId) { mutableStateOf(false) }
+    var org by remember(chatId) { mutableStateOf<OrgDialog?>(null) }
     var adDialog by remember(chatId) { mutableStateOf<Pair<TgSponsored, Boolean>?>(null) }
     val recorder = LocalVoiceRecorder.current ?: remember { MediaVoiceRecorder(context) }
     val attach = rememberAttach(store, { replyTo?.id ?: 0L })
@@ -277,7 +282,12 @@ internal fun TgConversationPage(
                 if (!recording) MetroButton(stringResource(R.string.tg_send), Modifier.padding(start = 8.dp).testTag("tg:send"), onLongClick = { if (editing == null) options = true }, onClick = sendNow)
             }
         }
-        AppBar(listOf(AppBarItem(Mark.Search, stringResource(R.string.tg_search_in)) { searching = !searching; if (!searching) query = "" }))
+        AppBar(
+            listOf(
+                AppBarItem(Mark.Search, stringResource(R.string.tg_search_in)) { searching = !searching; if (!searching) query = "" },
+                AppBarItem(Mark.Calendar, stringResource(R.string.tg_o_timeline), onTimeline),
+            ),
+        )
     }
 
     viewing?.let { id -> TgViewer(viewables(c?.bubbles.orEmpty()), id, store, onForward = { forwarding = listOf(it.id) }, onClose = { viewing = null }, locked = protectedContent) }
@@ -297,9 +307,13 @@ internal fun TgConversationPage(
             onEdit = { actions = null; replyTo = null; quote = null; editing = b; put(TgMarks.toMarks(b.text, b.spans)) },
             onDelete = { actions = null; deleting = listOf(b.id) },
             onThread = { actions = null; openThread(b) },
+            onCopyLink = { actions = null; scope.launch { store.messageLink(chatId, b.id, topic is TgTopic.Thread)?.let { copy(context, it); Toast.makeText(context, R.string.tg_o_link_done, Toast.LENGTH_SHORT).show() } } },
+            onOpenLink = { actions = null; scope.launch { store.messageLink(chatId, b.id, topic is TgTopic.Thread)?.let { tapLink(TgTarget.Url(it)) } } },
+            onLater = { actions = null; org = OrgDialog.Later(chatId, c?.title.orEmpty(), b.id) },
             onClose = { actions = null },
         )
     }
+    OrgDialogs(org, store.local) { org = null }
     quoting?.let { b -> QuoteDialog(b, onQuote = { q -> quoting = null; editing = null; replyTo = b; quote = q }, onClose = { quoting = null }) }
     deleting?.let { ids -> DeleteDialog(ids, store, onDone = { deleting = null; selected = null }) }
     forwarding?.let { ids -> ForwardDialog(store, onSend = { to, copy -> forwarding = null; selected = null; store.forward(ids, to, copy) }, onClose = { forwarding = null }) }
@@ -326,7 +340,7 @@ internal fun TgConversationPage(
     }
     list?.let { which ->
         val title = if (which == LIST_PINNED) R.string.tg_g_pinned else R.string.tg_g_mentions
-        val items by produceState(emptyList<TgBubble>(), which) { value = if (which == LIST_PINNED) store.pinnedList() else store.unreadMentions() }
+        val items by produceState(emptyList<TgBubble>(), which, listTick) { value = if (which == LIST_PINNED) store.pinnedList() else store.unreadMentions() }
         DialogFrame({ list = null }, title = stringResource(title)) {
             if (items.isEmpty()) PageNote(stringResource(R.string.tg_g_nothing), Modifier.testTag("tg:list:empty"))
             Column(Modifier.testTag("tg:list"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -334,9 +348,16 @@ internal fun TgConversationPage(
                     Column(Modifier.fillMaxWidth().testTag("tg:list:item")) {
                         b.sender?.let { MetroText(it, size = 12.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1) }
                         MetroText(lineOf(b.kind, b.text), size = 16.sp, weight = FontWeight.Normal, maxLines = 4)
+                        if (which == LIST_PINNED && items.size > 1) Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            MetroButton("↑", Modifier.weight(1f).testTag("tg:list:up")) { scope.launch { store.movePinned(b.id, -1); listTick++ } }
+                            MetroButton("↓", Modifier.weight(1f).testTag("tg:list:down")) { scope.launch { store.movePinned(b.id, 1); listTick++ } }
+                        }
                         if (which == LIST_PINNED && c?.rights?.canPin == true) MetroButton(stringResource(R.string.tg_g_unpin), Modifier.fillMaxWidth().padding(top = 4.dp).testTag("tg:list:unpin")) { list = null; store.pin(b.id, false) }
                     }
                 }
+                if (which == LIST_PINNED && items.size > 1 && c?.rights?.canPin == true) MetroButton(
+                    stringResource(if (confirmUnpinAll) R.string.tg_o_unpin_all_ask else R.string.tg_o_unpin_all), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:list:unpinall"), ButtonRole.Danger,
+                ) { if (confirmUnpinAll) { confirmUnpinAll = false; list = null; store.unpinAll() } else confirmUnpinAll = true }
             }
         }
     }
@@ -579,13 +600,15 @@ private fun RichText(text: String, spans: List<TgSpan>, color: Color, faint: Col
 @Composable
 private fun MessageActions(
     b: TgBubble, c: TgConv?, store: TgStore, onReply: () -> Unit, onQuote: () -> Unit, onPrivate: () -> Unit, onSelect: () -> Unit, onSave: () -> Unit, onCopy: () -> Unit, onForward: () -> Unit,
-    onRetry: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, onThread: () -> Unit, onClose: () -> Unit,
+    onRetry: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, onThread: () -> Unit, onCopyLink: () -> Unit, onOpenLink: () -> Unit, onLater: () -> Unit, onClose: () -> Unit,
 ) {
     val canReply = c?.canWrite == true
     val locked = c?.protectedContent == true
     val reactions by produceState(emptyList<String>(), b.id) { value = if (b.send == TgSend.Sent || b.send == TgSend.Read) store.availableReactions(b.id) else emptyList() }
     // Whether Telegram lets this message be answered from another chat (a group message answered in private).
     val inPrivate by produceState(false, b.id) { value = c?.kind == TgChatKind.Group && !b.outgoing && b.senderId != 0L && b.id > 0 && store.properties(b.id)?.canBeRepliedInAnotherChat == true }
+    // The link of a message: only where Telegram makes one (a group with a public name or a channel), never in a private chat.
+    val canLink by produceState(false, b.id) { value = b.id > 0 && (b.send == TgSend.Sent || b.send == TgSend.Read) && store.properties(b.id)?.canGetLink == true }
     DialogFrame(onClose) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (reactions.isNotEmpty()) Row(Modifier.fillMaxWidth().testTag("tg:act:reactions"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -608,7 +631,19 @@ private fun MessageActions(
                 if (!locked) MetroButton(stringResource(R.string.tg_forward), Modifier.fillMaxWidth().testTag("tg:act:forward"), onClick = onForward)
                 if (!locked && c?.saved != true && b.id > 0) MetroButton(stringResource(R.string.tg_c_save), Modifier.fillMaxWidth().testTag("tg:act:save"), onClick = onSave)
                 if (b.id > 0) MetroButton(stringResource(R.string.tg_c_select), Modifier.fillMaxWidth().testTag("tg:act:select"), onClick = onSelect)
-                if (c?.rights?.canPin == true && b.id > 0) MetroButton(stringResource(if (b.pinned) R.string.tg_g_unpin else R.string.tg_g_pin), Modifier.fillMaxWidth().testTag("tg:act:pin")) { onClose(); store.pin(b.id, !b.pinned) }
+                if (canLink) {
+                    MetroButton(stringResource(R.string.tg_o_link_copy), Modifier.fillMaxWidth().testTag("tg:act:link"), onClick = onCopyLink)
+                    MetroButton(stringResource(R.string.tg_o_link_open), Modifier.fillMaxWidth().testTag("tg:act:openlink"), onClick = onOpenLink)
+                }
+                if (b.id > 0) MetroButton(stringResource(R.string.tg_o_later_add), Modifier.fillMaxWidth().testTag("tg:act:later"), onClick = onLater)
+                if (c?.rights?.canPin == true && b.id > 0) {
+                    // In a private chat the pin is for both or for this account only; in a group or a channel it is for everybody.
+                    if (b.pinned) MetroButton(stringResource(R.string.tg_g_unpin), Modifier.fillMaxWidth().testTag("tg:act:pin")) { onClose(); store.pin(b.id, false) }
+                    else if (c.kind == TgChatKind.Private) {
+                        MetroButton(stringResource(R.string.tg_o_pin_both), Modifier.fillMaxWidth().testTag("tg:act:pin")) { onClose(); store.pin(b.id, true) }
+                        MetroButton(stringResource(R.string.tg_o_pin_me), Modifier.fillMaxWidth().testTag("tg:act:pinme")) { onClose(); store.pin(b.id, true, onlySelf = true) }
+                    } else MetroButton(stringResource(R.string.tg_o_pin_all), Modifier.fillMaxWidth().testTag("tg:act:pin")) { onClose(); store.pin(b.id, true) }
+                }
                 if (b.outgoing && b.kind == TgKind.Text && canReply) MetroButton(stringResource(R.string.tg_edit), Modifier.fillMaxWidth().testTag("tg:act:edit"), onClick = onEdit)
             }
             MetroButton(stringResource(R.string.tg_delete), Modifier.fillMaxWidth().testTag("tg:act:delete"), ButtonRole.Danger, onClick = onDelete)

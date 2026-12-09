@@ -102,7 +102,7 @@ internal fun roleText(r: TgRole): String? = when (r) {
     else -> null
 }
 
-private fun muteLabel(seconds: Int): Int = when (seconds) {
+internal fun muteLabel(seconds: Int): Int = when (seconds) {
     0 -> R.string.tg_g_mute_off
     3600 -> R.string.tg_g_mute_1h
     8 * 3600 -> R.string.tg_g_mute_8h
@@ -113,7 +113,7 @@ private fun muteLabel(seconds: Int): Int = when (seconds) {
 
 /** One of several choices in a row of boxes: the chosen one is filled with the accent. */
 @Composable
-private fun Choice(text: String, on: Boolean, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun Choice(text: String, on: Boolean, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
     Box(
@@ -130,7 +130,9 @@ private enum class Ask { Clear, Leave, Block, Revoke, Secret }
  * that cannot be taken back ask first. What Telegram says of a person (online, last seen) is shown as it is, never guessed.
  */
 @Composable
-internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMembers: () -> Unit, onOpen: (Long) -> Unit, onGone: () -> Unit) {
+internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMembers: () -> Unit, onOpen: (Long) -> Unit, onGone: () -> Unit, onTimeline: () -> Unit = {}, onFind: () -> Unit = {}) {
+    var org by remember { mutableStateOf<OrgDialog?>(null) }
+    val local by s.store.local.data.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var refresh by remember { mutableIntStateOf(0) }
@@ -193,6 +195,16 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
                 repeat(3 - row.size) { Box(Modifier.weight(1f)) }
             }
         }
+
+        // What is kept on this phone only: a private note, labels, exceptions of notification, a time to read later; and the ways through the history.
+        PageNote(stringResource(R.string.tg_o_section), Modifier.padding(top = 6.dp))
+        local.notes[chatId]?.let { MetroText(it, Modifier.testTag("tg:info:note"), size = 16.sp, weight = FontWeight.Normal, maxLines = 6) }
+        local.chatLabels[chatId].orEmpty().mapNotNull { id -> local.labels.firstOrNull { it.id == id } }.takeIf { it.isNotEmpty() }?.let { ls ->
+            MetroText(ls.joinToString("  ") { "#" + it.name }, Modifier.testTag("tg:info:labels"), size = 14.sp, weight = FontWeight.SemiBold, color = labelColor(ls.first().color), maxLines = 2)
+        }
+        OrgButtons(chatId, d.title) { org = it }
+        MetroButton(stringResource(R.string.tg_o_timeline), Modifier.fillMaxWidth().testTag("tg:info:timeline"), onClick = onTimeline)
+        MetroButton(stringResource(R.string.tg_o_find), Modifier.fillMaxWidth().testTag("tg:info:find"), onClick = onFind)
 
         if ((d.kind == TgChatKind.Group || d.kind == TgChatKind.Channel) && d.canSeeMembers && (d.kind == TgChatKind.Group || d.rights.role == TgRole.Owner || d.rights.role == TgRole.Admin)) {
             MetroButton(stringResource(R.string.tg_g_members), Modifier.fillMaxWidth().testTag("tg:info:members"), onClick = onMembers)
@@ -271,6 +283,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
         PageNote(stringResource(R.string.tg_unofficial), Modifier.padding(top = 12.dp, bottom = 24.dp))
     }
 
+    OrgDialogs(org, s.store.local) { org = null }
     val shownAsk = ask
     if (shownAsk != null && d != null) {
         val close = { ask = null }

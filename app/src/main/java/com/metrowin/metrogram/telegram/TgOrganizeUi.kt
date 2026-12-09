@@ -1,0 +1,388 @@
+package com.metrowin.metrogram.telegram
+
+import android.text.format.DateUtils
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.metrowin.metrogram.R
+import com.metrowin.metrogram.notify.TgReminders
+import com.metrowin.metrogram.ui.ButtonRole
+import com.metrowin.metrogram.ui.DialogFrame
+import com.metrowin.metrogram.ui.LocalAccent
+import com.metrowin.metrogram.ui.LocalMetroColors
+import com.metrowin.metrogram.ui.MetroAccents
+import com.metrowin.metrogram.ui.MetroButton
+import com.metrowin.metrogram.ui.MetroText
+import com.metrowin.metrogram.ui.MetroTextField
+import com.metrowin.metrogram.ui.PageNote
+import com.metrowin.metrogram.ui.metroPress
+import kotlin.math.roundToInt
+
+internal fun labelColor(index: Int): Color = MetroAccents[index.coerceIn(0, MetroAccents.lastIndex)]
+
+internal fun swipeLabel(s: TgSwipe): Int = when (s) {
+    TgSwipe.None -> R.string.tg_o_swipe_none
+    TgSwipe.Archive -> R.string.tg_o_archive
+    TgSwipe.Mute -> R.string.tg_o_swipe_mute
+    TgSwipe.Pin -> R.string.tg_o_pin_chat
+    TgSwipe.Read -> R.string.tg_o_swipe_read
+}
+
+/** The chats' list as a view: all of them, one folder of the account, or the chats that carry one label of this phone. */
+internal data class TgView(val folder: Int = 0, val label: Int = 0)
+
+/** The folders of the account and the labels of this phone, one line of words to touch; nothing shows when there are none. */
+@Composable
+internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView, onView: (TgView) -> Unit) {
+    if (folders.items.isEmpty() && labels.isEmpty()) return
+    val tabs = folders.items.toMutableList().also { it.add(folders.mainAt.coerceIn(0, it.size), TgFolder(0, "")) }
+    val subtle = LocalMetroColors.current.subtle
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp).testTag("tg:filters"), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        tabs.forEach { f ->
+            val on = view.label == 0 && view.folder == f.id
+            MetroText(
+                if (f.id == 0) stringResource(R.string.tg_o_all) else f.name,
+                Modifier.metroPress(onClick = { onView(TgView(f.id, 0)) }).padding(vertical = 8.dp).semantics { selected = on }.testTag("tg:filter:f${f.id}"),
+                size = 18.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Light, color = if (on) LocalAccent.current else subtle, maxLines = 1,
+            )
+        }
+        labels.forEach { l ->
+            val on = view.label == l.id
+            MetroText(
+                "#" + l.name, Modifier.metroPress(onClick = { onView(TgView(0, l.id)) }).padding(vertical = 8.dp).semantics { selected = on }.testTag("tg:filter:l${l.id}"),
+                size = 18.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Light, color = labelColor(l.color), maxLines = 1,
+            )
+        }
+    }
+}
+
+/** What a touch on "organize" can open from a line of the list or from the information of a chat. */
+internal sealed interface OrgDialog {
+    val id: Long
+    val title: String
+
+    data class Note(override val id: Long, override val title: String) : OrgDialog
+    data class Labels(override val id: Long, override val title: String) : OrgDialog
+    data class Exceptions(override val id: Long, override val title: String) : OrgDialog
+
+    /** Put a chat aside ([messageId] 0) or one message of it. */
+    data class Later(override val id: Long, override val title: String, val messageId: Long = 0) : OrgDialog
+}
+
+/** The four things kept only on this phone for a chat; a touch asks [onPick] to show the dialog. */
+@Composable
+internal fun OrgButtons(id: Long, title: String, onPick: (OrgDialog) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        MetroButton(stringResource(R.string.tg_o_note), Modifier.fillMaxWidth().testTag("tg:org:note")) { onPick(OrgDialog.Note(id, title)) }
+        MetroButton(stringResource(R.string.tg_o_labels_pick), Modifier.fillMaxWidth().testTag("tg:org:labels")) { onPick(OrgDialog.Labels(id, title)) }
+        MetroButton(stringResource(R.string.tg_o_exc), Modifier.fillMaxWidth().testTag("tg:org:exc")) { onPick(OrgDialog.Exceptions(id, title)) }
+        MetroButton(stringResource(R.string.tg_o_later_add), Modifier.fillMaxWidth().testTag("tg:org:later")) { onPick(OrgDialog.Later(id, title)) }
+    }
+}
+
+/** The dialog [d] stands for (nothing for null). */
+@Composable
+internal fun OrgDialogs(d: OrgDialog?, local: TgLocal, onClose: () -> Unit) {
+    when (d) {
+        null -> {}
+        is OrgDialog.Note -> NoteDialog(d, local, onClose)
+        is OrgDialog.Labels -> LabelsDialog(d, local, onClose)
+        is OrgDialog.Exceptions -> ExceptionsDialog(d, local, onClose)
+        is OrgDialog.Later -> {
+            val context = LocalContext.current
+            SchedulePicker(
+                0, false,
+                onPick = { at -> TgReminders.schedule(context, local.readLater(d.id, d.messageId, at, d.title), System.currentTimeMillis()); onClose() },
+                onOnline = {}, onClose = onClose,
+            )
+        }
+    }
+}
+
+/** The private note of a chat or a person: kept on this phone only, sealed, never sent. */
+@Composable
+private fun NoteDialog(d: OrgDialog.Note, local: TgLocal, onClose: () -> Unit) {
+    var text by remember { mutableStateOf(local.note(d.id)) }
+    DialogFrame(onClose, title = stringResource(R.string.tg_o_note)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetroText(d.title, size = 16.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+            PageNote(stringResource(R.string.tg_o_note_help))
+            MetroTextField(text, { text = it.take(TgLocal.MAX_NOTE) }, stringResource(R.string.tg_o_note_hint), Modifier.testTag("tg:note:field"), singleLine = false)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MetroButton(stringResource(R.string.tg_o_save), Modifier.weight(1f).testTag("tg:note:save"), ButtonRole.Primary) { local.setNote(d.id, text); onClose() }
+                MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:note:no"), onClick = onClose)
+            }
+        }
+    }
+}
+
+/** The 21 colours of Windows Phone, to pick one for a label. */
+@Composable
+internal fun ColorRow(selected: Int, tag: String, onPick: (Int) -> Unit) {
+    MetroAccents.chunked(7).forEachIndexed { row, colours ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            colours.forEachIndexed { i, c ->
+                val index = row * 7 + i
+                Box(Modifier.weight(1f).height(32.dp).background(c).metroPress(onClick = { onPick(index) }).semantics { this.selected = index == selected }.testTag("$tag:$index"), contentAlignment = Alignment.Center) {
+                    if (index == selected) Box(Modifier.size(10.dp).background(Color.White))
+                }
+            }
+        }
+    }
+}
+
+/** A name and a colour make a new label. */
+@Composable
+private fun LabelAdder(local: TgLocal, tag: String) {
+    var name by remember { mutableStateOf("") }
+    var color by remember { mutableIntStateOf(0) }
+    MetroTextField(name, { name = it.take(24) }, stringResource(R.string.tg_o_label_name), Modifier.testTag("$tag:name"))
+    ColorRow(color, "$tag:color") { color = it }
+    MetroButton(stringResource(R.string.tg_o_label_add), Modifier.fillMaxWidth().testTag("$tag:add")) { if (local.addLabel(name, color) != null) name = "" }
+}
+
+/** The labels of this phone, each on or off for the chat; a new one can be made here. */
+@Composable
+private fun LabelsDialog(d: OrgDialog.Labels, local: TgLocal, onClose: () -> Unit) {
+    val data by local.data.collectAsState()
+    DialogFrame(onClose, title = stringResource(R.string.tg_o_labels_pick)) {
+        Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetroText(d.title, size = 16.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+            PageNote(stringResource(R.string.tg_o_labels_note))
+            data.labels.forEach { l ->
+                val on = l.id in data.chatLabels[d.id].orEmpty()
+                MetroText(
+                    (if (on) "✓ " else "") + l.name, Modifier.fillMaxWidth().metroPress(onClick = { local.toggleLabel(d.id, l.id) }).semantics { selected = on }.padding(vertical = 10.dp).testTag("tg:lab:pick:${l.id}"),
+                    size = 20.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = labelColor(l.color), maxLines = 1,
+                )
+            }
+            LabelAdder(local, "tg:lab:new")
+            MetroButton(stringResource(R.string.tg_c_done), Modifier.fillMaxWidth().testTag("tg:lab:done"), onClick = onClose)
+        }
+    }
+}
+
+@Composable
+private fun TriRow(label: Int, value: Int, tag: String, onPick: (Int) -> Unit) {
+    PageNote(stringResource(label))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(0 to R.string.tg_o_exc_default, 1 to R.string.tg_o_exc_on, 2 to R.string.tg_o_exc_off).forEach { (v, t) -> Choice(stringResource(t), value == v, "$tag:$v", Modifier.weight(1f)) { onPick(v) } }
+    }
+}
+
+/** What differs for this chat: the sound, the words of the notification, the vibration. The silence itself is Telegram's setting (the chat actions and the information have it). */
+@Composable
+private fun ExceptionsDialog(d: OrgDialog.Exceptions, local: TgLocal, onClose: () -> Unit) {
+    val data by local.data.collectAsState()
+    val p = data.prefs[d.id] ?: TgChatPref()
+    DialogFrame(onClose, title = stringResource(R.string.tg_o_exc)) {
+        Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            MetroText(d.title, size = 16.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+            PageNote(stringResource(R.string.tg_o_exc_help))
+            TriRow(R.string.tg_o_exc_sound, p.sound, "tg:exc:sound") { local.setPref(d.id, p.copy(sound = it)) }
+            TriRow(R.string.tg_o_exc_preview, p.preview, "tg:exc:preview") { local.setPref(d.id, p.copy(preview = it)) }
+            TriRow(R.string.tg_o_exc_vibration, p.vibration, "tg:exc:vibration") { local.setPref(d.id, p.copy(vibration = it)) }
+            MetroButton(stringResource(R.string.tg_c_done), Modifier.fillMaxWidth().padding(top = 6.dp).testTag("tg:exc:done"), onClick = onClose)
+        }
+    }
+}
+
+/** What a long touch on a line of the list offers: read or unread, pin, silence, archive, and what is kept on this phone only. */
+@Composable
+internal fun ChatActions(row: TgChatRow, inArchive: Boolean, store: TgStore, onOrg: (OrgDialog) -> Unit, onClose: () -> Unit) {
+    var muting by remember { mutableStateOf(false) }
+    val unread = row.unread > 0 || row.markedUnread
+    DialogFrame(onClose, title = row.title) {
+        Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).testTag("tg:chatact"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetroButton(stringResource(if (unread) R.string.tg_o_mark_read else R.string.tg_o_mark_unread), Modifier.fillMaxWidth().testTag("tg:chatact:read")) { onClose(); if (unread) store.markRead(row.id) else store.markUnread(row.id) }
+            MetroButton(stringResource(if (row.pinned) R.string.tg_o_unpin_chat else R.string.tg_o_pin_chat), Modifier.fillMaxWidth().testTag("tg:chatact:pin")) { onClose(); store.pinChat(row.id, !row.pinned, inArchive) }
+            MetroButton(stringResource(if (inArchive) R.string.tg_o_unarchive else R.string.tg_o_archive), Modifier.fillMaxWidth().testTag("tg:chatact:archive")) { onClose(); store.archive(row.id, !inArchive) }
+            if (row.muted) MetroButton(stringResource(R.string.tg_g_mute_off), Modifier.fillMaxWidth().testTag("tg:chatact:unmute")) { onClose(); store.mute(row.id, 0) }
+            else if (!muting) MetroButton(stringResource(R.string.tg_o_mute), Modifier.fillMaxWidth().testTag("tg:chatact:mute")) { muting = true }
+            else TgMute.choices.chunked(3).forEach { r ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    r.forEach { sec -> Choice(stringResource(muteLabel(sec)), false, "tg:chatact:mute:$sec", Modifier.weight(1f)) { onClose(); store.mute(row.id, sec) } }
+                    repeat(3 - r.size) { Box(Modifier.weight(1f)) }
+                }
+            }
+            OrgButtons(row.id, row.title) { onClose(); onOrg(it) }
+        }
+    }
+}
+
+// ---- the pages
+
+/**
+ * A line that follows the finger sideways and, let go past [LIMIT] dp, does what the person chose for that side. A side with no action is left to whoever is above (the pivot turns): the touch
+ * is not taken until it goes the way of a side that has an action.
+ */
+@Composable
+internal fun Modifier.swipeRow(left: Boolean, right: Boolean, onLeft: () -> Unit, onRight: () -> Unit): Modifier {
+    if (!left && !right) return this
+    val limit = with(LocalDensity.current) { LIMIT.dp.toPx() }
+    var dx by remember { mutableFloatStateOf(0f) }
+    val goLeft by rememberUpdatedState(onLeft)
+    val goRight by rememberUpdatedState(onRight)
+    return this.pointerInput(left, right) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            var taken = false
+            val first = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over -> if (over > 0 && right || over < 0 && left) { taken = true; change.consume(); dx = over } }
+            if (first != null && taken) {
+                // Own loop: another handler above (the pager) may have taken a move, and the line must still follow the finger to its end.
+                while (true) {
+                    val change = awaitPointerEvent().changes.firstOrNull { it.id == first.id } ?: break
+                    if (!change.pressed) break
+                    dx = (dx + change.positionChange().x).coerceIn(-limit * 1.4f, limit * 1.4f)
+                    change.consume()
+                }
+                if (dx <= -limit && left) goLeft() else if (dx >= limit && right) goRight()
+            }
+            dx = 0f
+        }
+    }.offset { IntOffset(dx.roundToInt(), 0) }
+}
+
+private const val LIMIT = 72
+
+/** The choices of the list of chats: what a swipe does, the rule of the archive, and the doors to the folders, the labels and the things to read later. */
+@Composable
+internal fun TgOrganizePage(s: TgSession, onRoute: (TgRoute) -> Unit) {
+    val data by s.store.local.data.collectAsState()
+    AccountPage(R.string.tg_o_organize_title, "tg:org") {
+        PageNote(stringResource(R.string.tg_o_organize_note))
+        PageNote(stringResource(R.string.tg_o_swipe_left))
+        SwipeChoices(data.swipeLeft, "tg:org:left") { s.store.local.setSwipe(it, data.swipeRight) }
+        PageNote(stringResource(R.string.tg_o_swipe_right))
+        SwipeChoices(data.swipeRight, "tg:org:right") { s.store.local.setSwipe(data.swipeLeft, it) }
+        PageNote(stringResource(R.string.tg_o_swipe_help))
+        Choice(stringResource(R.string.tg_o_archive_rule), data.archiveRule, "tg:org:rule", Modifier.fillMaxWidth()) {
+            s.store.local.setArchiveRule(!data.archiveRule)
+            if (!data.archiveRule) s.store.applyArchiveRule()
+        }
+        PageNote(stringResource(R.string.tg_o_archive_rule_note))
+        MetroButton(stringResource(R.string.tg_o_folders), Modifier.fillMaxWidth().testTag("tg:org:folders")) { onRoute(TgRoute.Folders) }
+        MetroButton(stringResource(R.string.tg_o_labels), Modifier.fillMaxWidth().testTag("tg:org:labelspage")) { onRoute(TgRoute.Labels) }
+        MetroButton(stringResource(R.string.tg_o_later), Modifier.fillMaxWidth().testTag("tg:org:laterpage")) { onRoute(TgRoute.Later) }
+    }
+}
+
+@Composable
+private fun SwipeChoices(now: TgSwipe, tag: String, onPick: (TgSwipe) -> Unit) {
+    TgSwipe.entries.chunked(3).forEach { r ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            r.forEach { sw -> Choice(stringResource(swipeLabel(sw)), now == sw, "$tag:${sw.name}", Modifier.weight(1f)) { onPick(sw) } }
+            repeat(3 - r.size) { Box(Modifier.weight(1f)) }
+        }
+    }
+}
+
+/** The folders of the account in their order, which can be changed here: Telegram keeps the order, so it is the same on every device. */
+@Composable
+internal fun TgFoldersPage(s: TgSession) {
+    val f by s.store.folders.collectAsState()
+    val tabs = f.items.toMutableList().also { it.add(f.mainAt.coerceIn(0, it.size), TgFolder(0, "")) }
+    fun move(i: Int, d: Int) {
+        val j = i + d
+        if (j !in tabs.indices) return
+        val next = tabs.toMutableList().also { val x = it.removeAt(i); it.add(j, x) }
+        s.store.reorderFolders(next.filter { it.id != 0 }.map { it.id }, next.indexOfFirst { it.id == 0 })
+    }
+    AccountPage(R.string.tg_o_folders, "tg:fol") {
+        PageNote(stringResource(R.string.tg_o_folders_note))
+        if (f.items.isEmpty()) PageNote(stringResource(R.string.tg_o_folders_none), Modifier.testTag("tg:fol:none"))
+        tabs.forEachIndexed { i, t ->
+            if (f.items.isNotEmpty()) Row(Modifier.fillMaxWidth().testTag("tg:fol:row"), verticalAlignment = Alignment.CenterVertically) {
+                MetroText(if (t.id == 0) stringResource(R.string.tg_o_all) else t.name, Modifier.weight(1f), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
+                MetroButton("↑", Modifier.size(56.dp, 48.dp).testTag("tg:fol:up"), onClick = { move(i, -1) })
+                MetroButton("↓", Modifier.padding(start = 6.dp).size(56.dp, 48.dp).testTag("tg:fol:down"), onClick = { move(i, 1) })
+            }
+        }
+    }
+}
+
+/** The labels of this phone: made, recoloured and taken away here; they stay on this phone. */
+@Composable
+internal fun TgLabelsPage(s: TgSession) {
+    val data by s.store.local.data.collectAsState()
+    AccountPage(R.string.tg_o_labels, "tg:labs") {
+        PageNote(stringResource(R.string.tg_o_labels_note))
+        if (data.labels.isEmpty()) PageNote(stringResource(R.string.tg_o_labels_none), Modifier.testTag("tg:labs:none"))
+        data.labels.forEach { l ->
+            Column(Modifier.fillMaxWidth().testTag("tg:labs:row"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                MetroText("#" + l.name, size = 22.sp, weight = FontWeight.SemiBold, color = labelColor(l.color), maxLines = 1)
+                ColorRow(l.color, "tg:labs:c${l.id}") { s.store.local.recolorLabel(l.id, it) }
+                MetroButton(stringResource(R.string.tg_delete), Modifier.fillMaxWidth().testTag("tg:labs:remove"), ButtonRole.Danger) { s.store.local.removeLabel(l.id) }
+            }
+        }
+        LabelAdder(s.store.local, "tg:labs:new")
+    }
+}
+
+/** The chats and messages put aside for later, soonest first: open one, or tick it off (its reminder goes). */
+@Composable
+internal fun TgLaterPage(s: TgSession, onOpen: (Long) -> Unit) {
+    val context = LocalContext.current
+    val data by s.store.local.data.collectAsState()
+    AccountPage(R.string.tg_o_later, "tg:later") {
+        PageNote(stringResource(R.string.tg_o_later_note))
+        if (data.later.isEmpty()) PageNote(stringResource(R.string.tg_g_nothing), Modifier.testTag("tg:later:none"))
+        data.later.forEach { l ->
+            val msg by produceState<TgBubble?>(null, l.id) { value = if (l.messageId != 0L) s.organize.preview(l.chatId, l.messageId) else null }
+            val due = l.at * 1000 <= System.currentTimeMillis()
+            Column(Modifier.fillMaxWidth().testTag("tg:later:row"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                MetroText(l.title.ifBlank { stringResource(R.string.app_name) }, size = 20.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+                msg?.let { MetroText(lineOf(it.kind, it.text), Modifier.testTag("tg:later:text"), size = 16.sp, weight = FontWeight.Normal, maxLines = 3) }
+                MetroText(
+                    (if (due) stringResource(R.string.tg_o_later_due) + " · " else "") + DateUtils.formatDateTime(context, l.at * 1000, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL),
+                    Modifier.testTag("tg:later:when"), size = 12.sp, weight = FontWeight.SemiBold, color = if (due) LocalAccent.current else LocalMetroColors.current.subtle, maxLines = 1,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MetroButton(stringResource(R.string.tg_o_later_open), Modifier.weight(1f).testTag("tg:later:open"), ButtonRole.Primary) { onOpen(l.chatId) }
+                    MetroButton(stringResource(R.string.tg_o_later_done), Modifier.weight(1f).testTag("tg:later:done")) { TgReminders.cancel(context, l.id); s.store.local.doneLater(l.id) }
+                }
+            }
+        }
+    }
+}

@@ -30,6 +30,16 @@ sealed interface TgRoute {
     data object Drafts : TgRoute
     data object Outbox : TgRoute
 
+    /** The organization of the list: swipes, the rule of the archive, and the doors to folders, labels and the things to read later. */
+    data object Organize : TgRoute
+    data object Folders : TgRoute
+    data object Labels : TgRoute
+    data object Later : TgRoute
+
+    /** The timeline of a chat (days, the same day of other years, a date to go to), and its search by type and by person. */
+    data class Timeline(val id: Long, val day: Long = 0) : TgRoute
+    data class Find(val id: Long) : TgRoute
+
     fun encode(): String = when (this) {
         is Chat -> "c:$id:" + when (topic) { null -> "n:0"; is TgTopic.Thread -> "t:${topic.id}"; is TgTopic.Forum -> "f:${topic.id}" }
         is Info -> "i:$id"
@@ -46,6 +56,12 @@ sealed interface TgRoute {
         Storage -> "sto"
         Drafts -> "drf"
         Outbox -> "out"
+        Organize -> "org"
+        Folders -> "fol"
+        Labels -> "lab"
+        Later -> "lat"
+        is Timeline -> "tl:$id:$day"
+        is Find -> "fd:$id"
     }
 
     companion object {
@@ -68,6 +84,12 @@ sealed interface TgRoute {
                 "sto" -> Storage
                 "drf" -> Drafts
                 "out" -> Outbox
+                "org" -> Organize
+                "fol" -> Folders
+                "lab" -> Labels
+                "lat" -> Later
+                "tl" -> id?.let { Timeline(it, p.getOrNull(2)?.toLongOrNull() ?: 0) }
+                "fd" -> id?.let(::Find)
                 else -> null
             }
         }

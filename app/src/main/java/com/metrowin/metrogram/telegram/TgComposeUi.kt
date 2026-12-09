@@ -155,7 +155,7 @@ internal fun SendOptionsDialog(
 }
 
 @Composable
-private fun Stepper(text: String, tag: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+internal fun Stepper(text: String, tag: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         MetroButton("−", Modifier.width(56.dp).testTag("$tag:minus"), onClick = onMinus)
         MetroText(text, Modifier.weight(1f).padding(horizontal = 4.dp).testTag("$tag:text"), size = 18.sp, weight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1)

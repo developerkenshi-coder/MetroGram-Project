@@ -29,6 +29,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -115,13 +116,13 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     PageSwitch(
         page = stack.lastOrNull(),
         onBack = { set(stack.dropLast(1)) },
-        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }) } },
+        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onOrganize = { push(TgRoute.Organize) }, onLater = { push(TgRoute.Later) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }) } },
         detail = { r ->
             MetroFrame(ime = true) {
                 key(r) {
                     when (r) {
-                        is TgRoute.Chat -> TgConversationPage(r.id, r.topic, s, offline, onBack = { set(stack.dropLast(1)) }, onOpen = ::jump, onInfo = { push(TgRoute.Info(r.id)) }, onThread = { chat, t -> push(TgRoute.Chat(chat, t)) })
-                        is TgRoute.Info -> TgInfoPage(r.id, s, onBack = { set(stack.dropLast(1)) }, onMembers = { push(TgRoute.Members(r.id)) }, onOpen = ::jump, onGone = { set(emptyList()) })
+                        is TgRoute.Chat -> TgConversationPage(r.id, r.topic, s, offline, onBack = { set(stack.dropLast(1)) }, onOpen = ::jump, onInfo = { push(TgRoute.Info(r.id)) }, onThread = { chat, t -> push(TgRoute.Chat(chat, t)) }, onTimeline = { push(TgRoute.Timeline(r.id)) })
+                        is TgRoute.Info -> Over { TgInfoPage(r.id, s, onBack = { set(stack.dropLast(1)) }, onMembers = { push(TgRoute.Members(r.id)) }, onOpen = ::jump, onGone = { set(emptyList()) }, onTimeline = { push(TgRoute.Timeline(r.id)) }, onFind = { push(TgRoute.Find(r.id)) }) }
                         is TgRoute.Members -> TgMembersPage(r.id, s, onOpen = ::jump)
                         is TgRoute.Topics -> TgTopicsPage(r.id, s, onPick = { t -> push(TgRoute.Chat(r.id, TgTopic.Forum(t))) }, onInfo = { push(TgRoute.Info(r.id)) })
                         TgRoute.New -> TgCreatePage(s, onDone = ::jump)
@@ -135,6 +136,12 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.Storage -> Over { TgStoragePage(s) }
                         TgRoute.Drafts -> TgDraftsPage(s, onOpen = ::jump)
                         TgRoute.Outbox -> TgOutboxPage(s, onOpen = ::jump)
+                        TgRoute.Organize -> TgOrganizePage(s, onRoute = ::push)
+                        TgRoute.Folders -> TgFoldersPage(s)
+                        TgRoute.Labels -> TgLabelsPage(s)
+                        TgRoute.Later -> TgLaterPage(s, onOpen = ::jump)
+                        is TgRoute.Timeline -> TgTimelinePage(r.id, r.day, s, onFind = { push(TgRoute.Find(r.id)) })
+                        is TgRoute.Find -> TgFindPage(r.id, s, onDay = { d -> push(TgRoute.Timeline(r.id, d.toEpochDay())) })
                     }
                 }
             }
@@ -160,12 +167,18 @@ internal fun ConnectionLine(offline: Boolean, connecting: Boolean, modifier: Mod
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit, onNew: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onDrafts: () -> Unit, onOutbox: () -> Unit) {
+private fun HomeList(
+    state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit, onNew: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onOrganize: () -> Unit, onLater: () -> Unit,
+    onDrafts: () -> Unit, onOutbox: () -> Unit,
+) {
     val store = s.store
     val pager = rememberPagerState { 3 }
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var composing by remember { mutableStateOf(false) }
+    // A long touch on a line: what it offers, and the dialog of what is kept on this phone. They sit over the whole page, not in the page of the pivot.
+    var acting by remember { mutableStateOf<Pair<TgChatRow, Boolean>?>(null) }
+    var org by remember { mutableStateOf<OrgDialog?>(null) }
     BackHandler(enabled = searching || composing) { searching = false; query = ""; composing = false }
     // The shortcut "new message": the contacts page, ready to choose someone.
     val newMessage by TgOpen.compose.collectAsState()
@@ -187,9 +200,9 @@ private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean,
         }
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
             when (page) {
-                0 -> ChatsPage(store, if (searching) query else "", onOpen, onDrafts, onOutbox)
+                0 -> ChatsPage(store, if (searching) query else "", onOpen, onDrafts, onOutbox, onLater) { row, inArchive -> acting = row to inArchive }
                 1 -> ContactsPage(store, if (searching) query else "", composing, onOpen = { composing = false; onOpen(it) })
-                else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify, onSecurity = onSecurity)
+                else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify, onSecurity = onSecurity, onOrganize = onOrganize)
             }
         }
         when (pager.currentPage) {
@@ -209,6 +222,8 @@ private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean,
     }
     // A tap on the title of the pivot or a swipe does not carry the search of one page to another.
     LaunchedEffect(pager.currentPage) { if (pager.currentPage == 2) { searching = false; query = "" } }
+    acting?.let { (r, inArchive) -> ChatActions(r, inArchive, store, onOrg = { org = it }, onClose = { acting = null }) }
+    OrgDialogs(org, store.local) { org = null }
     if (ask) {
         DialogFrame({ ask = false }, title = stringResource(R.string.tg_logout_title)) {
             PageNote(stringResource(R.string.tg_logout_text))
@@ -223,7 +238,7 @@ private fun HomeList(state: TgAuth.Ready, offline: Boolean, connecting: Boolean,
 }
 
 @Composable
-private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onDrafts: () -> Unit, onOutbox: () -> Unit) {
+private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onDrafts: () -> Unit, onOutbox: () -> Unit, onLater: () -> Unit, onAct: (TgChatRow, Boolean) -> Unit) {
     val main by store.main.collectAsState()
     val drafts by store.drafts.collectAsState()
     val outbox by store.outbox.collectAsState()
@@ -232,37 +247,67 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onD
     val loads by store.loads.collectAsState()
     var inArchive by remember { mutableStateOf(false) }
     BackHandler(enabled = inArchive) { inArchive = false }
+    // The folders of the account and the labels of this phone: a line of words over the list; a touch shows one folder or the chats with one label.
+    val folders by store.folders.collectAsState()
+    val folderRows by store.folder.collectAsState()
+    val local by store.local.data.collectAsState()
+    var folder by rememberSaveable { mutableIntStateOf(0) }
+    var label by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(folder) { store.selectFolder(folder) }
+    LaunchedEffect(folders, local.labels) {
+        if (folder != 0 && folders.items.none { it.id == folder }) folder = 0
+        if (label != 0 && local.labels.none { it.id == label }) label = 0
+    }
+    val plain = !inArchive && folder == 0 && label == 0
     val q = query.trim()
     val found by produceState(emptyList<TgChatRow>(), q) {
         value = emptyList()
         if (q.isNotEmpty()) { delay(300); value = store.searchChats(q) }
     }
-    val rows = if (inArchive) archive else main
+    val rows = when { inArchive -> archive; label != 0 -> main.filter { label in local.chatLabels[it.id].orEmpty() }; folder != 0 -> folderRows; else -> main }
     // The chat with oneself has a line of its own at the top (the Saved messages), so it is not among the others.
     val savedRow = main.firstOrNull { it.saved }
     val shown = if (q.isEmpty()) rows.filter { !it.saved } else (rows.filter { it.title.contains(q, ignoreCase = true) } + found).distinctBy { it.id }
     val listState = rememberLazyListState()
+    // What a swipe on a line does (the choices of the person; none by default on the left, so that the pivot still turns).
+    fun swipe(sw: TgSwipe, row: TgChatRow) {
+        when (sw) {
+            TgSwipe.None -> {}
+            TgSwipe.Archive -> store.archive(row.id, !inArchive)
+            TgSwipe.Mute -> store.mute(row.id, if (row.muted) 0 else TgMute.FOREVER)
+            TgSwipe.Pin -> store.pinChat(row.id, !row.pinned, inArchive)
+            TgSwipe.Read -> if (row.unread > 0 || row.markedUnread) store.markRead(row.id) else store.markUnread(row.id)
+        }
+    }
     Column(Modifier.fillMaxSize()) {
+        if (!inArchive && q.isEmpty()) ChatFilters(folders, local.labels, TgView(folder, label)) { folder = it.folder; label = it.label }
         if (shown.isEmpty() && q.isNotEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:empty"))
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).scrollIndicator(listState).testTag("tg:chats"), state = listState) {
-            if (!inArchive && q.isEmpty()) item(key = "saved") {
+            if (plain && q.isEmpty()) item(key = "saved") {
                 SavedRow(savedRow, Modifier.metroPress(onClick = { scope.launch { store.saved()?.let(onOpen) } }).testTag("tg:saved"))
             }
-            if (!inArchive && q.isEmpty() && drafts.isNotEmpty()) item(key = "drafts") {
+            if (plain && q.isEmpty() && local.later.isNotEmpty()) item(key = "later") {
+                CountRow(stringResource(R.string.tg_o_later), local.later.size, Modifier.metroPress(onClick = onLater).testTag("tg:laterrow"))
+            }
+            if (plain && q.isEmpty() && drafts.isNotEmpty()) item(key = "drafts") {
                 CountRow(stringResource(R.string.tg_c_drafts), drafts.size, Modifier.metroPress(onClick = onDrafts).testTag("tg:draftsrow"))
             }
-            if (!inArchive && q.isEmpty() && outbox.isNotEmpty()) item(key = "outbox") {
+            if (plain && q.isEmpty() && outbox.isNotEmpty()) item(key = "outbox") {
                 CountRow(stringResource(R.string.tg_c_outbox), outbox.size, Modifier.metroPress(onClick = onOutbox).testTag("tg:outboxrow"))
             }
-            if (!inArchive && q.isEmpty() && archive.isNotEmpty()) item(key = "archive") {
+            if (plain && q.isEmpty() && archive.isNotEmpty()) item(key = "archive") {
                 ArchiveRow(archive.sumOf { it.unread }, archive.size, Modifier.testTag("tg:archive").metroPress(onClick = { inArchive = true }))
             }
             items(shown.size, key = { shown[it].id }) { i ->
                 val row = shown[i]
-                ChatRow(row, Modifier.featherRow(i).metroPress(onClick = { onOpen(row.id) }).testTag("tg:chat"))
+                ChatRow(
+                    row, local.chatLabels[row.id].orEmpty().mapNotNull { id -> local.labels.firstOrNull { it.id == id } },
+                    Modifier.swipeRow(local.swipeLeft != TgSwipe.None, local.swipeRight != TgSwipe.None, { swipe(local.swipeLeft, row) }, { swipe(local.swipeRight, row) })
+                        .featherRow(i).metroPress(onClick = { onOpen(row.id) }, onLongClick = { onAct(row, inArchive) }).testTag("tg:chat"),
+                )
             }
             // The end of what is here: the next page of chats is asked for, and again each time one came and the end is still on screen.
-            if (q.isEmpty()) item(key = "more") { LaunchedEffect(shown.size, loads, inArchive) { store.loadMore(inArchive) } }
+            if (q.isEmpty()) item(key = "more") { LaunchedEffect(shown.size, loads, inArchive, folder) { if (!inArchive && folder != 0) store.loadFolder() else store.loadMore(inArchive) } }
         }
     }
 }
@@ -306,7 +351,7 @@ internal fun Badge(n: Int) {
 }
 
 @Composable
-private fun ChatRow(row: TgChatRow, modifier: Modifier) {
+private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
     val colors = LocalMetroColors.current
     val accent = LocalAccent.current
     val kind = when (row.kind) {
@@ -324,6 +369,7 @@ private fun ChatRow(row: TgChatRow, modifier: Modifier) {
     val pinned = stringResource(R.string.tg_pinned)
     val secretDescription = stringResource(R.string.tg_sc_lock_desc)
     val muted = stringResource(R.string.tg_muted)
+    val markedUnread = stringResource(R.string.tg_o_marked_unread)
     Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         TgAvatar(row.title, 48.dp, face = row.face)
         Box(Modifier.size(10.dp))
@@ -333,6 +379,7 @@ private fun ChatRow(row: TgChatRow, modifier: Modifier) {
                 else if (row.kind == TgChatKind.Secret) MarkIcon(Mark.Lock, 16.dp, Modifier.padding(end = 4.dp).semantics { contentDescription = secretDescription }.testTag("tg:lockicon"), accent)
                 MetroText(row.title, Modifier.weight(1f, fill = false), size = 22.sp, weight = if (row.unread > 0) FontWeight.SemiBold else FontWeight.Light, maxLines = 1)
                 kind?.let { MetroText(it, Modifier.padding(start = 6.dp).testTag("tg:kind"), size = 12.sp, weight = FontWeight.SemiBold, color = accent, maxLines = 1) }
+                labels.take(2).forEach { l -> MetroText("#" + l.name, Modifier.padding(start = 6.dp).testTag("tg:rowlabel"), size = 12.sp, weight = FontWeight.SemiBold, color = labelColor(l.color), maxLines = 1) }
             }
             MetroText(line.first, size = 14.sp, weight = FontWeight.Normal, color = if (line.second) accent else colors.subtle, maxLines = 1)
         }
@@ -343,6 +390,7 @@ private fun ChatRow(row: TgChatRow, modifier: Modifier) {
                 if (row.pinned) MarkIcon(Mark.Pin, 14.dp, Modifier.semantics { contentDescription = pinned }, colors.subtle)
                 if (row.mentions > 0) MetroText("@", Modifier.testTag("tg:mention"), size = 16.sp, weight = FontWeight.SemiBold, color = accent)
                 if (row.unread > 0) Badge(row.unread)
+                else if (row.markedUnread) MetroText("●", Modifier.semantics { contentDescription = markedUnread }.testTag("tg:markedunread"), size = 16.sp, weight = FontWeight.SemiBold, color = accent)
             }
         }
     }
@@ -382,11 +430,12 @@ private fun ContactsPage(store: TgStore, query: String, composing: Boolean, onOp
 }
 
 @Composable
-private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit) {
+private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onOrganize: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PageNote(state.name?.let { stringResource(R.string.tg_ready_as, it) } ?: stringResource(R.string.tg_ready_plain), Modifier.testTag("tg:ready"))
         LookSettings()
         MediaSettings()
+        MetroButton(stringResource(R.string.tg_o_organize_title), Modifier.fillMaxWidth().testTag("tg:organize"), onClick = onOrganize)
         MetroButton(stringResource(R.string.tg_n_title), Modifier.fillMaxWidth().testTag("tg:notify"), onClick = onNotify)
         MetroButton(stringResource(R.string.tg_sec_open), Modifier.fillMaxWidth().testTag("tg:security"), onClick = onSecurity)
         MetroButton(stringResource(R.string.tg_logout), Modifier.fillMaxWidth().testTag("tg:exit"), ButtonRole.Danger, onClick = onExit)
