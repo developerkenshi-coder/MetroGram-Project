@@ -46,6 +46,8 @@ data class TgBubble(
     val views: Int = 0, val signature: String? = null, val reactions: List<TgReaction> = emptyList(), val replies: Int = 0, val pinned: Boolean = false, val mentioned: Boolean = false,
     /** The user who wrote it (0 when it is not a person); a photo or video hidden behind a spoiler; the time it is set to go (seconds since 1970; -1 when it waits for the other side to be online; 0 for a message already sent). */
     val senderId: Long = 0, val spoiler: Boolean = false, val scheduled: Int = 0,
+    /** A picture or video to be seen once: it shows no preview and leaves when it has been seen. */
+    val oneView: Boolean = false,
 )
 
 /** The open conversation: [bubbles] oldest first; [atStart] when the whole history is here; [draft] the text kept for this chat when it was opened. */
@@ -86,6 +88,11 @@ class TgStore(
     private val wifi: () -> Boolean = { false },
     /** What the app keeps on this phone about the organization of chats (notes, labels, read later, rules): sealed, never sent. */
     val local: TgLocal = TgLocal(),
+    /** What the app keeps about media on this phone: the rules of download, favorite chats, the data counter (see [TgMediaBox]). */
+    val box: TgMediaBox = TgMediaBox(),
+    /** The kind of network now, and whether the phone is charging (for the rules by network and the smart download). */
+    private val net: () -> TgNet = { if (wifi()) TgNet.Wifi else TgNet.Mobile },
+    private val charging: () -> Boolean = { false },
 ) {
     private val lock = Any()
     private val chats = HashMap<Long, TdApi.Chat>()
@@ -102,6 +109,13 @@ class TgStore(
     private var floodUntil = 0L
     private var meId = 0L
     private val pending = LinkedHashMap<Pair<Long, Long>, TdApi.Message>()
+    private class FileInfo(val chatId: Long, val name: String, val size: Long)
+    private val fileInfo = HashMap<Int, FileInfo>()
+    private val queue = TgQueue()
+    private val seenDown = HashMap<Int, Long>()
+    private val seenUp = HashMap<Int, Long>()
+    private val pendingUsage = HashMap<Long, LongArray>()
+    private var usageFlushed = 0L
 
     private val _main = MutableStateFlow<List<TgChatRow>>(emptyList())
     private val _archive = MutableStateFlow<List<TgChatRow>>(emptyList())
@@ -374,7 +388,7 @@ class TgStore(
             is TdApi.UpdateChatAvailableReactions -> chat(u.chatId)?.let { it.availableReactions = u.availableReactions }
             is TdApi.UpdateMessageInteractionInfo -> if (u.chatId == openId) msgs[u.messageId]?.let { it.interactionInfo = u.interactionInfo; publishConv() }
             is TdApi.UpdateMessageIsPinned -> if (u.chatId == openId) { msgs[u.messageId]?.isPinned = u.isPinned; scope.launch { loadPinned() }; publishConv() }
-            is TdApi.UpdateFile -> { files[u.file.id] = u.file; if (u.file.id in faceIds) publish() else if (openId != 0L) publishConv() }
+            is TdApi.UpdateFile -> { files[u.file.id] = u.file; countFile(u.file); fileDone(u.file); if (u.file.id in faceIds) publish() else if (openId != 0L) publishConv() }
             is TdApi.UpdatePoll -> msgs.values.firstOrNull { (it.content as? TdApi.MessagePoll)?.poll?.id == u.poll.id }?.let { (it.content as TdApi.MessagePoll).poll = u.poll; publishConv() }
             is TdApi.UpdateChatAction -> {
                 val who = when (val s = u.senderId) { is TdApi.MessageSenderUser -> s.userId; is TdApi.MessageSenderChat -> s.chatId; else -> 0L }
@@ -586,7 +600,7 @@ class TgStore(
     }
 
     /** The screen of the conversation is gone: the messages leave the memory too. */
-    fun close() { synchronized(lock) { closeLocked() } }
+    fun close() { synchronized(lock) { closeLocked(); flushUsageLocked() } }
 
     /** The next page of the history, from the oldest message here; none is new when the first one of the chat is reached. */
     fun loadOlder() {
@@ -659,6 +673,7 @@ class TgStore(
             val p = previewOf(r.content ?: target?.content)
             TgReply(r.messageId, target?.let { senderName(it.senderId) } ?: origin(r.origin), p.kind, quoted ?: p.text)
         }
+        val media = mediaOf(m.content, ::latest)?.also { register(m.chatId, it) }
         val send = when {
             m.sendingState is TdApi.MessageSendingStateFailed -> TgSend.Failed
             m.sendingState != null -> TgSend.Sending
@@ -667,11 +682,11 @@ class TgStore(
         }
         return TgBubble(
             m.id, m.date, m.isOutgoing, if (!m.isOutgoing && (kind == TgChatKind.Group)) senderName(m.senderId) else null, preview.kind, words?.text.orEmpty(), spansOf(words),
-            reply, origin(m.forwardInfo?.origin), m.editDate > 0, send, mediaOf(m.content, ::latest), linkOf(m.content, ::latest), m.mediaAlbumId,
+            reply, origin(m.forwardInfo?.origin), m.editDate > 0, send, media, linkOf(m.content, ::latest), m.mediaAlbumId,
             views = m.interactionInfo?.viewCount ?: 0, signature = m.authorSignature?.takeIf { it.isNotBlank() },
             reactions = m.interactionInfo?.reactions?.reactions.orEmpty().mapNotNull { r -> (r.type as? TdApi.ReactionTypeEmoji)?.let { TgReaction(it.emoji, r.totalCount, r.isChosen) } },
             replies = m.interactionInfo?.replyInfo?.replyCount ?: 0, pinned = m.isPinned, mentioned = m.containsUnreadMention,
-            senderId = (m.senderId as? TdApi.MessageSenderUser)?.userId ?: 0, spoiler = spoilerOf(m.content), scheduled = scheduledOf(m),
+            senderId = (m.senderId as? TdApi.MessageSenderUser)?.userId ?: 0, spoiler = spoilerOf(m.content), scheduled = scheduledOf(m), oneView = oneViewOf(m.content),
         )
     }
 
@@ -798,21 +813,120 @@ class TgStore(
 
     // ---- files
 
-    /** Starts the download of [fileId] (a tap, or the policy of the user). The progress comes back as updates of the file. */
+    private fun register(chatId: Long, m: TgMedia) {
+        val (f, name) = when (m) {
+            is TgMedia.Photo -> m.full()?.file to "photo"
+            is TgMedia.Clip -> m.file to m.name.ifEmpty { "video" }
+            is TgMedia.Voice -> m.file to "voice"
+            is TgMedia.Audio -> m.file to m.name.ifEmpty { m.title.ifEmpty { "audio" } }
+            is TgMedia.Doc -> m.file to m.name.ifEmpty { "file" }
+            else -> return
+        }
+        if (f != null) fileInfo[f.id] = FileInfo(chatId, name, f.size)
+    }
+
+    /** Starts the download of [fileId] (a tap, or the policy of the user). The progress comes back as updates of the file. A big file goes through the queue (see [transfers]). */
     fun download(fileId: Int, priority: Int = 16) {
+        val info = synchronized(lock) { fileInfo[fileId] }
+        if (info == null || info.size < QUEUE_MIN) { startDownload(fileId, priority); return }
+        synchronized(lock) { queue.add(TgTransfer(fileId, info.chatId, info.name, info.size, priority, TgTState.Waiting)); pump() }
+    }
+
+    private fun startDownload(fileId: Int, priority: Int) {
         scope.launch {
             val r = call(TdApi.DownloadFile(fileId, priority, 0, 0, false))
-            if (r is TdApi.File) synchronized(lock) { files[r.id] = r; if (openId != 0L) publishConv() } else fail(r)
+            synchronized(lock) {
+                if (r is TdApi.File) { files[r.id] = r; if (openId != 0L) publishConv() } else if (fail(r)) { queue.fail(fileId); pump() }
+            }
         }
     }
 
-    fun cancelDownload(fileId: Int) { scope.launch { call(TdApi.CancelDownloadFile(fileId, false)) } }
+    /** Starts what the queue lets start now. Called with the lock held. */
+    private fun pump() {
+        queue.next(net() == TgNet.Wifi && charging()).forEach { startDownload(it.fileId, it.priority) }
+        _transfers.value = queue.list()
+    }
 
-    /** A message that came in: the files the user's policy lets come down without a tap (never in a message of this phone). */
+    private val _transfers = MutableStateFlow<List<TgTransfer>>(emptyList())
+
+    /** The big downloads: running, waiting, paused, failed and the last few done. */
+    val transfers: StateFlow<List<TgTransfer>> = _transfers.asStateFlow()
+
+    /** Looks again at what may start (the phone may have been plugged in or joined a Wi-Fi). The screen calls it every half minute. */
+    fun tick() { synchronized(lock) { pump() } }
+
+    fun pauseTransfer(fileId: Int) {
+        synchronized(lock) { queue.pause(fileId); pump() }
+        scope.launch { call(TdApi.CancelDownloadFile(fileId, false)) }
+    }
+
+    fun resumeTransfer(fileId: Int) { synchronized(lock) { queue.resume(fileId); pump() } }
+
+    /** Moves a download up or down the line ([delta] is added to its priority; a running one is told to TDLib again). */
+    fun bumpTransfer(fileId: Int, delta: Int) {
+        synchronized(lock) {
+            queue.bump(fileId, delta)
+            val t = queue.get(fileId)
+            if (t?.state == TgTState.Running) startDownload(fileId, t.priority)
+            pump()
+        }
+    }
+
+    fun cancelDownload(fileId: Int) {
+        synchronized(lock) { queue.remove(fileId); pump() }
+        scope.launch { call(TdApi.CancelDownloadFile(fileId, false)) }
+    }
+
+    private fun fileDone(f: TdApi.File) {
+        val l = f.local ?: return
+        val t = queue.get(f.id) ?: return
+        queue.progress(f.id, l.downloadedSize)
+        if (l.isDownloadingCompleted && t.state == TgTState.Running) { queue.finish(f.id); pump() } else _transfers.value = queue.list()
+    }
+
+    /** Adds to the counter of a chat what a file moved since the last update (down and up), by the network of the moment. The counter is written every ten seconds, not at each update. */
+    private fun countFile(f: TdApi.File) {
+        val chat = fileInfo[f.id]?.chatId ?: return
+        val down = f.local?.downloadedSize ?: 0
+        val up = f.remote?.uploadedSize ?: 0
+        val dd = (down - (seenDown[f.id] ?: 0)).coerceAtLeast(0)
+        val du = (up - (seenUp[f.id] ?: 0)).coerceAtLeast(0)
+        seenDown[f.id] = down; seenUp[f.id] = up
+        if (dd == 0L && du == 0L) return
+        val n = net().ordinal
+        pendingUsage.getOrPut(chat) { LongArray(6) }.also { it[n] += dd; it[3 + n] += du }
+        if (now() - usageFlushed > 10_000) flushUsageLocked()
+    }
+
+    private fun flushUsageLocked() {
+        usageFlushed = now()
+        val todo = pendingUsage.toMap()
+        pendingUsage.clear()
+        todo.forEach { (chat, v) -> (0..2).forEach { n -> if (v[n] != 0L || v[3 + n] != 0L) box.addUsage(chat, TgNet.entries[n], v[n], v[3 + n]) } }
+    }
+
+    /** Writes the data counter now (the screen leaves, or a page wants to show it). */
+    fun flushUsage() { synchronized(lock) { flushUsageLocked() } }
+
+    /** A message that came in: the files the rules of the user let come down without a tap (never in a message of this phone, never a one view picture). */
     private fun autoFetch(m: TdApi.Message) {
         if (m.isOutgoing) return
         val media = mediaOf(m.content, ::latest) ?: return
-        autoFiles(media, auto(), wifi()).forEach { download(it.id, 1) }
+        if (oneViewOf(m.content)) return
+        val c = chats[m.chatId]
+        val kind = c?.let(::kindOf) ?: TgChatKind.Private
+        val data = box.data.value
+        val limit = autoLimitFor(data, auto(), net(), chatClassOf(kind), media)
+        autoFilesFor(media, limit).forEach { download(it.id, 1) }
+        // A favorite chat with the smart download on: big files wait in the queue and start when the phone is on Wi-Fi and charging.
+        if (data.smart && m.chatId in data.favorites && (media is TgMedia.Clip || media is TgMedia.Doc || media is TgMedia.Audio)) {
+            val f = when (media) { is TgMedia.Clip -> media.file; is TgMedia.Doc -> media.file; is TgMedia.Audio -> media.file; else -> null }
+            if (f != null && !f.done && !f.loading && f.size in 1..SMART_MAX) {
+                register(m.chatId, media)
+                queue.add(TgTransfer(f.id, m.chatId, fileInfo[f.id]?.name.orEmpty(), f.size, 1, TgTState.Waiting, smart = true))
+                pump()
+            }
+        }
     }
 
     // ---- sending
@@ -1163,5 +1277,11 @@ class TgStore(
         const val MAX_TEXT = 4096
         const val WRITING_MS = 6000L
         const val ACTION_EVERY_MS = 5000L
+
+        /** Files from this size go through the queue; smaller ones (previews, voice messages, small pictures) start at once. */
+        const val QUEUE_MIN = 1L shl 20
+
+        /** The smart download takes nothing bigger than this. */
+        const val SMART_MAX = 200L shl 20
     }
 }

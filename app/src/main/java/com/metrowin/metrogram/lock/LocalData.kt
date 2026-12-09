@@ -23,5 +23,8 @@ object LocalData {
         com.metrowin.metrogram.notify.TgReminders.cancelAll(app)
         com.metrowin.metrogram.telegram.TgLocalBook.of(app).wipe()
         com.metrowin.metrogram.telegram.TgLocalBook.reset()
+        // The rules of download, favorite chats, the data counter and the place of the videos, the same way.
+        com.metrowin.metrogram.telegram.TgMediaBoxBook.of(app).wipe()
+        com.metrowin.metrogram.telegram.TgMediaBoxBook.reset()
     }
 }

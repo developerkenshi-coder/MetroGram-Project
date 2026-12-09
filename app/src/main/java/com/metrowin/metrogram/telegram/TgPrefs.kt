@@ -18,4 +18,20 @@ object TgPrefs {
         val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
         (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
     }.getOrDefault(false)
+
+    /** The kind of network now: Wi-Fi, mobile, or mobile abroad (roaming). Needs only the permission to look at the network state. */
+    fun net(context: Context): TgNet {
+        if (onWifi(context)) return TgNet.Wifi
+        return runCatching {
+            val cm = context.applicationContext.getSystemService(ConnectivityManager::class.java)
+            val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+            if (caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)) TgNet.Roaming else TgNet.Mobile
+        }.getOrDefault(TgNet.Mobile)
+    }
+
+    /** True while the phone is on a charger (a sticky broadcast: no permission, no receiver). */
+    fun charging(context: Context): Boolean = runCatching {
+        val i = context.applicationContext.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+        (i?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+    }.getOrDefault(false)
 }

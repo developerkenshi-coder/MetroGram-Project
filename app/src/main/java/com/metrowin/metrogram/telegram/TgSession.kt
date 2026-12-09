@@ -91,6 +91,9 @@ class TgSession(
     attach: (TgSession) -> Unit = {},
     /** What the app keeps on this phone about the organization of chats (see [TgLocal]). */
     local: TgLocal = TgLocal(),
+    box: TgMediaBox = TgMediaBox(),
+    net: (() -> TgNet)? = null,
+    charging: () -> Boolean = { false },
 ) {
     private val _state = MutableStateFlow<TgAuth>(
         when {
@@ -112,7 +115,7 @@ class TgSession(
     val connecting: StateFlow<Boolean> = _connecting.asStateFlow()
 
     /** The chats and the conversation of the account: fed by every update that comes, asked through the client. */
-    val store = TgStore(scope, { f -> client?.send(f) ?: TdApi.Error(500, "no client") }, auto = auto, wifi = wifi, local = local)
+    val store = TgStore(scope, { f -> client?.send(f) ?: TdApi.Error(500, "no client") }, auto = auto, wifi = wifi, local = local, box = box, net = net ?: { if (wifi()) TgNet.Wifi else TgNet.Mobile }, charging = charging)
 
     /** The timeline, searches by type and person, and the topics of forums. */
     val organize = TgOrganize(store)

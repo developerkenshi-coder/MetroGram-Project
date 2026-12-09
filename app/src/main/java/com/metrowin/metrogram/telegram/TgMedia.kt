@@ -81,6 +81,9 @@ fun mediaOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgMedia? = w
     else -> null
 }
 
+/** True for a picture or video that Telegram marks to be seen once (it self-destructs after the view). */
+fun oneViewOf(c: TdApi.MessageContent?): Boolean = (c as? TdApi.MessagePhoto)?.isSecret == true || (c as? TdApi.MessageVideo)?.isSecret == true || (c as? TdApi.MessageVideoNote)?.isSecret == true
+
 /** The preview of a link of a text message, or null when there is none. */
 fun linkOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgLinkCard? {
     val p = (c as? TdApi.MessageText)?.linkPreview ?: return null
