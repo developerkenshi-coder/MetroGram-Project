@@ -209,6 +209,10 @@ class TgSession(
         }
     }
 
+    /** "+39" for the country (ISO code, from the SIM or the network) of the phone, with the list of countries of TDLib; null when unknown. */
+    suspend fun callingPrefix(iso: String): String? =
+        (client?.send(TdApi.GetCountries()) as? TdApi.Countries)?.let { countryPrefix(it.countries, iso) }
+
     fun submitPhone(raw: String) {
         val phone = normalizePhone(raw)
         if (phone == null) _state.update { it.withError(TgError.InvalidPhone) } else request(TdApi.SetAuthenticationPhoneNumber(phone, null))
@@ -258,6 +262,10 @@ object TgErrors {
 private val forbidden = listOf("FORBIDDEN", "ADMIN_REQUIRED", "RIGHT", "NOT_PARTICIPANT", "BANNED", "RESTRICTED", "CHANNEL_PRIVATE", "not enough rights", "PROTECTED", "FORWARDS", "PEER_ID_INVALID", "CHAT_SEND")
 
 private fun code403(e: TdApi.Error, m: String) = e.code == 403 || forbidden.any { m.contains(it, true) }
+
+/** The first calling code of the country with this ISO code (any case), as "+39"; null when the country or its code is not in the list. */
+fun countryPrefix(countries: Array<TdApi.CountryInfo>, iso: String): String? =
+    countries.firstOrNull { it.countryCode.equals(iso.trim(), true) }?.callingCodes?.firstOrNull { it.isNotEmpty() }?.let { "+$it" }
 
 /** "+39 333-123 4567" as "+393331234567"; null when it is not a number with a prefix (a + and 6 to 15 digits). */
 fun normalizePhone(raw: String): String? {

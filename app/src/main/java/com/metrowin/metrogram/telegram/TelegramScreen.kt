@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import android.telephony.TelephonyManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -129,6 +131,13 @@ internal fun duration(seconds: Int): String = when {
 @Composable
 private fun PhonePage(state: TgAuth.Phone, offline: Boolean, s: TgSession) {
     var phone by rememberSaveable { mutableStateOf("+") }
+    val context = LocalContext.current
+    // The country of the SIM or the network gives the prefix; no permission needed, and what the person already typed is kept.
+    LaunchedEffect(Unit) {
+        val tm = context.getSystemService(TelephonyManager::class.java)
+        val iso = tm?.simCountryIso.orEmpty().ifBlank { tm?.networkCountryIso.orEmpty() }
+        if (iso.isNotBlank()) s.callingPrefix(iso)?.let { if (phone == "+") phone = it }
+    }
     Page(R.string.tg_title_phone, offline) {
         PageNote(stringResource(R.string.tg_phone_note))
         MetroTextField(phone, { phone = it.take(24) }, stringResource(R.string.tg_phone_hint), Modifier.testTag("tg:phone"), keyboardType = KeyboardType.Phone, onSearch = { s.submitPhone(phone) })

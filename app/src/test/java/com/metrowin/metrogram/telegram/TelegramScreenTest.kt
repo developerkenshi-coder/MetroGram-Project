@@ -3,6 +3,9 @@ package com.metrowin.metrogram.telegram
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -144,6 +147,24 @@ class TelegramScreenTest {
         rule.onNodeWithTag("tg:offline").assertExists()
         push(td, TdApi.UpdateConnectionState(TdApi.ConnectionStateReady()))
         assertTrue(rule.onAllNodesWithTag("tg:offline").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun theNumberStartsWithThePrefixOfTheCountryOfTheSim() {
+        org.robolectric.Shadows.shadowOf(context.getSystemService(android.telephony.TelephonyManager::class.java)).setSimCountryIso("it")
+        val td = FakeTd()
+        td.answer = { f -> if (f is TdApi.GetCountries) TdApi.Countries(arrayOf(TdApi.CountryInfo("DE", "Deutschland", "Germany", "", false, arrayOf("49")), TdApi.CountryInfo("IT", "Italia", "Italy", "", false, arrayOf("39")))) else null }
+        start(td)
+        rule.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("tg:phone"))).assertTextEquals("+39")
+    }
+
+    @Test
+    fun aKnownPrefixIsNeverOverwrittenAndAnUnknownCountryLeavesThePlus() {
+        val c = arrayOf(TdApi.CountryInfo("IT", "Italia", "Italy", "", false, arrayOf("39")), TdApi.CountryInfo("XX", "X", "X", "", false, emptyArray()))
+        assertEquals("+39", countryPrefix(c, "it"))
+        assertEquals(null, countryPrefix(c, "xx"))
+        assertEquals(null, countryPrefix(c, "fr"))
+        assertEquals(null, countryPrefix(c, ""))
     }
 
     @Test
