@@ -73,6 +73,8 @@ import com.metrowin.metrogram.ui.Danger
 import com.metrowin.metrogram.ui.DialogFrame
 import com.metrowin.metrogram.ui.LocalAccent
 import com.metrowin.metrogram.ui.LocalMetroColors
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.metrowin.metrogram.ui.Mark
 import com.metrowin.metrogram.ui.MarkIcon
 import com.metrowin.metrogram.ui.MetroButton
@@ -162,9 +164,10 @@ internal fun TgConversationPage(
     // The dialogs sit over the page in a box of their own: in the frame (a column) they would be put under it.
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
-        ThreadTitle(c?.title.orEmpty(), c?.typing?.let { if (it.isBlank()) stringResource(R.string.tg_typing) else stringResource(R.string.tg_typing_names, it) }, c?.face, onInfo)
+        ThreadTitle(c?.title.orEmpty(), c?.kind == TgChatKind.Secret, c?.typing?.let { if (it.isBlank()) stringResource(R.string.tg_typing) else stringResource(R.string.tg_typing_names, it) }, c?.face, onInfo)
         ConnectionLine(offline, false, Modifier.padding(horizontal = 24.dp))
         NoticeLine(store, Modifier.padding(horizontal = 24.dp))
+        if (c != null && c.kind == TgChatKind.Secret) SecretBanner(c, s)
         c?.pinned?.let { p -> PinnedBar(p, Modifier.metroPress(onClick = { list = LIST_PINNED }).testTag("tg:pinbar")) }
         if (searching) MetroTextField(query, { query = it }, stringResource(R.string.tg_search_in), Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("tg:insearch"))
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -289,14 +292,20 @@ private fun PinnedBar(b: TgBubble, modifier: Modifier) {
 
 /** The page of a chat: the name of the app small, the chat large and lowercase, and under it who is writing. */
 @Composable
-private fun ThreadTitle(title: String, typing: String?, face: TgFace?, onInfo: () -> Unit) {
+private fun ThreadTitle(title: String, secret: Boolean, typing: String?, face: TgFace?, onInfo: () -> Unit) {
     // A tap on the title opens the page of information of the chat.
     Row(Modifier.fillMaxWidth().metroPress(onClick = onInfo).padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp).testTag("tg:titlebar"), verticalAlignment = Alignment.CenterVertically) {
         TgAvatar(title, 44.dp, face = face)
         Box(Modifier.width(12.dp))
         Column {
             AppTitleLine()
-            MetroText(title.lowercase(Locale.getDefault()), size = 36.sp, maxLines = 1, modifier = Modifier.testTag("tg:title"))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (secret) {
+                    val description = stringResource(R.string.tg_sc_lock_desc)
+                    MarkIcon(Mark.Lock, 24.dp, Modifier.padding(end = 6.dp).semantics { contentDescription = description }.testTag("tg:lock"), LocalAccent.current)
+                }
+                MetroText(title.lowercase(Locale.getDefault()), size = 36.sp, maxLines = 1, modifier = Modifier.testTag("tg:title"))
+            }
             typing?.let { MetroText(it, size = 13.sp, weight = FontWeight.Normal, color = LocalAccent.current, maxLines = 1, modifier = Modifier.testTag("tg:typing")) }
         }
     }

@@ -118,6 +118,9 @@ class TgSession(
     /** Devices, two steps, privacy, blocked people, proxies and space. */
     val account = TgAccount(store)
 
+    /** Secret chats. */
+    val secret = TgSecret(store)
+
     private val done: CompletableJob = Job()
 
     /** Ends when the client is closed and the database free. */

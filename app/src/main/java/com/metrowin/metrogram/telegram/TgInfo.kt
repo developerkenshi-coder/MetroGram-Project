@@ -45,7 +45,7 @@ class TgInfo(private val store: TgStore) {
             is TdApi.ChatTypeSecret -> TgChatKind.Secret
             else -> TgChatKind.Private
         }
-        val base = TgInfoData(chatId, c.title.orEmpty(), kind, null, "", null, 0, store.rightsIn(chatId), mute, protectedContent = c.hasProtectedContent)
+        val base = TgInfoData(chatId, c.title.orEmpty(), kind, null, "", null, 0, store.rightsIn(chatId), mute, protectedContent = c.hasProtectedContent || c.type is TdApi.ChatTypeSecret)
         return when (val t = c.type) {
             is TdApi.ChatTypePrivate -> person(base, t.userId)
             is TdApi.ChatTypeSecret -> person(base, t.userId)

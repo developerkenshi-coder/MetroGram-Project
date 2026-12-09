@@ -42,6 +42,10 @@ data class TgConv(
     val typing: String?, val canWrite: Boolean, val draft: String, val face: TgFace? = null,
     val rights: TgRights = TgRights(), val protectedContent: Boolean = false, val pinned: TgBubble? = null, val mentions: Int = 0, val sponsored: List<TgSponsored> = emptyList(),
     val topic: TgTopic? = null, val forum: Boolean = false,
+    /** For a secret chat: whether it is waiting, ready or closed; null for any other chat. */
+    val secret: TgSecretState? = null,
+    /** The time after which new messages disappear (a secret chat's self-destruct timer, or the auto-delete of a chat), in seconds; 0 for none. */
+    val autoDelete: Int = 0,
 )
 
 class TgContact(val id: Long, val name: String, val phone: String = "", val face: TgFace? = null)
@@ -61,6 +65,7 @@ class TgStore(
     private val lock = Any()
     private val chats = HashMap<Long, TdApi.Chat>()
     private val users = HashMap<Long, TdApi.User>()
+    private val secrets = HashMap<Int, TdApi.SecretChat>()
     private val askedUsers = HashSet<Long>()
     private val writing = HashMap<Long, HashMap<Long, Long>>()
     private val files = HashMap<Int, TdApi.File>()
@@ -220,6 +225,14 @@ class TgStore(
         }
     }
 
+    /** Nothing leaves a chat with protected content, and nothing leaves a secret chat at all: no copy, no forward, no save. */
+    private fun protectedOf(c: TdApi.Chat?) = c?.hasProtectedContent == true || c?.type is TdApi.ChatTypeSecret
+
+    /** The secret chat behind [c], as TDLib last said it, or null. */
+    internal fun secretOf(c: TdApi.Chat): TdApi.SecretChat? = (c.type as? TdApi.ChatTypeSecret)?.let { synchronized(lock) { secrets[it.secretChatId] } }
+
+    internal fun knowSecret(s: TdApi.SecretChat) { synchronized(lock) { secrets[s.id] = s }; publish() }
+
     private fun kindOf(c: TdApi.Chat): TgChatKind = when (val t = c.type) {
         is TdApi.ChatTypePrivate -> if (users[t.userId]?.type is TdApi.UserTypeBot) TgChatKind.Bot else TgChatKind.Private
         is TdApi.ChatTypeSecret -> TgChatKind.Secret
@@ -287,6 +300,8 @@ class TgStore(
             is TdApi.UpdateSupergroup -> { supergroups[u.supergroup.id] = u.supergroup; publish() }
             is TdApi.UpdateBasicGroup -> { basicGroups[u.basicGroup.id] = u.basicGroup; publish() }
             is TdApi.UpdateChatPermissions -> chat(u.chatId)?.let { it.permissions = u.permissions; publish() }
+            is TdApi.UpdateSecretChat -> { secrets[u.secretChat.id] = u.secretChat; publish() }
+            is TdApi.UpdateChatMessageAutoDeleteTime -> chat(u.chatId)?.let { it.messageAutoDeleteTime = u.messageAutoDeleteTime; publish() }
             is TdApi.UpdateChatHasProtectedContent -> chat(u.chatId)?.let { it.hasProtectedContent = u.hasProtectedContent; publish() }
             is TdApi.UpdateChatUnreadMentionCount -> chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount; publish() }
             is TdApi.UpdateChatAvailableReactions -> chat(u.chatId)?.let { it.availableReactions = u.availableReactions }
@@ -458,10 +473,11 @@ class TgStore(
         val c = chats[id]
         val kind = c?.let(::kindOf) ?: TgChatKind.Private
         val rights = rightsOf(c, statusOf(c), kind == TgChatKind.Channel, kind == TgChatKind.Group)
+        val secret = c?.let(::secretOf)?.let { secretStateOf(it) }
         _conv.value = TgConv(
             id, c?.title.orEmpty(), kind, groupAlbums(msgs.values.map { bubble(it, c) }), atStart, loadingOlder, writingNames(id),
-            rights.canWrite, draftOpened, face(c?.photo), rights, c?.hasProtectedContent == true, pinnedMessage?.let { bubble(it, c) }, c?.unreadMentionCount ?: 0,
-            sponsored.map(::sponsoredOf), openTopic, isForum(c),
+            rights.canWrite && secret != TgSecretState.Closed, draftOpened, face(c?.photo), rights, protectedOf(c), pinnedMessage?.let { bubble(it, c) }, c?.unreadMentionCount ?: 0,
+            sponsored.map(::sponsoredOf), openTopic, isForum(c), if (c?.type is TdApi.ChatTypeSecret) secret ?: TgSecretState.Pending else null, c?.messageAutoDeleteTime ?: 0,
         )
     }
 
@@ -550,7 +566,7 @@ class TgStore(
      */
     fun forward(messageIds: List<Long>, to: List<Long>, withoutAuthor: Boolean) {
         val id: Long
-        synchronized(lock) { id = openId; if (id == 0L || chats[id]?.hasProtectedContent == true) return }
+        synchronized(lock) { id = openId; if (id == 0L || protectedOf(chats[id])) return }
         to.forEach { fire(TdApi.ForwardMessages(it, null, id, messageIds.toLongArray(), null, withoutAuthor, false)) }
     }
 

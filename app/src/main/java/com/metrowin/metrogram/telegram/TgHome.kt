@@ -282,6 +282,7 @@ private fun ChatRow(row: TgChatRow, modifier: Modifier) {
         else -> lineOf(row.preview.kind, row.preview.text) to false
     }
     val pinned = stringResource(R.string.tg_pinned)
+    val secretDescription = stringResource(R.string.tg_sc_lock_desc)
     val muted = stringResource(R.string.tg_muted)
     Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         TgAvatar(row.title, 48.dp, face = row.face)
@@ -289,6 +290,7 @@ private fun ChatRow(row: TgChatRow, modifier: Modifier) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (row.kind == TgChatKind.Private) MarkIcon(Mark.Person, 16.dp, Modifier.padding(end = 4.dp), colors.subtle)
+                else if (row.kind == TgChatKind.Secret) MarkIcon(Mark.Lock, 16.dp, Modifier.padding(end = 4.dp).semantics { contentDescription = secretDescription }.testTag("tg:lockicon"), accent)
                 MetroText(row.title, Modifier.weight(1f, fill = false), size = 22.sp, weight = if (row.unread > 0) FontWeight.SemiBold else FontWeight.Light, maxLines = 1)
                 kind?.let { MetroText(it, Modifier.padding(start = 6.dp).testTag("tg:kind"), size = 12.sp, weight = FontWeight.SemiBold, color = accent, maxLines = 1) }
             }

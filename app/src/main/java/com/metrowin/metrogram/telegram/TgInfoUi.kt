@@ -122,7 +122,7 @@ private fun Choice(text: String, on: Boolean, tag: String, modifier: Modifier = 
     ) { MetroText(text, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
 }
 
-private enum class Ask { Clear, Leave, Block, Revoke }
+private enum class Ask { Clear, Leave, Block, Revoke, Secret }
 
 /**
  * The page of information of a chat (a tap on its title): the photo, name, description, link, the number of members, the notifications, what is shared,
@@ -254,8 +254,11 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
             }
         }
 
+        if (d.kind == TgChatKind.Secret) SecretSection(chatId, s)
         // The commands that change something: each asks first.
         Box(Modifier.size(6.dp))
+        // A secret chat is made with a person (not a bot, not a group): it asks first, since it stays on this phone only.
+        if (d.kind == TgChatKind.Private && d.userId != 0L && !d.bot) MetroButton(stringResource(R.string.tg_sc_start), Modifier.fillMaxWidth().testTag("tg:info:secret")) { ask = Ask.Secret }
         if (d.userId != 0L) MetroButton(
             stringResource(if (d.blocked) R.string.tg_g_unblock else R.string.tg_g_block), Modifier.fillMaxWidth().testTag("tg:info:block"), if (d.blocked) ButtonRole.Normal else ButtonRole.Danger,
         ) { if (d.blocked) scope.launch { if (s.info.block(d.userId, false)) refresh++ } else ask = Ask.Block }
@@ -278,6 +281,10 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
                 { close(); scope.launch { if (s.info.leave(chatId)) onGone() } }, close,
             )
             Ask.Block -> ConfirmDialog(stringResource(R.string.tg_g_block), stringResource(R.string.tg_g_block_text), stringResource(R.string.tg_g_block), "tg:ask", { close(); scope.launch { if (s.info.block(d.userId, true)) refresh++ } }, close)
+            Ask.Secret -> ConfirmDialog(
+                stringResource(R.string.tg_sc_start_title), stringResource(R.string.tg_sc_start_text), stringResource(R.string.tg_sc_start_go), "tg:ask",
+                { close(); scope.launch { s.secret.start(d.userId)?.let(onOpen) } }, close,
+            )
             Ask.Revoke -> ConfirmDialog(
                 stringResource(R.string.tg_g_revoke), stringResource(R.string.tg_g_revoke_text), stringResource(R.string.tg_g_revoke), "tg:ask",
                 { val l = revoking; close(); scope.launch { if (l != null && s.info.revokeInvite(chatId, l)) invites = s.info.invites(chatId) } }, close,
