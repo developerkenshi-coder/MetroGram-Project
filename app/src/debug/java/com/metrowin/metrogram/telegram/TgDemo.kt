@@ -34,6 +34,12 @@ class TgDemo : TdGateway {
         return TdApi.File(id, size, 0, TdApi.LocalFile(path, true, true, state == 1, state == 2, 0, 0, if (state == 2) size else got), TdApi.RemoteFile("r$id", "u$id", false, false, 0))
     }
 
+    private fun demoBirthday(userId: Long): TdApi.Birthdate? = when (userId) {
+        1L -> java.time.LocalDate.now().plusDays(3).let { TdApi.Birthdate(it.dayOfMonth, it.monthValue, 1990) }
+        5L -> java.time.LocalDate.now().plusDays(12).let { TdApi.Birthdate(it.dayOfMonth, it.monthValue, 0) }
+        else -> null
+    }
+
     private fun demoName(id: Int) = when (id) { 201 -> "video.mp4"; 202 -> "thumb.jpg"; 211 -> "voice.m4a"; 221 -> "song.m4a"; 231 -> "report.pdf"; 241 -> "sticker.webp"; 242 -> "tgs.tgs"; else -> "p$id.jpg" }
 
     private fun draw(id: Int, f: File) {
@@ -259,7 +265,7 @@ class TgDemo : TdGateway {
     override suspend fun send(function: TdApi.Function<*>): TdApi.Object = when (function) {
         is TdApi.SetOption -> { if (function.name == "notification_group_count_max") startIncoming(); TdApi.Ok() }
         is TdApi.SetTdlibParameters -> { queue.trySend(TdApi.UpdateAuthorizationState(TdApi.AuthorizationStateReady())); TdApi.Ok() }
-        is TdApi.GetMe -> TdApi.User().apply { id = DEMO_ME; firstName = "Demo"; lastName = "Account" }
+        is TdApi.GetMe -> TdApi.User().apply { id = DEMO_ME; firstName = "Demo"; lastName = "Account"; phoneNumber = "393330000000"; usernames = TdApi.Usernames(arrayOf("demo_account"), emptyArray(), "demo_account", emptyArray(), "") }
         // Messages to be sent later (chat 1 has one), and who a group message can be answered in private (Hiking club only).
         is TdApi.GetChatScheduledMessages -> if (function.chatId == 1L) TdApi.Messages(1, arrayOf(text(50, 1, "Happy birthday! (scheduled)", true, 0).apply { schedulingState = TdApi.MessageSchedulingStateSendAtDate(now + 86_400, 0) })) else TdApi.Messages(0, emptyArray())
         is TdApi.GetMessageProperties -> TdApi.MessageProperties().apply { canBeRepliedInAnotherChat = function.chatId == 3L; canBeDeletedForAllUsers = true; canGetLink = function.chatId == 3L || function.chatId == 4L }
@@ -322,7 +328,7 @@ class TgDemo : TdGateway {
             members = demoMembers()
         }
         is TdApi.GetSupergroupMembers -> TdApi.ChatMembers(3, demoMembers())
-        is TdApi.GetUserFullInfo -> TdApi.UserFullInfo().apply { bio = TdApi.FormattedText("Maths, engines and notes.", emptyArray()); groupInCommonCount = 1 ; if (function.userId == 8L) botInfo = TdApi.BotInfo().apply { commands = arrayOf(TdApi.BotCommand("start", "Begin", false), TdApi.BotCommand("help", "What I can do", false)); menuButton = TdApi.BotMenuButton("Open", "https://example.org/app") } }
+        is TdApi.GetUserFullInfo -> TdApi.UserFullInfo().apply { bio = TdApi.FormattedText("Maths, engines and notes.", emptyArray()); groupInCommonCount = 1 ; birthdate = demoBirthday(function.userId); if (function.userId == 8L) botInfo = TdApi.BotInfo().apply { commands = arrayOf(TdApi.BotCommand("start", "Begin", false), TdApi.BotCommand("help", "What I can do", false)); menuButton = TdApi.BotMenuButton("Open", "https://example.org/app") } }
         is TdApi.GetChatPinnedMessage -> if (function.chatId == 3L) groupPosts(3)[1] else TdApi.Error(404, "Not Found")
         is TdApi.SearchChatMessages -> when (function.filter) {
             is TdApi.SearchMessagesFilterPinned -> TdApi.FoundChatMessages(2, groupPosts(3).toTypedArray(), 0)
@@ -363,6 +369,10 @@ class TgDemo : TdGateway {
             TdApi.StorageStatisticsByChat(1, 38_000_000L, 55, emptyArray()), TdApi.StorageStatisticsByChat(2, 22_000_000L, 35, emptyArray()),
         ))
         is TdApi.GetStorageStatisticsFast -> TdApi.StorageStatisticsFast(48_000_000L, 120, 12_000_000L, 0L, 0L)
+        // Ideas 35, 36, 49 and 98: the phone book is not matched with anyone, the profile has no more photos, another device is let in, two birthdays are near.
+        is TdApi.ImportContacts -> TdApi.ImportedContacts().apply { userIds = LongArray(function.contacts.size); importerCount = IntArray(function.contacts.size) }
+        is TdApi.GetUserProfilePhotos -> TdApi.ChatPhotos(0, emptyArray())
+        is TdApi.ConfirmQrCodeAuthentication -> TdApi.Session().apply { id = 77; applicationName = "Telegram Desktop"; deviceModel = "Demo PC" }
         is TdApi.GetContacts -> TdApi.Users(3, longArrayOf(1, 5, 6))
         // L4: translation, polls, stickers, GIFs, emoji, bots, mini apps, live location, posts to read offline (everything made up; no network).
         is TdApi.TranslateMessageText -> fmt("[demo translation to ${function.toLanguageCode}] Hello, this is the translated text.")

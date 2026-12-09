@@ -16,7 +16,7 @@ Licence: Apache License 2.0. <https://www.openssl.org>
 
 ## ZXing
 
-`com.google.zxing:core` 3.5.3, draws the QR code of the login by QR.
+`com.google.zxing:core` 3.5.3, draws the QR codes (the login by QR, the profile, a shared proxy) and reads the QR code of another device or of a proxy from a photo.
 Licence: Apache License 2.0. <https://github.com/zxing/zxing>
 
 ## AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines

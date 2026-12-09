@@ -22,6 +22,7 @@ MetroGram is an unofficial Telegram client. It is free software (GPL-3.0); you c
 | `RECORD_AUDIO` | Voice messages; asked only the first time you record. |
 | `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` | Send your position, or share it live; asked only when you do, with a confirmation. |
 | `FOREGROUND_SERVICE_LOCATION` | Keep a live location going with the screen off: a notification that names no chat and has a stop button; it ends at its time, on log out and with the panic wipe. |
+| `READ_CONTACTS` | Only when you press "import the phone book" and say yes in the window that explains it: the names and numbers are read, kept in memory only while the page is open, and sent to Telegram only if you confirm the import. Never asked at start; the app works without it. |
 | `USE_BIOMETRIC` | Unlock the app with your fingerprint or face (an option; the system does the check, the app never sees it). |
 | `POST_NOTIFICATIONS` | Show notifications (only if you turn them on). |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | The real-time notification mode (an option): a permanent notification and a connection kept open to Telegram. |
@@ -38,6 +39,7 @@ The camera needs no permission (the system camera app takes the picture); pictur
 - The TDLib database is encrypted with a random key that is kept only inside the Android Keystore of this phone. The app lock (PIN or password, optional) protects the screen; it is not a second layer of encryption. The code is kept only as a slow salted hash.
 - Secret chats exist only on this phone, and the app keeps their screen protected (no screenshots, nothing in Recents) and never shows them in a notification.
 - No message text, name or number is written in the logs.
+- Accounts: with more than one account each one has its own TDLib database and key, and the list of accounts is sealed with the Keystore like the rest. Your favorites and the birthdays of your contacts are kept only on the phone, sealed; the daily birthday reminder is a local notification and sends nothing. Logging out with deletion and the panic wipe leave every account and erase all of it.
 
 ## How to delete it
 
@@ -67,6 +69,7 @@ MetroGram è un client Telegram non ufficiale. È software libero (GPL-3.0): si 
 | `RECORD_AUDIO` | I messaggi vocali; chiesto solo la prima volta che registri. |
 | `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` | Inviare la posizione o condividerla dal vivo; chiesti solo quando lo fai, con conferma. |
 | `FOREGROUND_SERVICE_LOCATION` | Tenere viva la posizione dal vivo a schermo spento: una notifica che non nomina la chat e ha il tasto «ferma»; finisce all'ora stabilita, all'uscita e con la cancellazione di panico. |
+| `READ_CONTACTS` | Solo quando premi «importa la rubrica» e dici sì nella finestra che lo spiega: nomi e numeri si leggono, restano in memoria solo finché la pagina è aperta e vanno a Telegram solo se confermi l'importazione. Mai chiesto all'avvio; l'app funziona anche senza. |
 | `USE_BIOMETRIC` | Sbloccare l'app con impronta o volto (opzione; il controllo lo fa il sistema, l'app non lo vede). |
 | `POST_NOTIFICATIONS` | Mostrare le notifiche (solo se le attivi). |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Il modo notifiche in tempo reale (opzione): una notifica fissa e una connessione tenuta aperta con Telegram. |
@@ -83,6 +86,7 @@ La fotocamera non chiede permessi (scatta l'app fotocamera di sistema); foto e f
 - Il database di TDLib è cifrato con una chiave casuale che vive solo nel Keystore di Android di questo telefono. Il blocco dell'app (PIN o password, opzionale) protegge lo schermo; non è un secondo strato di cifratura. Il codice è conservato solo come hash lento con sale.
 - Le chat segrete esistono solo su questo telefono; l'app ne tiene protetto lo schermo (niente schermate, niente anteprima in Recenti) e non le mostra mai in una notifica.
 - Nei log non finisce testo di messaggi, nomi o numeri.
+- Account: con più di un account ognuno ha il suo database TDLib e la sua chiave, e l'elenco degli account è sigillato col Keystore come il resto. I preferiti e i compleanni dei contatti stanno solo sul telefono, sigillati; il promemoria giornaliero dei compleanni è una notifica locale e non invia nulla. L'uscita con cancellazione e la cancellazione di panico escono da tutti gli account e cancellano tutto.
 
 ## Come cancellarli
 
