@@ -59,4 +59,6 @@
     <string name="tg_m_data_none">Ainda nada contado.</string>
     <string name="tg_m_data_row">Wi-Fi %1$s · móveis %2$s · roaming %3$s</string>
     <string name="tg_m_data_reset">Zerar o contador</string>
+    <string name="tg_m_buffering">Carregando o vídeo…</string>
+    <string name="tg_m_pip">Janela pequena</string>
 </resources>

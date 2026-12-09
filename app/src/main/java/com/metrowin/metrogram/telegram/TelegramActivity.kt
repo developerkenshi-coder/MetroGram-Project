@@ -72,11 +72,23 @@ class TelegramActivity : MetroActivity() {
         TgOpen.offer(i)
     }
 
+    // The small window of a playing video (the button of the viewer, or the home key while a video plays). The app does not lock while it is shown: it is not stopped.
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (TgPip.playing) TgPip.enter(this)
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        TgPip.setActive(isInPictureInPictureMode)
+    }
+
     override fun onStop() {
         super.onStop()
         AppLock.leave(this)
         Telegram.foreground = false
         TgPlayer.stop()
+        TgPip.setActive(false)
     }
 
     override fun onDestroy() {

@@ -223,10 +223,22 @@ class TgMediaScreenTest {
         text("pair").assertIsDisplayed()
     }
 
-    @Test fun aVideoShowsItsLengthAndSizeAndWaitsForItsFile() {
+    @Test fun aVideoShowsItsLengthAndSizeAndOpensAtOnceWhenItStreams() {
         history = listOf(media(7, 5, videoContent(tdFile(31, 5_000_000), tdFile(32), 65)))
         start()
         text("1:05 · 4.8 MB").assertIsDisplayed()
+        node("tg:media").performClick()
+        rule.waitForIdle()
+        // It streams: the viewer opens and waits for the first bytes while the download starts at the priority of a touch.
+        assertEquals(31, last<TdApi.DownloadFile>()?.fileId)
+        assertEquals(32, last<TdApi.DownloadFile>()?.priority)
+        node("tg:viewer").assertIsDisplayed()
+    }
+
+    @Test fun aVideoThatDoesNotStreamWaitsForItsWholeFile() {
+        val plain = TdApi.MessageVideo(TdApi.Video(65, 640, 480, "c.mp4", "video/mp4", false, false, null, TdApi.Thumbnail(TdApi.ThumbnailFormatJpeg(), 320, 240, tdFile(32)), tdFile(31, 5_000_000)), emptyArray(), emptyArray(), null, 0, ft(""), false, false, false)
+        history = listOf(media(7, 5, plain))
+        start()
         node("tg:media").performClick()
         rule.waitForIdle()
         assertEquals(31, last<TdApi.DownloadFile>()?.fileId)

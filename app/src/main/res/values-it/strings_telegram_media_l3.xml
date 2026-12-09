@@ -59,4 +59,6 @@
     <string name="tg_m_data_none">Ancora niente di contato.</string>
     <string name="tg_m_data_row">Wi-Fi %1$s · mobili %2$s · roaming %3$s</string>
     <string name="tg_m_data_reset">Azzera il contatore</string>
+    <string name="tg_m_buffering">Carico il video…</string>
+    <string name="tg_m_pip">Finestra piccola</string>
 </resources>

@@ -59,4 +59,6 @@
     <string name="tg_m_data_none">Rien de compté pour l’instant.</string>
     <string name="tg_m_data_row">Wi-Fi %1$s · mobiles %2$s · itinérance %3$s</string>
     <string name="tg_m_data_reset">Remettre le compteur à zéro</string>
+    <string name="tg_m_buffering">Chargement de la vidéo…</string>
+    <string name="tg_m_pip">Petite fenêtre</string>
 </resources>

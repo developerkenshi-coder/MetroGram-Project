@@ -59,4 +59,6 @@
     <string name="tg_m_data_none">Nothing counted yet.</string>
     <string name="tg_m_data_row">Wi-Fi %1$s · mobile %2$s · roaming %3$s</string>
     <string name="tg_m_data_reset">Reset the counter</string>
+    <string name="tg_m_buffering">Loading the video…</string>
+    <string name="tg_m_pip">Small window</string>
 </resources>

@@ -2,7 +2,6 @@ package com.metrowin.metrogram.telegram
 
 import android.os.Build
 import android.widget.Toast
-import android.widget.VideoView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,6 +24,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -95,7 +95,8 @@ internal fun TgViewer(items: List<TgBubble>, startId: Long, store: TgStore, onFo
         HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed, key = { items.getOrNull(it)?.id ?: it }) { page ->
             ViewerPage(items[page], pager.currentPage == page, store, { z -> if (pager.currentPage == page) zoomed = z }, { chrome = !chrome }, { closing = it }, onClose)
         }
-        if (chrome) {
+        val pip by TgPip.active.collectAsState()
+        if (chrome && !pip) {
             Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 MetroText("✕", Modifier.metroPress(onClick = onClose).padding(8.dp).testTag("tg:viewer:close"), size = 22.sp, weight = FontWeight.SemiBold, color = Color.White)
                 MetroText("${pager.currentPage + 1} / ${items.size}", Modifier.weight(1f).padding(start = 8.dp).testTag("tg:viewer:count"), size = 16.sp, weight = FontWeight.Normal, color = Color.White, maxLines = 1)
@@ -133,7 +134,7 @@ private fun nameOf(b: TgBubble): String = when (val m = b.media) {
 }
 
 @Composable
-private fun ViewerPage(b: TgBubble, active: Boolean, store: TgStore, onZoomed: (Boolean) -> Unit, onTap: () -> Unit, onDrag: (Float) -> Unit, onClose: () -> Unit) {
+internal fun ViewerPage(b: TgBubble, active: Boolean, store: TgStore, onZoomed: (Boolean) -> Unit, onTap: () -> Unit, onDrag: (Float) -> Unit, onClose: () -> Unit) {
     when (val m = b.media) {
         is TgMedia.Photo -> PhotoPage(m, active, store, onZoomed, onTap, onDrag, onClose)
         is TgMedia.Clip -> ClipPage(m, active, store, onTap)
@@ -201,44 +202,5 @@ private fun PhotoPage(m: TgMedia.Photo, active: Boolean, store: TgStore, onZoome
             Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y + drag }, contentScale = ContentScale.Fit,
         )
         if (full != null && !full.done) Ring(full, false, 56.dp, Color.White, { if (full.loading) store.cancelDownload(full.id) else store.download(full.id, 32) })
-    }
-}
-
-@Composable
-private fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: () -> Unit) {
-    val path = m.file.path?.takeIf { m.file.done }
-    var view by remember { mutableStateOf<VideoView?>(null) }
-    var frac by remember { mutableFloatStateOf(0f) }
-    var paused by remember { mutableStateOf(false) }
-    val loop = m.kind == ClipKind.Animation
-    LaunchedEffect(view, active) {
-        while (active && view != null) {
-            view?.let { v -> if (v.duration > 0) frac = v.currentPosition.toFloat() / v.duration }
-            delay(250)
-        }
-    }
-    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { onTap() }) }.testTag("tg:viewer:clip"), contentAlignment = Alignment.Center) {
-        if (path != null && active) {
-            // The video player of Android: one View, no extra library. It plays the whole file (a video not yet down is not played).
-            AndroidView(
-                factory = { ctx ->
-                    VideoView(ctx).apply {
-                        setVideoPath(path)
-                        setOnPreparedListener { mp -> mp.isLooping = loop; if (loop) mp.setVolume(0f, 0f); start() }
-                        view = this
-                    }
-                },
-                Modifier.fillMaxSize(),
-            )
-            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp).fillMaxWidth().padding(horizontal = 24.dp)) {
-                MetroText(if (paused) "▶" else "❚❚", Modifier.metroPress(onClick = { view?.let { v -> if (v.isPlaying) { v.pause(); paused = true } else { v.start(); paused = false } } }).padding(8.dp).testTag("tg:viewer:pause"), size = 20.sp, weight = FontWeight.SemiBold, color = Color.White)
-                Box(Modifier.weight(1f).align(Alignment.CenterVertically).height(4.dp).background(Color.White.copy(alpha = 0.3f))) {
-                    Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).height(4.dp).background(Color.White))
-                }
-            }
-        } else {
-            TgPicture(m.thumb?.file, m.mini, Modifier.fillMaxSize(), 1200, ContentScale.Fit)
-            Ring(m.file, false, 56.dp, Color.White, { if (m.file.loading) store.cancelDownload(m.file.id) else store.download(m.file.id, 32) })
-        }
     }
 }

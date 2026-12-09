@@ -59,4 +59,6 @@
     <string name="tg_m_data_none">Noch nichts gezählt.</string>
     <string name="tg_m_data_row">WLAN %1$s · mobil %2$s · Roaming %3$s</string>
     <string name="tg_m_data_reset">Zähler zurücksetzen</string>
+    <string name="tg_m_buffering">Video wird geladen …</string>
+    <string name="tg_m_pip">Kleines Fenster</string>
 </resources>

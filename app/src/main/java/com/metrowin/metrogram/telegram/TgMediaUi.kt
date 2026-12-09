@@ -139,15 +139,21 @@ private fun Thumb(b: TgBubble, store: TgStore?, onView: (Long) -> Unit, onLong: 
         is TgMedia.Clip -> m.thumb?.file to m
         else -> null to null
     }
-    // A video is looked at only when whole; a photo opens as soon as the size of the bubble is here.
+    // A video is looked at when whole (or, if it streams, while it comes); a photo opens as soon as the size of the bubble is here.
     val gate = if (m is TgMedia.Clip) m.file else shown
     val sending = b.send == TgSend.Sending
     val up = transferOf(m)
     // A picture or video behind a spoiler stays covered until a touch; nothing of it shows (not even the tiny preview) and nothing comes down for it by that touch.
     var hidden by remember(b.id, b.spoiler) { mutableStateOf(b.spoiler) }
     val cover = stringResource(R.string.tg_spoiler)
+    // A video that Telegram lets play while it comes down opens at once; the download starts with the touch (on the ring as well).
+    val streamTap = m is TgMedia.Clip && m.streams && m.kind == ClipKind.Video && !sending && !m.file.done
+    val tap = {
+        if (streamTap) { (m as TgMedia.Clip).file.let { f -> if (!f.loading) store?.download(f.id, 32) }; onView(b.id) }
+        else tapFile(store, if (sending) null else gate) { onView(b.id) }
+    }
     Box(
-        modifier.background(Color.Black.copy(alpha = 0.15f)).metroPress(onClick = { if (hidden) hidden = false else tapFile(store, if (sending) null else gate) { onView(b.id) } }, onLongClick = onLong)
+        modifier.background(Color.Black.copy(alpha = 0.15f)).metroPress(onClick = { if (hidden) hidden = false else tap() }, onLongClick = onLong)
             .then(if (hidden) Modifier.semantics { contentDescription = cover } else Modifier).testTag("tg:media"),
         contentAlignment = Alignment.Center,
     ) {
@@ -159,7 +165,7 @@ private fun Thumb(b: TgBubble, store: TgStore?, onView: (Long) -> Unit, onLong: 
         }
         TgPicture(shown, m.mini, Modifier.matchParentSize())
         if (sending) Ring(up, true, 44.dp, Color.White, { store?.delete(b.id, false) })
-        else if (gate != null && !gate.done) Ring(gate, false, 44.dp, Color.White, { tapFile(store, gate) {} })
+        else if (gate != null && !gate.done) Ring(gate, false, 44.dp, Color.White, { if (streamTap) tap() else tapFile(store, gate) {} })
         else if (m is TgMedia.Clip) MetroText("▶", size = if (m.kind == ClipKind.Round) 24.sp else 28.sp, weight = FontWeight.SemiBold, color = Color.White)
         if (thumb != null) {
             val label = when (thumb.kind) {

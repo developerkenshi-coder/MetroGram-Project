@@ -6,6 +6,8 @@ import org.drinkless.tdlib.TdApi
 /** A file of TDLib as the screens need it: where it is on this phone when it is whole, how far a download or an upload went. Nothing of its path is ever logged. */
 class TgFile(
     val id: Int, val size: Long, val path: String?, val done: Boolean, val loading: Boolean, val got: Long, val uploading: Boolean, val sent: Long,
+    /** How many bytes from the start of the file are down in one piece: what a video can play while it still downloads. */
+    val prefix: Long = 0,
 ) {
     /** 0..1 of the download, or of the upload while one runs; 0 when the size is not known. */
     val progress: Float get() {
@@ -21,7 +23,7 @@ fun fileOf(f: TdApi.File?): TgFile? {
     // A file this phone made (an outgoing one) is whole on disk with nothing to download.
     return TgFile(
         f.id, maxOf(f.size, f.expectedSize), path, local?.isDownloadingCompleted == true && path != null, local?.isDownloadingActive == true,
-        local?.downloadedSize ?: 0, f.remote?.isUploadingActive == true, f.remote?.uploadedSize ?: 0,
+        local?.downloadedSize ?: 0, f.remote?.isUploadingActive == true, f.remote?.uploadedSize ?: 0, local?.downloadedPrefixSize ?: 0,
     )
 }
 
@@ -35,7 +37,7 @@ sealed interface TgMedia {
     val mini: ByteArray? get() = null
 
     class Photo(val sizes: List<TgPic>, override val mini: ByteArray?, val w: Int, val h: Int) : TgMedia
-    class Clip(val kind: ClipKind, val file: TgFile, val thumb: TgPic?, override val mini: ByteArray?, val duration: Int, val w: Int, val h: Int, val name: String) : TgMedia
+    class Clip(val kind: ClipKind, val file: TgFile, val thumb: TgPic?, override val mini: ByteArray?, val duration: Int, val w: Int, val h: Int, val name: String, val streams: Boolean = false) : TgMedia
     class Voice(val file: TgFile, val duration: Int) : TgMedia
     class Audio(val file: TgFile, val duration: Int, val title: String, val performer: String, val name: String) : TgMedia
     class Doc(val file: TgFile, val name: String, val mime: String, val thumb: TgPic?, override val mini: ByteArray?) : TgMedia
@@ -62,7 +64,7 @@ private fun photoOf(p: TdApi.Photo?, f: (TdApi.File?) -> TgFile?): TgMedia.Photo
 /** The media of a message, or null for a message of words only. [f] gives the latest state of a file (the one TDLib told in its updates). */
 fun mediaOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgMedia? = when (c) {
     is TdApi.MessagePhoto -> photoOf(c.photo, f)
-    is TdApi.MessageVideo -> c.video?.let { v -> f(v.video)?.let { TgMedia.Clip(ClipKind.Video, it, pic(v.thumbnail, f), v.minithumbnail?.data, v.duration, v.width, v.height, v.fileName.orEmpty()) } }
+    is TdApi.MessageVideo -> c.video?.let { v -> f(v.video)?.let { TgMedia.Clip(ClipKind.Video, it, pic(v.thumbnail, f), v.minithumbnail?.data, v.duration, v.width, v.height, v.fileName.orEmpty(), v.supportsStreaming) } }
     is TdApi.MessageAnimation -> c.animation?.let { a -> f(a.animation)?.let { TgMedia.Clip(ClipKind.Animation, it, pic(a.thumbnail, f), a.minithumbnail?.data, a.duration, a.width, a.height, a.fileName.orEmpty()) } }
     is TdApi.MessageVideoNote -> c.videoNote?.let { v -> f(v.video)?.let { TgMedia.Clip(ClipKind.Round, it, pic(v.thumbnail, f), v.minithumbnail?.data, v.duration, v.length, v.length, "") } }
     is TdApi.MessageVoiceNote -> c.voiceNote?.let { v -> f(v.voice)?.let { TgMedia.Voice(it, v.duration) } }

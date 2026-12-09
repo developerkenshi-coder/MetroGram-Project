@@ -1,0 +1,148 @@
+package com.metrowin.metrogram.telegram
+
+import android.app.Activity
+import android.media.MediaPlayer
+import android.media.PlaybackParams
+import android.view.Surface
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.metrowin.metrogram.R
+import com.metrowin.metrogram.ui.MetroText
+import com.metrowin.metrogram.ui.metroPress
+import kotlinx.coroutines.delay
+
+/**
+ * The page of a video in the viewer. It plays the file with the player of Android on a surface of its own: the whole file when it is down, or, for a video that Telegram marks as streaming,
+ * the part that is down while the rest still comes (a read waits for its bytes, see [TgStreamSource]). From the bar: pause, a touch on the line to go to a place, the speed (1, 1.5, 2, slow),
+ * the small window (picture-in-picture). Where the video was left is kept (only in the middle of it) and taken up the next time. The download starts at a touch, never by itself.
+ */
+@Composable
+internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: () -> Unit) {
+    val context = LocalContext.current
+    val file by rememberUpdatedState(m.file)
+    val loop = m.kind == ClipKind.Animation
+    val ready = file.path != null && (file.done || (m.streams && file.prefix >= STREAM_MIN))
+    var surface by remember { mutableStateOf<Surface?>(null) }
+    var player by remember { mutableStateOf<MediaPlayer?>(null) }
+    var paused by remember { mutableStateOf(false) }
+    var speed by remember { mutableFloatStateOf(1f) }
+    var pos by remember { mutableIntStateOf(0) }
+    var len by remember { mutableIntStateOf(0) }
+    val pip by TgPip.active.collectAsState()
+
+    val pipLabel = stringResource(R.string.tg_m_pip)
+
+    fun applySpeed(p: MediaPlayer) { runCatching { p.playbackParams = PlaybackParams().setSpeed(speed) } }
+
+    DisposableEffect(ready && active, surface) {
+        val sf = surface
+        val path = file.path
+        if (!ready || !active || sf == null || path == null) return@DisposableEffect onDispose {}
+        val mp = MediaPlayer()
+        try {
+            if (file.done) mp.setDataSource(path) else mp.setDataSource(TgStreamSource(path, file.size, { file.prefix }, { file.done }))
+            mp.setSurface(sf)
+            mp.isLooping = loop
+            if (loop) mp.setVolume(0f, 0f)
+            val start = if (loop) 0 else store.box.position(m.file.id)
+            mp.setOnPreparedListener { p -> len = p.duration; if (start > 0 && start < p.duration) p.seekTo(start); p.start(); applySpeed(p); paused = false }
+            mp.setOnErrorListener { _, _, _ -> true }
+            mp.prepareAsync()
+            player = mp
+        } catch (_: Exception) { runCatching { mp.release() } }
+        onDispose {
+            if (!loop) store.box.setPosition(m.file.id, runCatching { mp.currentPosition }.getOrDefault(0), runCatching { mp.duration }.getOrDefault(0))
+            TgPip.playing = false
+            runCatching { mp.release() }
+            if (player === mp) player = null
+        }
+    }
+    LaunchedEffect(player, active) {
+        var sinceSave = 0
+        while (active && player != null) {
+            player?.let { p ->
+                runCatching { pos = p.currentPosition; len = p.duration; TgPip.playing = p.isPlaying; if (p.isPlaying && TgPip.ratio.numerator != m.w && m.w > 0) TgPip.ratio = TgPip.shape(m.w, m.h) }
+            }
+            if (!loop && ++sinceSave >= 20) { sinceSave = 0; store.box.setPosition(m.file.id, pos, len) }
+            delay(250)
+        }
+    }
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { onTap() }) }.testTag("tg:viewer:clip"), contentAlignment = Alignment.Center) {
+        if (ready && active) {
+            AndroidView(
+                factory = { ctx ->
+                    SurfaceView(ctx).apply {
+                        holder.addCallback(object : SurfaceHolder.Callback {
+                            override fun surfaceCreated(h: SurfaceHolder) { surface = h.surface }
+                            override fun surfaceChanged(h: SurfaceHolder, f: Int, w: Int, hh: Int) {}
+                            override fun surfaceDestroyed(h: SurfaceHolder) { surface = null }
+                        })
+                    }
+                },
+                Modifier.fillMaxWidth().aspectRatio(if (m.w > 0 && m.h > 0) m.w.toFloat() / m.h else 16f / 9f).testTag("tg:viewer:surface"),
+            )
+            if (!pip) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp).fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                MetroText(
+                    if (paused) "▶" else "❚❚",
+                    Modifier.metroPress(onClick = { player?.let { p -> if (p.isPlaying) { p.pause(); paused = true } else { p.start(); applySpeed(p); paused = false } } }).padding(8.dp).testTag("tg:viewer:pause"),
+                    size = 20.sp, weight = FontWeight.SemiBold, color = Color.White,
+                )
+                Box(
+                    Modifier.weight(1f).height(28.dp).pointerInput(len) { detectTapGestures { o -> player?.takeIf { len > 0 }?.let { p -> p.seekTo((len * (o.x / size.width)).toInt()) } } }.testTag("tg:viewer:seek"),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Box(Modifier.fillMaxWidth().height(4.dp).background(Color.White.copy(alpha = 0.3f)))
+                    Box(Modifier.fillMaxWidth(if (len > 0) (pos.toFloat() / len).coerceIn(0f, 1f) else 0f).height(4.dp).background(Color.White))
+                }
+                if (!loop) MetroText(
+                    speedText(speed), Modifier.padding(start = 8.dp).border(1.dp, Color.White).metroPress(onClick = { speed = nextVideoSpeed(speed); player?.takeIf { it.isPlaying }?.let(::applySpeed) }).padding(horizontal = 8.dp, vertical = 4.dp).testTag("tg:viewer:speed"),
+                    size = 14.sp, weight = FontWeight.SemiBold, color = Color.White,
+                )
+                MetroText(
+                    "▣", Modifier.padding(start = 8.dp).semantics { contentDescription = pipLabel }.border(1.dp, Color.White).metroPress(onClick = { (context as? Activity)?.let { TgPip.ratio = TgPip.shape(m.w, m.h); TgPip.enter(it) } }).padding(horizontal = 8.dp, vertical = 4.dp).testTag("tg:viewer:pip"),
+                    size = 14.sp, weight = FontWeight.SemiBold, color = Color.White,
+                )
+            }
+        } else {
+            TgPicture(m.thumb?.file, m.mini, Modifier.fillMaxSize(), 1200, androidx.compose.ui.layout.ContentScale.Fit)
+            Ring(file, false, 56.dp, Color.White, { if (file.loading) store.cancelDownload(file.id) else store.download(file.id, 32) })
+            if (file.loading && m.streams) MetroText(stringResource(R.string.tg_m_buffering), Modifier.align(Alignment.BottomCenter).padding(bottom = 140.dp).testTag("tg:viewer:buffering"), size = 14.sp, weight = FontWeight.SemiBold, color = Color.White)
+        }
+    }
+}
+
+internal fun speedText(speed: Float) = (if (speed % 1f == 0f) speed.toInt().toString() else speed.toString()) + "×"
