@@ -174,7 +174,7 @@ class TgDemo : TdGateway {
     /** What TDLib sends at the start for every group it knows (the screens read it before a chat is opened). */
     private fun supergroup(n: Int) = TdApi.Supergroup().apply {
         id = n.toLong(); memberCount = 41 + n; isChannel = n == 4; isForum = n == 6
-        status = if (n == 3 || n == 6) TdApi.ChatMemberStatusAdministrator(true, TdApi.ChatAdministratorRights().apply { canManageTopics = true; canPinMessages = true; canDeleteMessages = true; canRestrictMembers = true; canInviteUsers = true }) else TdApi.ChatMemberStatusMember(0)
+        status = if (n == 3 || n == 6) TdApi.ChatMemberStatusAdministrator(true, TdApi.ChatAdministratorRights().apply { canManageTopics = true; canPinMessages = true; canDeleteMessages = true; canRestrictMembers = true; canInviteUsers = true; canChangeInfo = true }) else TdApi.ChatMemberStatusMember(0)
         usernames = TdApi.Usernames(arrayOf("demo_$n"), emptyArray(), "demo_$n", emptyArray(), "")
     }.also { queue.trySend(TdApi.UpdateSupergroup(it)) }
 
@@ -214,6 +214,9 @@ class TgDemo : TdGateway {
         notificationSettings = TdApi.ChatNotificationSettings().apply { useDefaultMuteFor = false; muteFor = if (id == 3L) 3600 else 0 }
         permissions = TdApi.ChatPermissions().apply { canSendBasicMessages = true; canSendPhotos = true; canSendVoiceNotes = true; canSendDocuments = true; canPinMessages = true; canInviteUsers = true }
         if (id == 3L) unreadMentionCount = 1
+        // The administrator tools: the demo group (3) lets the person post as itself or as a channel and has people who wait to join; every chat can be reported.
+        if (id == 3L) { messageSenderId = TdApi.MessageSenderUser(DEMO_ME); pendingJoinRequests = TdApi.ChatJoinRequestsInfo(2, longArrayOf(5, 6)); messageAutoDeleteTime = 0 }
+        canBeReported = id != DEMO_ME
         // The folders of the account: Work holds Ada, Family holds the family group; Bob was marked unread by hand.
         if (id == 1L) positions += TdApi.ChatPosition(TdApi.ChatListFolder(3), order, false, null)
         if (id == 2L) positions += TdApi.ChatPosition(TdApi.ChatListFolder(4), order, false, null)
@@ -310,7 +313,7 @@ class TgDemo : TdGateway {
         )
         is TdApi.GetSupergroup -> supergroup(function.supergroupId.toInt())
         is TdApi.GetSupergroupFullInfo -> TdApi.SupergroupFullInfo().apply {
-            description = "A demo place: nothing here is real."; memberCount = 44; canGetMembers = true
+            description = "A demo place: nothing here is real."; memberCount = 44; canGetMembers = true; canGetStatistics = true
             inviteLink = TdApi.ChatInviteLink().apply { this.inviteLink = "https://t.me/+DemoDemo"; name = ""; isPrimary = true }
         }
         is TdApi.GetBasicGroup -> TdApi.BasicGroup().apply { id = function.basicGroupId; memberCount = 3; status = TdApi.ChatMemberStatusMember(0); isActive = true }
@@ -387,6 +390,33 @@ class TgDemo : TdGateway {
         is TdApi.GetMessage -> (groupPosts(function.chatId) + mediaHistory(function.chatId)).firstOrNull { it.id == function.messageId } ?: TdApi.Error(404, "Not Found")
         is TdApi.AddFavoriteSticker, is TdApi.RemoveFavoriteSticker, is TdApi.AddSavedAnimation, is TdApi.RemoveSavedAnimation, is TdApi.ChangeStickerSet, is TdApi.ClearRecentStickers, is TdApi.CloseWebApp -> TdApi.Ok()
         is TdApi.GetUser -> TdApi.User().apply { id = function.userId; firstName = listOf("Ada", "Bob", "Carl")[(function.userId % 3).toInt()]; lastName = "Demo"; type = TdApi.UserTypeRegular() }
+        // Idea 27-38 of the administrator tools: a log, statistics, who waits, a report in two steps and who to post as; everything else is Ok.
+        is TdApi.GetChatEventLog -> TdApi.ChatEvents(
+            arrayOf(
+                TdApi.ChatEvent(3, now - 600, TdApi.MessageSenderUser(1), TdApi.ChatEventSlowModeDelayChanged(0, 30)),
+                TdApi.ChatEvent(2, now - 3600, TdApi.MessageSenderUser(1), TdApi.ChatEventMessageDeleted(text(31, function.chatId, "Buy cheap watches!", false, 4000, from = 6), false)),
+                TdApi.ChatEvent(1, now - 7200, TdApi.MessageSenderUser(1), TdApi.ChatEventMemberRestricted(TdApi.MessageSenderUser(6), TdApi.ChatMemberStatusMember(0), TdApi.ChatMemberStatusBanned(now + 86_400))),
+            ).let { if (function.fromEventId != 0L) emptyArray() else it },
+        )
+        is TdApi.GetChatStatistics -> TdApi.ChatStatisticsSupergroup().apply {
+            period = TdApi.DateRange(now - 7 * 86_400, now); memberCount = TdApi.StatisticalValue(44.0, 41.0, 7.3); messageCount = TdApi.StatisticalValue(320.0, 280.0, 14.3)
+            viewerCount = TdApi.StatisticalValue(30.0, 30.0, 0.0); senderCount = TdApi.StatisticalValue(12.0, 9.0, 33.3)
+            topSenders = arrayOf(TdApi.ChatStatisticsMessageSenderInfo(5, 80, 41)); topAdministrators = arrayOf(TdApi.ChatStatisticsAdministratorActionsInfo(1, 4, 1, 2)); topInviters = arrayOf(TdApi.ChatStatisticsInviterInfo(5, 3))
+        }
+        is TdApi.GetChatJoinRequests -> TdApi.ChatJoinRequests(2, arrayOf(TdApi.ChatJoinRequest(5, now - 900, "Friend of Ada, from the maths club"), TdApi.ChatJoinRequest(6, now - 300, "")))
+        is TdApi.ReportChat -> when {
+            function.optionId.isEmpty() -> TdApi.ReportChatResultOptionRequired("What is wrong?", arrayOf(TdApi.ReportOption(byteArrayOf(1), "Spam"), TdApi.ReportOption(byteArrayOf(2), "Something else")))
+            function.optionId[0] == 2.toByte() && function.text.isEmpty() -> TdApi.ReportChatResultTextRequired(function.optionId, true)
+            else -> TdApi.ReportChatResultOk()
+        }
+        is TdApi.GetChatAvailableMessageSenders -> TdApi.ChatMessageSenders(arrayOf(TdApi.ChatMessageSender(TdApi.MessageSenderUser(DEMO_ME), false), TdApi.ChatMessageSender(TdApi.MessageSenderChat(4), false)))
+        is TdApi.SetChatMessageSender -> { queue.trySend(TdApi.UpdateChatMessageSender(function.chatId, function.messageSenderId)); TdApi.Ok() }
+        is TdApi.SetChatMessageAutoDeleteTime -> { queue.trySend(TdApi.UpdateChatMessageAutoDeleteTime(function.chatId, function.messageAutoDeleteTime)); TdApi.Ok() }
+        is TdApi.GetChatMember -> TdApi.ChatMember().apply { memberId = function.memberId; status = TdApi.ChatMemberStatusMember(0) }
+        is TdApi.GetChatInviteLinks -> TdApi.ChatInviteLinks(2, arrayOf(
+            TdApi.ChatInviteLink().apply { inviteLink = "https://t.me/+DemoDemo1"; name = "Maths club"; memberCount = 3; memberLimit = 10; expirationDate = now + 86_400 },
+            TdApi.ChatInviteLink().apply { inviteLink = "https://t.me/+DemoDemo2"; name = "By approval"; createsJoinRequest = true; pendingJoinRequestCount = 2 },
+        ))
         else -> TdApi.Ok()
     }
 
