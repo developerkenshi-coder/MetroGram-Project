@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -33,12 +34,85 @@ object Telegram {
     var notifier: TgNotifier? = null
         private set
 
-    /** Notifications, the number for the tile and shortcuts follow every session, whoever opened it. */
-    private fun attach(app: Context): (TgSession) -> Unit = { s ->
+    /** Notifications, the number for the tile and shortcuts follow every session, whoever opened it; the name of the account goes to the list of accounts, and the proxy is changed when it is blocked. */
+    private fun attach(app: Context, slot: Int = 0): (TgSession) -> Unit = { s ->
         notifier = TgNotifier(app, scope, s, { foreground })
         TileUnread(scope, s, TileUnread.real(app))
         TgShortcuts(app, scope, s)
+        scope.launch { s.state.collect { if (it is TgAuth.Ready && !it.name.isNullOrBlank()) TgAccountBook.of(app).setName(slot, it.name) } }
+        TgProxyRotation(scope, s, { TgPrefs.rotateProxy(app) })
     }
+
+    /** The session of the account open now is closed and the one of [slot] opens in its place (the screen asks for a session again by itself). False when there is no such account. */
+    fun switchTo(context: Context, slot: Int): Boolean {
+        val app = context.applicationContext
+        val book = TgAccountBook.of(app)
+        val before = book.active()
+        if (before == slot || !book.activate(slot)) return false
+        // A place that was opened for a new account and left without signing in is not kept.
+        if (book.slots().size > 1 && book.slots().first { it.slot == before }.name.isBlank()) {
+            book.remove(before)
+            TgAccountBook.erase(app.noBackupFilesDir, before)
+        }
+        synchronized(this) { current }?.close()
+        return true
+    }
+
+    /** A place for a new account: it opens at once, at the sign in. False when the phone has all the accounts it may have; true too when the open one is itself still at the sign in. */
+    fun addAccount(context: Context): Boolean {
+        val book = TgAccountBook.of(context.applicationContext)
+        if (book.slots().first { it.slot == book.active() }.name.isBlank()) return true
+        if (book.add() == null) return false
+        synchronized(this) { current }?.close()
+        return true
+    }
+
+    /**
+     * Leaves the open account at Telegram and deletes what this phone kept of it. With other accounts the next one opens in its place (its database and key are deleted when the client has
+     * closed); with none the sign in comes, as before.
+     */
+    fun leave(context: Context, s: TgSession) {
+        val app = context.applicationContext
+        val book = TgAccountBook.of(app)
+        val slot = book.active()
+        if (book.slots().size > 1) {
+            book.remove(slot)
+            s.closed.invokeOnCompletion { TgAccountBook.erase(app.noBackupFilesDir, slot) }
+        }
+        s.logOut()
+    }
+
+    /**
+     * The deletion of the data (and the panic exit) for every account: the open one signs out as it always did; each other account is opened for a moment to sign out at Telegram, at most
+     * five seconds, and its database and key are deleted in any case. The list of accounts is forgotten at once.
+     */
+    fun wipeAll(context: Context) {
+        val app = context.applicationContext
+        val book = TgAccountBook.of(app)
+        val others = book.slots().map { it.slot }.filter { it != book.active() }
+        val active = session(app)
+        book.wipe()
+        active.logOut()
+        others.forEach { slot ->
+            scope.launch {
+                runCatching {
+                    withTimeoutOrNull(5_000) {
+                        val key = TgKeyStore(TgAccountBook.keyFile(app.noBackupFilesDir, slot)).load()
+                        val one = TgSession(scope, params(app, TgAccountBook.dir(app.noBackupFilesDir, slot)), key, {}, { RealTdGateway() })
+                        withTimeoutOrNull(3_000) { one.state.first { it is TgAuth.Ready || it is TgAuth.Phone } }
+                        one.logOut()
+                        one.closed.join()
+                    }
+                }
+                TgAccountBook.erase(app.noBackupFilesDir, slot)
+            }
+        }
+    }
+
+    private fun params(app: Context, root: File) = TgParams(
+        BuildConfig.TELEGRAM_API_ID, BuildConfig.TELEGRAM_API_HASH, File(root, "db").path, File(root, "files").path,
+        app.resources.configuration.locales[0].language, Build.MODEL, Build.VERSION.RELEASE, BuildConfig.VERSION_NAME,
+    )
 
     @Synchronized
     fun use(owner: String) { owners += owner }
@@ -76,14 +150,14 @@ object Telegram {
         }
         val app = context.applicationContext
         TgOut.sweep(app)
-        // In noBackupFilesDir, so that neither the database nor its key goes to a backup or to another phone (the manifest excludes the rest as well).
-        val root = File(app.noBackupFilesDir, "tdlib")
-        val params = TgParams(
-            BuildConfig.TELEGRAM_API_ID, BuildConfig.TELEGRAM_API_HASH, File(root, "db").path, File(root, "files").path,
-            app.resources.configuration.locales[0].language, Build.MODEL, Build.VERSION.RELEASE, BuildConfig.VERSION_NAME,
-        )
+        // Each account has its own database and key, in noBackupFilesDir, so that neither goes to a backup or to another phone (the manifest excludes the rest as well). Slot 0 is the old place.
+        val book = TgAccountBook.of(app)
+        TgAccountBook.sweep(app.noBackupFilesDir, book.slots())
+        val slot = book.active()
+        val root = TgAccountBook.dir(app.noBackupFilesDir, slot)
+        val params = params(app, root)
         val keyed = BuildConfig.TELEGRAM_API_ID > 0 && BuildConfig.TELEGRAM_API_HASH.isNotBlank()
-        val key = if (keyed) TgKeyStore(File(app.noBackupFilesDir, "tdlib.key")).load() else null
-        return TgSession(scope, params, key, { root.deleteRecursively() }, { RealTdGateway() }, current?.closed, { TgPrefs.auto(app) }, { TgPrefs.onWifi(app) }, attach(app), TgLocalBook.of(app), TgMediaBoxBook.of(app), { TgPrefs.net(app) }, { TgPrefs.charging(app) }, TgRichBook.of(app)).also { current = it }
+        val key = if (keyed) TgKeyStore(TgAccountBook.keyFile(app.noBackupFilesDir, slot)).load() else null
+        return TgSession(scope, params, key, { root.deleteRecursively() }, { RealTdGateway() }, current?.closed, { TgPrefs.auto(app) }, { TgPrefs.onWifi(app) }, attach(app, slot), TgLocalBook.of(app), TgMediaBoxBook.of(app), { TgPrefs.net(app) }, { TgPrefs.charging(app) }, TgRichBook.of(app)).also { current = it }
     }
 }

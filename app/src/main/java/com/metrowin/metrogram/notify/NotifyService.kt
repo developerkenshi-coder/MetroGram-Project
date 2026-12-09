@@ -138,6 +138,7 @@ class BootReceiver : BroadcastReceiver() {
         if (NotifyPrefs.load(context).mode != RecvMode.OpenOnly) NotifyControl.apply(context)
         // The reminders of "read later" are set again.
         runCatching { TgReminders.rearm(context) }
+        runCatching { TgBirthdayAlarm.arm(context) }
     }
 }
 

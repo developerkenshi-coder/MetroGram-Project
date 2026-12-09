@@ -266,7 +266,7 @@ object TgErrors {
         return when {
             e.code == 429 || m.contains("FLOOD", true) -> TgError.FloodWait(0)
             m.contains("PHONE_NUMBER_INVALID", true) || m.contains("PHONE_NUMBER_BANNED", true) -> TgError.InvalidPhone
-            m.contains("PHONE_CODE_EXPIRED", true) -> TgError.CodeExpired
+            m.contains("PHONE_CODE_EXPIRED", true) || m.contains("AUTH_TOKEN", true) -> TgError.CodeExpired
             m.contains("PHONE_CODE_INVALID", true) || m.contains("PHONE_CODE_EMPTY", true) -> TgError.WrongCode
             m.contains("PASSWORD_HASH_INVALID", true) || m.contains("PASSWORD_EMPTY", true) -> TgError.WrongPassword
             m.contains("INVITE_HASH", true) || m.contains("USERNAME_OCCUPIED", true) || m.contains("USERNAME_INVALID", true) -> TgError.BadLink

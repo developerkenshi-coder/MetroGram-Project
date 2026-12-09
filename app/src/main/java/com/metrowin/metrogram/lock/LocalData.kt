@@ -8,10 +8,10 @@ import com.metrowin.metrogram.telegram.Telegram
 object LocalData {
     private val prefs = listOf("tgnotify", "tgmedia", "tgsecurity", "tgproxy")
 
-    /** Signs out at Telegram (TDLib then deletes its database and files), removes the code of the lock, the choices, the notifications and the temporary files. */
+    /** Signs out every account at Telegram (TDLib then deletes its database and files), removes the code of the lock, the choices, the notifications and the temporary files. */
     fun wipe(context: Context, logOut: Boolean = true) {
         val app = context.applicationContext
-        if (logOut) runCatching { Telegram.session(app).logOut() }
+        if (logOut) runCatching { Telegram.wipeAll(app) }
         AppLock.disable(app)
         prefs.forEach { app.getSharedPreferences(it, Context.MODE_PRIVATE).edit().clear().apply() }
         runCatching { NotificationManagerCompat.from(app).cancelAll() }
@@ -21,6 +21,7 @@ object LocalData {
         com.metrowin.metrogram.telegram.TgBook.reset()
         // The notes, labels, things to read later and exceptions of notification, the same way; the reminders that were set are cancelled.
         com.metrowin.metrogram.notify.TgReminders.cancelAll(app)
+        com.metrowin.metrogram.notify.TgBirthdayAlarm.cancel(app)
         com.metrowin.metrogram.telegram.TgLocalBook.of(app).wipe()
         com.metrowin.metrogram.telegram.TgLocalBook.reset()
         // The rules of download, favorite chats, the data counter and the place of the videos, the same way.

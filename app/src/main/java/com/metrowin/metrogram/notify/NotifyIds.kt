@@ -8,6 +8,7 @@ object NotifyIds {
     const val ACTION_READ = "com.metrowin.metrogram.notify.READ"
     const val ACTION_DISMISS = "com.metrowin.metrogram.notify.DISMISS"
     const val EXTRA_CHAT = "chat"
+    const val EXTRA_GREET = "greet"
     const val EXTRA_GROUP = "group"
     const val EXTRA_MAX = "max"
     const val EXTRA_MESSAGES = "messages"

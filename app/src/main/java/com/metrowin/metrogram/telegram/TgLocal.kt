@@ -25,6 +25,9 @@ data class TgChatPref(val sound: Int = 0, val preview: Int = 0, val vibration: I
     val plain get() = sound == 0 && preview == 0 && vibration == 0
 }
 
+/** The birthday of a contact, as the contact set it: [year] is 0 when it is not given; [name] is the name to say in the reminder. */
+data class TgBirthday(val day: Int, val month: Int, val year: Int, val name: String)
+
 /**
  * Everything the app keeps for the organization of the chats that Telegram does not know: private notes, labels, things to read later, the exceptions of notification, the chats the person
  * took out of the archive by hand, the order of the pinned messages as the person likes it, and the choices of the list. Only on this phone.
@@ -40,6 +43,11 @@ data class TgLocalData(
     val archiveRule: Boolean = false,
     val swipeLeft: TgSwipe = TgSwipe.None,
     val swipeRight: TgSwipe = TgSwipe.Read,
+    /** The up to six people of the grid of favorites (user ids, in the order shown). */
+    val favoritePeople: List<Long> = emptyList(),
+    /** The birthdays of the contacts that were seen, and whether the reminder of them is on (off by default: nothing is shown or sent by itself). */
+    val birthdays: Map<Long, TgBirthday> = emptyMap(),
+    val birthdayRemind: Boolean = false,
 ) {
     fun toJson(): String = JSONObject().apply {
         put("v", 1)
@@ -53,6 +61,9 @@ data class TgLocalData(
         put("archiveRule", archiveRule)
         put("swipeLeft", swipeLeft.name)
         put("swipeRight", swipeRight.name)
+        put("favoritePeople", JSONArray(favoritePeople))
+        put("birthdays", JSONObject().also { o -> birthdays.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(v.day, v.month, v.year, v.name))) } })
+        put("birthdayRemind", birthdayRemind)
     }.toString()
 
     companion object {
@@ -72,6 +83,9 @@ data class TgLocalData(
                 archiveRule = j.optBoolean("archiveRule"),
                 swipeLeft = TgSwipe.entries.firstOrNull { it.name == j.optString("swipeLeft") } ?: TgSwipe.None,
                 swipeRight = TgSwipe.entries.firstOrNull { it.name == j.optString("swipeRight") } ?: TgSwipe.Read,
+                favoritePeople = j.optJSONArray("favoritePeople")?.longs().orEmpty(),
+                birthdays = j.each("birthdays") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgBirthday(a.getInt(0), a.getInt(1), a.getInt(2), a.getString(3)) } }.toMap(),
+                birthdayRemind = j.optBoolean("birthdayRemind"),
             )
         }
     }
@@ -165,7 +179,21 @@ class TgLocal(private val file: File? = null, crypt: Crypt? = null) {
 
     fun setPinOrder(chat: Long, ids: List<Long>) = update { d -> d.copy(pinOrder = if (ids.isEmpty()) d.pinOrder - chat else d.pinOrder + (chat to ids)) }
 
+    // ---- people
+
+    /** Puts a person in the grid of favorites (at most [MAX_FAVORITES]) or takes them out; false when the grid is full. */
+    fun favoritePerson(id: Long, on: Boolean): Boolean {
+        var ok = true
+        update { d -> if (on && id !in d.favoritePeople && d.favoritePeople.size >= MAX_FAVORITES) { ok = false; d } else d.copy(favoritePeople = if (on) (d.favoritePeople - id) + id else d.favoritePeople - id) }
+        return ok
+    }
+
+    /** Keeps what the contacts say of their birthday (a contact without one is taken away): the reminders read it from here, with no call to Telegram. */
+    fun setBirthdays(b: Map<Long, TgBirthday>) = update { it.copy(birthdays = b) }
+    fun setBirthdayRemind(on: Boolean) = update { it.copy(birthdayRemind = on) }
+
     companion object {
+        const val MAX_FAVORITES = 6
         const val MAX_NOTE = 2000
         const val MAX_LABELS = 20
     }

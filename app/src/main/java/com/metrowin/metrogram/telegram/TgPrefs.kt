@@ -12,6 +12,11 @@ object TgPrefs {
 
     fun chooseAuto(context: Context, auto: TgAuto) { prefs(context).edit().putInt("auto", auto.ordinal).apply() }
 
+    /** The proxy changes by itself when the one in use is blocked (off until the person turns it on, in the page of the proxies). */
+    fun rotateProxy(context: Context): Boolean = context.applicationContext.getSharedPreferences("tgproxy", Context.MODE_PRIVATE).getBoolean("rotate", false)
+
+    fun chooseRotateProxy(context: Context, on: Boolean) { context.applicationContext.getSharedPreferences("tgproxy", Context.MODE_PRIVATE).edit().putBoolean("rotate", on).apply() }
+
     /** True when the phone is on Wi-Fi (or a wired link) and the link is not marked as metered. Needs only the permission to look at the network state, which asks nothing. */
     fun onWifi(context: Context): Boolean = runCatching {
         val cm = context.applicationContext.getSystemService(ConnectivityManager::class.java)

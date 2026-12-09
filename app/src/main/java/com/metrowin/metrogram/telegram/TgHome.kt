@@ -246,7 +246,7 @@ private fun HomeList(
             PageNote(stringResource(R.string.tg_logout_text))
             Toggle(stringResource(R.string.tg_logout_wipe), wipe, "tg:exit:wipe", Modifier.fillMaxWidth().padding(vertical = 8.dp)) { wipe = !wipe }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetroButton(stringResource(R.string.tg_logout_yes), Modifier.weight(1f).testTag("tg:exit:ok"), ButtonRole.Danger) { ask = false; s.logOut(); if (wipe) LocalData.wipe(context, logOut = false) }
+                MetroButton(stringResource(R.string.tg_logout_yes), Modifier.weight(1f).testTag("tg:exit:ok"), ButtonRole.Danger) { ask = false; if (wipe) LocalData.wipe(context) else Telegram.leave(context, s) }
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:exit:no")) { ask = false }
             }
         }

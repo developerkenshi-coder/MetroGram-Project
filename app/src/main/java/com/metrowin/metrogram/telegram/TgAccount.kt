@@ -2,6 +2,7 @@ package com.metrowin.metrogram.telegram
 
 import java.net.URI
 import java.net.URLDecoder
+import kotlinx.coroutines.launch
 import org.drinkless.tdlib.TdApi
 
 /** What came back of a call: the [value], or the [error] in words the screen can say. */
@@ -50,7 +51,18 @@ object TgProxyLink {
         else TgProxyInput(TgProxyKind.Mtproto, server, port, secret = q["secret"] ?: return null)
         return input.takeIf(::valid)
     }
+
+    /** The link to share a proxy (what [parse] reads): `tg://proxy` with the secret, or `tg://socks` with the user and the password when there are some. */
+    fun link(i: TgProxyInput): String {
+        fun e(v: String) = java.net.URLEncoder.encode(v, "UTF-8")
+        val base = "server=${e(i.server)}&port=${i.port}"
+        return when (i.kind) {
+            TgProxyKind.Mtproto -> "tg://proxy?$base&secret=${e(i.secret)}"
+            else -> "tg://socks?$base" + (if (i.user.isNotEmpty()) "&user=${e(i.user)}" else "") + (if (i.password.isNotEmpty()) "&pass=${e(i.password)}" else "")
+        }
+    }
 }
+
 
 /**
  * The account side of Telegram: devices, two steps, deletion of an idle account, privacy, blocked people, proxies and the space the app uses. Each call asks TDLib;
@@ -72,6 +84,17 @@ class TgAccount(private val store: TgStore) {
 
     suspend fun terminate(id: Long): TgError? = done(TdApi.TerminateSession(id))
     suspend fun terminateOthers(): TgError? = done(TdApi.TerminateAllOtherSessions())
+
+    /** Lets another device in: [link] is what its QR code says (read by [TgQrLogin]); the person confirmed first. The session that Telegram opened on success. */
+    suspend fun confirmQr(link: String): TgAnswer<TgSessionRow> {
+        val l = TgQrLogin.clean(link) ?: return TgAnswer(null, TgError.BadLink)
+        return reply(call(TdApi.ConfirmQrCodeAuthentication(l))) { o ->
+            (o as? TdApi.Session)?.let {
+                TgSessionRow(it.id, it.isCurrent, it.isUnconfirmed, listOf(it.applicationName, it.applicationVersion).filter { s -> !s.isNullOrBlank() }.joinToString(" "),
+                    listOf(it.deviceModel, it.platform, it.systemVersion).filter { s -> !s.isNullOrBlank() }.distinct().joinToString(", "), it.location.orEmpty(), it.lastActiveDate)
+            }
+        }
+    }
 
     /** "It was me": a session waiting for confirmation is kept. */
     suspend fun confirm(id: Long): TgError? = done(TdApi.ConfirmSession(id))
@@ -146,6 +169,29 @@ class TgAccount(private val store: TgStore) {
     /** True when Telegram answers through the proxy (the test asks a server of Telegram, with ten seconds to answer). */
     suspend fun testProxy(i: TgProxyInput): TgError? = if (!TgProxyLink.valid(i)) TgError.Other else done(TdApi.TestProxy(proxyOf(i), 0, 10.0))
 
+    /** What was typed to add the proxy [id], secret and password included: only for the screen that shares it, at the touch of the person. */
+    suspend fun proxyInput(id: Int): TgProxyInput? = (call(TdApi.GetProxies()) as? TdApi.AddedProxies)?.proxies?.firstOrNull { it.id == id }?.let { p ->
+        when (val t = p.proxy.type) {
+            is TdApi.ProxyTypeMtproto -> TgProxyInput(TgProxyKind.Mtproto, p.proxy.server, p.proxy.port, secret = t.secret)
+            is TdApi.ProxyTypeSocks5 -> TgProxyInput(TgProxyKind.Socks5, p.proxy.server, p.proxy.port, user = t.username, password = t.password)
+            else -> null
+        }
+    }
+
+    /**
+     * The proxy in use does not work: tries the others one by one (each test is a real connection to Telegram, ten seconds at most) and puts the first that answers in use.
+     * The id of that proxy, or null when none works (the one in use stays as it was).
+     */
+    suspend fun rotateProxy(): Int? {
+        val all = (call(TdApi.GetProxies()) as? TdApi.AddedProxies)?.proxies.orEmpty()
+        val order = all.filter { !it.isEnabled && (it.proxy.type is TdApi.ProxyTypeMtproto || it.proxy.type is TdApi.ProxyTypeSocks5) }
+        for (p in order) {
+            if (call(TdApi.TestProxy(p.proxy, 0, 10.0)) is TdApi.Error) continue
+            return if (call(TdApi.EnableProxy(p.id)) is TdApi.Error) null else p.id
+        }
+        return null
+    }
+
     suspend fun addProxy(i: TgProxyInput, enable: Boolean): TgError? = if (!TgProxyLink.valid(i)) TgError.Other else done(TdApi.AddProxy(proxyOf(i), enable, ""))
     suspend fun enableProxy(id: Int): TgError? = done(TdApi.EnableProxy(id))
     suspend fun disableProxy(): TgError? = done(TdApi.DisableProxy())
@@ -179,6 +225,23 @@ class TgAccount(private val store: TgStore) {
             is TdApi.NetworkStatisticsEntryFile -> s + e.sentBytes to r + e.receivedBytes
             is TdApi.NetworkStatisticsEntryCall -> s + e.sentBytes to r + e.receivedBytes
             else -> s to r
+        }
+    }
+}
+
+/**
+ * Changes the proxy by itself when the one in use is blocked (idea 97): TDLib says "connecting to the proxy" and it does not come up within [waitMs], so the other proxies are tried one by one
+ * ([TgAccount.rotateProxy]) and the first that answers is put in use. Only when the person turned it on ([on]); no network at all is a different state and changes nothing.
+ */
+class TgProxyRotation(private val scope: kotlinx.coroutines.CoroutineScope, private val s: TgSession, private val on: () -> Boolean, private val waitMs: Long = 20_000, private val onChange: (Int) -> Unit = {}) {
+    private var waiting: kotlinx.coroutines.Job? = null
+
+    init {
+        s.observe { u ->
+            if (u is TdApi.UpdateConnectionState) {
+                waiting?.cancel()
+                waiting = if (u.state is TdApi.ConnectionStateConnectingToProxy && on()) scope.launch { kotlinx.coroutines.delay(waitMs); s.account.rotateProxy()?.let(onChange) } else null
+            }
         }
     }
 }
