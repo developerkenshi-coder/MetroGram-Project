@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- The queue of voice messages with the screen off: a notification with previous, pause and next, and the sound goes on. Only while the queue plays. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- The live location: while a share runs the place goes up, with a notification that has a stop button. Only after the person started a share. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- Only used when the person chose the periodic or the real time mode: the job comes back after a restart, the service is started again. In the mode "only when open" nothing runs. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Never asked by itself: only a button in the settings, at the touch of the person, opens the question of the system. -->
@@ -83,6 +85,20 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps the connection to the Telegram servers open, only when the user chose real time notifications, because Telegram push needs Google services that this app does not use." />
         </service>
+        <!-- The live location: a foreground service of the type location, started by the person who shares (the permission for the place is asked at that touch). Not exported. -->
+        <service
+            android:name=".telegram.TgLiveService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+        <!-- A mini app of a bot: its own process, never exported, closes when it leaves the screen (see TgWebAppActivity and docs/telegram.md). Safe Browsing is on. -->
+        <activity
+            android:name=".telegram.TgWebAppActivity"
+            android:exported="false"
+            android:process=":webapp"
+            android:excludeFromRecents="true"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"
+            android:theme="@style/Theme.MetroGram" />
+        <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="true" />
         <!-- The queue of voice messages: a foreground service of the type mediaPlayback, started by a touch of the person and stopped when the queue ends. Not exported. -->
         <service
             android:name=".telegram.TgVoiceService"
