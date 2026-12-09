@@ -1,0 +1,185 @@
+package com.metrowin.metrogram.telegram
+
+import android.content.Context
+import com.metrowin.metrogram.security.AtomicEncryptedFile
+import com.metrowin.metrogram.security.Crypt
+import com.metrowin.metrogram.security.KeystoreCrypt
+import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** What a swipe on a line of the list of chats does; [None] leaves the swipe to the pivot (the page of contacts). */
+enum class TgSwipe { None, Archive, Mute, Pin, Read }
+
+/** A colour and a name the person made up to sort chats; [color] is an index of the 21 accents of Windows Phone. */
+data class TgLabel(val id: Int, val name: String, val color: Int)
+
+/** A message (or, with [messageId] 0, a whole chat) to read later; [at] is when the reminder comes (seconds since 1970); [title] is the name of the chat when it was put aside. */
+data class TgLater(val id: Int, val chatId: Long, val messageId: Long, val at: Long, val title: String)
+
+/** The notification of one chat that differs from the rest: 0 as for every chat, 1 on, 2 off. Telegram's own silence is kept by Telegram. */
+data class TgChatPref(val sound: Int = 0, val preview: Int = 0, val vibration: Int = 0) {
+    val plain get() = sound == 0 && preview == 0 && vibration == 0
+}
+
+/**
+ * Everything the app keeps for the organization of the chats that Telegram does not know: private notes, labels, things to read later, the exceptions of notification, the chats the person
+ * took out of the archive by hand, the order of the pinned messages as the person likes it, and the choices of the list. Only on this phone.
+ */
+data class TgLocalData(
+    val notes: Map<Long, String> = emptyMap(),
+    val labels: List<TgLabel> = emptyList(),
+    val chatLabels: Map<Long, Set<Int>> = emptyMap(),
+    val later: List<TgLater> = emptyList(),
+    val prefs: Map<Long, TgChatPref> = emptyMap(),
+    val exempt: Set<Long> = emptySet(),
+    val pinOrder: Map<Long, List<Long>> = emptyMap(),
+    val archiveRule: Boolean = false,
+    val swipeLeft: TgSwipe = TgSwipe.None,
+    val swipeRight: TgSwipe = TgSwipe.Read,
+) {
+    fun toJson(): String = JSONObject().apply {
+        put("v", 1)
+        put("notes", JSONObject().also { o -> notes.forEach { (k, v) -> o.put(k.toString(), v) } })
+        put("labels", JSONArray().also { a -> labels.forEach { a.put(JSONObject().put("i", it.id).put("n", it.name).put("c", it.color)) } })
+        put("chatLabels", JSONObject().also { o -> chatLabels.forEach { (k, v) -> o.put(k.toString(), JSONArray(v.toList())) } })
+        put("later", JSONArray().also { a -> later.forEach { a.put(JSONObject().put("i", it.id).put("c", it.chatId).put("m", it.messageId).put("a", it.at).put("t", it.title)) } })
+        put("prefs", JSONObject().also { o -> prefs.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(v.sound, v.preview, v.vibration))) } })
+        put("exempt", JSONArray(exempt.toList()))
+        put("pinOrder", JSONObject().also { o -> pinOrder.forEach { (k, v) -> o.put(k.toString(), JSONArray(v)) } })
+        put("archiveRule", archiveRule)
+        put("swipeLeft", swipeLeft.name)
+        put("swipeRight", swipeRight.name)
+    }.toString()
+
+    companion object {
+        private fun <T> JSONObject.each(name: String, f: (String, Any) -> T): List<T> = optJSONObject(name)?.let { o -> o.keys().asSequence().map { k -> f(k, o.get(k)) }.toList() }.orEmpty()
+        private fun JSONArray.longs() = (0 until length()).map { getLong(it) }
+
+        fun fromJson(text: String): TgLocalData = JSONObject(text).let { j ->
+            require(j.optInt("v") == 1)
+            TgLocalData(
+                notes = j.each("notes") { k, v -> k.toLong() to v.toString() }.toMap(),
+                labels = j.optJSONArray("labels")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).let { o -> TgLabel(o.getInt("i"), o.getString("n"), o.getInt("c")) } } }.orEmpty(),
+                chatLabels = j.each("chatLabels") { k, v -> k.toLong() to (v as JSONArray).longs().map { it.toInt() }.toSet() }.toMap(),
+                later = j.optJSONArray("later")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).let { o -> TgLater(o.getInt("i"), o.getLong("c"), o.getLong("m"), o.getLong("a"), o.getString("t")) } } }.orEmpty(),
+                prefs = j.each("prefs") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgChatPref(a.getInt(0), a.getInt(1), a.getInt(2)) } }.toMap(),
+                exempt = j.optJSONArray("exempt")?.longs()?.toSet().orEmpty(),
+                pinOrder = j.each("pinOrder") { k, v -> k.toLong() to (v as JSONArray).longs() }.toMap(),
+                archiveRule = j.optBoolean("archiveRule"),
+                swipeLeft = TgSwipe.entries.firstOrNull { it.name == j.optString("swipeLeft") } ?: TgSwipe.None,
+                swipeRight = TgSwipe.entries.firstOrNull { it.name == j.optString("swipeRight") } ?: TgSwipe.Read,
+            )
+        }
+    }
+}
+
+/**
+ * [TgLocalData] kept in a file that the Keystore key seals (like the quick answers of [TgTemplateStore]): never in the database of Telegram, never sent anywhere, wiped with the rest of the
+ * local data. A file that cannot be read is as empty data, and the next change starts a new one. Without a [file] (the tests, the made-up Telegram) it lives in memory only.
+ */
+class TgLocal(private val file: File? = null, crypt: Crypt? = null) {
+    private val sealed = if (file != null && crypt != null) AtomicEncryptedFile(file, crypt) else null
+    private val state = MutableStateFlow(runCatching { TgLocalData.fromJson(sealed?.read()!!) }.getOrDefault(TgLocalData()))
+    val data: StateFlow<TgLocalData> = state.asStateFlow()
+
+    /** Changes the data with [f] and keeps them; false when they could not be kept (they still count until the app closes). */
+    @Synchronized
+    fun update(f: (TgLocalData) -> TgLocalData): Boolean {
+        val next = f(state.value)
+        if (next == state.value) return true
+        state.value = next
+        return sealed?.write(next.toJson()) ?: true
+    }
+
+    /** Takes everything away, file included. */
+    @Synchronized
+    fun wipe() {
+        state.value = TgLocalData()
+        file?.delete()
+    }
+
+    // ---- notes
+
+    fun note(id: Long): String = state.value.notes[id].orEmpty()
+
+    /** Keeps [text] as the private note of the chat or person [id] (a blank text takes the note away). */
+    fun setNote(id: Long, text: String) = update { d -> val t = text.trim().take(MAX_NOTE); d.copy(notes = if (t.isEmpty()) d.notes - id else d.notes + (id to t)) }
+
+    // ---- labels
+
+    /** A new label; null when the name is blank or taken. */
+    fun addLabel(name: String, color: Int): TgLabel? {
+        val n = name.trim().take(24)
+        var made: TgLabel? = null
+        update { d ->
+            if (n.isEmpty() || d.labels.any { it.name.equals(n, ignoreCase = true) } || d.labels.size >= MAX_LABELS) d
+            else TgLabel((d.labels.maxOfOrNull { it.id } ?: 0) + 1, n, color.coerceIn(0, 20)).also { made = it }.let { d.copy(labels = d.labels + it) }
+        }
+        return made
+    }
+
+    fun recolorLabel(id: Int, color: Int) = update { d -> d.copy(labels = d.labels.map { if (it.id == id) it.copy(color = color.coerceIn(0, 20)) else it }) }
+
+    fun removeLabel(id: Int) = update { d -> d.copy(labels = d.labels.filter { it.id != id }, chatLabels = d.chatLabels.mapValues { it.value - id }.filterValues { it.isNotEmpty() }) }
+
+    fun toggleLabel(chat: Long, label: Int) = update { d ->
+        val now = d.chatLabels[chat].orEmpty()
+        val next = if (label in now) now - label else now + label
+        d.copy(chatLabels = if (next.isEmpty()) d.chatLabels - chat else d.chatLabels + (chat to next))
+    }
+
+    fun labelsOf(chat: Long): List<TgLabel> = state.value.let { d -> d.chatLabels[chat].orEmpty().mapNotNull { id -> d.labels.firstOrNull { it.id == id } } }
+
+    // ---- read later
+
+    /** Puts a message (or the chat, with 0) aside until [at]; a second one for the same place replaces the first. Returns the entry. */
+    fun readLater(chat: Long, message: Long, at: Long, title: String): TgLater {
+        lateinit var made: TgLater
+        update { d ->
+            val keep = d.later.filter { !(it.chatId == chat && it.messageId == message) }
+            made = TgLater((d.later.maxOfOrNull { it.id } ?: 0) + 1, chat, message, at, title.take(80))
+            d.copy(later = (keep + made).sortedBy { it.at })
+        }
+        return made
+    }
+
+    fun doneLater(id: Int) = update { d -> d.copy(later = d.later.filter { it.id != id }) }
+
+    // ---- exceptions of notification
+
+    fun pref(chat: Long): TgChatPref = state.value.prefs[chat] ?: TgChatPref()
+
+    fun setPref(chat: Long, p: TgChatPref) = update { d -> d.copy(prefs = if (p.plain) d.prefs - chat else d.prefs + (chat to p)) }
+
+    // ---- the list
+
+    fun setArchiveRule(on: Boolean) = update { it.copy(archiveRule = on) }
+    fun setSwipe(left: TgSwipe, right: TgSwipe) = update { it.copy(swipeLeft = left, swipeRight = right) }
+
+    /** The person put [chat] back from the archive by hand: the rule leaves it alone from now on (and takes it again if the person archives it by hand). */
+    fun exempt(chat: Long, on: Boolean) = update { d -> d.copy(exempt = if (on) d.exempt + chat else d.exempt - chat) }
+
+    fun setPinOrder(chat: Long, ids: List<Long>) = update { d -> d.copy(pinOrder = if (ids.isEmpty()) d.pinOrder - chat else d.pinOrder + (chat to ids)) }
+
+    companion object {
+        const val MAX_NOTE = 2000
+        const val MAX_LABELS = 20
+    }
+}
+
+/** The one local store of the app; tests put their own in place (like [TgBook]). */
+object TgLocalBook {
+    @Volatile private var made: TgLocal? = null
+
+    @Volatile internal var make: (Context) -> TgLocal = { TgLocal(File(it.applicationContext.noBackupFilesDir, FILE), KeystoreCrypt) }
+
+    const val FILE = "local.dat"
+
+    fun of(context: Context): TgLocal = made ?: synchronized(this) { made ?: make(context).also { made = it } }
+
+    internal fun reset(with: ((Context) -> TgLocal)? = null) { synchronized(this) { made = null; if (with != null) make = with } }
+}
