@@ -19,5 +19,9 @@ object LocalData {
         // The phrases kept for quick answers are the person's own words: they go with the rest.
         java.io.File(app.noBackupFilesDir, "templates.dat").delete()
         com.metrowin.metrogram.telegram.TgBook.reset()
+        // The notes, labels, things to read later and exceptions of notification, the same way; the reminders that were set are cancelled.
+        com.metrowin.metrogram.notify.TgReminders.cancelAll(app)
+        com.metrowin.metrogram.telegram.TgLocalBook.of(app).wipe()
+        com.metrowin.metrogram.telegram.TgLocalBook.reset()
     }
 }

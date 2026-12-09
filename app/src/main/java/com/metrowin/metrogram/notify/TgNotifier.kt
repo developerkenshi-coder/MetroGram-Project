@@ -193,7 +193,9 @@ class TgNotifier(
         // With an app lock set the words stay hidden unless the person allowed them, and the answer from the notification is offered only if allowed.
         val lockOn = AppLock.enabled(context)
         val lockHides = lockOn && !SecurityPrefs.notifyContent(context)
-        val details = g.items.values.map { NotifyRules.detail(o, secret, it.preview || it.message == null, lockHides) }
+        // The exceptions the person made for this chat (sound, words, vibration), kept on the phone.
+        val pref = s.store.local.pref(g.chatId)
+        val details = g.items.values.map { NotifyRules.detail(o, secret, it.preview || it.message == null, lockHides, pref.preview) }
         val overall = when { details.any { it == Detail.Hidden } -> Detail.Hidden; details.any { it == Detail.Private } -> Detail.Private; else -> Detail.Full }
         val named = NotifyRules.showName(o, overall)
         val shown = if (named && title.isNotBlank()) title else app
@@ -215,8 +217,8 @@ class TgNotifier(
             last = text
         }
 
-        val snd = NotifyRules.sound(o, kind, g.soundId, silent = false, t)
-        val vib = NotifyRules.vibration(o, kind, silent = false, t)
+        val snd = NotifyRules.exception(pref.sound, NotifyRules.sound(o, kind, g.soundId, silent = false, t), o, t)
+        val vib = NotifyRules.exception(pref.vibration, NotifyRules.vibration(o, kind, silent = false, t), o, t)
         val channel = NotifyChannels.ensure(context, kind, snd, vib)
         val maxId = g.items.keys.max()
         val ids = g.items.values.mapNotNull { it.message?.id }.toLongArray()

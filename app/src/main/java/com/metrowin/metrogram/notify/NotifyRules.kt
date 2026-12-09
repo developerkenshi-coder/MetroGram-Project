@@ -47,8 +47,11 @@ object NotifyRules {
     fun plan(mode: RecvMode) = Plan(service = mode == RecvMode.Realtime, job = mode == RecvMode.Periodic)
 
     /** A secret chat, or a chat for which Telegram says "no preview", never shows its words, and neither does any chat while an app lock is set and the person did not allow it ([lockHides]); the rest follows the choice of the user. */
-    fun detail(o: NotifyOptions, secret: Boolean, telegramPreview: Boolean, lockHides: Boolean = false): Detail = when {
-        secret || !telegramPreview || lockHides || o.reveal == Reveal.Never -> Detail.Hidden
+    fun detail(o: NotifyOptions, secret: Boolean, telegramPreview: Boolean, lockHides: Boolean = false, pref: Int = 0): Detail = when {
+        secret || !telegramPreview || lockHides || pref == 2 -> Detail.Hidden
+        // The exception of one chat ("show the words") lifts the choice "never" but not the lock screen: the words stay private there.
+        pref == 1 -> if (o.reveal == Reveal.Always) Detail.Full else Detail.Private
+        o.reveal == Reveal.Never -> Detail.Hidden
         o.reveal == Reveal.Always -> Detail.Full
         else -> Detail.Private
     }
@@ -71,6 +74,9 @@ object NotifyRules {
         kind in o.sound && telegramSoundId != 0L && !silent && !muted(o, now)
 
     fun vibration(o: NotifyOptions, kind: NKind, silent: Boolean, now: Long) = kind in o.vibration && !silent && !muted(o, now)
+
+    /** The exception of one chat for a sound or a vibration: 1 on (still quiet while everything is silenced), 2 off, 0 as [default] says. */
+    fun exception(pref: Int, default: Boolean, o: NotifyOptions, now: Long) = when (pref) { 1 -> !muted(o, now); 2 -> false; else -> default }
 
     /** The dynamic shortcuts carry the names of chats: not when the user asked for no names anywhere. */
     fun shortcutsAllowed(o: NotifyOptions) = o.reveal != Reveal.Never || o.names

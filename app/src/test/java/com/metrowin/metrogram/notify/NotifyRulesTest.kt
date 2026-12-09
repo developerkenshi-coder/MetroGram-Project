@@ -96,4 +96,35 @@ class NotifyRulesTest {
         assertEquals(Detail.Hidden, NotifyRules.detail(always, secret = false, telegramPreview = true, lockHides = true))
         assertEquals(Detail.Hidden, NotifyRules.detail(NotifyOptions(), secret = false, telegramPreview = true, lockHides = true))
     }
+
+    @Test
+    fun theExceptionOfAChatCanHideOrShowTheWordsButNeverOnTheLockScreen() {
+        val never = NotifyOptions(reveal = Reveal.Never)
+        val always = NotifyOptions(reveal = Reveal.Always)
+        assertEquals(Detail.Hidden, NotifyRules.detail(always, secret = false, telegramPreview = true, pref = 2))
+        assertEquals(Detail.Private, NotifyRules.detail(never, secret = false, telegramPreview = true, pref = 1))
+        assertEquals(Detail.Full, NotifyRules.detail(always, secret = false, telegramPreview = true, pref = 1))
+        // What Telegram, the secret chats and the app lock hide stays hidden whatever the exception says.
+        assertEquals(Detail.Hidden, NotifyRules.detail(never, secret = true, telegramPreview = true, pref = 1))
+        assertEquals(Detail.Hidden, NotifyRules.detail(never, secret = false, telegramPreview = false, pref = 1))
+        assertEquals(Detail.Hidden, NotifyRules.detail(never, secret = false, telegramPreview = true, lockHides = true, pref = 1))
+    }
+
+    @Test
+    fun theExceptionOfASoundOrAVibrationOverridesTheKindButNotTheMuteOfEverything() {
+        val o = NotifyOptions()
+        assertTrue(NotifyRules.exception(1, false, o, 10))
+        assertFalse(NotifyRules.exception(2, true, o, 10))
+        assertTrue(NotifyRules.exception(0, true, o, 10))
+        assertFalse(NotifyRules.exception(0, false, o, 10))
+        assertFalse(NotifyRules.exception(1, false, o.copy(muteUntil = 100), 10))
+    }
+
+    @Test
+    fun theReminderNamesTheChatOnlyWhereANotificationMay() {
+        assertTrue(TgReminders.showsTitle(NotifyOptions(), lockHides = false))
+        assertFalse(TgReminders.showsTitle(NotifyOptions(reveal = Reveal.Never), lockHides = false))
+        assertTrue(TgReminders.showsTitle(NotifyOptions(reveal = Reveal.Never, names = true), lockHides = false))
+        assertFalse(TgReminders.showsTitle(NotifyOptions(names = true), lockHides = true))
+    }
 }

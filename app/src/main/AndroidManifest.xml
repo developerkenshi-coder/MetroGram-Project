@@ -86,6 +86,8 @@
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- The buttons of a notification (answer, mark as read, swiped away): never from another app. -->
         <receiver android:name=".notify.NotifyReceiver" android:exported="false" />
+        <!-- The alarm of "read later": shows one reminder; never from another app. -->
+        <receiver android:name=".notify.ReminderReceiver" android:exported="false" />
         <receiver android:name=".notify.BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

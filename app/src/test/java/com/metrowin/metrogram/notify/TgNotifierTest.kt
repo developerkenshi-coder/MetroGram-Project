@@ -13,6 +13,7 @@ import com.metrowin.metrogram.lock.LockStore
 import com.metrowin.metrogram.lock.SecurityPrefs
 import com.metrowin.metrogram.security.TgKey
 import com.metrowin.metrogram.telegram.FakeTd
+import com.metrowin.metrogram.telegram.TgChatPref
 import com.metrowin.metrogram.telegram.TgParams
 import com.metrowin.metrogram.telegram.TgSession
 import com.metrowin.metrogram.telegram.chatOf
@@ -372,5 +373,57 @@ class TgNotifierTest {
         chat(chatOf(1, "Ada", type = TdApi.ChatTypeSecret(7, 1)))
         group(11, 1, notification(1, message(10, 1, "x"), secret = true), type = TdApi.NotificationGroupTypeSecretChat())
         assertEquals(listOf(context.getString(R.string.tg_n_read)), shown().single().notification.actions.map { it.title.toString() })
+    }
+
+    // ---- the exceptions of one chat
+
+    @Test
+    fun aChatCanHideItsWordsWhileOthersShowThem() {
+        options(NotifyOptions(reveal = Reveal.Always))
+        session.store.local.setPref(1, TgChatPref(preview = 2))
+        chat(chatOf(1, "Ada")); chat(chatOf(2, "Bob"))
+        group(11, 1, notification(1, message(10, 1, "for ada only")))
+        group(12, 2, notification(2, message(20, 2, "for bob")))
+        assertEquals(listOf(context.getString(R.string.tg_n_new)), lines(shown().single { it.id == 11 }.notification))
+        assertEquals(listOf("for bob"), lines(shown().single { it.id == 12 }.notification))
+        assertFalse(allText(shown().single { it.id == 11 }.notification).contains("for ada only"))
+    }
+
+    @Test
+    fun aChatCanShowItsWordsEvenWhenTheChoiceIsNever() {
+        options(NotifyOptions(reveal = Reveal.Never))
+        session.store.local.setPref(1, TgChatPref(preview = 1))
+        chat(chatOf(1, "Ada")); chat(chatOf(2, "Bob"))
+        group(11, 1, notification(1, message(10, 1, "shown")))
+        group(12, 2, notification(2, message(20, 2, "kept back")))
+        val n = shown().single { it.id == 11 }.notification
+        assertEquals(listOf("shown"), lines(n))
+        // Not on the lock screen: the public version says nothing of the words.
+        assertFalse((n.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT).toString()).contains("shown"))
+        assertEquals(listOf(context.getString(R.string.tg_n_new)), lines(shown().single { it.id == 12 }.notification))
+    }
+
+    @Test
+    fun soundAndVibrationOfOneChatCanDifferFromTheKind() {
+        options(NotifyOptions())
+        chat(chatOf(1, "Ada")); chat(chatOf(2, "Bob")); chat(chatOf(3, "Cy"))
+        session.store.local.setPref(1, TgChatPref(sound = 2))
+        session.store.local.setPref(2, TgChatPref(vibration = 2))
+        group(11, 1, notification(1, message(10, 1, "a")))
+        group(12, 2, notification(2, message(20, 2, "b")))
+        group(13, 3, notification(3, message(30, 3, "c")))
+        fun channel(id: Int) = shown().single { it.id == id }.notification.channelId
+        assertEquals("tg_private_01", channel(11))
+        assertEquals("tg_private_10", channel(12))
+        assertEquals("tg_private_11", channel(13))
+    }
+
+    @Test
+    fun aSoundOnForOneChatStaysQuietWhileEverythingIsSilenced() {
+        options(NotifyOptions(sound = emptySet(), vibration = emptySet(), muteUntil = 2_000_000_000L))
+        session.store.local.setPref(1, TgChatPref(sound = 1, vibration = 1))
+        chat(chatOf(1, "Ada"))
+        group(11, 1, notification(1, message(10, 1, "a")))
+        assertEquals("tg_private_00", shown().single().notification.channelId)
     }
 }

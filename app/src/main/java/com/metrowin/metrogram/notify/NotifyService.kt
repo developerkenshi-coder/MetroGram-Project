@@ -136,6 +136,8 @@ class PollJob : JobService() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (NotifyPrefs.load(context).mode != RecvMode.OpenOnly) NotifyControl.apply(context)
+        // The reminders of "read later" are set again.
+        runCatching { TgReminders.rearm(context) }
     }
 }
 
