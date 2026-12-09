@@ -81,4 +81,19 @@
     <string name="tg_m_once_title">Aprirla una volta?</string>
     <string name="tg_m_once_ask">Sparisce quando la chiudi. Non puoi salvarla né inoltrarla, e lo schermo non si può catturare.</string>
     <string name="tg_m_once_open">Apri</string>
+    <string name="tg_m_att_round">Video rotondo</string>
+    <string name="tg_m_round_failed">Il video non è utilizzabile: è vuoto o dura più di un minuto.</string>
+    <string name="tg_m_rec_paused">In pausa</string>
+    <string name="tg_m_rec_pause">Pausa</string>
+    <string name="tg_m_rec_resume">Riprendi</string>
+    <string name="tg_m_stop">Ferma</string>
+    <string name="tg_m_rec_lock">↑ scorri in su per continuare senza tenere premuto</string>
+    <string name="tg_m_vq_add">Aggiungi alla coda vocali</string>
+    <string name="tg_m_vq_from">Ascolta i non letti da qui</string>
+    <string name="tg_m_vq_none">Nessun vocale già scaricato e non ascoltato.</string>
+    <string name="tg_m_vq_count">Coda vocali: %1$d di %2$d</string>
+    <string name="tg_m_vq_prev">Precedente</string>
+    <string name="tg_m_vq_next">Successivo</string>
+    <string name="tg_m_vq_title">Messaggi vocali</string>
+    <string name="tg_m_vq_channel">Coda vocali</string>
 </resources>

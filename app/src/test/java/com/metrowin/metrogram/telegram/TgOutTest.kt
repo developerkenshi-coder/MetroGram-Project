@@ -119,6 +119,15 @@ class TgOutTest {
         assertNull(TgOut.prepareCamera(context, none, asFile = false))
     }
 
+    @Test fun aRoundVideoThatCannotBeReadOrIsMissingGivesNothingAndTheShotGoes() {
+        val shot = TgOut.roundTarget(context).also { it.writeBytes(ByteArray(64)) }
+        assertNull(TgOut.prepareRound(context, shot))
+        assertFalse(shot.exists())
+        assertNull(TgOut.prepareRound(context, TgOut.roundTarget(context)))
+        // Nothing is left in the folder of the files to send.
+        assertTrue(File(context.cacheDir, "send").listFiles().orEmpty().none { it.walkTopDown().any { f -> f.isFile && f.name == "round.mp4" } })
+    }
+
     @Test fun droppingAFileTakesItsFolderAndOldLeftoversAreSwept() {
         val f = TgOut.target(context, "send", "x.bin").also { it.writeText("x") }
         val dir = f.parentFile!!

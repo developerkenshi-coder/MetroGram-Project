@@ -38,7 +38,8 @@ sealed interface TgMedia {
 
     class Photo(val sizes: List<TgPic>, override val mini: ByteArray?, val w: Int, val h: Int) : TgMedia
     class Clip(val kind: ClipKind, val file: TgFile, val thumb: TgPic?, override val mini: ByteArray?, val duration: Int, val w: Int, val h: Int, val name: String, val streams: Boolean = false) : TgMedia
-    class Voice(val file: TgFile, val duration: Int) : TgMedia
+    /** [listened] is false for a voice message of someone else that was not played yet. */
+    class Voice(val file: TgFile, val duration: Int, val listened: Boolean = true) : TgMedia
     class Audio(val file: TgFile, val duration: Int, val title: String, val performer: String, val name: String) : TgMedia
     class Doc(val file: TgFile, val name: String, val mime: String, val thumb: TgPic?, override val mini: ByteArray?) : TgMedia
     class Sticker(val file: TgFile, val thumb: TgPic?, val emoji: String, val animated: Boolean, val w: Int, val h: Int) : TgMedia
@@ -67,7 +68,7 @@ fun mediaOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgMedia? = w
     is TdApi.MessageVideo -> c.video?.let { v -> f(v.video)?.let { TgMedia.Clip(ClipKind.Video, it, pic(v.thumbnail, f), v.minithumbnail?.data, v.duration, v.width, v.height, v.fileName.orEmpty(), v.supportsStreaming) } }
     is TdApi.MessageAnimation -> c.animation?.let { a -> f(a.animation)?.let { TgMedia.Clip(ClipKind.Animation, it, pic(a.thumbnail, f), a.minithumbnail?.data, a.duration, a.width, a.height, a.fileName.orEmpty()) } }
     is TdApi.MessageVideoNote -> c.videoNote?.let { v -> f(v.video)?.let { TgMedia.Clip(ClipKind.Round, it, pic(v.thumbnail, f), v.minithumbnail?.data, v.duration, v.length, v.length, "") } }
-    is TdApi.MessageVoiceNote -> c.voiceNote?.let { v -> f(v.voice)?.let { TgMedia.Voice(it, v.duration) } }
+    is TdApi.MessageVoiceNote -> c.voiceNote?.let { v -> f(v.voice)?.let { TgMedia.Voice(it, v.duration, c.isListened) } }
     is TdApi.MessageAudio -> c.audio?.let { a -> f(a.audio)?.let { TgMedia.Audio(it, a.duration, a.title.orEmpty(), a.performer.orEmpty(), a.fileName.orEmpty()) } }
     is TdApi.MessageDocument -> c.document?.let { d -> f(d.document)?.let { TgMedia.Doc(it, d.fileName.orEmpty(), d.mimeType.orEmpty(), pic(d.thumbnail, f), d.minithumbnail?.data) } }
     is TdApi.MessageSticker -> c.sticker?.let { s ->

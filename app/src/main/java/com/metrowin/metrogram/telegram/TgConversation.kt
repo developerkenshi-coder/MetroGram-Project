@@ -137,6 +137,9 @@ internal fun TgConversationPage(
     var onceAsk by remember(chatId) { mutableStateOf<TgBubble?>(null) }
     var onceOpen by remember(chatId) { mutableStateOf<TgBubble?>(null) }
     var recording by remember(chatId) { mutableStateOf(false) }
+    var locked by remember(chatId) { mutableStateOf(false) }
+    val drafts by store.voiceDrafts.collectAsState()
+    val voiceDraft = drafts[chatId]
     var cancelling by remember(chatId) { mutableStateOf(false) }
     var silent by remember(chatId) { mutableStateOf(false) }
     var tools by remember(chatId) { mutableStateOf(false) }
@@ -265,7 +268,12 @@ internal fun TgConversationPage(
                 box, { box = it }, if (c.kind != TgChatKind.Private && c.kind != TgChatKind.Bot && c.kind != TgChatKind.Secret) silent else null, { silent = !silent },
                 onTemplates = { templates = true }, onOptions = { options = true },
             )
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
+            if (locked) LockedRecordingBar(
+                recorder,
+                onStop = { locked = false; recording = false; recorder.stop()?.let { store.setVoiceDraft(chatId, it) } },
+                onCancel = { locked = false; recording = false; recorder.cancel() },
+            ) else if (voiceDraft != null) VoiceDraftBar(voiceDraft, onSend = { store.sendVoiceDraft() }, onDelete = { store.setVoiceDraft(chatId, null) })
+            else Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
                 // Without the right to send media the "+" is not offered.
                 if (editing == null && !recording && c.rights.canMedia) MetroText(
                     "+", Modifier.padding(end = 8.dp).size(48.dp).border(2.dp, LocalAccent.current).metroPress(onClick = attach.open).wrapContentSize().testTag("tg:attach"),
@@ -276,7 +284,7 @@ internal fun TgConversationPage(
                     MetroTextBox(box, { v -> val grew = v.text != box.text; box = v.copy(text = v.text.take(TgStore.MAX_TEXT)); if (grew && v.text.isNotEmpty() && editing == null) store.typing() }, stringResource(R.string.tg_msg_hint), Modifier.testTag("tg:field"))
                 }
                 // Hold to record (Android 10 and later: the system makes OGG with Opus only from there); the box says how to cancel.
-                if (editing == null && text.isBlank() && c.rights.canMedia && voiceSupported()) MicButton(recorder, { store.sendVoice(it.file, it.seconds) }, { on, cancel -> recording = on; cancelling = cancel }, Modifier.padding(start = 8.dp))
+                if (editing == null && text.isBlank() && c.rights.canMedia && voiceSupported()) MicButton(recorder, { store.sendVoice(it.file, it.seconds) }, { on, cancel -> recording = on; cancelling = cancel }, Modifier.padding(start = 8.dp), onLocked = { locked = true; recording = true })
                 // The tools: styles, phrases, options of the send.
                 // It stays while recording, so that the microphone under the finger does not move.
                 if (editing == null) MetroText(

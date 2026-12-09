@@ -1010,8 +1010,8 @@ class TgStore(
         val id = synchronized(lock) { openId }
         if (id == 0L || items.isEmpty()) { items.forEach { TgOut.drop(it.file) }; return }
         // An album holds pictures and videos together, or files together, never both: two groups, the caption on the first.
-        // A picture or video to be seen once goes alone (Telegram does not put it in an album).
-        val (once, rest) = items.partition { it.viewOnce }
+        // A picture or video to be seen once, and a round video, go alone (Telegram does not put them in an album).
+        val (once, rest) = items.partition { it.viewOnce || it.kind == OutKind.Round }
         val groups = rest.partition { it.kind != OutKind.Doc }.toList().filter { it.isNotEmpty() } + once.map { listOf(it) }
         groups.forEachIndexed { g, group ->
             val contents = group.mapIndexed { i, o -> o.content(caption(if (g == 0 && i == 0) caption else "")) }
@@ -1023,6 +1023,26 @@ class TgStore(
                 else synchronized(lock) { sent.forEachIndexed { i, m -> group.getOrNull(i)?.let { temps[m.id] = it.file } } }
             }
         }
+    }
+
+    private val _voiceDrafts = MutableStateFlow<Map<Long, TgVoice>>(emptyMap())
+
+    /** The voice messages recorded and not sent yet, one for each chat: the person listens to it again, sends it or throws it away. The files are in the private cache. */
+    val voiceDrafts: StateFlow<Map<Long, TgVoice>> = _voiceDrafts.asStateFlow()
+
+    /** Keeps [v] as the draft of [chatId] (a draft that was there goes); null takes the draft away and deletes its file. */
+    fun setVoiceDraft(chatId: Long, v: TgVoice?) {
+        val old = _voiceDrafts.value[chatId]
+        if (old != null && old.file != v?.file) TgOut.drop(old.file)
+        _voiceDrafts.value = if (v == null) _voiceDrafts.value - chatId else _voiceDrafts.value + (chatId to v)
+    }
+
+    /** Sends the draft of the open chat and forgets it. */
+    fun sendVoiceDraft() {
+        val id = synchronized(lock) { openId }
+        val v = _voiceDrafts.value[id] ?: return
+        _voiceDrafts.value = _voiceDrafts.value - id
+        sendVoice(v.file, v.seconds)
     }
 
     /** A voice message recorded in the private cache ([seconds] long, OGG with Opus). */

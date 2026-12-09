@@ -101,4 +101,36 @@ class TgEditMediaStoreTest {
         assertEquals(1L, o.chatId)
         assertEquals(6L, o.messageId)
     }
+
+    @Test fun aRoundVideoGoesAloneAsAVideoNoteAndNeverBehindASpoiler() {
+        open()
+        answer = { if (it is TdApi.SendMessage) media(900, 1, photoContent(photo()), true) else TdApi.Ok() }
+        val round = TgOutgoing(temp(), OutKind.Round, 480, 640, 12).hidden(true)
+        assertFalse(round.spoiler)
+        store.sendMedia(listOf(out(), round), "words")
+        assertTrue(all<TdApi.SendMessageAlbum>().isEmpty())
+        val note = all<TdApi.SendMessage>().map { it.inputMessageContent }.filterIsInstance<TdApi.InputMessageVideoNote>().single()
+        assertEquals(12, note.videoNote.duration)
+        assertEquals(480, note.videoNote.length)
+        // The caption went with the picture, since a round video has no place for words.
+        assertEquals("words", all<TdApi.SendMessage>().map { it.inputMessageContent }.filterIsInstance<TdApi.InputMessagePhoto>().single().caption.text)
+    }
+
+    @Test fun aVoiceDraftIsOnePerChatAndTheOldFileGoesWhenItIsReplacedOrSent() {
+        open()
+        answer = { if (it is TdApi.SendMessage) media(900, 1, photoContent(photo()), true) else TdApi.Ok() }
+        val a = temp()
+        val b = temp()
+        store.setVoiceDraft(1, TgVoice(a, 4))
+        assertEquals(4, store.voiceDrafts.value[1]?.seconds)
+        store.setVoiceDraft(1, TgVoice(b, 6))
+        assertFalse(a.exists())
+        assertEquals(6, store.voiceDrafts.value[1]?.seconds)
+        store.sendVoiceDraft()
+        assertTrue(store.voiceDrafts.value.isEmpty())
+        assertEquals(6, (all<TdApi.SendMessage>().single().inputMessageContent as TdApi.InputMessageVoiceNote).voiceNote.duration)
+        store.setVoiceDraft(1, TgVoice(temp().also { }, 2))
+        store.setVoiceDraft(1, null)
+        assertTrue(store.voiceDrafts.value.isEmpty())
+    }
 }

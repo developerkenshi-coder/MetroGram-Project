@@ -81,4 +81,19 @@
     <string name="tg_m_once_title">Einmal öffnen?</string>
     <string name="tg_m_once_ask">Es verschwindet beim Schließen. Du kannst es weder speichern noch weiterleiten, und der Bildschirm lässt sich nicht aufnehmen.</string>
     <string name="tg_m_once_open">Öffnen</string>
+    <string name="tg_m_att_round">Rundes Video</string>
+    <string name="tg_m_round_failed">Das Video ist nicht verwendbar: leer oder länger als eine Minute.</string>
+    <string name="tg_m_rec_paused">Pausiert</string>
+    <string name="tg_m_rec_pause">Pause</string>
+    <string name="tg_m_rec_resume">Fortsetzen</string>
+    <string name="tg_m_stop">Stopp</string>
+    <string name="tg_m_rec_lock">↑ nach oben wischen, um ohne Halten aufzunehmen</string>
+    <string name="tg_m_vq_add">Zur Sprachnachrichten-Warteschlange</string>
+    <string name="tg_m_vq_from">Ungehörte ab hier abspielen</string>
+    <string name="tg_m_vq_none">Keine heruntergeladene, ungehörte Sprachnachricht.</string>
+    <string name="tg_m_vq_count">Sprachwarteschlange: %1$d von %2$d</string>
+    <string name="tg_m_vq_prev">Zurück</string>
+    <string name="tg_m_vq_next">Weiter</string>
+    <string name="tg_m_vq_title">Sprachnachrichten</string>
+    <string name="tg_m_vq_channel">Sprachwarteschlange</string>
 </resources>

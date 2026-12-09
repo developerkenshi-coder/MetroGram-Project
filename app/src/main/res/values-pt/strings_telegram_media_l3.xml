@@ -81,4 +81,19 @@
     <string name="tg_m_once_title">Abrir uma vez?</string>
     <string name="tg_m_once_ask">Some ao fechar. Você não pode salvá-la nem encaminhá-la, e a tela não pode ser capturada.</string>
     <string name="tg_m_once_open">Abrir</string>
+    <string name="tg_m_att_round">Vídeo redondo</string>
+    <string name="tg_m_round_failed">O vídeo não pode ser usado: está vazio ou dura mais de um minuto.</string>
+    <string name="tg_m_rec_paused">Em pausa</string>
+    <string name="tg_m_rec_pause">Pausa</string>
+    <string name="tg_m_rec_resume">Retomar</string>
+    <string name="tg_m_stop">Parar</string>
+    <string name="tg_m_rec_lock">↑ deslize para cima para continuar sem segurar</string>
+    <string name="tg_m_vq_add">Adicionar à fila de áudios</string>
+    <string name="tg_m_vq_from">Ouvir os não ouvidos daqui</string>
+    <string name="tg_m_vq_none">Nenhum áudio baixado e não ouvido.</string>
+    <string name="tg_m_vq_count">Fila de áudios: %1$d de %2$d</string>
+    <string name="tg_m_vq_prev">Anterior</string>
+    <string name="tg_m_vq_next">Seguinte</string>
+    <string name="tg_m_vq_title">Mensagens de voz</string>
+    <string name="tg_m_vq_channel">Fila de áudios</string>
 </resources>

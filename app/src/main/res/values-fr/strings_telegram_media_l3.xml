@@ -81,4 +81,19 @@
     <string name="tg_m_once_title">L’ouvrir une fois ?</string>
     <string name="tg_m_once_ask">Elle disparaît à la fermeture. Vous ne pouvez ni l’enregistrer ni la transférer, et l’écran ne peut pas être capturé.</string>
     <string name="tg_m_once_open">Ouvrir</string>
+    <string name="tg_m_att_round">Vidéo ronde</string>
+    <string name="tg_m_round_failed">La vidéo est inutilisable : vide ou de plus d’une minute.</string>
+    <string name="tg_m_rec_paused">En pause</string>
+    <string name="tg_m_rec_pause">Pause</string>
+    <string name="tg_m_rec_resume">Reprendre</string>
+    <string name="tg_m_stop">Arrêter</string>
+    <string name="tg_m_rec_lock">↑ glissez vers le haut pour continuer sans appuyer</string>
+    <string name="tg_m_vq_add">Ajouter à la file des vocaux</string>
+    <string name="tg_m_vq_from">Lire les non écoutés à partir d’ici</string>
+    <string name="tg_m_vq_none">Aucun vocal téléchargé et non écouté.</string>
+    <string name="tg_m_vq_count">File des vocaux : %1$d sur %2$d</string>
+    <string name="tg_m_vq_prev">Précédent</string>
+    <string name="tg_m_vq_next">Suivant</string>
+    <string name="tg_m_vq_title">Messages vocaux</string>
+    <string name="tg_m_vq_channel">File des vocaux</string>
 </resources>

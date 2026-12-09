@@ -22,12 +22,13 @@ import java.io.InputStream
 import java.util.UUID
 import org.drinkless.tdlib.TdApi
 
-enum class OutKind { Photo, Video, Doc }
+/** [Round] is a video message (a short round video, sent alone). */
+enum class OutKind { Photo, Video, Doc, Round }
 
 /** A file ready to send, already in the private cache: what it is, its size in pixels and its length in seconds when known. */
 class TgOutgoing(val file: File, val kind: OutKind, val w: Int, val h: Int, val duration: Int, val spoiler: Boolean = false, val viewOnce: Boolean = false) {
     /** The same file, to go behind a spoiler (the picture is hidden until a touch). */
-    fun hidden(on: Boolean) = if (on && kind != OutKind.Doc) TgOutgoing(file, kind, w, h, duration, true, false) else this
+    fun hidden(on: Boolean) = if (on && (kind == OutKind.Photo || kind == OutKind.Video)) TgOutgoing(file, kind, w, h, duration, true, false) else this
 
     /** The same file, to be seen once (it destroys itself after the other person has seen it; Telegram allows it in private chats only). */
     fun once(on: Boolean) = if (on && kind != OutKind.Doc) TgOutgoing(file, kind, w, h, duration, false, true) else this
@@ -40,6 +41,8 @@ class TgOutgoing(val file: File, val kind: OutKind, val w: Int, val h: Int, val 
             OutKind.Video -> TdApi.InputMessageVideo(TdApi.InputVideo(f, null, null, 0, IntArray(0), duration, w, h, true), caption, false, destruct, spoiler)
             // The type is not guessed again by TDLib: a file sent "as a file" stays a file.
             OutKind.Doc -> TdApi.InputMessageDocument(TdApi.InputDocument(f, null, true), caption)
+            // The caption has no place in a round video; its side is the shorter one of the picture.
+            OutKind.Round -> TdApi.InputMessageVideoNote(TdApi.InputVideoNote(f, null, duration, minOf(w, h).coerceAtLeast(1)), destruct)
         }
     }
 }
@@ -55,6 +58,11 @@ interface VoiceRecorder {
     /** The recording, or null when it was too short or is not a valid Opus voice message. */
     fun stop(): TgVoice?
     fun cancel()
+
+    /** Holds the recording without losing what was said (a call, a thought); [resume] goes on in the same file. The made-up ones may ignore it. */
+    fun pause() {}
+    fun resume() {}
+    val paused: Boolean get() = false
 }
 
 /**
@@ -65,6 +73,9 @@ interface VoiceRecorder {
 object TgOut {
     const val MAX_SIDE = 2560
     const val MAX_BYTES = 2000L shl 20
+
+    /** Telegram takes a video message up to a minute. */
+    const val ROUND_MAX = 60
     private const val DAY_MS = 24 * 3600 * 1000L
     private val GPS = listOf(
         "GPSVersionID", "GPSLatitudeRef", "GPSLatitude", "GPSLongitudeRef", "GPSLongitude", "GPSAltitudeRef", "GPSAltitude", "GPSTimeStamp", "GPSSatellites", "GPSStatus",
@@ -160,6 +171,27 @@ object TgOut {
         return TgOutgoing(out, OutKind.Doc, 0, 0, 0)
     }
 
+    /** The place for the camera app to write a round video into ([prepareRound] then takes it). */
+    fun roundTarget(context: Context): File = target(context, "camera", "round.mp4")
+
+    /** The video the camera app made, ready to go as a round video (without its tags and times, see [TgClean]); null when it is empty, too long or cannot be read. The original goes. */
+    fun prepareRound(context: Context, shot: File): TgOutgoing? {
+        try {
+            if (!shot.exists() || shot.length() == 0L || shot.length() > MAX_BYTES) return null
+            val out = target(context, "send", "round.mp4")
+            shot.copyTo(out, true)
+            TgClean.mp4(out)
+            val r = MediaMetadataRetriever()
+            return try {
+                r.setDataSource(out.path)
+                fun n(k: Int) = r.extractMetadata(k)?.toIntOrNull() ?: 0
+                val secs = n(MediaMetadataRetriever.METADATA_KEY_DURATION) / 1000
+                if (secs <= 0 || secs > ROUND_MAX) { drop(out); null }
+                else TgOutgoing(out, OutKind.Round, n(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH), n(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT), secs)
+            } catch (_: Exception) { drop(out); null } finally { runCatching { r.release() } }
+        } finally { drop(shot) }
+    }
+
     /** The place for the camera app to write a photo into ([prepareCamera] then takes it, and the original goes). */
     fun cameraTarget(context: Context): File = target(context, "camera", "photo.jpg")
 
@@ -252,6 +284,23 @@ class MediaVoiceRecorder(private val context: Context) : VoiceRecorder {
     private var rec: MediaRecorder? = null
     private var out: File? = null
     private var began = 0L
+    private var stillMs = 0L
+    private var stillAt = 0L
+
+    override val paused: Boolean get() = stillAt != 0L
+
+    override fun pause() {
+        val r = rec ?: return
+        if (stillAt == 0L && runCatching { r.pause() }.isSuccess) stillAt = System.currentTimeMillis()
+    }
+
+    override fun resume() {
+        val r = rec ?: return
+        if (stillAt != 0L && runCatching { r.resume() }.isSuccess) { stillMs += System.currentTimeMillis() - stillAt; stillAt = 0L }
+    }
+
+    /** What was recorded so far, without the time on hold. */
+    private fun spoken(now: Long = System.currentTimeMillis()) = now - began - stillMs - if (stillAt != 0L) now - stillAt else 0L
 
     override fun start(): Boolean {
         if (!voiceSupported()) return false
@@ -268,7 +317,7 @@ class MediaVoiceRecorder(private val context: Context) : VoiceRecorder {
             r.setOutputFile(file.path)
             r.prepare()
             r.start()
-            rec = r; out = file; began = System.currentTimeMillis()
+            rec = r; out = file; began = System.currentTimeMillis(); stillMs = 0L; stillAt = 0L
             true
         } catch (_: Exception) {
             runCatching { r.release() }; TgOut.drop(file); false
@@ -279,7 +328,8 @@ class MediaVoiceRecorder(private val context: Context) : VoiceRecorder {
         val r = rec ?: return null
         val file = out ?: return null
         rec = null; out = null
-        val ms = System.currentTimeMillis() - began
+        val ms = spoken()
+        stillAt = 0L
         val ok = runCatching { r.stop() }.isSuccess
         runCatching { r.release() }
         val head = runCatching { file.inputStream().use { i -> ByteArray(128).let { b -> b.copyOf(maxOf(i.read(b), 0)) } } }.getOrDefault(ByteArray(0))
@@ -290,7 +340,7 @@ class MediaVoiceRecorder(private val context: Context) : VoiceRecorder {
     override fun cancel() {
         val r = rec ?: return
         val file = out
-        rec = null; out = null
+        rec = null; out = null; stillAt = 0L
         runCatching { r.stop() }
         runCatching { r.release() }
         file?.let(TgOut::drop)

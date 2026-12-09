@@ -71,6 +71,10 @@ class TgMediaScreenTest {
         override fun start(): Boolean { if (ok) started++; return ok }
         override fun stop(): TgVoice? { stopped++; return TgVoice(file, 3) }
         override fun cancel() { cancelled++ }
+        var pauses = 0
+        var resumes = 0
+        override fun pause() { pauses++ }
+        override fun resume() { resumes++ }
     }
 
     @After fun end() { scope.cancel(); TgPlayer.stop() }
@@ -382,6 +386,60 @@ class TgMediaScreenTest {
         val v = last<TdApi.SendMessage>()!!.inputMessageContent as TdApi.InputMessageVoiceNote
         assertEquals(3, v.voiceNote.duration)
         all("tg:recording").assertCountEquals(0)
+    }
+
+    private fun lockRecording() {
+        shadowOf(context as android.app.Application).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        start()
+        node("tg:mic").performTouchInput { down(center); moveBy(androidx.compose.ui.geometry.Offset(0f, -400f)) }
+        rule.waitForIdle()
+        node("tg:mic").performTouchInput { up() }
+        rule.waitForIdle()
+    }
+
+    @Test fun slidingUpKeepsTheRecordingOpenWithPauseStopAndCancel() {
+        lockRecording()
+        assertEquals(1, mic.started)
+        assertEquals(0, mic.stopped)
+        node("tg:rec:locked").assertIsDisplayed()
+        click("tg:rec:pause")
+        assertEquals(1, mic.pauses)
+        node("tg:recording:paused").assertIsDisplayed()
+        click("tg:rec:pause")
+        assertEquals(1, mic.resumes)
+        all("tg:recording:paused").assertCountEquals(0)
+        assertNull(last<TdApi.SendMessage>())
+    }
+
+    @Test fun stoppingALockedRecordingKeepsADraftThatIsSentOnRequest() {
+        lockRecording()
+        click("tg:rec:stop")
+        assertEquals(1, mic.stopped)
+        all("tg:rec:locked").assertCountEquals(0)
+        node("tg:draft").assertIsDisplayed()
+        text("0:03").assertIsDisplayed()
+        assertNull(last<TdApi.SendMessage>())
+        click("tg:draft:send")
+        assertEquals(3, ((last<TdApi.SendMessage>()!!.inputMessageContent) as TdApi.InputMessageVoiceNote).voiceNote.duration)
+        all("tg:draft").assertCountEquals(0)
+    }
+
+    @Test fun aDraftCanBeThrownAwayAndItsFileGoes() {
+        lockRecording()
+        click("tg:rec:stop")
+        assertTrue(mic.file.exists())
+        click("tg:draft:delete")
+        all("tg:draft").assertCountEquals(0)
+        assertFalse(mic.file.exists())
+        assertNull(last<TdApi.SendMessage>())
+    }
+
+    @Test fun cancellingALockedRecordingThrowsItAway() {
+        lockRecording()
+        click("tg:rec:cancel")
+        assertEquals(1, mic.cancelled)
+        all("tg:rec:locked").assertCountEquals(0)
+        all("tg:draft").assertCountEquals(0)
     }
 
     @Test fun slidingToTheLeftCancelsTheRecording() {

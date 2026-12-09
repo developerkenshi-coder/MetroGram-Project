@@ -81,4 +81,19 @@
     <string name="tg_m_once_title">Open it once?</string>
     <string name="tg_m_once_ask">It disappears when you close it. You cannot save it or forward it, and the screen cannot be captured.</string>
     <string name="tg_m_once_open">Open</string>
+    <string name="tg_m_att_round">Round video</string>
+    <string name="tg_m_round_failed">The video could not be used: it is empty or longer than a minute.</string>
+    <string name="tg_m_rec_paused">Paused</string>
+    <string name="tg_m_rec_pause">Pause</string>
+    <string name="tg_m_rec_resume">Resume</string>
+    <string name="tg_m_stop">Stop</string>
+    <string name="tg_m_rec_lock">↑ slide up to keep recording</string>
+    <string name="tg_m_vq_add">Add to the voice queue</string>
+    <string name="tg_m_vq_from">Play the unread ones from here</string>
+    <string name="tg_m_vq_none">No voice message that is down and not heard yet.</string>
+    <string name="tg_m_vq_count">Voice queue: %1$d of %2$d</string>
+    <string name="tg_m_vq_prev">Previous</string>
+    <string name="tg_m_vq_next">Next</string>
+    <string name="tg_m_vq_title">Voice messages</string>
+    <string name="tg_m_vq_channel">Voice queue</string>
 </resources>

@@ -111,6 +111,16 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
             if (out == null || out.kind == OutKind.Doc) { out?.let { TgOut.drop(it.file) }; note = R.string.tg_m_replace_failed } else store.replaceMedia(id, out)
         }
     }
+    val round = rememberLauncherForActivityResult(RoundVideo) { ok ->
+        val f = shot
+        shot = null
+        if (f == null) return@rememberLauncherForActivityResult
+        if (!ok) { TgOut.drop(f); return@rememberLauncherForActivityResult }
+        scope.launch {
+            val out = withContext(Dispatchers.IO) { TgOut.prepareRound(context, f) }
+            if (out == null) note = R.string.tg_m_round_failed else store.sendMedia(listOf(out), "", replyTo())
+        }
+    }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) fetchPlace() else note = R.string.tg_loc_denied
     }
@@ -131,6 +141,13 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                     val f = TgOut.cameraTarget(context)
                     shot = f
                     runCatching { camera.launch(FileProvider.getUriForFile(context, TgOut.authority(context), f)) }.onFailure { shot = null; TgOut.drop(f); note = R.string.tg_no_app }
+                }
+                // The camera app records it (front camera if it can, at most a minute); the video goes as a round message with no tags or times.
+                MetroButton(stringResource(R.string.tg_m_att_round), Modifier.fillMaxWidth().testTag("tg:att:round")) {
+                    menu = false
+                    val f = TgOut.roundTarget(context)
+                    shot = f
+                    runCatching { round.launch(FileProvider.getUriForFile(context, TgOut.authority(context), f)) }.onFailure { shot = null; TgOut.drop(f); note = R.string.tg_no_app }
                 }
                 MetroButton(stringResource(R.string.tg_att_place), Modifier.fillMaxWidth().testTag("tg:att:place")) {
                     menu = false
@@ -259,6 +276,14 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
     return Attach({ menu = true }, dialogs, { id -> replacing = id; replacer.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) })
 }
 
+/** The camera app asked for a short video of the front camera (a minute at most): what a round video message is made of. */
+private object RoundVideo : ActivityResultContracts.CaptureVideo() {
+    override fun createIntent(context: android.content.Context, input: Uri) = super.createIntent(context, input)
+        .putExtra(android.provider.MediaStore.EXTRA_DURATION_LIMIT, TgOut.ROUND_MAX)
+        .putExtra("android.intent.extras.CAMERA_FACING", 1)
+        .putExtra("android.intent.extra.USE_FRONT_CAMERA", true)
+}
+
 @Composable
 private fun pluralText(n: Int): String = if (n == 1) stringResource(R.string.tg_send_one) else stringResource(R.string.tg_send_many, n)
 
@@ -267,7 +292,7 @@ private fun pluralText(n: Int): String = if (n == 1) stringResource(R.string.tg_
  * does not record). A recording under a second, or one that is not OGG with Opus, is thrown away. [onRecording] tells the box whether it records and whether a let go would cancel.
  */
 @Composable
-internal fun MicButton(recorder: VoiceRecorder, onVoice: (TgVoice) -> Unit, onRecording: (Boolean, Boolean) -> Unit, modifier: Modifier = Modifier) {
+internal fun MicButton(recorder: VoiceRecorder, onVoice: (TgVoice) -> Unit, onRecording: (Boolean, Boolean) -> Unit, modifier: Modifier = Modifier, onLocked: () -> Unit = {}) {
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) Toast.makeText(context, R.string.tg_mic_denied, Toast.LENGTH_LONG).show()
@@ -290,15 +315,19 @@ internal fun MicButton(recorder: VoiceRecorder, onVoice: (TgVoice) -> Unit, onRe
                 }
                 onRecording(true, false)
                 var cancel = false
+                var lock = false
                 while (true) {
                     val event = awaitPointerEvent()
-                    cancel = event.changes.first().position.x - down.position.x < -80.dp.toPx()
+                    val at = event.changes.first().position
+                    cancel = at.x - down.position.x < -80.dp.toPx()
+                    // Slide up to go on without holding: the recording is kept open and its bar has pause, stop and cancel.
+                    if (at.y - down.position.y < -80.dp.toPx() && !cancel) lock = true
                     onRecording(true, cancel)
                     event.changes.forEach { it.consume() }
                     if (event.changes.none { it.pressed }) break
                 }
                 onRecording(false, false)
-                if (cancel) recorder.cancel() else recorder.stop()?.let(onVoice)
+                if (cancel) recorder.cancel() else if (lock) onLocked() else recorder.stop()?.let(onVoice)
             }
         }.testTag("tg:mic"),
         contentAlignment = Alignment.Center,
@@ -307,14 +336,18 @@ internal fun MicButton(recorder: VoiceRecorder, onVoice: (TgVoice) -> Unit, onRe
 
 /** What the box of the conversation says while it records: the time and how to cancel. */
 @Composable
-internal fun RecordingBar(cancelling: Boolean, modifier: Modifier = Modifier) {
+internal fun RecordingBar(cancelling: Boolean, modifier: Modifier = Modifier, paused: Boolean = false, hint: Boolean = true) {
     var seconds by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(1000); seconds++ } }
+    LaunchedEffect(paused) { while (!paused) { delay(1000); seconds++ } }
     Row(modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("tg:recording"), verticalAlignment = Alignment.CenterVertically) {
-        MetroText("● " + durationText(seconds), size = 18.sp, weight = FontWeight.SemiBold, color = com.metrowin.metrogram.ui.Danger)
-        MetroText(
-            "‹ " + stringResource(if (cancelling) R.string.tg_rec_release else R.string.tg_rec_slide), Modifier.padding(start = 12.dp).testTag("tg:recording:hint"),
-            size = 14.sp, weight = FontWeight.Normal, color = if (cancelling) com.metrowin.metrogram.ui.Danger else LocalMetroColors.current.subtle, maxLines = 1,
-        )
+        MetroText((if (paused) "❚❚ " else "● ") + durationText(seconds), size = 18.sp, weight = FontWeight.SemiBold, color = com.metrowin.metrogram.ui.Danger)
+        if (paused) MetroText(stringResource(R.string.tg_m_rec_paused), Modifier.padding(start = 12.dp).testTag("tg:recording:paused"), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
+        else if (hint) Column(Modifier.padding(start = 12.dp)) {
+            MetroText(
+                "‹ " + stringResource(if (cancelling) R.string.tg_rec_release else R.string.tg_rec_slide), Modifier.testTag("tg:recording:hint"),
+                size = 14.sp, weight = FontWeight.Normal, color = if (cancelling) com.metrowin.metrogram.ui.Danger else LocalMetroColors.current.subtle, maxLines = 1,
+            )
+            if (!cancelling) MetroText(stringResource(R.string.tg_m_rec_lock), Modifier.testTag("tg:recording:lock"), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
+        }
     }
 }
