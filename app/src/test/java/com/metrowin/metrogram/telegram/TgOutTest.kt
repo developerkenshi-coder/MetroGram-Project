@@ -81,7 +81,8 @@ class TgOutTest {
         val src = jpeg(40, 30)
         val out = TgOut.prepare(context, Uri.fromFile(src), asFile = true)!!
         assertEquals(OutKind.Doc, out.kind)
-        assertEquals("src_pic.jpg", out.file.name)
+        // The name of a picture is not sent: it can say who, where and when.
+        assertEquals("photo.jpg", out.file.name)
         assertFalse(hasPosition(out.file))
         assertTrue(hasPosition(src))
     }

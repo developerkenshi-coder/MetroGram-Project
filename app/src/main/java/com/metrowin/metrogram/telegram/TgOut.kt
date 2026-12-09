@@ -132,15 +132,17 @@ object TgOut {
             ?: android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()).orEmpty()
         val open = { runCatching { context.contentResolver.openInputStream(uri) }.getOrNull() }
         if (mime.startsWith("image/") && mime != "image/gif" && !asFile) {
-            val out = target(context, "send", name.substringBeforeLast('.').ifEmpty { "photo" } + ".jpg")
+            val out = target(context, "send", "photo.jpg")
             val dims = open()?.use { redraw(it, open, out) }
             if (dims != null) return TgOutgoing(out, OutKind.Photo, dims.first, dims.second, 0)
             drop(out)
             return null
         }
-        val out = target(context, "send", name.ifEmpty { "file" })
+        // A picture or a video leaves without its name, its tags and its times (see [TgClean]); a document keeps the name it has, since the name is the point.
+        val media = mime.startsWith("image/") || mime.startsWith("video/")
+        val out = target(context, "send", if (media) TgClean.neutralName(mime, name) else name.ifEmpty { "file" })
         if (open()?.use { copy(it, out) } != true) { drop(out); return null }
-        if (mime == "image/jpeg") stripPosition(out)
+        if (media && !TgClean.file(out, mime) && mime == "image/jpeg") stripPosition(out)
         if (mime.startsWith("video/") && !asFile) {
             val r = MediaMetadataRetriever()
             return try {
@@ -163,7 +165,7 @@ object TgOut {
             val out = target(context, "send", "photo.jpg")
             if (asFile) {
                 shot.copyTo(out, true)
-                stripPosition(out)
+                if (!TgClean.jpegFile(out)) stripPosition(out)
                 return TgOutgoing(out, OutKind.Doc, 0, 0, 0)
             }
             val dims = shot.inputStream().use { redraw(it, { shot.inputStream() }, out) }
