@@ -148,6 +148,8 @@ internal fun TgConversationPage(
     var cancelling by remember(chatId) { mutableStateOf(false) }
     var silent by remember(chatId) { mutableStateOf(false) }
     var tools by remember(chatId) { mutableStateOf(false) }
+    var sendAsOpen by remember(chatId) { mutableStateOf(false) }
+    var reporting by remember(chatId) { mutableStateOf<Long?>(null) }
     var options by remember(chatId) { mutableStateOf(false) }
     var scheduling by remember(chatId) { mutableStateOf(false) }
     var scheduledList by remember(chatId) { mutableStateOf(false) }
@@ -317,8 +319,9 @@ internal fun TgConversationPage(
             }
             if (tools && editing == null && !recording) ComposeTools(
                 box, { box = it }, if (c.kind != TgChatKind.Private && c.kind != TgChatKind.Bot && c.kind != TgChatKind.Secret) silent else null, { silent = !silent },
-                onTemplates = { templates = true }, onOptions = { options = true },
+                onTemplates = { templates = true }, onOptions = { options = true }, onSendAs = if (c.sendAs) ({ sendAsOpen = true }) else null,
             )
+            c.sendAsChat?.let { PageNote(stringResource(R.string.tg_a_as_line, it), Modifier.padding(horizontal = 16.dp).testTag("tg:sendas:line")) }
             VoiceQueueBar()
             if (locked) LockedRecordingBar(
                 recorder,
@@ -394,6 +397,7 @@ internal fun TgConversationPage(
             onCopyLink = { actions = null; scope.launch { store.messageLink(chatId, b.id, topic is TgTopic.Thread)?.let { copy(context, it); Toast.makeText(context, R.string.tg_o_link_done, Toast.LENGTH_SHORT).show() } } },
             onOpenLink = { actions = null; scope.launch { store.messageLink(chatId, b.id, topic is TgTopic.Thread)?.let { tapLink(TgTarget.Url(it)) } } },
             onLater = { actions = null; org = OrgDialog.Later(chatId, c?.title.orEmpty(), b.id) },
+            onReport = { actions = null; reporting = b.id },
             rich = RichActions(
                 translated = translations.containsKey(b.id),
                 onTranslate = {
@@ -410,6 +414,8 @@ internal fun TgConversationPage(
         )
     }
     OrgDialogs(org, store.local) { org = null }
+    if (sendAsOpen) SendAsDialog(chatId, s) { sendAsOpen = false }
+    reporting?.let { id -> ReportDialog(chatId, listOf(id), s) { reporting = null } }
     quoting?.let { b -> QuoteDialog(b, onQuote = { q -> quoting = null; editing = null; replyTo = b; quote = q }, onClose = { quoting = null }) }
     deleting?.let { ids -> DeleteDialog(ids, store, onDone = { deleting = null; selected = null }) }
     forwarding?.let { ids -> ForwardDialog(store, onSend = { to, copy -> forwarding = null; selected = null; store.forward(ids, to, copy) }, onClose = { forwarding = null }) }
@@ -719,7 +725,7 @@ private class RichActions(val translated: Boolean, val onTranslate: () -> Unit, 
 @Composable
 private fun MessageActions(
     b: TgBubble, c: TgConv?, store: TgStore, onReply: () -> Unit, onQuote: () -> Unit, onPrivate: () -> Unit, onSelect: () -> Unit, onSave: () -> Unit, onCopy: () -> Unit, onForward: () -> Unit,
-    onRetry: () -> Unit, onEdit: () -> Unit, onReplace: () -> Unit, onDelete: () -> Unit, onThread: () -> Unit, onCopyLink: () -> Unit, onOpenLink: () -> Unit, onLater: () -> Unit, rich: RichActions, onClose: () -> Unit,
+    onRetry: () -> Unit, onEdit: () -> Unit, onReplace: () -> Unit, onDelete: () -> Unit, onThread: () -> Unit, onCopyLink: () -> Unit, onOpenLink: () -> Unit, onLater: () -> Unit, onReport: () -> Unit, rich: RichActions, onClose: () -> Unit,
 ) {
     val canReply = c?.canWrite == true
     val locked = c?.protectedContent == true
@@ -787,6 +793,7 @@ private fun MessageActions(
                     MetroButton(stringResource(R.string.tg_m_replace), Modifier.fillMaxWidth().testTag("tg:act:replace"), onClick = onReplace)
                 }
             }
+            if (!b.outgoing && b.id > 0 && c != null && store.chatOf(c.chatId)?.canBeReported == true) MetroButton(stringResource(R.string.tg_a_report), Modifier.fillMaxWidth().testTag("tg:act:report"), onClick = onReport)
             MetroButton(stringResource(R.string.tg_delete), Modifier.fillMaxWidth().testTag("tg:act:delete"), ButtonRole.Danger, onClick = onDelete)
         }
     }

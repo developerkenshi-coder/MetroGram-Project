@@ -127,7 +127,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                 key(r) {
                     when (r) {
                         is TgRoute.Chat -> TgConversationPage(r.id, r.topic, s, offline, onBack = { set(stack.dropLast(1)) }, onOpen = ::jump, onInfo = { push(TgRoute.Info(r.id)) }, onThread = { chat, t -> push(TgRoute.Chat(chat, t)) }, onTimeline = { push(TgRoute.Timeline(r.id)) })
-                        is TgRoute.Info -> Over { TgInfoPage(r.id, s, onBack = { set(stack.dropLast(1)) }, onMembers = { push(TgRoute.Members(r.id)) }, onOpen = ::jump, onGone = { set(emptyList()) }, onTimeline = { push(TgRoute.Timeline(r.id)) }, onFind = { push(TgRoute.Find(r.id)) }) }
+                        is TgRoute.Info -> Over { TgInfoPage(r.id, s, onBack = { set(stack.dropLast(1)) }, onMembers = { push(TgRoute.Members(r.id)) }, onOpen = ::jump, onGone = { set(emptyList()) }, onTimeline = { push(TgRoute.Timeline(r.id)) }, onFind = { push(TgRoute.Find(r.id)) }, onRoute = ::push) }
                         is TgRoute.Members -> TgMembersPage(r.id, s, onOpen = ::jump)
                         is TgRoute.Topics -> TgTopicsPage(r.id, s, onPick = { t -> push(TgRoute.Chat(r.id, TgTopic.Forum(t))) }, onInfo = { push(TgRoute.Info(r.id)) })
                         TgRoute.New -> TgCreatePage(s, onDone = ::jump)
@@ -155,6 +155,9 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.Offline -> TgOfflinePage(s)
                         TgRoute.Stickers -> TgStickersPage(s)
                         is TgRoute.Timeline -> TgTimelinePage(r.id, r.day, s, onFind = { push(TgRoute.Find(r.id)) })
+                        is TgRoute.Requests -> TgRequestsPage(r.id, s)
+                        is TgRoute.EventLog -> TgEventLogPage(r.id, s)
+                        is TgRoute.Stats -> Over { TgStatsPage(r.id, s) }
                         is TgRoute.Find -> TgFindPage(r.id, s, onDay = { d -> push(TgRoute.Timeline(r.id, d.toEpochDay())) })
                     }
                 }

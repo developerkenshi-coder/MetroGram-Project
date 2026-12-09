@@ -85,7 +85,7 @@ private fun ToolButton(label: String, description: String, tag: String, on: Bool
  * send (a time, the preview of the link), and where a group allows it the choice to send without sound. All of it is only about what is written; nothing here touches reading or writing states.
  */
 @Composable
-internal fun ComposeTools(box: TextFieldValue, onBox: (TextFieldValue) -> Unit, silent: Boolean?, onSilent: () -> Unit, onTemplates: () -> Unit, onOptions: () -> Unit) {
+internal fun ComposeTools(box: TextFieldValue, onBox: (TextFieldValue) -> Unit, silent: Boolean?, onSilent: () -> Unit, onTemplates: () -> Unit, onOptions: () -> Unit, onSendAs: (() -> Unit)? = null) {
     val sel = box.selection
     fun mark(m: TgMarker) = onBox(box.edited(TgMarks.wrap(box.text, sel.min, sel.max, m)))
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp).testTag("tg:tools"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -99,6 +99,7 @@ internal fun ComposeTools(box: TextFieldValue, onBox: (TextFieldValue) -> Unit, 
         ToolButton("[ ]", stringResource(R.string.tg_c_link), "tg:fmt:Link") { onBox(box.edited(TgMarks.link(box.text, sel.min, sel.max))) }
         ToolButton("⚡", stringResource(R.string.tg_c_templates), "tg:templates", onClick = onTemplates)
         ToolButton("⏰", stringResource(R.string.tg_c_options), "tg:options", onClick = onOptions)
+        if (onSendAs != null) ToolButton("↪", stringResource(R.string.tg_a_as_btn), "tg:sendas", onClick = onSendAs)
         if (silent != null) ToolButton(if (silent) "🔕" else "🔔", stringResource(R.string.tg_c_silent), "tg:silent", on = silent, onClick = onSilent)
     }
 }

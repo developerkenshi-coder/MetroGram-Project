@@ -53,6 +53,11 @@ sealed interface TgRoute {
     data class Timeline(val id: Long, val day: Long = 0) : TgRoute
     data class Find(val id: Long) : TgRoute
 
+    /** The pages of an administrator: who waits to join, the log of actions, the statistics. */
+    data class Requests(val id: Long) : TgRoute
+    data class EventLog(val id: Long) : TgRoute
+    data class Stats(val id: Long) : TgRoute
+
     fun encode(): String = when (this) {
         is Chat -> "c:$id:" + when (topic) { null -> "n:0"; is TgTopic.Thread -> "t:${topic.id}"; is TgTopic.Forum -> "f:${topic.id}" }
         is Info -> "i:$id"
@@ -84,6 +89,9 @@ sealed interface TgRoute {
         Stickers -> "stk"
         is Timeline -> "tl:$id:$day"
         is Find -> "fd:$id"
+        is Requests -> "rq:$id"
+        is EventLog -> "lg:$id"
+        is Stats -> "st:$id"
     }
 
     companion object {
@@ -121,6 +129,9 @@ sealed interface TgRoute {
                 "stk" -> Stickers
                 "tl" -> id?.let { Timeline(it, p.getOrNull(2)?.toLongOrNull() ?: 0) }
                 "fd" -> id?.let(::Find)
+                "rq" -> id?.let(::Requests)
+                "lg" -> id?.let(::EventLog)
+                "st" -> id?.let(::Stats)
                 else -> null
             }
         }

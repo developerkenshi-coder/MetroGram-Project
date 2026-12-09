@@ -130,7 +130,7 @@ private enum class Ask { Clear, Leave, Block, Revoke, Secret }
  * that cannot be taken back ask first. What Telegram says of a person (online, last seen) is shown as it is, never guessed.
  */
 @Composable
-internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMembers: () -> Unit, onOpen: (Long) -> Unit, onGone: () -> Unit, onTimeline: () -> Unit = {}, onFind: () -> Unit = {}) {
+internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMembers: () -> Unit, onOpen: (Long) -> Unit, onGone: () -> Unit, onTimeline: () -> Unit = {}, onFind: () -> Unit = {}, onRoute: (TgRoute) -> Unit = {}) {
     var org by remember { mutableStateOf<OrgDialog?>(null) }
     val local by s.store.local.data.collectAsState()
     val context = LocalContext.current
@@ -142,6 +142,8 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
     var commons by remember { mutableStateOf<List<TgChatRow>?>(null) }
     var invites by remember { mutableStateOf<List<TgInvite>?>(null) }
     var revoking by remember { mutableStateOf<String?>(null) }
+    var newLink by remember { mutableStateOf(false) }
+    var reportOpen by remember { mutableStateOf(false) }
     var sharedItems by remember(chatId) { mutableStateOf<List<TgBubble>>(emptyList()) }
     var sharedNext by remember(chatId) { mutableStateOf(0L) }
     LaunchedEffect(tab) {
@@ -213,6 +215,8 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
             MetroButton(stringResource(R.string.tg_g_members), Modifier.fillMaxWidth().testTag("tg:info:members"), onClick = onMembers)
         }
 
+        AdminTools(d, chatId, s, onRoute, onReport = { reportOpen = true }) { refresh++ }
+
         // What is shared: photos and videos, files, links.
         PageNote(stringResource(R.string.tg_g_shared), Modifier.padding(top = 6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -256,10 +260,12 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
             MetroButton(stringResource(R.string.tg_g_invite_new), Modifier.fillMaxWidth().testTag("tg:invite:new")) {
                 scope.launch { s.info.createInvite(chatId)?.let { copy(context, it, sensitive = true); invites = s.info.invites(chatId) } }
             }
+            MetroButton(stringResource(R.string.tg_a_link_new), Modifier.fillMaxWidth().testTag("tg:invite:newlimits")) { newLink = true }
             MetroButton(stringResource(R.string.tg_g_invite_list), Modifier.fillMaxWidth().testTag("tg:invite:list")) { scope.launch { invites = s.info.invites(chatId) } }
             invites?.forEach { i ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("tg:invite:item")) {
                     MetroText(i.link, size = 14.sp, weight = FontWeight.Normal, maxLines = 1)
+                    inviteDetail(i).takeIf { it.isNotEmpty() }?.let { MetroText(it, Modifier.testTag("tg:invite:detail"), size = 12.sp, weight = FontWeight.Normal, color = LocalAccent.current) }
                     MetroText(if (i.revoked) stringResource(R.string.tg_g_revoked) else stringResource(R.string.tg_g_members_n, i.members), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
                     if (!i.revoked) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MetroButton(stringResource(R.string.tg_g_copy), Modifier.weight(1f)) { copy(context, i.link, sensitive = true) }
@@ -287,6 +293,8 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
     }
 
     OrgDialogs(org, s.store.local) { org = null }
+    if (reportOpen) ReportDialog(chatId, emptyList(), s) { reportOpen = false }
+    if (newLink) NewLinkDialog(chatId, s, { newLink = false }) { newLink = false; scope.launch { invites = s.info.invites(chatId) } }
     val shownAsk = ask
     if (shownAsk != null && d != null) {
         val close = { ask = null }

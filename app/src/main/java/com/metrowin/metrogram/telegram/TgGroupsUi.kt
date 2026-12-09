@@ -81,6 +81,10 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
     var picked by remember { mutableStateOf(setOf<Long>()) }
     var menu by remember { mutableStateOf<TgMember?>(null) }
     var confirm by remember { mutableStateOf<Pair<TgMember, MemberAsk>?>(null) }
+    var banFor by remember { mutableStateOf<TgMember?>(null) }
+    var banConfirm by remember { mutableStateOf<Pair<TgMember, Int>?>(null) }
+    var permsOf by remember { mutableStateOf<TgMember?>(null) }
+    var reporting by remember { mutableStateOf<Long?>(null) }
     val contacts by s.store.contacts.collectAsState()
 
     LaunchedEffect(query, reload) {
@@ -141,8 +145,13 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
                     MetroButton(stringResource(R.string.tg_g_open_chat), Modifier.fillMaxWidth().testTag("tg:member:chat")) { menu = null; scope.launch { s.store.privateChat(m.userId)?.let(onOpen) } }
                     // A private note about the person: kept on this phone, under the id of the user (the same note shows in the private chat with them).
                     MetroButton(stringResource(R.string.tg_o_note), Modifier.fillMaxWidth().testTag("tg:member:note")) { menu = null; org = OrgDialog.Note(m.userId, m.name) }
+                    if (m.userId != s.store.meId()) MetroButton(stringResource(R.string.tg_a_report), Modifier.fillMaxWidth().testTag("tg:member:report")) { menu = null; scope.launch { s.store.privateChat(m.userId)?.let { reporting = it } } }
                     if (m.role != TgRole.Owner) {
                         if (rights.canRestrict) {
+                            if (m.role != TgRole.Banned && m.role != TgRole.Admin) {
+                                MetroButton(stringResource(R.string.tg_a_ban_for), Modifier.fillMaxWidth().testTag("tg:member:banfor"), ButtonRole.Danger) { menu = null; banFor = m }
+                                MetroButton(stringResource(R.string.tg_a_perms), Modifier.fillMaxWidth().testTag("tg:member:perms")) { menu = null; permsOf = m }
+                            }
                             if (m.role == TgRole.Banned) MetroButton(stringResource(R.string.tg_g_unban), Modifier.fillMaxWidth().testTag("tg:member:unban")) { menu = null; scope.launch { if (s.info.setMember(chatId, m.userId, TgMemberAction.Unban)) reload++ } }
                             else MetroButton(stringResource(R.string.tg_g_ban), Modifier.fillMaxWidth().testTag("tg:member:ban"), ButtonRole.Danger) { menu = null; confirm = m to MemberAsk.Ban }
                             if (m.role == TgRole.Restricted) MetroButton(stringResource(R.string.tg_g_unrestrict), Modifier.fillMaxWidth().testTag("tg:member:unrestrict")) { menu = null; scope.launch { if (s.info.setMember(chatId, m.userId, TgMemberAction.Unrestrict)) reload++ } }
@@ -156,6 +165,15 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
                 }
             }
         }
+        banFor?.let { m -> BanForDialog(m.name, { secs -> banFor = null; banConfirm = m to secs }, { banFor = null }) }
+        banConfirm?.let { (m, secs) ->
+            ConfirmDialog(
+                m.name, stringResource(R.string.tg_a_ban_for_text, m.name, timeText(secs, R.string.tg_a_t_forever)), stringResource(R.string.tg_g_ban), "tg:member:ask",
+                { banConfirm = null; scope.launch { if (s.admin.banFor(chatId, m.userId, secs)) reload++ } }, { banConfirm = null },
+            )
+        }
+        permsOf?.let { m -> PermsDialog(chatId, m, s, { permsOf = null; reload++ }, { permsOf = null }) }
+        reporting?.let { id -> ReportDialog(id, emptyList(), s) { reporting = null } }
         confirm?.let { (m, what) ->
             val text = when (what) {
                 MemberAsk.Ban -> R.string.tg_g_ban_text
