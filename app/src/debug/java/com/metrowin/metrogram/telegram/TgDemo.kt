@@ -128,9 +128,11 @@ class TgDemo : TdGateway {
     /** What TDLib sends at the start for every group it knows (the screens read it before a chat is opened). */
     private fun supergroup(n: Int) = TdApi.Supergroup().apply {
         id = n.toLong(); memberCount = 41 + n; isChannel = n == 4; isForum = n == 6
-        status = if (n == 3) TdApi.ChatMemberStatusAdministrator(true, TdApi.ChatAdministratorRights().apply { canPinMessages = true; canDeleteMessages = true; canRestrictMembers = true; canInviteUsers = true }) else TdApi.ChatMemberStatusMember(0)
+        status = if (n == 3 || n == 6) TdApi.ChatMemberStatusAdministrator(true, TdApi.ChatAdministratorRights().apply { canManageTopics = true; canPinMessages = true; canDeleteMessages = true; canRestrictMembers = true; canInviteUsers = true }) else TdApi.ChatMemberStatusMember(0)
         usernames = TdApi.Usernames(arrayOf("demo_$n"), emptyArray(), "demo_$n", emptyArray(), "")
     }.also { queue.trySend(TdApi.UpdateSupergroup(it)) }
+
+    private fun demoFolder(id: Int, name: String) = TdApi.ChatFolderInfo(id, TdApi.ChatFolderName(TdApi.FormattedText(name, emptyArray()), false), null, 0, false, false)
 
     private fun demoMembers() = arrayOf(1L, 5L, 6L).mapIndexed { i, u ->
         TdApi.ChatMember().apply { memberId = TdApi.MessageSenderUser(u); status = if (i == 0) TdApi.ChatMemberStatusCreator(false, true) else TdApi.ChatMemberStatusMember(0) }
@@ -145,7 +147,7 @@ class TgDemo : TdGateway {
             a.interactionInfo = TdApi.MessageInteractionInfo().apply { viewCount = 1834; replyInfo = TdApi.MessageReplyInfo().apply { replyCount = 12 } }
             b.interactionInfo = TdApi.MessageInteractionInfo().apply { viewCount = 976 }
         } else {
-            b.isPinned = true
+            a.isPinned = true; b.isPinned = true
             a.interactionInfo = TdApi.MessageInteractionInfo().apply { reactions = TdApi.MessageReactions().apply { reactions = arrayOf(TdApi.MessageReaction().apply { type = TdApi.ReactionTypeEmoji("👍"); totalCount = 3; isChosen = false }) } }
         }
         return listOf(a, b)
@@ -166,6 +168,10 @@ class TgDemo : TdGateway {
         notificationSettings = TdApi.ChatNotificationSettings().apply { useDefaultMuteFor = false; muteFor = if (id == 3L) 3600 else 0 }
         permissions = TdApi.ChatPermissions().apply { canSendBasicMessages = true; canSendPhotos = true; canSendVoiceNotes = true; canSendDocuments = true; canPinMessages = true; canInviteUsers = true }
         if (id == 3L) unreadMentionCount = 1
+        // The folders of the account: Work holds Ada, Family holds the family group; Bob was marked unread by hand.
+        if (id == 1L) positions += TdApi.ChatPosition(TdApi.ChatListFolder(3), order, false, null)
+        if (id == 2L) positions += TdApi.ChatPosition(TdApi.ChatListFolder(4), order, false, null)
+        if (id == 5L) isMarkedAsUnread = true
         if (id == 1L || id == 2L) photo = TdApi.ChatPhotoInfo(file(300 + id.toInt(), 6000), file(310 + id.toInt(), 90_000), TdApi.Minithumbnail(8, 6, miniBytes(id.toInt())), false, false)
     }
 
@@ -207,7 +213,8 @@ class TgDemo : TdGateway {
         is TdApi.GetMe -> TdApi.User().apply { id = DEMO_ME; firstName = "Demo"; lastName = "Account" }
         // Messages to be sent later (chat 1 has one), and who a group message can be answered in private (Hiking club only).
         is TdApi.GetChatScheduledMessages -> if (function.chatId == 1L) TdApi.Messages(1, arrayOf(text(50, 1, "Happy birthday! (scheduled)", true, 0).apply { schedulingState = TdApi.MessageSchedulingStateSendAtDate(now + 86_400, 0) })) else TdApi.Messages(0, emptyArray())
-        is TdApi.GetMessageProperties -> TdApi.MessageProperties().apply { canBeRepliedInAnotherChat = function.chatId == 3L; canBeDeletedForAllUsers = true }
+        is TdApi.GetMessageProperties -> TdApi.MessageProperties().apply { canBeRepliedInAnotherChat = function.chatId == 3L; canBeDeletedForAllUsers = true; canGetLink = function.chatId == 3L || function.chatId == 4L }
+        is TdApi.GetMessageLink -> TdApi.MessageLink("https://t.me/demo_${function.chatId}/${function.messageId}", false)
         is TdApi.LoadChats -> {
             if (function.chatList is TdApi.ChatListMain) {
                 listOf(
@@ -221,6 +228,7 @@ class TgDemo : TdGateway {
                     chat(DEMO_ME, "Saved Messages", 5, text(17, DEMO_ME, "The ridge path: start at the old mill", true, 50000, from = DEMO_ME)),
                 ).also { demoWriting(it) }.also { queue.trySend(TdApi.UpdateSecretChat(demoSecret())) }.forEach { queue.trySend(TdApi.UpdateNewChat(it)) }
                 listOf(3, 4, 6).forEach { supergroup(it) }
+                queue.trySend(TdApi.UpdateChatFolders(arrayOf(demoFolder(3, "Work"), demoFolder(4, "Family")), 0, false))
             }
             TdApi.Error(404, "Not Found")
         }
@@ -266,7 +274,7 @@ class TgDemo : TdGateway {
         is TdApi.GetUserFullInfo -> TdApi.UserFullInfo().apply { bio = TdApi.FormattedText("Maths, engines and notes.", emptyArray()); groupInCommonCount = 1 }
         is TdApi.GetChatPinnedMessage -> if (function.chatId == 3L) groupPosts(3)[1] else TdApi.Error(404, "Not Found")
         is TdApi.SearchChatMessages -> when (function.filter) {
-            is TdApi.SearchMessagesFilterPinned -> TdApi.FoundChatMessages(1, arrayOf(groupPosts(3)[1]), 0)
+            is TdApi.SearchMessagesFilterPinned -> TdApi.FoundChatMessages(2, groupPosts(3).toTypedArray(), 0)
             is TdApi.SearchMessagesFilterUnreadMention -> TdApi.FoundChatMessages(1, arrayOf(text(9, 3, "hey @demo, are you coming?", false, 800)), 0)
             else -> TdApi.FoundChatMessages(0, emptyArray(), 0)
         }
@@ -277,8 +285,18 @@ class TgDemo : TdGateway {
             sponsor = TdApi.AdvertisementSponsor().apply { url = "https://example.org/boats"; info = "Lakeside Boats Ltd" }
         }), 0) else TdApi.SponsoredMessages(emptyArray(), 0)
         is TdApi.GetForumTopics -> TdApi.ForumTopics(2, arrayOf("General" to 1, "Rules" to 2).map { (n, i) ->
-            TdApi.ForumTopic().apply { info = TdApi.ForumTopicInfo().apply { forumTopicId = i; name = n }; unreadCount = i - 1 }
+            TdApi.ForumTopic().apply {
+                info = TdApi.ForumTopicInfo().apply { forumTopicId = i; name = n }; unreadCount = i - 1
+                if (i == 1) notificationSettings = TdApi.ChatNotificationSettings().apply { useDefaultMuteFor = false; muteFor = 7 * 86_400 }
+            }
         }.toTypedArray(), 0, 0, 0)
+        // The timeline of Ada: the days of the made-up history; a day and its messages.
+        is TdApi.GetChatMessageCalendar -> TdApi.MessageCalendar(2, arrayOf(
+            TdApi.MessageCalendarDay(1, text(23, function.chatId, "See you at eight, bring the notes", false, 300)),
+            TdApi.MessageCalendarDay(3, text(20, function.chatId, "Hello!", false, 90000)),
+        ))
+        is TdApi.GetChatMessageByDate -> text(20, function.chatId, "Hello!", false, now - function.date)
+        is TdApi.SearchChatMembers -> TdApi.ChatMembers(3, demoMembers())
         is TdApi.GetSecretChat -> demoSecret()
         is TdApi.GetActiveSessions -> TdApi.Sessions(arrayOf(
             TdApi.Session().apply { id = 1; isCurrent = true; applicationName = "MetroGram"; applicationVersion = "0.1.0"; deviceModel = "Pixel"; platform = "Android"; systemVersion = "16"; location = "Italy"; lastActiveDate = now - 10 },
