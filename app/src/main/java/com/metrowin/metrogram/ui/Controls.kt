@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -58,10 +59,10 @@ internal val LocalInDialog = staticCompositionLocalOf { false }
 
 /** Windows Phone buttons are plain outlined rectangles that fill with the accent while touched. A [role] other than [ButtonRole.Normal] fills it with the accent or the red of a danger. */
 @Composable
-fun MetroButton(text: String, modifier: Modifier = Modifier, role: ButtonRole = ButtonRole.Normal, onClick: () -> Unit) {
+fun MetroButton(text: String, modifier: Modifier = Modifier, role: ButtonRole = ButtonRole.Normal, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     val colors = LocalMetroColors.current
     var pressed by remember { mutableStateOf(false) }
-    val pressable = modifier.metroPress(onClick = onClick, onPressedChange = { pressed = it })
+    val pressable = modifier.metroPress(onClick = onClick, onLongClick = onLongClick, onPressedChange = { pressed = it })
     val fill = when (role) {
         ButtonRole.Normal -> null
         ButtonRole.Primary -> LocalAccent.current
@@ -158,6 +159,35 @@ fun MetroTextField(
                 drawLine(ink, Offset(0f, 0f), Offset(size.width, size.height), stroke)
                 drawLine(ink, Offset(size.width, 0f), Offset(0f, size.height), stroke)
             }
+        }
+    }
+}
+
+/**
+ * The same box for a text whose selection matters (the box of a message, where a button styles what is selected): the text and the selection travel together in [value].
+ * [readOnly] lets the text be selected and not changed (the part of a message to quote).
+ */
+@Composable
+fun MetroTextBox(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit, placeholder: String, modifier: Modifier = Modifier, readOnly: Boolean = false) {
+    val colors = LocalMetroColors.current
+    var focused by remember { mutableStateOf(false) }
+    val ink = if (colors.dark) Color.Black else colors.foreground
+    val accent = LocalAccent.current
+    val surface = modifier.fillMaxWidth().heightIn(min = 52.dp)
+        .background(if (focused) (if (colors.dark) Color.White else Color.Transparent) else (if (colors.dark) Color.White.copy(alpha = 0.75f) else Color.Black.copy(alpha = 0.15f)))
+        .border(BUTTON_BORDER, if (focused) accent else Color.Transparent)
+    Box(surface.padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.CenterStart) {
+        if (value.text.isEmpty()) MetroText(placeholder, size = 19.sp, color = ink.copy(alpha = 0.6f))
+        CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(accent, accent.copy(alpha = 0.5f))) {
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                readOnly = readOnly,
+                textStyle = TextStyle(color = ink, fontSize = 19.sp, fontFamily = MetroFont, fontWeight = FontWeight.Light),
+                cursorBrush = SolidColor(ink),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                modifier = Modifier.fillMaxWidth().hideKeyboardWhenGone().onFocusChanged { focused = it.isFocused },
+            )
         }
     }
 }

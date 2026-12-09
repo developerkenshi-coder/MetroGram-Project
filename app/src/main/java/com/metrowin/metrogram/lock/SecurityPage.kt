@@ -122,7 +122,7 @@ private fun SetCodeDialog(kind: LockKind, onDone: (Boolean) -> Unit) {
             MetroTextField(second, { second = it.take(64); error = null }, stringResource(R.string.tg_sec_again_hint), Modifier.testTag("tg:sec:set:second"), password = true, keyboardType = pad, onSearch = ::save)
             error?.let { ErrorText(stringResource(it), "tg:sec:set:error") }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetroButton(stringResource(R.string.tg_sec_save), Modifier.weight(1f).testTag("tg:sec:set:save"), ButtonRole.Primary, ::save)
+                MetroButton(stringResource(R.string.tg_sec_save), Modifier.weight(1f).testTag("tg:sec:set:save"), ButtonRole.Primary, onClick = ::save)
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:sec:set:cancel")) { onDone(false) }
             }
         }

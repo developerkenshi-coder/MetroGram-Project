@@ -55,7 +55,7 @@ internal fun ConfirmDialog(title: String, text: String, yes: String, tag: String
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PageNote(text)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetroButton(yes, Modifier.weight(1f).testTag("$tag:yes"), ButtonRole.Danger, onYes)
+                MetroButton(yes, Modifier.weight(1f).testTag("$tag:yes"), ButtonRole.Danger, onClick = onYes)
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("$tag:no"), onClick = onNo)
             }
         }

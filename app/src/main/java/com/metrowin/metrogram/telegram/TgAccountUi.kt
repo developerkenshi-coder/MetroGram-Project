@@ -42,7 +42,7 @@ import org.drinkless.tdlib.TdApi
 
 /** The title and the column of an account page, in the manner of the page of the notifications. */
 @Composable
-private fun AccountPage(title: Int, tag: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun AccountPage(title: Int, tag: String, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         MetroText(stringResource(title).lowercase(Locale.getDefault()), size = MetroType.Pivot, modifier = Modifier.testTag("$tag:title"))
         content()
@@ -70,7 +70,7 @@ private fun Confirm(title: Int, text: Int, yes: Int, tag: String, onNo: () -> Un
     DialogFrame(onNo, title = stringResource(title), modifier = Modifier.testTag(tag)) {
         PageNote(stringResource(text))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MetroButton(stringResource(yes), Modifier.weight(1f).testTag("$tag:yes"), ButtonRole.Danger, onYes)
+            MetroButton(stringResource(yes), Modifier.weight(1f).testTag("$tag:yes"), ButtonRole.Danger, onClick = onYes)
             MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("$tag:no"), onClick = onNo)
         }
     }
@@ -176,7 +176,7 @@ private fun TwoStepForm(mode: String, s: TgSession, state: TdApi.PasswordState?,
             if (mismatch) ErrorText(stringResource(R.string.tg_sec_mismatch), "tg:two:f:mismatch")
             Failure(error, "tg:two:f:error")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetroButton(stringResource(if (mode == "remove") R.string.tg_acc_two_remove else R.string.tg_sec_save), Modifier.weight(1f).testTag("tg:two:f:go"), if (mode == "remove") ButtonRole.Danger else ButtonRole.Primary, ::go)
+                MetroButton(stringResource(if (mode == "remove") R.string.tg_acc_two_remove else R.string.tg_sec_save), Modifier.weight(1f).testTag("tg:two:f:go"), if (mode == "remove") ButtonRole.Danger else ButtonRole.Primary, onClick = ::go)
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:two:f:cancel")) { onDone(false) }
             }
         }

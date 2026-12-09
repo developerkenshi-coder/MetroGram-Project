@@ -117,7 +117,7 @@ fun LockScreen(onUnlocked: () -> Unit, onForgot: () -> Unit) {
             if (!broken) {
                 if (kind == LockKind.Password) {
                     MetroTextField(entry, { entry = it.take(64); wrong = false }, stringResource(R.string.tg_lock_password_hint), Modifier.testTag("tg:lock:password"), password = true, onSearch = ::submit)
-                    MetroButton(stringResource(R.string.tg_lock_ok), Modifier.fillMaxWidth().testTag("tg:lock:ok"), ButtonRole.Primary, ::submit)
+                    MetroButton(stringResource(R.string.tg_lock_ok), Modifier.fillMaxWidth().testTag("tg:lock:ok"), ButtonRole.Primary, onClick = ::submit)
                 } else {
                     Dots(entry.length)
                     Keypad({ if (entry.length < 16) { entry += it; wrong = false } }, { entry = entry.dropLast(1) }, ::submit)
