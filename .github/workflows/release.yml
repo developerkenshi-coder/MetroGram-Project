@@ -1,0 +1,110 @@
+# Release on a version tag (git tag v0.1.0 && git push origin v0.1.0): tests first, then a signed APK and its sha256 in a GitHub release.
+# Secrets of the repository (Settings > Secrets and variables > Actions), see docs/rilascio.md:
+#   TELEGRAM_API_ID, TELEGRAM_API_HASH, KEYSTORE_BASE64 (the keystore, base64), KEYSTORE_PASSWORD (store and key; the alias is "metrogram").
+# Not proven on GitHub yet: it was only checked as YAML and by running the same steps (scripts/release.sh) by hand.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+# Nothing by default; each job asks for what it needs.
+permissions: {}
+
+env:
+  # TDLib: the outputs of scripts/tdlib/build.sh are cached on the hash of the script, which holds the pinned versions of TDLib, OpenSSL and the NDK.
+  NDK_VERSION: 27.2.12479018
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - name: TDLib from cache
+        id: tdlib
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            app/src/main/jniLibs
+            app/src/main/java/org/drinkless
+          key: tdlib-${{ hashFiles('scripts/tdlib/build.sh') }}
+      - name: Build TDLib (only when it is not in the cache)
+        if: steps.tdlib.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gperf ninja-build libssl-dev
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "cmake;3.22.1" > /dev/null
+          HOST_OPENSSL=/usr JOBS=4 scripts/tdlib/build.sh
+      # The tests use a made-up TDLib: no Telegram keys here.
+      - name: Tests and lint
+        run: ./gradlew testDebugUnitTest lintDebug --no-daemon
+
+  release:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - name: TDLib from cache
+        id: tdlib
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            app/src/main/jniLibs
+            app/src/main/java/org/drinkless
+          key: tdlib-${{ hashFiles('scripts/tdlib/build.sh') }}
+      - name: Build TDLib (only when it is not in the cache)
+        if: steps.tdlib.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gperf ninja-build libssl-dev
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "cmake;3.22.1" > /dev/null
+          HOST_OPENSSL=/usr JOBS=4 scripts/tdlib/build.sh
+      # The secrets reach the files through the environment, never through the command line or the log.
+      - name: Keys and signing files
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set +x
+          umask 077
+          printf 'telegram.api_id=%s\ntelegram.api_hash=%s\n' "$TELEGRAM_API_ID" "$TELEGRAM_API_HASH" >> local.properties
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/metrogram.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=metrogram\nkeyPassword=%s\n' "$RUNNER_TEMP/metrogram.jks" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
+      - name: Build, sign, verify, hash
+        run: scripts/release.sh
+      - name: The tag and the version of the APK must agree
+        run: test -f "release/MetroGram-${GITHUB_REF_NAME#v}.apk"
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "release/MetroGram-${GITHUB_REF_NAME#v}.apk" "release/MetroGram-${GITHUB_REF_NAME#v}.apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" --title "MetroGram ${GITHUB_REF_NAME#v}" --generate-notes
+      - name: Remove the keys from the runner
+        if: always()
+        run: rm -f local.properties keystore.properties "$RUNNER_TEMP/metrogram.jks"
