@@ -16,5 +16,8 @@ object LocalData {
         prefs.forEach { app.getSharedPreferences(it, Context.MODE_PRIVATE).edit().clear().apply() }
         runCatching { NotificationManagerCompat.from(app).cancelAll() }
         app.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+        // The phrases kept for quick answers are the person's own words: they go with the rest.
+        java.io.File(app.noBackupFilesDir, "templates.dat").delete()
+        com.metrowin.metrogram.telegram.TgBook.reset()
     }
 }
