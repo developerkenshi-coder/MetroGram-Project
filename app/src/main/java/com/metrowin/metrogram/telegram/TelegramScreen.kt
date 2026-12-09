@@ -213,7 +213,7 @@ private fun QrPage(state: TgAuth.Qr, offline: Boolean, s: TgSession) {
 
 /** The link of the login as a QR code (zxing, as the wallet): black on a white card, which a scanner needs in every theme. */
 @Composable
-private fun QrCode(link: String, modifier: Modifier) {
+internal fun QrCode(link: String, modifier: Modifier) {
     val matrix = remember(link) {
         QRCodeWriter().encode(link, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 2, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.L))
     }

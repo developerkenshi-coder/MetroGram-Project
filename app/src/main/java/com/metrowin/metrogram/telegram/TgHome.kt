@@ -111,6 +111,12 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
         if (!s.store.knows(wanted)) delay(3000)
         val id = wanted
         TgOpen.chat.value = 0
+        // A birthday notification: the chat opens with the greeting in the box (a draft, never sent).
+        if (TgOpen.greet.value == id) {
+            TgOpen.greet.value = 0
+            val name = s.store.local.data.value.birthdays[id]?.name ?: s.store.nameOf(id)
+            s.birthdays.prepareGreeting(id, TgBirthdays.greeting(context.getString(R.string.tg_bd_message), name))
+        }
         jump(id)
     }
     CompositionLocalProvider(LocalTgStore provides s.store, LocalTgContent provides s.content) {
@@ -121,7 +127,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     PageSwitch(
         page = stack.lastOrNull(),
         onBack = { set(stack.dropLast(1)) },
-        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onOrganize = { push(TgRoute.Organize) }, onLater = { push(TgRoute.Later) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }, onMedia = { push(TgRoute.Media) }, onRich = { push(TgRoute.Rich) }) } },
+        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onOrganize = { push(TgRoute.Organize) }, onLater = { push(TgRoute.Later) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }, onMedia = { push(TgRoute.Media) }, onRich = { push(TgRoute.Rich) }, onProfile = { push(TgRoute.Profile) }, onBirthdays = { push(TgRoute.Birthdays) }) } },
         detail = { r ->
             MetroFrame(ime = true) {
                 key(r) {
@@ -133,7 +139,10 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.New -> TgCreatePage(s, onDone = ::jump)
                         TgRoute.Notify -> NotifyPage()
                         TgRoute.Security -> SecurityPage(onOpen = ::push)
-                        TgRoute.Sessions -> Over { TgSessionsPage(s) }
+                        TgRoute.Sessions -> Over { TgSessionsPage(s, onLink = { push(TgRoute.LinkDevice) }) }
+                        TgRoute.Profile -> Over { TgProfilePage(s) }
+                        TgRoute.LinkDevice -> Over { TgLinkDevicePage(s) }
+                        TgRoute.Birthdays -> TgBirthdaysPage(s, onOpen = ::jump)
                         TgRoute.TwoStep -> Over { TgTwoStepPage(s) }
                         TgRoute.Privacy -> Over { TgPrivacyPage(s) }
                         TgRoute.Blocked -> Over { TgBlockedPage(s) }
@@ -186,7 +195,7 @@ internal fun ConnectionLine(offline: Boolean, connecting: Boolean, modifier: Mod
 @Composable
 private fun HomeList(
     state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit, onNew: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onOrganize: () -> Unit, onLater: () -> Unit,
-    onDrafts: () -> Unit, onOutbox: () -> Unit, onMedia: () -> Unit, onRich: () -> Unit,
+    onDrafts: () -> Unit, onOutbox: () -> Unit, onMedia: () -> Unit, onRich: () -> Unit, onProfile: () -> Unit, onBirthdays: () -> Unit,
 ) {
     val store = s.store
     val pager = rememberPagerState { 3 }
@@ -202,6 +211,9 @@ private fun HomeList(
     LaunchedEffect(newMessage) { if (newMessage) { TgOpen.compose.value = false; pager.scrollToPage(1); composing = true } }
     var ask by rememberSaveable { mutableStateOf(false) }
     var wipe by remember { mutableStateOf(false) }
+    val people = remember { PeopleState() }
+    // The lines of the phone book that were read are let go as the page of contacts is left.
+    LaunchedEffect(pager.currentPage) { if (pager.currentPage != 1) people.book = null }
     val context = LocalContext.current
     // The question of the exit sits over the whole page, in a box of its own: in the frame (a column) it would be put under it.
     Box(Modifier.fillMaxSize()) {
@@ -218,8 +230,8 @@ private fun HomeList(
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
             when (page) {
                 0 -> ChatsPage(store, if (searching) query else "", onOpen, onDrafts, onOutbox, onLater) { row, inArchive -> acting = row to inArchive }
-                1 -> ContactsPage(store, if (searching) query else "", composing, onOpen = { composing = false; onOpen(it) })
-                else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify, onSecurity = onSecurity, onOrganize = onOrganize, onMedia = onMedia, onRich = onRich)
+                1 -> PeoplePage(s, people, if (searching) query else "", composing, onOpen = { composing = false; onOpen(it) })
+                else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify, onSecurity = onSecurity, onOrganize = onOrganize, onMedia = onMedia, onRich = onRich, onProfile = onProfile, onBirthdays = onBirthdays)
             }
         }
         when (pager.currentPage) {
@@ -241,6 +253,7 @@ private fun HomeList(
     LaunchedEffect(pager.currentPage) { if (pager.currentPage == 2) { searching = false; query = "" } }
     acting?.let { (r, inArchive) -> ChatActions(r, inArchive, store, onOrg = { org = it }, onClose = { acting = null }) }
     OrgDialogs(org, store.local) { org = null }
+    PeopleDialogs(s, people) { composing = false; onOpen(it) }
     if (ask) {
         DialogFrame({ ask = false }, title = stringResource(R.string.tg_logout_title)) {
             PageNote(stringResource(R.string.tg_logout_text))
@@ -414,42 +427,12 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
 }
 
 @Composable
-private fun ContactsPage(store: TgStore, query: String, composing: Boolean, onOpen: (Long) -> Unit) {
-    val contacts by store.contacts.collectAsState()
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { store.loadContacts() }
-    var name by remember { mutableStateOf("") }
-    var missing by remember { mutableStateOf(false) }
-    val q = query.trim()
-    val shown = contacts.orEmpty().filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
-    val listState = rememberLazyListState()
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-        if (composing) {
-            // A chat with someone who is not a contact: by the public name, as Telegram does.
-            MetroTextField(name, { name = it.take(64); missing = false }, stringResource(R.string.tg_new_hint), Modifier.padding(bottom = 6.dp).testTag("tg:new"), onSearch = {})
-            if (missing) ErrorText(stringResource(R.string.tg_not_found), "tg:notfound")
-            MetroButton(stringResource(R.string.tg_new_open), Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("tg:new:go")) {
-                scope.launch { store.publicChat(name)?.let(onOpen) ?: run { missing = true } }
-            }
-        }
-        if (contacts != null && shown.isEmpty()) PageNote(stringResource(R.string.tg_contacts_empty), Modifier.testTag("tg:contacts:empty"))
-        LazyColumn(Modifier.fillMaxSize().scrollIndicator(listState).testTag("tg:contacts"), state = listState) {
-            items(shown.size, key = { shown[it].id }) { i ->
-                val c = shown[i]
-                Row(Modifier.fillMaxWidth().featherRow(i).metroPress(onClick = { scope.launch { store.privateChat(c.id)?.let(onOpen) } }).padding(vertical = 7.dp).testTag("tg:contact"), verticalAlignment = Alignment.CenterVertically) {
-                    TgAvatar(c.name, 44.dp, face = c.face)
-                    Box(Modifier.size(10.dp))
-                    MetroText(c.name, size = 22.sp, weight = FontWeight.Light, maxLines = 1)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onOrganize: () -> Unit, onMedia: () -> Unit, onRich: () -> Unit) {
+private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onOrganize: () -> Unit, onMedia: () -> Unit, onRich: () -> Unit, onProfile: () -> Unit, onBirthdays: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PageNote(state.name?.let { stringResource(R.string.tg_ready_as, it) } ?: stringResource(R.string.tg_ready_plain), Modifier.testTag("tg:ready"))
+        MetroButton(stringResource(R.string.tg_pf_open), Modifier.fillMaxWidth().testTag("tg:profile"), onClick = onProfile)
+        MetroButton(stringResource(R.string.tg_bd_open), Modifier.fillMaxWidth().testTag("tg:birthdays"), onClick = onBirthdays)
+        AccountsSection()
         LookSettings()
         MediaSettings()
         MetroButton(stringResource(R.string.tg_o_organize_title), Modifier.fillMaxWidth().testTag("tg:organize"), onClick = onOrganize)

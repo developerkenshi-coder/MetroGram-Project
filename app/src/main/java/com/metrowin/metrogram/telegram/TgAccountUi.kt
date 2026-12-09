@@ -1,6 +1,9 @@
 package com.metrowin.metrogram.telegram
 
 import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -26,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrowin.metrogram.R
 import com.metrowin.metrogram.notify.Choice
+import com.metrowin.metrogram.notify.Toggle
 import com.metrowin.metrogram.ui.ButtonRole
 import com.metrowin.metrogram.ui.DialogFrame
 import com.metrowin.metrogram.ui.LocalMetroColors
@@ -79,7 +83,7 @@ private fun Confirm(title: Int, text: Int, yes: Int, tag: String, onNo: () -> Un
 // ---- sessions
 
 @Composable
-fun TgSessionsPage(s: TgSession) {
+fun TgSessionsPage(s: TgSession, onLink: () -> Unit = {}) {
     val load = rememberLoad { s.account.sessions() }
     val scope = rememberCoroutineScope()
     var ask by remember { mutableStateOf<Long?>(null) }
@@ -87,6 +91,7 @@ fun TgSessionsPage(s: TgSession) {
     fun run(f: suspend () -> TgError?) { scope.launch { error = f(); load.reload() } }
     AccountPage(R.string.tg_sec_sessions, "tg:ses") {
         PageNote(stringResource(R.string.tg_acc_ses_note))
+        MetroButton(stringResource(R.string.tg_lk_open), Modifier.fillMaxWidth().testTag("tg:ses:link"), onClick = onLink)
         Failure(load.reply?.error ?: error, "tg:ses:error")
         val rows = load.reply?.value.orEmpty()
         rows.sortedByDescending { it.current }.forEach { r ->
@@ -244,6 +249,19 @@ fun TgProxyPage(s: TgSession) {
     var link by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<Int?>(null) }
     var error by remember { mutableStateOf<TgError?>(null) }
+    val context = LocalContext.current
+    var rotate by remember { mutableStateOf(TgPrefs.rotateProxy(context)) }
+    var sharing by remember { mutableStateOf<TgProxyInput?>(null) }
+    fun fill(p: TgProxyInput) { kind = p.kind; server = p.server; port = p.port.toString(); secret = p.secret; user = p.user; pass = p.password; link = ""; result = null }
+    // A QR code of a proxy in a picture (somebody shared it): read on this phone, and put in the boxes to be checked and added.
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            val f = copyPicked(context, uri, "qr.jpg")
+            val p = f?.let { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { TgQrLogin.decodeFile(it.path) } }?.let(TgProxyLink::parse)
+            f?.delete()
+            if (p != null) { fill(p); result = R.string.tg_px_added } else result = R.string.tg_px_no_code
+        }
+    }
     fun input() = TgProxyInput(kind, server.trim(), port.toIntOrNull() ?: 0, secret.trim(), user, pass)
     AccountPage(R.string.tg_sec_proxy, "tg:prx") {
         PageNote(stringResource(R.string.tg_acc_prx_note))
@@ -256,11 +274,15 @@ fun TgProxyPage(s: TgSession) {
                 PageNote(stringResource(if (r.kind == TgProxyKind.Mtproto) R.string.tg_acc_prx_mtproto else R.string.tg_acc_prx_socks) + if (r.enabled) " · " + stringResource(R.string.tg_acc_prx_in_use) else "")
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (!r.enabled) MetroButton(stringResource(R.string.tg_acc_prx_use), Modifier.testTag("tg:prx:use:${r.id}")) { scope.launch { error = s.account.enableProxy(r.id); load.reload() } }
+                    if (r.kind != TgProxyKind.Other) MetroButton(stringResource(R.string.tg_px_share), Modifier.testTag("tg:prx:share:${r.id}")) { scope.launch { sharing = s.account.proxyInput(r.id) } }
                     MetroButton(stringResource(R.string.tg_acc_prx_remove), Modifier.testTag("tg:prx:remove:${r.id}"), ButtonRole.Danger) { scope.launch { error = s.account.removeProxy(r.id); load.reload() } }
                 }
             }
         }
+        Toggle(stringResource(R.string.tg_px_rotate), rotate, "tg:prx:rotate", Modifier.fillMaxWidth()) { rotate = !rotate; TgPrefs.chooseRotateProxy(context, rotate) }
+        PageNote(stringResource(R.string.tg_px_rotate_note))
         PageNote(stringResource(R.string.tg_acc_prx_add), Modifier.padding(top = 8.dp))
+        MetroButton(stringResource(R.string.tg_px_scan), Modifier.fillMaxWidth().testTag("tg:prx:scan")) { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
         MetroTextField(link, { v ->
             link = v.take(512)
             TgProxyLink.parse(v)?.let { p -> kind = p.kind; server = p.server; port = p.port.toString(); secret = p.secret; user = p.user; pass = p.password; link = ""; result = null }
@@ -287,6 +309,22 @@ fun TgProxyPage(s: TgSession) {
                     load.reload()
                 }
             }
+        }
+    }
+    sharing?.let { ProxyShareDialog(it) { sharing = null } }
+}
+
+/** A proxy as a QR code and a link to share: the secret is in it, so the words say who can use it. */
+@Composable
+private fun ProxyShareDialog(p: TgProxyInput, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val link = remember(p) { TgProxyLink.link(p) }
+    DialogFrame(onClose, title = stringResource(R.string.tg_px_share_title), modifier = Modifier.testTag("tg:prx:sharebox")) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PageNote(stringResource(R.string.tg_px_share_note))
+            QrCode(link, Modifier.fillMaxWidth().testTag("tg:prx:sharecode"))
+            MetroButton(stringResource(R.string.tg_pe_share), Modifier.fillMaxWidth().testTag("tg:prx:shareit")) { shareText(context, link) }
+            MetroButton(stringResource(android.R.string.ok), Modifier.fillMaxWidth().testTag("tg:prx:shareclose"), onClick = onClose)
         }
     }
 }

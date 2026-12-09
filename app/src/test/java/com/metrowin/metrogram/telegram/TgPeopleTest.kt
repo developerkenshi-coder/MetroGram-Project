@@ -227,6 +227,29 @@ class TgPeopleTest {
         assertFalse(TgDates.valid(TgDate(1, 1, 2100), thisYear = 2026))
     }
 
+    @Test
+    fun aGreetingIsOnlyADraftAndAnOwnDraftIsKept() = runBlocking {
+        val chat = TdApi.Chat().apply { id = 7; type = TdApi.ChatTypePrivate(7); title = "Ada" }
+        answer = { f -> if (f is TdApi.CreatePrivateChat) chat else TdApi.Ok() }
+        assertEquals(7L, TgBirthdays(store).prepareGreeting(7, "Happy birthday, Ada!"))
+        val d = all<TdApi.SetChatDraftMessage>().single()
+        assertEquals("Happy birthday, Ada!", ((d.draftMessage.content) as TdApi.DraftMessageContentText).text.text)
+        assertTrue(all<TdApi.SendMessage>().isEmpty())
+        // The chat already holds the person's own words: they stay.
+        store.onUpdate(TdApi.UpdateNewChat(TdApi.Chat().apply {
+            id = 8; type = TdApi.ChatTypePrivate(8); title = "Bob"; positions = arrayOf(TdApi.ChatPosition(TdApi.ChatListMain(), 5, false, null))
+            draftMessage = TdApi.DraftMessage(null, 1, TdApi.DraftMessageContentText(TdApi.FormattedText("mine", emptyArray()), null), 0, null)
+        }))
+        answer = { f -> if (f is TdApi.CreatePrivateChat) TdApi.Chat().apply { id = 8; type = TdApi.ChatTypePrivate(8); title = "Bob" } else TdApi.Ok() }
+        TgBirthdays(store).prepareGreeting(8, "Happy birthday, Bob!")
+        assertEquals(1, all<TdApi.SetChatDraftMessage>().size)
+    }
+
+    @Test
+    fun theNewPagesSurviveTheRouteText() {
+        for (r in listOf(TgRoute.Profile, TgRoute.LinkDevice, TgRoute.Birthdays)) assertEquals(r, TgRoute.decode(r.encode()))
+    }
+
     private fun chatRow(id: Long, title: String, kind: TgChatKind = TgChatKind.Private, date: Int, text: String) =
         TgChatRow(id, title, kind, TgPreview(TgKind.Text, text), date, 0, false, false, null, null)
 }

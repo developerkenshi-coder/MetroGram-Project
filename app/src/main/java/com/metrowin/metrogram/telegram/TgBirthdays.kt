@@ -24,6 +24,15 @@ class TgBirthdays(private val store: TgStore) {
         return found.size
     }
 
+    /**
+     * The chat with [userId] with the ready greeting in its box, as a draft that nobody sent: if the chat already has a draft of the person's own it is left as it is. The id of the chat, or null.
+     */
+    suspend fun prepareGreeting(userId: Long, text: String): Long? {
+        val chat = store.privateChat(userId) ?: return null
+        if (store.main.value.firstOrNull { it.id == chat }?.draft.isNullOrEmpty()) store.saveDraft(chat, text)
+        return chat
+    }
+
     companion object {
         const val MAX_SCAN = 400
 

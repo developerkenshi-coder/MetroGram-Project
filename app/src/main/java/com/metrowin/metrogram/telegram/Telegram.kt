@@ -23,6 +23,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 object Telegram {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var current: TgSession? = null
+
+    /** What makes the client of TDLib; the tests put a made-up one in place. */
+    @Volatile internal var gateway: () -> TdGateway = { RealTdGateway() }
     private val owners = HashSet<String>()
 
     /** The screen is in front: the notifications of the open chat are not made. */
@@ -98,7 +101,7 @@ object Telegram {
                 runCatching {
                     withTimeoutOrNull(5_000) {
                         val key = TgKeyStore(TgAccountBook.keyFile(app.noBackupFilesDir, slot)).load()
-                        val one = TgSession(scope, params(app, TgAccountBook.dir(app.noBackupFilesDir, slot)), key, {}, { RealTdGateway() })
+                        val one = TgSession(scope, params(app, TgAccountBook.dir(app.noBackupFilesDir, slot)), key, {}, { gateway() })
                         withTimeoutOrNull(3_000) { one.state.first { it is TgAuth.Ready || it is TgAuth.Phone } }
                         one.logOut()
                         one.closed.join()
@@ -158,6 +161,6 @@ object Telegram {
         val params = params(app, root)
         val keyed = BuildConfig.TELEGRAM_API_ID > 0 && BuildConfig.TELEGRAM_API_HASH.isNotBlank()
         val key = if (keyed) TgKeyStore(TgAccountBook.keyFile(app.noBackupFilesDir, slot)).load() else null
-        return TgSession(scope, params, key, { root.deleteRecursively() }, { RealTdGateway() }, current?.closed, { TgPrefs.auto(app) }, { TgPrefs.onWifi(app) }, attach(app, slot), TgLocalBook.of(app), TgMediaBoxBook.of(app), { TgPrefs.net(app) }, { TgPrefs.charging(app) }, TgRichBook.of(app)).also { current = it }
+        return TgSession(scope, params, key, { root.deleteRecursively() }, { gateway() }, current?.closed, { TgPrefs.auto(app) }, { TgPrefs.onWifi(app) }, attach(app, slot), TgLocalBook.of(app), TgMediaBoxBook.of(app), { TgPrefs.net(app) }, { TgPrefs.charging(app) }, TgRichBook.of(app)).also { current = it }
     }
 }

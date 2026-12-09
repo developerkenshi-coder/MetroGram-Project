@@ -172,6 +172,13 @@ internal fun TgConversationPage(
     var pollCmd by remember(chatId) { mutableStateOf<Pair<TgBubble, PollCmd>?>(null) }
     val webApp = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { webLaunch.takeIf { it != 0L }?.let { id -> webLaunch = 0L; scope.launch { content.closeWebApp(id) } } }
     val recorder = LocalVoiceRecorder.current ?: remember { MediaVoiceRecorder(context) }
+    // "Voice" of a favorite: the chat opens with the recording already going (kept open, like a slide up), if the microphone is allowed; otherwise it is only the chat, and the hold on the microphone asks.
+    LaunchedEffect(chatId) {
+        if (com.metrowin.metrogram.notify.TgOpen.voice.value == chatId) {
+            com.metrowin.metrogram.notify.TgOpen.voice.value = 0
+            if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED && recorder.start()) { locked = true; recording = true }
+        }
+    }
     val attach = rememberAttach(store, { replyTo?.id ?: 0L }, { c?.kind == TgChatKind.Private }, { c?.kind })
 
     DisposableEffect(chatId, topic) {

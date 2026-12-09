@@ -94,7 +94,7 @@ class TgPeople(private val store: TgStore) {
     }
 
     /** The grid of favorites: the people, in the order the person chose, as contacts of the account know them. */
-    fun favorites(contacts: List<TgContact>): List<TgContact> = store.local.data.value.favoritePeople.mapNotNull { id -> contacts.firstOrNull { it.id == id } }
+    fun favorites(contacts: List<TgContact>, ids: List<Long> = store.local.data.value.favoritePeople): List<TgContact> = ids.mapNotNull { id -> contacts.firstOrNull { it.id == id } }
 
     fun setFavorite(id: Long, on: Boolean): Boolean = store.local.favoritePerson(id, on)
 

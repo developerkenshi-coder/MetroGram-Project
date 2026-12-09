@@ -49,6 +49,11 @@ sealed interface TgRoute {
     data object Offline : TgRoute
     data object Stickers : TgRoute
 
+    /** The own profile, the page that lets another device in by its QR code, and the birthdays of the contacts. */
+    data object Profile : TgRoute
+    data object LinkDevice : TgRoute
+    data object Birthdays : TgRoute
+
     /** The timeline of a chat (days, the same day of other years, a date to go to), and its search by type and by person. */
     data class Timeline(val id: Long, val day: Long = 0) : TgRoute
     data class Find(val id: Long) : TgRoute
@@ -87,6 +92,9 @@ sealed interface TgRoute {
         Rich -> "rch"
         Offline -> "ofl"
         Stickers -> "stk"
+        Profile -> "pro"
+        LinkDevice -> "lnk"
+        Birthdays -> "bdy"
         is Timeline -> "tl:$id:$day"
         is Find -> "fd:$id"
         is Requests -> "rq:$id"
@@ -127,6 +135,9 @@ sealed interface TgRoute {
                 "rch" -> Rich
                 "ofl" -> Offline
                 "stk" -> Stickers
+                "pro" -> Profile
+                "lnk" -> LinkDevice
+                "bdy" -> Birthdays
                 "tl" -> id?.let { Timeline(it, p.getOrNull(2)?.toLongOrNull() ?: 0) }
                 "fd" -> id?.let(::Find)
                 "rq" -> id?.let(::Requests)

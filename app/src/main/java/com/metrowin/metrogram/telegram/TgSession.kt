@@ -129,6 +129,11 @@ class TgSession(
     /** Devices, two steps, privacy, blocked people, proxies and space. */
     val account = TgAccount(store)
 
+    /** Contacts and favorites, the own profile and the birthdays of the contacts. */
+    val people = TgPeople(store)
+    val profile = TgProfile(store)
+    val birthdays = TgBirthdays(store)
+
     /** Secret chats. */
     val secret = TgSecret(store)
 

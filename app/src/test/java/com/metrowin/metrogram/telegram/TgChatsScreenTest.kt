@@ -396,7 +396,7 @@ class TgChatsScreenTest {
         rule.onNodeWithText(str(R.string.tg_tab_settings), ignoreCase = true).performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("tg:ready").assertIsDisplayed()
-        rule.onNodeWithTag("tg:exit").assertIsDisplayed()
+        rule.onNodeWithTag("tg:exit").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("tg:unofficial").performScrollTo().assertIsDisplayed()
     }
 
