@@ -152,6 +152,19 @@ private fun Thumb(b: TgBubble, store: TgStore?, onView: (Long) -> Unit, onLong: 
         if (streamTap) { (m as TgMedia.Clip).file.let { f -> if (!f.loading) store?.download(f.id, 32) }; onView(b.id) }
         else tapFile(store, if (sending) null else gate) { onView(b.id) }
     }
+    // Seen once: nothing of the picture shows in the chat, only a tile; the one who sent it cannot open it again.
+    if (b.oneView) {
+        Box(
+            modifier.background(Color(0xFF303030)).metroPress(onClick = { if (!b.outgoing) tap() }, onLongClick = onLong).testTag("tg:once"),
+            contentAlignment = Alignment.Center,
+        ) {
+            MetroText(
+                stringResource(if (b.outgoing) R.string.tg_m_once_sent else if (m is TgMedia.Clip) R.string.tg_m_once_video else R.string.tg_m_once_photo),
+                size = 14.sp, weight = FontWeight.SemiBold, color = Color.White, maxLines = 2,
+            )
+        }
+        return
+    }
     Box(
         modifier.background(Color.Black.copy(alpha = 0.15f)).metroPress(onClick = { if (hidden) hidden = false else tap() }, onLongClick = onLong)
             .then(if (hidden) Modifier.semantics { contentDescription = cover } else Modifier).testTag("tg:media"),

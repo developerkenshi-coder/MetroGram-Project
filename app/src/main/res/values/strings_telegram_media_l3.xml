@@ -61,4 +61,24 @@
     <string name="tg_m_data_reset">Reset the counter</string>
     <string name="tg_m_buffering">Loading the video…</string>
     <string name="tg_m_pip">Small window</string>
+    <string name="tg_m_ed_undo">Undo</string>
+    <string name="tg_m_ed_done">Done</string>
+    <string name="tg_m_ed_crop">Crop</string>
+    <string name="tg_m_ed_draw">Draw</string>
+    <string name="tg_m_ed_text">Text</string>
+    <string name="tg_m_ed_turn">Turn</string>
+    <string name="tg_m_ed_whole">Whole picture</string>
+    <string name="tg_m_ed_add">Add</string>
+    <string name="tg_m_ed_edit">Edit the photo</string>
+    <string name="tg_m_edit_caption">Edit the caption</string>
+    <string name="tg_m_replace">Replace the media</string>
+    <string name="tg_m_replace_failed">This file could not be read.</string>
+    <string name="tg_m_once">View once</string>
+    <string name="tg_m_once_note">It disappears after the other person has seen it. Only in private chats.</string>
+    <string name="tg_m_once_photo">◉ Photo to see once</string>
+    <string name="tg_m_once_video">◉ Video to see once</string>
+    <string name="tg_m_once_sent">Sent to be seen once</string>
+    <string name="tg_m_once_title">Open it once?</string>
+    <string name="tg_m_once_ask">It disappears when you close it. You cannot save it or forward it, and the screen cannot be captured.</string>
+    <string name="tg_m_once_open">Open</string>
 </resources>

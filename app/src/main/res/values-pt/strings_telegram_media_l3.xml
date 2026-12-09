@@ -61,4 +61,24 @@
     <string name="tg_m_data_reset">Zerar o contador</string>
     <string name="tg_m_buffering">Carregando o vídeo…</string>
     <string name="tg_m_pip">Janela pequena</string>
+    <string name="tg_m_ed_undo">Desfazer</string>
+    <string name="tg_m_ed_done">Pronto</string>
+    <string name="tg_m_ed_crop">Cortar</string>
+    <string name="tg_m_ed_draw">Desenhar</string>
+    <string name="tg_m_ed_text">Texto</string>
+    <string name="tg_m_ed_turn">Girar</string>
+    <string name="tg_m_ed_whole">Foto inteira</string>
+    <string name="tg_m_ed_add">Adicionar</string>
+    <string name="tg_m_ed_edit">Editar a foto</string>
+    <string name="tg_m_edit_caption">Editar a legenda</string>
+    <string name="tg_m_replace">Substituir a mídia</string>
+    <string name="tg_m_replace_failed">Não foi possível ler este arquivo.</string>
+    <string name="tg_m_once">Visualização única</string>
+    <string name="tg_m_once_note">Some depois que a outra pessoa vê. Só em conversas privadas.</string>
+    <string name="tg_m_once_photo">◉ Foto para ver uma vez</string>
+    <string name="tg_m_once_video">◉ Vídeo para ver uma vez</string>
+    <string name="tg_m_once_sent">Enviado para ver uma vez</string>
+    <string name="tg_m_once_title">Abrir uma vez?</string>
+    <string name="tg_m_once_ask">Some ao fechar. Você não pode salvá-la nem encaminhá-la, e a tela não pode ser capturada.</string>
+    <string name="tg_m_once_open">Abrir</string>
 </resources>

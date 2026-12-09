@@ -61,4 +61,24 @@
     <string name="tg_m_data_reset">Poner el contador a cero</string>
     <string name="tg_m_buffering">Cargando el vídeo…</string>
     <string name="tg_m_pip">Ventana pequeña</string>
+    <string name="tg_m_ed_undo">Deshacer</string>
+    <string name="tg_m_ed_done">Listo</string>
+    <string name="tg_m_ed_crop">Recortar</string>
+    <string name="tg_m_ed_draw">Dibujar</string>
+    <string name="tg_m_ed_text">Texto</string>
+    <string name="tg_m_ed_turn">Girar</string>
+    <string name="tg_m_ed_whole">Toda la foto</string>
+    <string name="tg_m_ed_add">Añadir</string>
+    <string name="tg_m_ed_edit">Editar la foto</string>
+    <string name="tg_m_edit_caption">Editar el pie de foto</string>
+    <string name="tg_m_replace">Reemplazar el contenido</string>
+    <string name="tg_m_replace_failed">No se puede leer este archivo.</string>
+    <string name="tg_m_once">Una sola vez</string>
+    <string name="tg_m_once_note">Desaparece cuando la otra persona lo ha visto. Solo en chats privados.</string>
+    <string name="tg_m_once_photo">◉ Foto para ver una vez</string>
+    <string name="tg_m_once_video">◉ Vídeo para ver una vez</string>
+    <string name="tg_m_once_sent">Enviado para ver una vez</string>
+    <string name="tg_m_once_title">¿Abrir una vez?</string>
+    <string name="tg_m_once_ask">Desaparece al cerrarla. No puedes guardarla ni reenviarla, y la pantalla no se puede capturar.</string>
+    <string name="tg_m_once_open">Abrir</string>
 </resources>

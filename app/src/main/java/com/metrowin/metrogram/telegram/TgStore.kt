@@ -741,10 +741,40 @@ class TgStore(
         if (!silent && scheduling == null) null else TdApi.MessageSendOptions(null, silent, false, false, false, 0, false, scheduling, 0, 0, false)
 
     fun edit(messageId: Long, text: String) {
-        val t = text.trim().take(MAX_TEXT)
+        val t = text.trim()
         val id = synchronized(lock) { openId }
-        if (t.isNotEmpty() && id != 0L && TgMarks.parse(t).text.isNotBlank()) fire(TdApi.EditMessageText(id, messageId, null, body(t)))
+        if (id == 0L) return
+        // The words of a picture, video, music or file are its caption (they may be empty: that takes the caption away).
+        if (synchronized(lock) { captionable(msgs[messageId]?.content) }) { fire(TdApi.EditMessageCaption(id, messageId, null, caption(t), false)); return }
+        val w = t.take(MAX_TEXT)
+        if (w.isNotEmpty() && TgMarks.parse(w).text.isNotBlank()) fire(TdApi.EditMessageText(id, messageId, null, body(w)))
     }
+
+    private fun captionable(c: TdApi.MessageContent?) = c is TdApi.MessagePhoto || c is TdApi.MessageVideo || c is TdApi.MessageAnimation || c is TdApi.MessageAudio || c is TdApi.MessageDocument
+
+    /** True when the media of [messageId] can be put in place of another (Telegram allows it for pictures, videos, music and files, in a message of this account). */
+    fun canReplace(messageId: Long): Boolean = synchronized(lock) { msgs[messageId]?.let { it.isOutgoing && captionable(it.content) && !oneViewOf(it.content) } == true }
+
+    /**
+     * Puts [item] (a file in the private cache, see [TgOut]) in place of the media of the message [messageId] of this account; the caption stays as it was (with its styles). The file is
+     * deleted at once if Telegram refuses; otherwise it stays in the cache until the upload is over and the cleaning of the cache takes it.
+     */
+    fun replaceMedia(messageId: Long, item: TgOutgoing) {
+        val id = synchronized(lock) { openId }
+        val old = synchronized(lock) { msgs[messageId]?.content }
+        if (id == 0L || !canReplace(messageId)) { TgOut.drop(item.file); return }
+        val keep = when (old) {
+            is TdApi.MessagePhoto -> old.caption; is TdApi.MessageVideo -> old.caption; is TdApi.MessageAnimation -> old.caption; is TdApi.MessageAudio -> old.caption; is TdApi.MessageDocument -> old.caption
+            else -> null
+        } ?: TdApi.FormattedText("", emptyArray())
+        scope.launch {
+            val r = call(TdApi.EditMessageMedia(id, messageId, null, item.hidden(false).content(keep)))
+            if (r is TdApi.Error) { fail(r); TgOut.drop(item.file) }
+        }
+    }
+
+    /** The person looked at a one view picture or video: Telegram starts its self-destruction. */
+    fun openContent(chatId: Long, messageId: Long) { fire(TdApi.OpenMessageContent(chatId, messageId)) }
 
     fun delete(messageId: Long, forAll: Boolean) = delete(listOf(messageId), forAll)
 
@@ -980,7 +1010,9 @@ class TgStore(
         val id = synchronized(lock) { openId }
         if (id == 0L || items.isEmpty()) { items.forEach { TgOut.drop(it.file) }; return }
         // An album holds pictures and videos together, or files together, never both: two groups, the caption on the first.
-        val groups = items.partition { it.kind != OutKind.Doc }.toList().filter { it.isNotEmpty() }
+        // A picture or video to be seen once goes alone (Telegram does not put it in an album).
+        val (once, rest) = items.partition { it.viewOnce }
+        val groups = rest.partition { it.kind != OutKind.Doc }.toList().filter { it.isNotEmpty() } + once.map { listOf(it) }
         groups.forEachIndexed { g, group ->
             val contents = group.mapIndexed { i, o -> o.content(caption(if (g == 0 && i == 0) caption else "")) }
             scope.launch {

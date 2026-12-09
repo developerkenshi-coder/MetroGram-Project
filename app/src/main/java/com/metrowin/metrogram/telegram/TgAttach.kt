@@ -62,10 +62,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** What the user picked and has not sent yet: places to read ([uris]) or a photo just taken ([shot]); [fixedFile] when it can only go as a file. */
-private class Picked(val uris: List<Uri>, val shot: File?, val fixedFile: Boolean)
+private class Picked(val uris: List<Uri>, val shot: File?, val fixedFile: Boolean, val ready: TgOutgoing? = null)
 
 /** The attach button of the conversation: [open] shows the list of what can be sent, [dialogs] draws the lists and questions that follow. */
-internal class Attach(val open: () -> Unit, val dialogs: @Composable () -> Unit)
+internal class Attach(val open: () -> Unit, val dialogs: @Composable () -> Unit, val replace: (Long) -> Unit = {})
 
 /**
  * Sending things other than words: photos and videos from the gallery (the picker of the system, so no permission for the storage), a file (the document
@@ -73,7 +73,7 @@ internal class Attach(val open: () -> Unit, val dialogs: @Composable () -> Unit)
  * The permission for the place is asked at the first use, after a touch, and the place is sent only after the user saw it and said yes.
  */
 @Composable
-internal fun rememberAttach(store: TgStore, replyTo: () -> Long): Attach {
+internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: () -> Boolean = { false }): Attach {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
@@ -81,6 +81,9 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long): Attach {
     var caption by remember { mutableStateOf("") }
     var asFile by remember { mutableStateOf(false) }
     var spoiler by remember { mutableStateOf(false) }
+    var once by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<TgOutgoing?>(null) }
+    var replacing by remember { mutableStateOf(0L) }
     var working by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<Int?>(null) }
     var place by remember { mutableStateOf<Location?>(null) }
@@ -90,21 +93,31 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long): Attach {
 
     val fetchPlace = { TgOut.place(context) { loc -> if (loc == null) note = R.string.tg_loc_none else place = loc } }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
-        if (uris.isNotEmpty()) { picked = Picked(uris, null, false); caption = ""; asFile = false; spoiler = false }
+        if (uris.isNotEmpty()) { picked = Picked(uris, null, false); caption = ""; asFile = false; spoiler = false; once = false }
     }
     val documents = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) { picked = Picked(listOf(uri), null, true); caption = ""; asFile = true; spoiler = false }
+        if (uri != null) { picked = Picked(listOf(uri), null, true); caption = ""; asFile = true; spoiler = false; once = false }
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val f = shot
         shot = null
-        if (ok && f != null) { picked = Picked(emptyList(), f, false); caption = ""; asFile = false; spoiler = false } else f?.let(TgOut::drop)
+        if (ok && f != null) { picked = Picked(emptyList(), f, false); caption = ""; asFile = false; spoiler = false; once = false } else f?.let(TgOut::drop)
+    }
+    val replacer = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val id = replacing
+        replacing = 0
+        if (uri != null && id != 0L) scope.launch {
+            val out = withContext(Dispatchers.IO) { TgOut.prepare(context, uri, false) }
+            if (out == null || out.kind == OutKind.Doc) { out?.let { TgOut.drop(it.file) }; note = R.string.tg_m_replace_failed } else store.replaceMedia(id, out)
+        }
     }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) fetchPlace() else note = R.string.tg_loc_denied
     }
 
-    fun cancelPick() { picked?.shot?.let(TgOut::drop); picked = null }
+    fun cancelPick() { picked?.shot?.let(TgOut::drop); picked?.ready?.let { TgOut.drop(it.file) }; picked = null }
+    fun isPhoto(p: Picked): Boolean = p.shot != null || p.ready != null ||
+        p.uris.singleOrNull()?.let { context.contentResolver.getType(it)?.let { m -> m.startsWith("image/") && m != "image/gif" } } == true
 
     val dialogs: @Composable () -> Unit = {
         if (menu) DialogFrame({ menu = false }, title = stringResource(R.string.tg_attach)) {
@@ -130,7 +143,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long): Attach {
             }
         }
         picked?.let { p ->
-            val count = if (p.shot != null) 1 else p.uris.size
+            val count = if (p.shot != null || p.ready != null) 1 else p.uris.size
             DialogFrame(::cancelPick, title = stringResource(R.string.tg_send_title)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MetroText(pluralText(count), size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:send:count"))
@@ -146,10 +159,30 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long): Attach {
                     }
                     // A document cannot be hidden: the toggle is for pictures and videos only.
                     if (!asFile && !p.fixedFile) Box(
-                        Modifier.fillMaxWidth().metroPress(onClick = { spoiler = !spoiler }).border(2.dp, if (spoiler) LocalAccent.current else LocalMetroColors.current.foreground)
+                        Modifier.fillMaxWidth().metroPress(onClick = { spoiler = !spoiler; if (spoiler) once = false }).border(2.dp, if (spoiler) LocalAccent.current else LocalMetroColors.current.foreground)
                             .background(if (spoiler) LocalAccent.current else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 8.dp).testTag("tg:send:spoiler"),
                         contentAlignment = Alignment.Center,
                     ) { MetroText(stringResource(R.string.tg_spoiler), size = 14.sp, weight = FontWeight.SemiBold, color = if (spoiler) onAccent() else LocalMetroColors.current.foreground) }
+                    if (!asFile && !p.fixedFile && isPhoto(p)) MetroButton(stringResource(R.string.tg_m_ed_edit), Modifier.fillMaxWidth().testTag("tg:send:edit")) {
+                        if (working) return@MetroButton
+                        working = true
+                        scope.launch {
+                            val out = withContext(Dispatchers.IO) {
+                                p.ready ?: if (p.shot != null) TgOut.prepareCamera(context, p.shot, false) else TgOut.prepare(context, p.uris.single(), false)
+                            }
+                            working = false
+                            if (out == null) note = R.string.tg_send_failed else { picked = Picked(emptyList(), null, false, out); editing = out }
+                        }
+                    }
+                    // Seen once: private chats only, alone, and not together with the spoiler (the one is stronger).
+                    if (!asFile && !p.fixedFile && count == 1 && privateChat()) Column {
+                        Box(
+                            Modifier.fillMaxWidth().metroPress(onClick = { once = !once; if (once) spoiler = false }).border(2.dp, if (once) LocalAccent.current else LocalMetroColors.current.foreground)
+                                .background(if (once) LocalAccent.current else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 8.dp).testTag("tg:send:once"),
+                            contentAlignment = Alignment.Center,
+                        ) { MetroText(stringResource(R.string.tg_m_once), size = 14.sp, weight = FontWeight.SemiBold, color = if (once) onAccent() else LocalMetroColors.current.foreground) }
+                        if (once) MetroText(stringResource(R.string.tg_m_once_note), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
+                    }
                     MetroTextField(caption, { caption = it.take(TgStore.MAX_CAPTION) }, stringResource(R.string.tg_send_caption), Modifier.testTag("tg:send:caption"))
                     MetroText(stringResource(R.string.tg_send_exif), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -158,18 +191,37 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long): Attach {
                             working = true
                             scope.launch {
                                 val outs = withContext(Dispatchers.IO) {
-                                    if (p.shot != null) listOfNotNull(TgOut.prepareCamera(context, p.shot, asFile)) else p.uris.mapNotNull { TgOut.prepare(context, it, asFile || p.fixedFile) }
+                                    if (p.ready != null) listOf(p.ready) else if (p.shot != null) listOfNotNull(TgOut.prepareCamera(context, p.shot, asFile)) else p.uris.mapNotNull { TgOut.prepare(context, it, asFile || p.fixedFile) }
                                 }
                                 working = false
                                 picked = null
                                 if (outs.size < count) note = R.string.tg_send_failed
-                                if (outs.isNotEmpty()) store.sendMedia(outs.map { it.hidden(spoiler && !asFile) }, caption, replyTo())
+                                if (outs.isNotEmpty()) store.sendMedia(outs.map { it.hidden(spoiler && !asFile).once(once && !asFile && privateChat()) }, caption, replyTo())
                             }
                         }
                         MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:send:no"), onClick = ::cancelPick)
                     }
                 }
             }
+        }
+        editing?.let { out ->
+            TgPhotoEditor(
+                out.file,
+                onDone = { e ->
+                    editing = null
+                    scope.launch {
+                        val saved = withContext(Dispatchers.IO) {
+                            if (!e.changed) out else {
+                                val to = TgOut.target(context, "send", "photo.jpg")
+                                val dims = TgPhotoEdit.save(out.file, to, e)
+                                if (dims == null) { TgOut.drop(to); null } else { TgOut.drop(out.file); TgOutgoing(to, OutKind.Photo, dims.first, dims.second, 0) }
+                            }
+                        }
+                        if (saved == null) note = R.string.tg_send_failed else picked = Picked(emptyList(), null, false, saved)
+                    }
+                },
+                onCancel = { editing = null },
+            )
         }
         place?.let { loc ->
             DialogFrame({ place = null }, title = stringResource(R.string.tg_place_title)) {
@@ -204,7 +256,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long): Attach {
             }
         }
     }
-    return Attach({ menu = true }, dialogs)
+    return Attach({ menu = true }, dialogs, { id -> replacing = id; replacer.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) })
 }
 
 @Composable

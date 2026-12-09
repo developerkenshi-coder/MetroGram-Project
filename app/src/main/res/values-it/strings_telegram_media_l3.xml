@@ -61,4 +61,24 @@
     <string name="tg_m_data_reset">Azzera il contatore</string>
     <string name="tg_m_buffering">Carico il video…</string>
     <string name="tg_m_pip">Finestra piccola</string>
+    <string name="tg_m_ed_undo">Annulla</string>
+    <string name="tg_m_ed_done">Fatto</string>
+    <string name="tg_m_ed_crop">Ritaglia</string>
+    <string name="tg_m_ed_draw">Disegna</string>
+    <string name="tg_m_ed_text">Testo</string>
+    <string name="tg_m_ed_turn">Ruota</string>
+    <string name="tg_m_ed_whole">Tutta la foto</string>
+    <string name="tg_m_ed_add">Aggiungi</string>
+    <string name="tg_m_ed_edit">Modifica la foto</string>
+    <string name="tg_m_edit_caption">Modifica la didascalia</string>
+    <string name="tg_m_replace">Sostituisci il media</string>
+    <string name="tg_m_replace_failed">Non riesco a leggere questo file.</string>
+    <string name="tg_m_once">Una sola visione</string>
+    <string name="tg_m_once_note">Sparisce dopo che l’altra persona l’ha vista. Solo nelle chat private.</string>
+    <string name="tg_m_once_photo">◉ Foto da vedere una volta</string>
+    <string name="tg_m_once_video">◉ Video da vedere una volta</string>
+    <string name="tg_m_once_sent">Inviato da vedere una volta</string>
+    <string name="tg_m_once_title">Aprirla una volta?</string>
+    <string name="tg_m_once_ask">Sparisce quando la chiudi. Non puoi salvarla né inoltrarla, e lo schermo non si può catturare.</string>
+    <string name="tg_m_once_open">Apri</string>
 </resources>

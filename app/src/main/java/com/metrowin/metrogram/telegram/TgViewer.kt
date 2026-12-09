@@ -63,7 +63,7 @@ import kotlinx.coroutines.withContext
 
 /** The messages of a chat the viewer scrolls through, oldest first: every picture and video, the ones of an album one by one. */
 internal fun viewables(bubbles: List<TgBubble>): List<TgBubble> =
-    bubbles.flatMap { if (it.parts.isNotEmpty()) it.parts else listOf(it) }.filter { val m = it.media; m is TgMedia.Photo || (m is TgMedia.Clip) }
+    bubbles.flatMap { if (it.parts.isNotEmpty()) it.parts else listOf(it) }.filter { val m = it.media; !it.oneView && (m is TgMedia.Photo || m is TgMedia.Clip) }
 
 private const val MAX_ZOOM = 5f
 

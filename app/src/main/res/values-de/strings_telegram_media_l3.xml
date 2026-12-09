@@ -61,4 +61,24 @@
     <string name="tg_m_data_reset">Zähler zurücksetzen</string>
     <string name="tg_m_buffering">Video wird geladen …</string>
     <string name="tg_m_pip">Kleines Fenster</string>
+    <string name="tg_m_ed_undo">Zurück</string>
+    <string name="tg_m_ed_done">Fertig</string>
+    <string name="tg_m_ed_crop">Zuschneiden</string>
+    <string name="tg_m_ed_draw">Zeichnen</string>
+    <string name="tg_m_ed_text">Text</string>
+    <string name="tg_m_ed_turn">Drehen</string>
+    <string name="tg_m_ed_whole">Ganzes Bild</string>
+    <string name="tg_m_ed_add">Hinzufügen</string>
+    <string name="tg_m_ed_edit">Foto bearbeiten</string>
+    <string name="tg_m_edit_caption">Bildunterschrift ändern</string>
+    <string name="tg_m_replace">Medium ersetzen</string>
+    <string name="tg_m_replace_failed">Diese Datei kann nicht gelesen werden.</string>
+    <string name="tg_m_once">Einmal ansehen</string>
+    <string name="tg_m_once_note">Es verschwindet, nachdem die andere Person es gesehen hat. Nur in privaten Chats.</string>
+    <string name="tg_m_once_photo">◉ Foto zum einmaligen Ansehen</string>
+    <string name="tg_m_once_video">◉ Video zum einmaligen Ansehen</string>
+    <string name="tg_m_once_sent">Zum einmaligen Ansehen gesendet</string>
+    <string name="tg_m_once_title">Einmal öffnen?</string>
+    <string name="tg_m_once_ask">Es verschwindet beim Schließen. Du kannst es weder speichern noch weiterleiten, und der Bildschirm lässt sich nicht aufnehmen.</string>
+    <string name="tg_m_once_open">Öffnen</string>
 </resources>

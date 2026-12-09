@@ -74,6 +74,7 @@ import com.metrowin.metrogram.ui.AppBar
 import com.metrowin.metrogram.ui.AppBarItem
 import com.metrowin.metrogram.ui.AppTitleLine
 import com.metrowin.metrogram.ui.BubbleShape
+import com.metrowin.metrogram.lock.ScreenGuard
 import com.metrowin.metrogram.ui.ButtonRole
 import com.metrowin.metrogram.ui.Danger
 import com.metrowin.metrogram.ui.DialogFrame
@@ -133,6 +134,8 @@ internal fun TgConversationPage(
     var query by remember(chatId) { mutableStateOf("") }
     var restored by remember(chatId) { mutableStateOf(false) }
     var viewing by remember(chatId) { mutableStateOf<Long?>(null) }
+    var onceAsk by remember(chatId) { mutableStateOf<TgBubble?>(null) }
+    var onceOpen by remember(chatId) { mutableStateOf<TgBubble?>(null) }
     var recording by remember(chatId) { mutableStateOf(false) }
     var cancelling by remember(chatId) { mutableStateOf(false) }
     var silent by remember(chatId) { mutableStateOf(false) }
@@ -148,7 +151,7 @@ internal fun TgConversationPage(
     var org by remember(chatId) { mutableStateOf<OrgDialog?>(null) }
     var adDialog by remember(chatId) { mutableStateOf<Pair<TgSponsored, Boolean>?>(null) }
     val recorder = LocalVoiceRecorder.current ?: remember { MediaVoiceRecorder(context) }
-    val attach = rememberAttach(store, { replyTo?.id ?: 0L })
+    val attach = rememberAttach(store, { replyTo?.id ?: 0L }, { c?.kind == TgChatKind.Private })
 
     DisposableEffect(chatId, topic) {
         store.open(chatId, topic)
@@ -195,7 +198,8 @@ internal fun TgConversationPage(
     }
     val sendNow = {
         val body = text.trim()
-        if (body.isNotEmpty()) {
+        // A picture or a file may lose its words: an empty caption is a way to edit it.
+        if (body.isNotEmpty() || editing?.let { store.canReplace(it.id) } == true) {
             val e = editing
             if (e != null) store.edit(e.id, body) else store.send(body, replyTo?.id ?: 0, silent, quote, 0, linkOpt, external)
             put(""); editing = null; replyTo = null; quote = null; external = null; linkOpt = TgLinkOpt.Normal
@@ -225,7 +229,7 @@ internal fun TgConversationPage(
                 }
             } else if (c != null) {
                 Bubbles(
-                    c, store, tapLink, onLong = { if (selecting) toggle(it.id) else actions = it }, onView = { if (selecting) toggle(it) else viewing = it },
+                    c, store, tapLink, onLong = { if (selecting) toggle(it.id) else actions = it }, onView = { id -> if (selecting) toggle(id) else c.bubbles.firstOrNull { it.id == id }?.takeIf { it.oneView }?.let { onceAsk = it } ?: run { viewing = id } },
                     onReact = { b, e, mine -> store.react(b.id, e, mine) }, onThread = openThread, onAd = { a, w -> adDialog = a to w }, marked = selected.orEmpty(),
                 )
                 if (c.mentions > 0) MetroButton(
@@ -291,6 +295,21 @@ internal fun TgConversationPage(
     }
 
     viewing?.let { id -> TgViewer(viewables(c?.bubbles.orEmpty()), id, store, onForward = { forwarding = listOf(it.id) }, onClose = { viewing = null }, locked = protectedContent) }
+    onceAsk?.let { b ->
+        DialogFrame({ onceAsk = null }, title = stringResource(R.string.tg_m_once_title)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetroText(stringResource(R.string.tg_m_once_ask), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MetroButton(stringResource(R.string.tg_m_once_open), Modifier.weight(1f).testTag("tg:once:open"), ButtonRole.Primary) { onceAsk = null; onceOpen = b }
+                    MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:once:no")) { onceAsk = null }
+                }
+            }
+        }
+    }
+    onceOpen?.let { b ->
+        ScreenGuard.Force()
+        TgViewer(listOf(b), b.id, store, onForward = {}, onClose = { onceOpen = null; store.openContent(chatId, b.id) }, locked = true, noForward = true)
+    }
     attach.dialogs()
     actions?.let { b ->
         MessageActions(
@@ -304,6 +323,7 @@ internal fun TgConversationPage(
             onForward = { actions = null; forwarding = listOf(b.id) },
             onRetry = { actions = null; store.retry(b.id) },
             // What the message looked like comes back as signs, so that changing a word does not lose its styles.
+            onReplace = { actions = null; attach.replace(b.id) },
             onEdit = { actions = null; replyTo = null; quote = null; editing = b; put(TgMarks.toMarks(b.text, b.spans)) },
             onDelete = { actions = null; deleting = listOf(b.id) },
             onThread = { actions = null; openThread(b) },
@@ -600,7 +620,7 @@ private fun RichText(text: String, spans: List<TgSpan>, color: Color, faint: Col
 @Composable
 private fun MessageActions(
     b: TgBubble, c: TgConv?, store: TgStore, onReply: () -> Unit, onQuote: () -> Unit, onPrivate: () -> Unit, onSelect: () -> Unit, onSave: () -> Unit, onCopy: () -> Unit, onForward: () -> Unit,
-    onRetry: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, onThread: () -> Unit, onCopyLink: () -> Unit, onOpenLink: () -> Unit, onLater: () -> Unit, onClose: () -> Unit,
+    onRetry: () -> Unit, onEdit: () -> Unit, onReplace: () -> Unit, onDelete: () -> Unit, onThread: () -> Unit, onCopyLink: () -> Unit, onOpenLink: () -> Unit, onLater: () -> Unit, onClose: () -> Unit,
 ) {
     val canReply = c?.canWrite == true
     val locked = c?.protectedContent == true
@@ -645,6 +665,10 @@ private fun MessageActions(
                     } else MetroButton(stringResource(R.string.tg_o_pin_all), Modifier.fillMaxWidth().testTag("tg:act:pin")) { onClose(); store.pin(b.id, true) }
                 }
                 if (b.outgoing && b.kind == TgKind.Text && canReply) MetroButton(stringResource(R.string.tg_edit), Modifier.fillMaxWidth().testTag("tg:act:edit"), onClick = onEdit)
+                else if (b.outgoing && canReply && store.canReplace(b.id)) {
+                    MetroButton(stringResource(R.string.tg_m_edit_caption), Modifier.fillMaxWidth().testTag("tg:act:edit"), onClick = onEdit)
+                    MetroButton(stringResource(R.string.tg_m_replace), Modifier.fillMaxWidth().testTag("tg:act:replace"), onClick = onReplace)
+                }
             }
             MetroButton(stringResource(R.string.tg_delete), Modifier.fillMaxWidth().testTag("tg:act:delete"), ButtonRole.Danger, onClick = onDelete)
         }

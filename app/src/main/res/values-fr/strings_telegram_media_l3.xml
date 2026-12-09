@@ -61,4 +61,24 @@
     <string name="tg_m_data_reset">Remettre le compteur à zéro</string>
     <string name="tg_m_buffering">Chargement de la vidéo…</string>
     <string name="tg_m_pip">Petite fenêtre</string>
+    <string name="tg_m_ed_undo">Annuler</string>
+    <string name="tg_m_ed_done">Terminé</string>
+    <string name="tg_m_ed_crop">Recadrer</string>
+    <string name="tg_m_ed_draw">Dessiner</string>
+    <string name="tg_m_ed_text">Texte</string>
+    <string name="tg_m_ed_turn">Pivoter</string>
+    <string name="tg_m_ed_whole">Toute la photo</string>
+    <string name="tg_m_ed_add">Ajouter</string>
+    <string name="tg_m_ed_edit">Modifier la photo</string>
+    <string name="tg_m_edit_caption">Modifier la légende</string>
+    <string name="tg_m_replace">Remplacer le média</string>
+    <string name="tg_m_replace_failed">Ce fichier est illisible.</string>
+    <string name="tg_m_once">Vue unique</string>
+    <string name="tg_m_once_note">Il disparaît une fois vu par l’autre personne. Seulement dans les discussions privées.</string>
+    <string name="tg_m_once_photo">◉ Photo à voir une fois</string>
+    <string name="tg_m_once_video">◉ Vidéo à voir une fois</string>
+    <string name="tg_m_once_sent">Envoyé pour une vue unique</string>
+    <string name="tg_m_once_title">L’ouvrir une fois ?</string>
+    <string name="tg_m_once_ask">Elle disparaît à la fermeture. Vous ne pouvez ni l’enregistrer ni la transférer, et l’écran ne peut pas être capturé.</string>
+    <string name="tg_m_once_open">Ouvrir</string>
 </resources>

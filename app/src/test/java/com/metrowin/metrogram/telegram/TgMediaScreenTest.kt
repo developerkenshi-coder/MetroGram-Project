@@ -454,4 +454,63 @@ class TgMediaScreenTest {
         assertEquals(TgAuto.Tap, TgPrefs.auto(context))
         assertNotNull(TgAuto.entries)
     }
+    // ---- view once, edit and replace
+
+    private fun secretPhoto(id: Long, outgoing: Boolean) = photoMsg(id, 5, outgoing = outgoing).also { (it.content as TdApi.MessagePhoto).isSecret = true }
+
+    @Test fun aViewOnceMediaShowsOnlyATileAndOpensAfterAskingOnceAndOnClosingTellsTelegram() {
+        history = listOf(secretPhoto(7, false))
+        start()
+        all("tg:media").assertCountEquals(0)
+        node("tg:once").assertIsDisplayed()
+        text(str(R.string.tg_m_once_photo)).assertIsDisplayed()
+        push(TdApi.UpdateFile(tdFile(11, 20_000, picture("o.jpg").path, done = true)))
+        node("tg:once").performClick()
+        rule.waitForIdle()
+        node("tg:once:no").assertIsDisplayed()
+        all("tg:viewer").assertCountEquals(0)
+        click("tg:once:open")
+        node("tg:viewer").assertIsDisplayed()
+        all("tg:viewer:save").assertCountEquals(0)
+        all("tg:viewer:forward").assertCountEquals(0)
+        assertTrue(com.metrowin.metrogram.lock.ScreenGuard.forced.value)
+        assertEquals(0, count<TdApi.OpenMessageContent>())
+        click("tg:viewer:close")
+        assertEquals(7L, last<TdApi.OpenMessageContent>()?.messageId)
+        assertEquals(5L, last<TdApi.OpenMessageContent>()?.chatId)
+    }
+
+    @Test fun aViewOnceMediaSentByTheAccountCannotBeOpenedAgain() {
+        history = listOf(secretPhoto(7, true))
+        start()
+        text(str(R.string.tg_m_once_sent)).assertIsDisplayed()
+        node("tg:once").performClick()
+        rule.waitForIdle()
+        all("tg:once:open").assertCountEquals(0)
+        all("tg:viewer").assertCountEquals(0)
+    }
+
+    @Test fun aSentPhotoOffersToEditItsCaptionAndToReplaceItsMedia() {
+        history = listOf(photoMsg(7, 5, outgoing = true, caption = "old"))
+        start()
+        text("old").performClick()
+        rule.waitForIdle()
+        node("tg:act:replace").assertExists()
+        click("tg:act:edit")
+        node("tg:editbar").assertIsDisplayed()
+        click("tg:send")
+        val e = last<TdApi.EditMessageCaption>()!!
+        assertEquals(7L, e.messageId)
+        assertEquals("old", e.caption.text)
+    }
+
+    @Test fun aPhotoOfSomeoneElseOffersNeitherEditNorReplace() {
+        history = listOf(photoMsg(7, 5, outgoing = false, caption = "theirs"))
+        start()
+        text("theirs").performClick()
+        rule.waitForIdle()
+        node("tg:act:select").assertIsDisplayed()
+        all("tg:act:edit").assertCountEquals(0)
+        all("tg:act:replace").assertCountEquals(0)
+    }
 }
