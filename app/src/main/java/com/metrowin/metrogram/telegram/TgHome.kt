@@ -379,7 +379,7 @@ private fun LookSettings() {
             colours.forEachIndexed { i, colour ->
                 val index = row * 7 + i
                 Box(
-                    Modifier.weight(1f).height(40.dp).background(colour).metroPress(onClick = { Look.chooseAccent(context, index) })
+                    Modifier.weight(1f).height(48.dp).background(colour).metroPress(onClick = { Look.chooseAccent(context, index) })
                         .semantics { contentDescription = "$name ${index + 1}"; selected = index == Look.accent }.testTag("tg:accent:$index"),
                     contentAlignment = Alignment.Center,
                 ) { if (index == Look.accent) Box(Modifier.size(12.dp).background(Color.White)) }

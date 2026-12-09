@@ -216,7 +216,7 @@ internal fun MicButton(recorder: VoiceRecorder, onVoice: (TgVoice) -> Unit, onRe
     val accent = LocalAccent.current
     val label = stringResource(R.string.tg_att_voice)
     Box(
-        modifier.size(44.dp).border(2.dp, accent).semantics { contentDescription = label }.pointerInput(recorder) {
+        modifier.size(48.dp).border(2.dp, accent).semantics { contentDescription = label }.pointerInput(recorder) {
             awaitEachGesture {
                 val down = awaitFirstDown()
                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {

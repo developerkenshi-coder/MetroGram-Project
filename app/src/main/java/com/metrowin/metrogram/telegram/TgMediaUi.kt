@@ -166,7 +166,7 @@ private fun PlayDisc(playing: Boolean, file: TgFile, sending: Boolean, store: Tg
     if (sending) { Ring(file, true, 40.dp, tint, { }); return }
     if (!file.done) { Ring(file, false, 40.dp, tint, { tapFile(store, file) {} }); return }
     val label = stringResource(if (playing) R.string.tg_pause else R.string.tg_play)
-    Box(Modifier.size(40.dp).clip(CircleShape).border(2.dp, tint, CircleShape).metroPress(onClick = onPlay).semantics { contentDescription = label }.testTag("tg:play"), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(48.dp).clip(CircleShape).border(2.dp, tint, CircleShape).metroPress(onClick = onPlay).semantics { contentDescription = label }.testTag("tg:play"), contentAlignment = Alignment.Center) {
         MetroText(if (playing) "❚❚" else "▶", size = 14.sp, weight = FontWeight.SemiBold, color = tint)
     }
 }
@@ -181,7 +181,7 @@ private fun VoiceRow(b: TgBubble, m: TgMedia.Voice, store: TgStore?, ink: Color,
             // The bar: tap it to jump. It fills as the message plays.
             var width by remember { mutableStateOf(1) }
             Box(
-                Modifier.fillMaxWidth().height(20.dp).onSizeChanged { width = it.width.coerceAtLeast(1) }.pointerInput(mine) { detectTapGestures { if (mine) TgPlayer.seek(it.x / width) } }.testTag("tg:voice:bar"),
+                Modifier.fillMaxWidth().height(48.dp).onSizeChanged { width = it.width.coerceAtLeast(1) }.pointerInput(mine) { detectTapGestures { if (mine) TgPlayer.seek(it.x / width) } }.testTag("tg:voice:bar"),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Box(Modifier.fillMaxWidth().height(4.dp).background(faint.copy(alpha = 0.35f)))

@@ -151,8 +151,8 @@ fun MetroTextField(
             val description = stringResource(R.string.search_clear)
             // A cross drawn, not typed: it does not depend on the font.
             Canvas(
-                Modifier.padding(start = 8.dp).size(36.dp).semantics { contentDescription = description }
-                    .pointerInput(Unit) { detectTapGestures { onValueChange("") } }.padding(12.dp),
+                Modifier.padding(start = 8.dp).size(48.dp).semantics { contentDescription = description }
+                    .pointerInput(Unit) { detectTapGestures { onValueChange("") } }.padding(16.dp),
             ) {
                 val stroke = 2.dp.toPx()
                 drawLine(ink, Offset(0f, 0f), Offset(size.width, size.height), stroke)

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -33,6 +34,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -91,7 +94,7 @@ internal fun <T> Choice(items: List<Pair<T, Int>>, selected: T?, tag: String, on
         items.forEach { (value, label) ->
             val on = value == selected
             Box(
-                Modifier.weight(1f).metroPress(onClick = { onPick(value) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).padding(vertical = 8.dp).testTag("$tag:${(value as? Enum<*>)?.name ?: value}"),
+                Modifier.weight(1f).heightIn(min = 48.dp).metroPress(onClick = { onPick(value) }).semantics { this.selected = on }.border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).padding(vertical = 8.dp).testTag("$tag:${(value as? Enum<*>)?.name ?: value}"),
                 contentAlignment = Alignment.Center,
             ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
         }
@@ -103,7 +106,7 @@ internal fun Toggle(label: String, on: Boolean, tag: String, modifier: Modifier 
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
     Box(
-        modifier.metroPress(onClick = onClick).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).padding(vertical = 8.dp, horizontal = 8.dp).testTag(tag),
+        modifier.heightIn(min = 48.dp).metroPress(onClick = onClick).semantics { this.selected = on }.border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).padding(vertical = 8.dp, horizontal = 8.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) { MetroText(label, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
 }

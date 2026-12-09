@@ -200,7 +200,7 @@ internal fun TgConversationPage(
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
                 // Without the right to send media the "+" is not offered.
                 if (editing == null && !recording && c.rights.canMedia) MetroText(
-                    "+", Modifier.padding(end = 8.dp).size(44.dp).border(2.dp, LocalAccent.current).metroPress(onClick = attach.open).wrapContentSize().testTag("tg:attach"),
+                    "+", Modifier.padding(end = 8.dp).size(48.dp).border(2.dp, LocalAccent.current).metroPress(onClick = attach.open).wrapContentSize().testTag("tg:attach"),
                     size = 28.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, textAlign = TextAlign.Center,
                 )
                 if (recording) RecordingBar(cancelling, Modifier.weight(1f))
@@ -213,7 +213,7 @@ internal fun TgConversationPage(
                 if (!recording && c.kind != TgChatKind.Private && c.kind != TgChatKind.Bot && c.kind != TgChatKind.Secret && editing == null) {
                     val on = silent
                     MetroText(
-                        if (on) "🔕" else "🔔", Modifier.padding(start = 8.dp).size(44.dp).border(2.dp, if (on) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = { silent = !silent }).wrapContentSize().testTag("tg:silent"),
+                        if (on) "🔕" else "🔔", Modifier.padding(start = 8.dp).size(48.dp).border(2.dp, if (on) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = { silent = !silent }).wrapContentSize().testTag("tg:silent"),
                         size = 18.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center,
                     )
                 }

@@ -3,10 +3,14 @@ package com.metrowin.metrogram.lock
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.metrowin.metrogram.telegram.TgRoute
 import org.junit.After
@@ -49,6 +53,15 @@ class SecurityPageTest {
         assertFalse(store.exists())
         assertTrue(SecurityPrefs.secure(context))
         absent("tg:sec:locknow"); absent("tg:sec:auto:Now")
+    }
+
+    @Test
+    fun theChoicesAreBigEnoughToTouchAndSayWhichOneIsOn() {
+        store.set(LockKind.Pin, "4711"); AppLock.reset(store)
+        page()
+        rule.onNodeWithTag("tg:sec:auto:Minute").assertHeightIsAtLeast(48.dp).assertIsSelected()
+        rule.onNodeWithTag("tg:sec:auto:Hour").assertIsNotSelected()
+        rule.onNodeWithTag("tg:sec:secure").assertHeightIsAtLeast(48.dp).assertIsSelected()
     }
 
     @Test
