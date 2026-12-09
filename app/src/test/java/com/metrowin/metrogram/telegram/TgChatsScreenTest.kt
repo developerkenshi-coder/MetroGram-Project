@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
@@ -396,7 +397,7 @@ class TgChatsScreenTest {
         rule.waitForIdle()
         rule.onNodeWithTag("tg:ready").assertIsDisplayed()
         rule.onNodeWithTag("tg:exit").assertIsDisplayed()
-        rule.onNodeWithTag("tg:unofficial").assertIsDisplayed()
+        rule.onNodeWithTag("tg:unofficial").performScrollTo().assertIsDisplayed()
     }
 
     @Test

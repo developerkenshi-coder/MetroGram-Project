@@ -44,6 +44,11 @@ sealed interface TgRoute {
     data object Space : TgRoute
     data object Data : TgRoute
 
+    /** The rich contents: translation, reading mode, live locations, the queue to read offline, stickers and GIFs. */
+    data object Rich : TgRoute
+    data object Offline : TgRoute
+    data object Stickers : TgRoute
+
     /** The timeline of a chat (days, the same day of other years, a date to go to), and its search by type and by person. */
     data class Timeline(val id: Long, val day: Long = 0) : TgRoute
     data class Find(val id: Long) : TgRoute
@@ -74,6 +79,9 @@ sealed interface TgRoute {
         Gallery -> "gal"
         Space -> "spc"
         Data -> "dat"
+        Rich -> "rch"
+        Offline -> "ofl"
+        Stickers -> "stk"
         is Timeline -> "tl:$id:$day"
         is Find -> "fd:$id"
     }
@@ -108,6 +116,9 @@ sealed interface TgRoute {
                 "gal" -> Gallery
                 "spc" -> Space
                 "dat" -> Data
+                "rch" -> Rich
+                "ofl" -> Offline
+                "stk" -> Stickers
                 "tl" -> id?.let { Timeline(it, p.getOrNull(2)?.toLongOrNull() ?: 0) }
                 "fd" -> id?.let(::Find)
                 else -> null

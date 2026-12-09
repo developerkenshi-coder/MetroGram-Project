@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,9 +35,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -153,8 +158,19 @@ internal fun TgConversationPage(
     var confirmUnpinAll by remember(chatId) { mutableStateOf(false) }
     var org by remember(chatId) { mutableStateOf<OrgDialog?>(null) }
     var adDialog by remember(chatId) { mutableStateOf<Pair<TgSponsored, Boolean>?>(null) }
+    val content = s.content
+    var panel by remember(chatId) { mutableStateOf(false) }
+    var reader by remember(chatId) { mutableStateOf<Pair<String, String>?>(null) }
+    val translations = remember(chatId) { mutableStateMapOf<Long, String>() }
+    var webAsk by remember(chatId) { mutableStateOf<Triple<String, Long, String>?>(null) }
+    var webLaunch by remember(chatId) { mutableLongStateOf(0L) }
+    var botAnswer by remember(chatId) { mutableStateOf<TgCallbackAnswer?>(null) }
+    var commands by remember(chatId) { mutableStateOf(false) }
+    var kbHidden by remember(chatId) { mutableStateOf(false) }
+    var pollCmd by remember(chatId) { mutableStateOf<Pair<TgBubble, PollCmd>?>(null) }
+    val webApp = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { webLaunch.takeIf { it != 0L }?.let { id -> webLaunch = 0L; scope.launch { content.closeWebApp(id) } } }
     val recorder = LocalVoiceRecorder.current ?: remember { MediaVoiceRecorder(context) }
-    val attach = rememberAttach(store, { replyTo?.id ?: 0L }, { c?.kind == TgChatKind.Private })
+    val attach = rememberAttach(store, { replyTo?.id ?: 0L }, { c?.kind == TgChatKind.Private }, { c?.kind })
 
     DisposableEffect(chatId, topic) {
         store.open(chatId, topic)
@@ -191,6 +207,18 @@ internal fun TgConversationPage(
             is TgTarget.User -> scope.launch { store.privateChat(target.id)?.let(onOpen) }
         }
     }
+    val botButton: (TgBubble, TgButton) -> Unit = { b, btn ->
+        when (btn.kind) {
+            TgBtnKind.Callback -> scope.launch {
+                content.callback(b.id, btn.payload)?.let { a ->
+                    if (a.url.isNotBlank()) tapLink(TgTarget.Url(a.url)) else if (a.alert) botAnswer = a else if (a.text.isNotBlank()) Toast.makeText(context, a.text, Toast.LENGTH_LONG).show()
+                }
+            }
+            TgBtnKind.Url -> tapLink(TgTarget.Url(btn.payload))
+            TgBtnKind.WebApp -> webAsk = Triple(b.sender ?: c?.title.orEmpty(), b.senderId.takeIf { it != 0L } ?: c?.botId ?: 0L, btn.payload)
+            else -> Unit
+        }
+    }
     val protectedContent = c?.protectedContent == true
     val openThread: (TgBubble) -> Unit = { b -> scope.launch { store.thread(chatId, b.id)?.let { (chat, t) -> onThread(chat, t) } } }
     // What is typed at the caret asks for suggestions (names, tags, commands, emoji).
@@ -198,6 +226,12 @@ internal fun TgConversationPage(
     val suggestions by produceState(emptyList<TgSuggest>(), trigger) {
         value = emptyList()
         if (trigger != null) { if (trigger.kind != TgTrigger.Kind.Emoji) delay(150); value = store.suggest(trigger) }
+    }
+    // `@bot words` asks the bot for results (only after the space, so that a plain mention asks nothing).
+    val inlineAsk = if (editing == null) TgInline.parse(text) else null
+    val inlineList by produceState<TgInlineList?>(null, inlineAsk) {
+        value = null
+        if (inlineAsk != null) { delay(500); value = content.inlineResults(inlineAsk.first, inlineAsk.second) }
     }
     val sendNow = {
         val body = text.trim()
@@ -212,6 +246,7 @@ internal fun TgConversationPage(
     val toggle: (Long) -> Unit = { id -> selected = selected?.let { if (id in it) it - id else it + id } }
 
     // The dialogs sit over the page in a box of their own: in the frame (a column) they would be put under it.
+    CompositionLocalProvider(LocalTgButtons provides botButton, LocalTgTranslations provides translations, LocalTgPollCommand provides { b, cmd -> pollCmd = b to cmd }) {
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         ThreadTitle(c?.title.orEmpty(), c?.kind == TgChatKind.Secret, c?.typing?.let { if (it.isBlank()) stringResource(R.string.tg_typing) else stringResource(R.string.tg_typing_names, it) }, c?.face, onInfo)
@@ -261,6 +296,22 @@ internal fun TgConversationPage(
             external?.let { x -> Context(stringResource(R.string.tg_c_reply_private, x.who ?: ""), lineOf(x.kind, x.text), "tg:extbar") { external = null } }
             replyTo?.let { r -> Context((r.sender ?: r.reply?.who)?.let { stringResource(R.string.tg_replying, it) } ?: stringResource(R.string.tg_reply), quote?.text ?: lineOf(r.kind, r.text), "tg:replybar") { replyTo = null; quote = null } }
             editing?.let { e -> Context(stringResource(R.string.tg_editing), lineOf(e.kind, e.text), "tg:editbar") { editing = null; put("") } }
+            if (c.botId != 0L || c.keyboard != null) {
+                val menu by produceState<Pair<String, String>?>(null, c.botId) { value = if (c.botId != 0L) content.menuApp(c.botId) else null }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (c.botId != 0L) Toggle("/", false, "tg:bot:commands") { commands = true }
+                    menu?.let { (name, url) -> Toggle("▣ " + name.ifBlank { stringResource(R.string.tg_r_app_menu) }, false, "tg:bot:menu") { webAsk = Triple(c.title, c.botId, url) } }
+                    if (c.keyboard != null && kbHidden) Toggle("⌨", false, "tg:bot:keyboard") { kbHidden = false }
+                }
+            }
+            c.keyboard?.takeIf { !kbHidden }?.let { kb -> BotKeyboard(kb, onText = { t -> store.send(t) }, onHide = { kbHidden = true }) }
+            inlineList?.let { l -> InlineResults(l) { h -> store.sendInline(l.queryId, h.id, 0); put("") } }
+            if (panel && editing == null && !recording) TgPanel(
+                content,
+                onEmoji = { e -> val a = box.selection.min; val z = box.selection.max; val joined = box.text.substring(0, a) + e + box.text.substring(z); box = TextFieldValue(joined, TextRange(a + e.length)) },
+                onSticker = { st -> content.sendSticker(st, replyTo?.id ?: 0); replyTo = null; quote = null },
+                onGif = { g -> content.sendGif(g, replyTo?.id ?: 0); replyTo = null; quote = null },
+            )
             Suggestions(suggestions) { sg ->
                 if (trigger != null) { val e = TgComplete.apply(box.text, trigger, box.selection.start, sg.insert); box = TextFieldValue(e.text, TextRange(e.start, e.end)) }
             }
@@ -288,6 +339,10 @@ internal fun TgConversationPage(
                 if (editing == null && text.isBlank() && c.rights.canMedia && voiceSupported()) MicButton(recorder, { store.sendVoice(it.file, it.seconds) }, { on, cancel -> recording = on; cancelling = cancel }, Modifier.padding(start = 8.dp), onLocked = { locked = true; recording = true })
                 // The tools: styles, phrases, options of the send.
                 // It stays while recording, so that the microphone under the finger does not move.
+                if (editing == null) MetroText(
+                    "☺", Modifier.padding(start = 8.dp).size(48.dp).border(2.dp, if (panel) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = { panel = !panel }).wrapContentSize().semantics { contentDescription = context.getString(R.string.tg_r_panel) }.testTag("tg:panelbtn"),
+                    size = 20.sp, weight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                )
                 if (editing == null) MetroText(
                     "Aa", Modifier.padding(start = 8.dp).size(48.dp).border(2.dp, if (tools) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = { tools = !tools }).wrapContentSize().semantics { contentDescription = context.getString(R.string.tg_c_tools) }.testTag("tg:tools:toggle"),
                     size = 16.sp, weight = FontWeight.SemiBold, textAlign = TextAlign.Center,
@@ -339,6 +394,18 @@ internal fun TgConversationPage(
             onCopyLink = { actions = null; scope.launch { store.messageLink(chatId, b.id, topic is TgTopic.Thread)?.let { copy(context, it); Toast.makeText(context, R.string.tg_o_link_done, Toast.LENGTH_SHORT).show() } } },
             onOpenLink = { actions = null; scope.launch { store.messageLink(chatId, b.id, topic is TgTopic.Thread)?.let { tapLink(TgTarget.Url(it)) } } },
             onLater = { actions = null; org = OrgDialog.Later(chatId, c?.title.orEmpty(), b.id) },
+            rich = RichActions(
+                translated = translations.containsKey(b.id),
+                onTranslate = {
+                    actions = null
+                    if (translations.containsKey(b.id)) translations.remove(b.id)
+                    else scope.launch { content.translate(chatId, b.id)?.let { translations[b.id] = it } ?: Toast.makeText(context, R.string.tg_r_tr_none, Toast.LENGTH_SHORT).show() }
+                },
+                onRead = { actions = null; reader = (c?.title.orEmpty()) to b.text },
+                onOffline = { actions = null; Toast.makeText(context, if (content.queuePost(chatId, b.id, c?.title.orEmpty())) R.string.tg_r_off_added else R.string.tg_r_off_full, Toast.LENGTH_SHORT).show(); scope.launch { content.prefetch() } },
+                onSaveGif = { id -> actions = null; scope.launch { if (content.saveGif(id)) Toast.makeText(context, R.string.tg_r_gif_kept, Toast.LENGTH_SHORT).show() } },
+                onStopLive = { actions = null; scope.launch { content.stopLive(chatId, b.id) } },
+            ),
             onClose = { actions = null },
         )
     }
@@ -405,6 +472,24 @@ internal fun TgConversationPage(
     }
     adDialog?.let { (a, w) -> SponsoredDialog(a, w, store) { adDialog = null } }
     tme?.let { (t, shown) -> TgLinkDialog(t, shown, s, onOpenChat = onOpen, onClose = { tme = null }) }
+    webAsk?.let { (name, bot, url) ->
+        WebAskDialog(name, url, onOpen = {
+            webAsk = null
+            scope.launch { content.openWebApp(bot, url)?.let { (id, u) -> if (TgWebGuard.allowed(u)) { webLaunch = id; webApp.launch(TgWebAppActivity.intent(context, name, u)) } else content.closeWebApp(id) } }
+        }, onClose = { webAsk = null })
+    }
+    botAnswer?.let { a ->
+        DialogFrame({ botAnswer = null }) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetroText(a.text, Modifier.testTag("tg:botanswer"), size = 16.sp, weight = FontWeight.Normal)
+                MetroButton(stringResource(android.R.string.ok), Modifier.fillMaxWidth().testTag("tg:botanswer:ok"), ButtonRole.Primary) { botAnswer = null }
+            }
+        }
+    }
+    if (commands) CommandsDialog(content, store, onPick = { t -> commands = false; box = TextFieldValue(t, TextRange(t.length)) }, onClose = { commands = false })
+    PollCommandDialogs(content, pollCmd) { pollCmd = null }
+    reader?.let { (t, txt) -> TgReader(t, txt, content.rich) { reader = null } }
+    }
     }
 }
 
@@ -560,7 +645,9 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
             if (b.media != null || b.parts.isNotEmpty()) MediaBlock(b, ink, faint, onView) { onLong?.invoke(b) }
             else if (b.kind != TgKind.Text) MetroText(kindLabel(b.kind), size = 14.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
             if (b.text.isNotEmpty()) RichText(b.text, b.spans, ink, faint, onLink) { onLong?.invoke(b) }
+            LocalTgTranslations.current[b.id]?.let { TranslatedLine(it, LocalTgContent.current?.language().orEmpty(), ink, faint) }
             b.link?.let { LinkCard(it, ink, faint, onLink) }
+            b.markup?.let { BotButtons(b, it, ink) }
             if (b.reactions.isNotEmpty()) Row(Modifier.padding(top = 4.dp).testTag("tg:reactions"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 b.reactions.take(6).forEach { r ->
                     MetroText(
@@ -626,10 +713,13 @@ private fun RichText(text: String, spans: List<TgSpan>, color: Color, faint: Col
     )
 }
 
+/** What the commands of a message do that are not about replying or sending: translate, read in the reading mode, queue for offline reading, keep a GIF, end a live location. */
+private class RichActions(val translated: Boolean, val onTranslate: () -> Unit, val onRead: () -> Unit, val onOffline: () -> Unit, val onSaveGif: (Int) -> Unit, val onStopLive: () -> Unit)
+
 @Composable
 private fun MessageActions(
     b: TgBubble, c: TgConv?, store: TgStore, onReply: () -> Unit, onQuote: () -> Unit, onPrivate: () -> Unit, onSelect: () -> Unit, onSave: () -> Unit, onCopy: () -> Unit, onForward: () -> Unit,
-    onRetry: () -> Unit, onEdit: () -> Unit, onReplace: () -> Unit, onDelete: () -> Unit, onThread: () -> Unit, onCopyLink: () -> Unit, onOpenLink: () -> Unit, onLater: () -> Unit, onClose: () -> Unit,
+    onRetry: () -> Unit, onEdit: () -> Unit, onReplace: () -> Unit, onDelete: () -> Unit, onThread: () -> Unit, onCopyLink: () -> Unit, onOpenLink: () -> Unit, onLater: () -> Unit, rich: RichActions, onClose: () -> Unit,
 ) {
     val canReply = c?.canWrite == true
     val locked = c?.protectedContent == true
@@ -665,6 +755,12 @@ private fun MessageActions(
                     MetroButton(stringResource(R.string.tg_o_link_open), Modifier.fillMaxWidth().testTag("tg:act:openlink"), onClick = onOpenLink)
                 }
                 if (b.id > 0) MetroButton(stringResource(R.string.tg_o_later_add), Modifier.fillMaxWidth().testTag("tg:act:later"), onClick = onLater)
+                // The translation is made by Telegram: never for a secret chat, whose words must not leave the two phones.
+                if (b.text.isNotBlank() && b.id > 0 && c?.kind != TgChatKind.Secret) MetroButton(stringResource(if (rich.translated) R.string.tg_r_tr_hide else R.string.tg_r_translate), Modifier.fillMaxWidth().testTag("tg:act:translate"), onClick = rich.onTranslate)
+                if (TgReading.isLong(b.text)) MetroButton(stringResource(R.string.tg_r_read), Modifier.fillMaxWidth().testTag("tg:act:read"), onClick = rich.onRead)
+                if (c?.kind == TgChatKind.Channel && b.id > 0 && c.protectedContent.not()) MetroButton(stringResource(R.string.tg_r_off_add), Modifier.fillMaxWidth().testTag("tg:act:offline"), onClick = rich.onOffline)
+                (b.media as? TgMedia.Clip)?.takeIf { it.kind == ClipKind.Animation && !locked && b.id > 0 }?.let { g -> MetroButton(stringResource(R.string.tg_r_gif_keep), Modifier.fillMaxWidth().testTag("tg:act:savegif")) { rich.onSaveGif(g.file.id) } }
+                (b.media as? TgMedia.Place)?.takeIf { it.live && it.expiresIn > 0 && b.outgoing && b.id > 0 }?.let { MetroButton(stringResource(R.string.tg_r_live_stop), Modifier.fillMaxWidth().testTag("tg:act:stoplive"), onClick = rich.onStopLive) }
                 if (c?.rights?.canPin == true && b.id > 0) {
                     // In a private chat the pin is for both or for this account only; in a group or a channel it is for everybody.
                     if (b.pinned) MetroButton(stringResource(R.string.tg_g_unpin), Modifier.fillMaxWidth().testTag("tg:act:pin")) { onClose(); store.pin(b.id, false) }

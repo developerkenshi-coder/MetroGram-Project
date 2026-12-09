@@ -73,8 +73,11 @@ internal class Attach(val open: () -> Unit, val dialogs: @Composable () -> Unit,
  * The permission for the place is asked at the first use, after a touch, and the place is sent only after the user saw it and said yes.
  */
 @Composable
-internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: () -> Boolean = { false }): Attach {
+internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: () -> Boolean = { false }, kind: () -> TgChatKind? = { null }): Attach {
     val context = LocalContext.current
+    val content = LocalTgContent.current
+    var pollOpen by remember { mutableStateOf(false) }
+    var liveMode by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<Picked?>(null) }
@@ -151,10 +154,20 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                 }
                 MetroButton(stringResource(R.string.tg_att_place), Modifier.fillMaxWidth().testTag("tg:att:place")) {
                     menu = false
+                    liveMode = false
                     val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
                         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
                     if (ok) fetchPlace() else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
+                // The place that goes on being sent for a while: the permission is asked now, at this touch, and the service shows a notification with a button to stop.
+                if (content != null && kind() != TgChatKind.Secret) MetroButton(stringResource(R.string.tg_r_att_live), Modifier.fillMaxWidth().testTag("tg:att:live")) {
+                    menu = false
+                    liveMode = true
+                    val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    if (ok) fetchPlace() else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                }
+                if (content != null && kind() != TgChatKind.Secret) MetroButton(stringResource(R.string.tg_r_att_poll), Modifier.fillMaxWidth().testTag("tg:att:poll")) { menu = false; pollOpen = true }
                 MetroButton(stringResource(R.string.tg_att_contact), Modifier.fillMaxWidth().testTag("tg:att:contact")) { menu = false; contacts = true }
                 MetroButton(stringResource(android.R.string.cancel), Modifier.fillMaxWidth().testTag("tg:att:no")) { menu = false }
             }
@@ -240,7 +253,22 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                 onCancel = { editing = null },
             )
         }
-        place?.let { loc ->
+        if (pollOpen && content != null) PollDialog(kind() == TgChatKind.Channel, onSend = { d -> content.sendPoll(d, replyTo()) }, onClose = { pollOpen = false })
+        place?.takeIf { liveMode && content != null }?.let { loc ->
+            LiveDialog(
+                String.format(Locale.ROOT, "%.5f, %.5f", loc.latitude, loc.longitude),
+                onStart = { seconds ->
+                    place = null
+                    liveMode = false
+                    scope.launch {
+                        if (content?.startLive(seconds, loc.latitude, loc.longitude, loc.accuracy.toDouble()) == true) runCatching { ContextCompat.startForegroundService(context, android.content.Intent(context, TgLiveService::class.java)) }
+                        else note = R.string.tg_r_live_failed
+                    }
+                },
+                onClose = { place = null; liveMode = false },
+            )
+        }
+        place?.takeIf { !liveMode || content == null }?.let { loc ->
             DialogFrame({ place = null }, title = stringResource(R.string.tg_place_title)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MetroText(String.format(Locale.ROOT, "%.5f, %.5f", loc.latitude, loc.longitude), size = 18.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:place:here"))

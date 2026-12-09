@@ -282,6 +282,10 @@ private fun PlaceCard(m: TgMedia.Place, context: Context, ink: Color, faint: Col
     Column(Modifier.width(MEDIA_WIDTH).testTag("tg:place"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         MetroText(stringResource(R.string.tg_k_location), size = 16.sp, weight = FontWeight.SemiBold, color = ink)
         MetroText("%.5f, %.5f".format(java.util.Locale.ROOT, m.lat, m.lon), size = 14.sp, weight = FontWeight.Normal, color = faint, modifier = Modifier.testTag("tg:place:coords"))
+        if (m.live) MetroText(
+            stringResource(if (m.expiresIn > 0) R.string.tg_r_live_on else R.string.tg_r_live_ended) + if (m.expiresIn > 0) " · " + stringResource(R.string.tg_r_live_left, (m.expiresIn + 59) / 60) else "",
+            size = 13.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:place:live"),
+        )
         MetroButton(stringResource(R.string.tg_open_map), Modifier.fillMaxWidth().testTag("tg:place:open")) {
             if (!start(context, Intent(Intent.ACTION_VIEW, geoUri(m.lat, m.lon).toUri()))) Toast.makeText(context, R.string.tg_no_app, Toast.LENGTH_SHORT).show()
         }
@@ -306,6 +310,7 @@ private fun ContactCard(m: TgMedia.Card, context: Context, ink: Color, faint: Co
 @Composable
 private fun PollBlock(b: TgBubble, m: TgMedia.Poll, store: TgStore?, ink: Color, faint: Color) {
     var ticked by remember(b.id) { mutableStateOf(setOf<Int>()) }
+    val command = LocalTgPollCommand.current
     val results = m.voted || m.closed
     Column(Modifier.width(MEDIA_WIDTH).testTag("tg:poll"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         MetroText(m.question, size = 16.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:poll:q"))
@@ -333,6 +338,12 @@ private fun PollBlock(b: TgBubble, m: TgMedia.Poll, store: TgStore?, ink: Color,
             stringResource(R.string.tg_poll_votes, m.total) + if (m.closed) " · " + stringResource(R.string.tg_poll_closed) else if (m.anonymous) " · " + stringResource(R.string.tg_poll_anonymous) else "",
             size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1,
         )
+        if (m.quiz) MetroText(stringResource(R.string.tg_r_poll_quiz), size = 12.sp, weight = FontWeight.SemiBold, color = faint, maxLines = 1)
+        if (results && m.explanation.isNotBlank()) MetroText(m.explanation, size = 13.sp, weight = FontWeight.Normal, color = ink, modifier = Modifier.testTag("tg:poll:why"))
+        // Who voted: only a poll that is not anonymous, and only when Telegram gives the list.
+        if (command != null && m.canVoters && b.id > 0) MetroButton(stringResource(R.string.tg_r_poll_who), Modifier.fillMaxWidth().testTag("tg:poll:who")) { command(b, PollCmd.Who) }
+        // A poll of this account can be closed (nobody votes after, and it cannot be undone: it asks first).
+        if (command != null && b.outgoing && !m.closed && b.id > 0) MetroButton(stringResource(R.string.tg_r_poll_close), Modifier.fillMaxWidth().testTag("tg:poll:close")) { command(b, PollCmd.Close) }
     }
 }
 
