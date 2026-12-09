@@ -101,6 +101,8 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     // The account is ready: the background mode the person chose (if any) is put in place; and a tap on a notification or a shortcut goes to its chat.
     val context = LocalContext.current
     LaunchedEffect(Unit) { NotifyControl.apply(context) }
+    // The line of big downloads looks again every half minute (the phone may have been plugged in); the cleaning of old files runs once a day if the person chose it.
+    LaunchedEffect(Unit) { TgSpace.runIfDue(s.account, s.store.box, System.currentTimeMillis() / 1000); while (true) { delay(30_000); s.store.tick() } }
     val wanted by TgOpen.chat.collectAsState()
     // The chat may not be known yet right after the start (a forum must open on its topics): wait for it, but not for ever.
     val rows by s.store.main.collectAsState()
@@ -116,7 +118,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     PageSwitch(
         page = stack.lastOrNull(),
         onBack = { set(stack.dropLast(1)) },
-        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onOrganize = { push(TgRoute.Organize) }, onLater = { push(TgRoute.Later) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }) } },
+        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onOrganize = { push(TgRoute.Organize) }, onLater = { push(TgRoute.Later) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }, onMedia = { push(TgRoute.Media) }) } },
         detail = { r ->
             MetroFrame(ime = true) {
                 key(r) {
@@ -140,6 +142,12 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.Folders -> TgFoldersPage(s)
                         TgRoute.Labels -> TgLabelsPage(s)
                         TgRoute.Later -> TgLaterPage(s, onOpen = ::jump)
+                        TgRoute.Media -> TgMediaHubPage(onRoute = ::push)
+                        TgRoute.MediaRules -> TgRulesPage(s)
+                        TgRoute.Transfers -> TgTransfersPage(s)
+                        TgRoute.Gallery -> TgGalleryPage(s)
+                        TgRoute.Space -> Over { TgSpacePage(s) }
+                        TgRoute.Data -> TgDataPage(s)
                         is TgRoute.Timeline -> TgTimelinePage(r.id, r.day, s, onFind = { push(TgRoute.Find(r.id)) })
                         is TgRoute.Find -> TgFindPage(r.id, s, onDay = { d -> push(TgRoute.Timeline(r.id, d.toEpochDay())) })
                     }
@@ -169,7 +177,7 @@ internal fun ConnectionLine(offline: Boolean, connecting: Boolean, modifier: Mod
 @Composable
 private fun HomeList(
     state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit, onNew: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onOrganize: () -> Unit, onLater: () -> Unit,
-    onDrafts: () -> Unit, onOutbox: () -> Unit,
+    onDrafts: () -> Unit, onOutbox: () -> Unit, onMedia: () -> Unit,
 ) {
     val store = s.store
     val pager = rememberPagerState { 3 }
@@ -202,7 +210,7 @@ private fun HomeList(
             when (page) {
                 0 -> ChatsPage(store, if (searching) query else "", onOpen, onDrafts, onOutbox, onLater) { row, inArchive -> acting = row to inArchive }
                 1 -> ContactsPage(store, if (searching) query else "", composing, onOpen = { composing = false; onOpen(it) })
-                else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify, onSecurity = onSecurity, onOrganize = onOrganize)
+                else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify, onSecurity = onSecurity, onOrganize = onOrganize, onMedia = onMedia)
             }
         }
         when (pager.currentPage) {
@@ -430,12 +438,13 @@ private fun ContactsPage(store: TgStore, query: String, composing: Boolean, onOp
 }
 
 @Composable
-private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onOrganize: () -> Unit) {
+private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onOrganize: () -> Unit, onMedia: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PageNote(state.name?.let { stringResource(R.string.tg_ready_as, it) } ?: stringResource(R.string.tg_ready_plain), Modifier.testTag("tg:ready"))
         LookSettings()
         MediaSettings()
         MetroButton(stringResource(R.string.tg_o_organize_title), Modifier.fillMaxWidth().testTag("tg:organize"), onClick = onOrganize)
+        MetroButton(stringResource(R.string.tg_m_title), Modifier.fillMaxWidth().testTag("tg:mediahub"), onClick = onMedia)
         MetroButton(stringResource(R.string.tg_n_title), Modifier.fillMaxWidth().testTag("tg:notify"), onClick = onNotify)
         MetroButton(stringResource(R.string.tg_sec_open), Modifier.fillMaxWidth().testTag("tg:security"), onClick = onSecurity)
         MetroButton(stringResource(R.string.tg_logout), Modifier.fillMaxWidth().testTag("tg:exit"), ButtonRole.Danger, onClick = onExit)

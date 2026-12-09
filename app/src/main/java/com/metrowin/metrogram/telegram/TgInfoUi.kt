@@ -203,6 +203,9 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
             MetroText(ls.joinToString("  ") { "#" + it.name }, Modifier.testTag("tg:info:labels"), size = 14.sp, weight = FontWeight.SemiBold, color = labelColor(ls.first().color), maxLines = 2)
         }
         OrgButtons(chatId, d.title) { org = it }
+        val mediaData by s.store.box.data.collectAsState()
+        val fav = chatId in mediaData.favorites
+        MetroButton(stringResource(if (fav) R.string.tg_m_fav_off else R.string.tg_m_fav_on), Modifier.fillMaxWidth().testTag("tg:info:fav"), if (fav) ButtonRole.Primary else ButtonRole.Normal) { s.store.box.favorite(chatId, !fav) }
         MetroButton(stringResource(R.string.tg_o_timeline), Modifier.fillMaxWidth().testTag("tg:info:timeline"), onClick = onTimeline)
         MetroButton(stringResource(R.string.tg_o_find), Modifier.fillMaxWidth().testTag("tg:info:find"), onClick = onFind)
 

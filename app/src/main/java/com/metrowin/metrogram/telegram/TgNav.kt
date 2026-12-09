@@ -36,6 +36,14 @@ sealed interface TgRoute {
     data object Labels : TgRoute
     data object Later : TgRoute
 
+    /** The media door and its pages: rules of download, transfers, the gallery of all media, space by chat, data by chat. */
+    data object Media : TgRoute
+    data object MediaRules : TgRoute
+    data object Transfers : TgRoute
+    data object Gallery : TgRoute
+    data object Space : TgRoute
+    data object Data : TgRoute
+
     /** The timeline of a chat (days, the same day of other years, a date to go to), and its search by type and by person. */
     data class Timeline(val id: Long, val day: Long = 0) : TgRoute
     data class Find(val id: Long) : TgRoute
@@ -60,6 +68,12 @@ sealed interface TgRoute {
         Folders -> "fol"
         Labels -> "lab"
         Later -> "lat"
+        Media -> "med"
+        MediaRules -> "mru"
+        Transfers -> "trf"
+        Gallery -> "gal"
+        Space -> "spc"
+        Data -> "dat"
         is Timeline -> "tl:$id:$day"
         is Find -> "fd:$id"
     }
@@ -88,6 +102,12 @@ sealed interface TgRoute {
                 "fol" -> Folders
                 "lab" -> Labels
                 "lat" -> Later
+                "med" -> Media
+                "mru" -> MediaRules
+                "trf" -> Transfers
+                "gal" -> Gallery
+                "spc" -> Space
+                "dat" -> Data
                 "tl" -> id?.let { Timeline(it, p.getOrNull(2)?.toLongOrNull() ?: 0) }
                 "fd" -> id?.let(::Find)
                 else -> null

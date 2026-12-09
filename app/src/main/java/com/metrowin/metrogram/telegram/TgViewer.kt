@@ -72,7 +72,7 @@ private const val MAX_ZOOM = 5f
  * bar save the picture to the gallery (only when asked) or forward it. It is a layer of the conversation, so the window stays secure like the rest.
  */
 @Composable
-internal fun TgViewer(items: List<TgBubble>, startId: Long, store: TgStore, onForward: (TgBubble) -> Unit, onClose: () -> Unit, locked: Boolean = false) {
+internal fun TgViewer(items: List<TgBubble>, startId: Long, store: TgStore, onForward: (TgBubble) -> Unit, onClose: () -> Unit, locked: Boolean = false, lockedOf: (TgBubble) -> Boolean = { false }, noForward: Boolean = false) {
     if (items.isEmpty()) { onClose(); return }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -104,7 +104,8 @@ internal fun TgViewer(items: List<TgBubble>, startId: Long, store: TgStore, onFo
                 current?.text?.takeIf { it.isNotEmpty() }?.let { MetroText(it, size = 15.sp, weight = FontWeight.Normal, color = Color.White, maxLines = 4, modifier = Modifier.testTag("tg:viewer:caption")) }
                 if (current != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     // A chat with protected content: no saving to the gallery and no forwarding.
-                    val whole = !locked && pathOf(current) != null
+                    val blocked = locked || lockedOf(current)
+                    val whole = !blocked && pathOf(current) != null
                     if (whole) MetroButton(stringResource(R.string.tg_save), Modifier.weight(1f).testTag("tg:viewer:save")) {
                         val src = pathOf(current)!!
                         val mime = if (current.media is TgMedia.Clip) "video/mp4" else "image/jpeg"
@@ -113,7 +114,7 @@ internal fun TgViewer(items: List<TgBubble>, startId: Long, store: TgStore, onFo
                             Toast.makeText(context, if (ok) R.string.tg_saved else R.string.tg_save_failed, Toast.LENGTH_SHORT).show()
                         } else { toSave = current; picker.launch(nameOf(current)) }
                     }
-                    if (!locked) MetroButton(stringResource(R.string.tg_forward), Modifier.weight(1f).testTag("tg:viewer:forward")) { onForward(current) }
+                    if (!blocked && !noForward) MetroButton(stringResource(R.string.tg_forward), Modifier.weight(1f).testTag("tg:viewer:forward")) { onForward(current) }
                 }
             }
         }
