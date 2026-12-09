@@ -17,3 +17,6 @@ app/build/
 # TDLib: libraries and bindings are rebuilt by scripts/tdlib/build.sh, never committed
 /app/src/main/jniLibs/
 /app/src/main/java/org/drinkless/
+
+# Output of scripts/release.sh (the signed APK and its hash)
+/release/
