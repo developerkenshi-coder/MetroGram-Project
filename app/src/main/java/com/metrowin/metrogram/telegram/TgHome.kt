@@ -105,7 +105,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     val context = LocalContext.current
     LaunchedEffect(Unit) { NotifyControl.apply(context) }
     // The line of big downloads looks again every half minute (the phone may have been plugged in); the cleaning of old files runs once a day if the person chose it.
-    LaunchedEffect(Unit) { TgSpace.runIfDue(s.account, s.store.box, System.currentTimeMillis() / 1000); while (true) { delay(30_000); s.store.tick() } }
+    LaunchedEffect(Unit) { TgSpace.runIfDue(s.account, s.store.box, System.currentTimeMillis() / 1000, context.cacheDir); while (true) { delay(30_000); s.store.tick(); TgSpace.runIfDue(s.account, s.store.box, System.currentTimeMillis() / 1000, context.cacheDir) } }
     val wanted by TgOpen.chat.collectAsState()
     // The chat may not be known yet right after the start (a forum must open on its topics): wait for it, but not for ever.
     val rows by s.store.main.collectAsState()
@@ -132,7 +132,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     PageSwitch(
         page = stack.lastOrNull(),
         onBack = { set(stack.dropLast(1)) },
-        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onOrganize = { push(TgRoute.Organize) }, onLater = { push(TgRoute.Later) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }, onMedia = { push(TgRoute.Media) }, onRich = { push(TgRoute.Rich) }, onProfile = { push(TgRoute.Profile) }, onBirthdays = { push(TgRoute.Birthdays) }, onLook = { push(TgRoute.Look) }) } },
+        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onOrganize = { push(TgRoute.Organize) }, onLater = { push(TgRoute.Later) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }, onMedia = { push(TgRoute.Media) }, onRich = { push(TgRoute.Rich) }, onProfile = { push(TgRoute.Profile) }, onBirthdays = { push(TgRoute.Birthdays) }, onLook = { push(TgRoute.Look) }, onRequests = { push(TgRoute.MsgRequests) }) } },
         detail = { r ->
             MetroFrame(ime = true) {
                 key(r) {
@@ -149,6 +149,8 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.LinkDevice -> Over { TgLinkDevicePage(s) }
                         TgRoute.Birthdays -> TgBirthdaysPage(s, onOpen = ::jump)
                         TgRoute.Look -> TgLookPage()
+                        TgRoute.Guard -> TgGuardPage(s, onRequests = { push(TgRoute.MsgRequests) })
+                        TgRoute.MsgRequests -> TgRequestsPage(s, onOpen = ::jump)
                         TgRoute.TwoStep -> Over { TgTwoStepPage(s) }
                         TgRoute.Privacy -> Over { TgPrivacyPage(s) }
                         TgRoute.Blocked -> Over { TgBlockedPage(s) }
@@ -201,7 +203,7 @@ internal fun ConnectionLine(offline: Boolean, connecting: Boolean, modifier: Mod
 @Composable
 private fun HomeList(
     state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit, onNew: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onOrganize: () -> Unit, onLater: () -> Unit,
-    onDrafts: () -> Unit, onOutbox: () -> Unit, onMedia: () -> Unit, onRich: () -> Unit, onProfile: () -> Unit, onBirthdays: () -> Unit, onLook: () -> Unit,
+    onDrafts: () -> Unit, onOutbox: () -> Unit, onMedia: () -> Unit, onRich: () -> Unit, onProfile: () -> Unit, onBirthdays: () -> Unit, onLook: () -> Unit, onRequests: () -> Unit,
 ) {
     val store = s.store
     val pager = rememberPagerState { 3 }
@@ -211,6 +213,7 @@ private fun HomeList(
     // A long touch on a line: what it offers, and the dialog of what is kept on this phone. They sit over the whole page, not in the page of the pivot.
     var acting by remember { mutableStateOf<Pair<TgChatRow, Boolean>?>(null) }
     var org by remember { mutableStateOf<OrgDialog?>(null) }
+    var peeking by remember { mutableStateOf<TgChatRow?>(null) }
     BackHandler(enabled = searching || composing) { searching = false; query = ""; composing = false }
     // The keys of a physical keyboard (idea 91): search the list, a new group, the settings page.
     val scope = rememberCoroutineScope()
@@ -250,7 +253,7 @@ private fun HomeList(
             }
           }) {
             when (page) {
-                0 -> ChatsPage(store, if (searching) query else "", onOpen, onDrafts, onOutbox, onLater) { row, inArchive -> acting = row to inArchive }
+                0 -> ChatsPage(store, if (searching) query else "", onOpen, onDrafts, onOutbox, onLater, onRequests) { row, inArchive -> acting = row to inArchive }
                 1 -> PeoplePage(s, people, if (searching) query else "", composing, onOpen = { composing = false; onOpen(it) })
                 else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify, onSecurity = onSecurity, onOrganize = onOrganize, onMedia = onMedia, onRich = onRich, onProfile = onProfile, onBirthdays = onBirthdays, onLook = onLook)
             }
@@ -273,7 +276,8 @@ private fun HomeList(
     }
     // A tap on the title of the pivot or a swipe does not carry the search of one page to another.
     LaunchedEffect(pager.currentPage) { if (pager.currentPage == 2) { searching = false; query = "" } }
-    acting?.let { (r, inArchive) -> ChatActions(r, inArchive, store, onOrg = { org = it }, onClose = { acting = null }) }
+    acting?.let { (r, inArchive) -> ChatActions(r, inArchive, store, onOrg = { org = it }, onClose = { acting = null }, onPeek = { peeking = r }) }
+    peeking?.let { r -> PeekDialog(r.id, r.title, store, onOpen = { peeking = null; onOpen(r.id) }, onClose = { peeking = null }) }
     OrgDialogs(org, store.local) { org = null }
     PeopleDialogs(s, people) { composing = false; onOpen(it) }
     if (ask) {
@@ -290,7 +294,7 @@ private fun HomeList(
 }
 
 @Composable
-private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onDrafts: () -> Unit, onOutbox: () -> Unit, onLater: () -> Unit, onAct: (TgChatRow, Boolean) -> Unit) {
+private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onDrafts: () -> Unit, onOutbox: () -> Unit, onLater: () -> Unit, onRequests: () -> Unit, onAct: (TgChatRow, Boolean) -> Unit) {
     val main by store.main.collectAsState()
     val drafts by store.drafts.collectAsState()
     val outbox by store.outbox.collectAsState()
@@ -319,7 +323,9 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onD
     val rows = when { inArchive -> archive; label != 0 -> main.filter { label in local.chatLabels[it.id].orEmpty() }; folder != 0 -> folderRows; else -> main }
     // The chat with oneself has a line of its own at the top (the Saved messages), so it is not among the others.
     val savedRow = main.firstOrNull { it.saved }
-    val shown = if (q.isEmpty()) rows.filter { !it.saved } else (rows.filter { it.title.contains(q, ignoreCase = true) } + found).distinctBy { it.id }
+    // The strangers who wrote first wait in their own box when the person asked for it (idea 76); a search still finds them.
+    val boxed = if (TgSafe.requests && q.isEmpty()) rows.filter { it.request != 0L } else emptyList()
+    val shown = if (q.isEmpty()) rows.filter { !it.saved && it !in boxed } else (rows.filter { it.title.contains(q, ignoreCase = true) } + found).distinctBy { it.id }
     val listState = rememberLazyListState()
     // What a swipe on a line does (the choices of the person; none by default on the left, so that the pivot still turns).
     fun swipe(sw: TgSwipe, row: TgChatRow) {
@@ -346,6 +352,9 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onD
             }
             if (plain && q.isEmpty() && outbox.isNotEmpty()) item(key = "outbox") {
                 CountRow(stringResource(R.string.tg_c_outbox), outbox.size, Modifier.metroPress(onClick = onOutbox).testTag("tg:outboxrow"))
+            }
+            if (plain && boxed.isNotEmpty()) item(key = "requests") {
+                CountRow(stringResource(R.string.tg_l8_req_h), boxed.size, Modifier.metroPress(onClick = onRequests).testTag("tg:reqrow"))
             }
             if (plain && q.isEmpty() && archive.isNotEmpty()) item(key = "archive") {
                 ArchiveRow(archive.sumOf { it.unread }, archive.size, Modifier.testTag("tg:archive").metroPress(onClick = { inArchive = true }))
@@ -433,7 +442,8 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
                 kind?.let { MetroText(it, Modifier.padding(start = 6.dp).testTag("tg:kind"), size = 12.sp, weight = FontWeight.SemiBold, color = accent, maxLines = 1) }
                 labels.take(2).forEach { l -> MetroText("#" + l.name, Modifier.padding(start = 6.dp).testTag("tg:rowlabel"), size = 12.sp, weight = FontWeight.SemiBold, color = labelColor(l.color), maxLines = 1) }
             }
-            MetroText(line.first, size = 14.sp, weight = FontWeight.Normal, color = if (line.second) accent else colors.subtle, maxLines = 1)
+            // The privacy screen blurs the last words of a chat in the list (what is typed now, or being written, is not a message).
+            MetroText(line.first, Modifier.covered(TgSafe.privacy && !line.second, stringResource(R.string.tg_l8_priv_line)), size = 14.sp, weight = FontWeight.Normal, color = if (line.second) accent else colors.subtle, maxLines = 1)
         }
         Column(horizontalAlignment = Alignment.End) {
             if (row.date > 0) MetroText(whenText(row.date * 1000L), size = 12.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 1)

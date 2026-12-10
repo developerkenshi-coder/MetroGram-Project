@@ -237,6 +237,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
             }
         }
 
+        d.risk?.let { RiskCard(it) }
         if (d.userId != 0L && d.inCommon > 0) {
             MetroButton(stringResource(R.string.tg_g_commons, d.inCommon), Modifier.fillMaxWidth().testTag("tg:info:commons")) {
                 scope.launch { commons = if (commons == null) s.info.inCommon(d.userId) else null }

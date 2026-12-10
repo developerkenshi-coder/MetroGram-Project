@@ -52,6 +52,10 @@ sealed interface TgRoute {
     /** The look and the gestures (idea 42, 43, 46, 53, 90, 91, 94). */
     data object Look : TgRoute
 
+    /** Safety and fraud (L8): the choices of the privacy screen, links, files, frauds, clipboard, forgetting and the panic key; and the box of message requests. */
+    data object Guard : TgRoute
+    data object MsgRequests : TgRoute
+
     /** The own profile, the page that lets another device in by its QR code, and the birthdays of the contacts. */
     data object Profile : TgRoute
     data object LinkDevice : TgRoute
@@ -99,6 +103,8 @@ sealed interface TgRoute {
         LinkDevice -> "lnk"
         Birthdays -> "bdy"
         Look -> "lok"
+        Guard -> "gua"
+        MsgRequests -> "mrq"
         is Timeline -> "tl:$id:$day"
         is Find -> "fd:$id"
         is Requests -> "rq:$id"
@@ -143,6 +149,8 @@ sealed interface TgRoute {
                 "lnk" -> LinkDevice
                 "bdy" -> Birthdays
                 "lok" -> Look
+                "gua" -> Guard
+                "mrq" -> MsgRequests
                 "tl" -> id?.let { Timeline(it, p.getOrNull(2)?.toLongOrNull() ?: 0) }
                 "fd" -> id?.let(::Find)
                 "rq" -> id?.let(::Requests)

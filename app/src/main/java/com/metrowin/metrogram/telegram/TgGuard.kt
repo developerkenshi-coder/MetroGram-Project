@@ -111,7 +111,7 @@ object TgFileCheck {
         val parts = n.lowercase(Locale.ROOT).split('.')
         val ext = if (parts.size > 1) parts.last() else ""
         // The letters that turn the end of a name around (U+202E) make `photo_gpj.apk` read as `photo_apk.jpg`.
-        if (n.any { it in '‪'..'‮' || it in '⁦'..'⁩' }) out += TgFileRisk.Disguised
+        if (n.any { it in '\u202A'..'\u202E' || it in '\u2066'..'\u2069' }) out += TgFileRisk.Disguised
         if (ext in APK || type == "application/vnd.android.package-archive") out += TgFileRisk.Apk
         else if (ext in EXEC || type in BAD_MIME) out += TgFileRisk.Executable
         if (parts.size > 2 && (ext in APK || ext in EXEC) && parts[parts.size - 2] in DOCUMENT) out += TgFileRisk.DoubleExtension
@@ -141,7 +141,7 @@ object TgScam {
         val b = StringBuilder()
         Normalizer.normalize(s, Normalizer.Form.NFD).forEach { c ->
             val t = Character.getType(c)
-            if (t == Character.NON_SPACING_MARK.toInt() || t == Character.FORMAT.toInt() || c in '​'..'‏' || c == '﻿') return@forEach
+            if (t == Character.NON_SPACING_MARK.toInt() || t == Character.FORMAT.toInt() || c in '\u200B'..'\u200F' || c == '\uFEFF') return@forEach
             b.append(HOMOGLYPHS[c] ?: c.lowercaseChar())
         }
         return b.toString().replace('’', '\'').replace(Regex("\\s+"), " ").trim()

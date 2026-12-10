@@ -99,8 +99,9 @@ object TgKeys {
 
     internal fun dispatch(keyCode: Int, action: Int, repeat: Int, ctrl: Boolean, alt: Boolean, shift: Boolean, back: () -> Unit): Boolean {
         val shortcut = when {
-            keyCode == KeyEvent.KEYCODE_VOLUME_UP && TgLook.volumeScroll -> TgShortcut.ScrollOlder
-            keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && TgLook.volumeScroll -> TgShortcut.ScrollNewer
+            // The panic key counts presses of volume down: while it is on, the volume keys do not scroll (a scroll of five presses would wipe the phone).
+            keyCode == KeyEvent.KEYCODE_VOLUME_UP && TgLook.volumeScroll && !TgSafe.panic -> TgShortcut.ScrollOlder
+            keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && TgLook.volumeScroll && !TgSafe.panic -> TgShortcut.ScrollNewer
             TgLook.keyboard -> TgShortcut.of(keyCode, ctrl, alt, shift)
             else -> null
         } ?: return false

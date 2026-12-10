@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.lifecycleScope
@@ -38,6 +39,7 @@ class TelegramActivity : MetroActivity() {
         // Secure from the first frame: the window is made before the choice is read from the compositions.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         TgLook.load(this)
+        TgSafe.load(this)
         // An icon of the disguise is always on (a change that was cut short is mended).
         TgDisguises.repair(this)
         super.onCreate(savedInstanceState)
@@ -50,6 +52,8 @@ class TelegramActivity : MetroActivity() {
         super.onStart()
         Telegram.foreground = true
         AppLock.enter(this)
+        // A code copied while the app was out of sight leaves the clipboard now, if its time has come.
+        TgClip.sweep(this)
     }
 
     override fun onResume() {
@@ -68,7 +72,11 @@ class TelegramActivity : MetroActivity() {
     // The keys of a hardware keyboard and the volume keys as scroll keys, if chosen (see [TgKeys]); anything unused goes on to the system as before.
     // Lint false positive: the method is a plain Activity one, androidx only restricts its own override hook.
     @SuppressLint("RestrictedApi")
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean = TgKeys.dispatch(event) { onBackPressedDispatcher.onBackPressed() } || super.dispatchKeyEvent(event)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // The panic key looks first, so that it works on every page and on the lock screen; the key goes on to the page and the system as before.
+        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) TgPanic.onVolumeDown(this, event.eventTime)
+        return TgKeys.dispatch(event) { onBackPressedDispatcher.onBackPressed() } || super.dispatchKeyEvent(event)
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -96,6 +104,7 @@ class TelegramActivity : MetroActivity() {
     override fun onStop() {
         super.onStop()
         AppLock.leave(this)
+        TgCover.hideAll()
         Telegram.foreground = false
         // The queue of voice messages goes on with the screen off (its notification has the buttons); one voice message or a song stops, as before.
         if (!TgVoiceQueue.active) TgPlayer.stop()
@@ -110,8 +119,12 @@ class TelegramActivity : MetroActivity() {
     @Composable
     override fun Content() {
         val context = LocalContext.current
-        LockGate(onForgot = { LocalData.wipe(it) }) {
-            CompositionLocalProvider(LocalAskNotifications provides true) { TelegramScreen { Telegram.session(context) } }
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+            LockGate(onForgot = { LocalData.wipe(it) }) {
+                CompositionLocalProvider(LocalAskNotifications provides true) { TelegramScreen { Telegram.session(context) } }
+            }
+            // The question of the panic key lies over the lock as well.
+            TgPanicHost()
         }
     }
 }

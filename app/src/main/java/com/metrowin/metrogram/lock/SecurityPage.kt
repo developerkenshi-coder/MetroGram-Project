@@ -88,7 +88,7 @@ fun SecurityPage(onOpen: (TgRoute) -> Unit) {
         PageNote(stringResource(R.string.tg_sec_secure_note))
 
         listOf(
-            R.string.tg_sec_sessions to TgRoute.Sessions, R.string.tg_sec_twostep to TgRoute.TwoStep, R.string.tg_sec_privacy to TgRoute.Privacy,
+            R.string.tg_l8_title to TgRoute.Guard, R.string.tg_sec_sessions to TgRoute.Sessions, R.string.tg_sec_twostep to TgRoute.TwoStep, R.string.tg_sec_privacy to TgRoute.Privacy,
             R.string.tg_sec_blocked to TgRoute.Blocked, R.string.tg_sec_proxy to TgRoute.Proxy, R.string.tg_sec_storage to TgRoute.Storage,
         ).forEachIndexed { i, (label, route) ->
             MetroButton(stringResource(label), Modifier.fillMaxWidth().padding(top = if (i == 0) 8.dp else 0.dp).testTag("tg:sec:go:${route.encode()}")) { onOpen(route) }

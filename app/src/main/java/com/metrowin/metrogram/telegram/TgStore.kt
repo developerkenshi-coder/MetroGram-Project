@@ -25,6 +25,8 @@ data class TgChatRow(
     val saved: Boolean = false,
     /** The person marked it as unread by hand (a dot in place of a number). */
     val markedUnread: Boolean = false,
+    /** A message request (idea 76): a stranger, not a contact, to whom nothing was written, with the offer of Telegram to report or add them; the user id of that person. */
+    val request: Long = 0,
 )
 
 /** A folder of chats of the account (Telegram keeps them, so they come on every device). */
@@ -344,7 +346,30 @@ class TgStore(
         return TgChatRow(
             c.id, c.title.orEmpty(), kindOf(c), previewOf(c.lastMessage?.content), c.lastMessage?.date ?: 0, c.unreadCount,
             n != null && !n.useDefaultMuteFor && n.muteFor > 0, position(c, list)?.isPinned == true, draft, writingNames(c.id), face(c.photo), c.unreadMentionCount, isSaved(c), c.isMarkedAsUnread,
+            requestOf(c),
         )
+    }
+
+    /** The user id of a stranger who wrote first (the bar of Telegram offers to report, block or add them, which it stops doing once the person writes back), or 0. Verified accounts, bots and the service are never requests. */
+    private fun requestOf(c: TdApi.Chat): Long {
+        val id = (c.type as? TdApi.ChatTypePrivate)?.userId ?: return 0
+        if (id == meId || id == TgScam.SERVICE_ID || id in local.data.value.accepted || c.lastMessage?.isOutgoing == true) return 0
+        val u = users[id] ?: return 0
+        if (u.isContact || u.type !is TdApi.UserTypeRegular || u.isSupport || u.verificationStatus?.isVerified == true) return 0
+        val bar = c.actionBar
+        return if (bar is TdApi.ChatActionBarReportSpam || bar is TdApi.ChatActionBarReportAddBlock || bar is TdApi.ChatActionBarAddContact) id else 0
+    }
+
+    /** The person let this stranger be: the chat leaves the box of requests and goes back in the list, for good. */
+    fun acceptRequest(userId: Long) { local.accept(userId); synchronized(lock) { publish() } }
+
+    /**
+     * The last [limit] messages of [chatId], oldest first, without opening the chat: nothing is marked as read and nothing is said to the other side (idea 70). The chat stays closed here,
+     * so the list is not kept: it is only returned.
+     */
+    suspend fun peek(chatId: Long, limit: Int = 12): List<TgBubble> {
+        val r = call(TdApi.GetChatHistory(chatId, 0, 0, limit, false)) as? TdApi.Messages ?: return emptyList()
+        return bubblesOf(r.messages.orEmpty().filterNotNull().reversed(), chatId)
     }
 
     private fun latest(f: TdApi.File?): TgFile? = f?.let { fileOf(files[it.id] ?: it) }
@@ -387,6 +412,7 @@ class TgStore(
             }
             is TdApi.UpdateChatReadInbox -> chat(u.chatId)?.let { it.lastReadInboxMessageId = u.lastReadInboxMessageId; it.unreadCount = u.unreadCount; publish() }
             is TdApi.UpdateChatReadOutbox -> chat(u.chatId)?.let { it.lastReadOutboxMessageId = u.lastReadOutboxMessageId; publish() }
+            is TdApi.UpdateChatActionBar -> chat(u.chatId)?.let { it.actionBar = u.actionBar; publish() }
             is TdApi.UpdateChatNotificationSettings -> chat(u.chatId)?.let { it.notificationSettings = u.notificationSettings; publish(); ruleFor(it) }
             is TdApi.UpdateChatIsMarkedAsUnread -> chat(u.chatId)?.let { it.isMarkedAsUnread = u.isMarkedAsUnread; publish() }
             is TdApi.UpdateChatFolders -> {

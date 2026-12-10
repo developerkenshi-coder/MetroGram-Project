@@ -139,6 +139,9 @@ internal fun TgConversationPage(
     var quoting by remember(chatId) { mutableStateOf<TgBubble?>(null) }
     var selected by remember(chatId) { mutableStateOf<List<Long>?>(null) }
     var link by remember(chatId) { mutableStateOf<String?>(null) }
+    // L8: a file that looks dangerous waits for a yes; a message with private data, too (ideas 73 and 77).
+    var fileAsk by remember(chatId) { mutableStateOf<Pair<TgMedia.Doc, () -> Unit>?>(null) }
+    var sensitiveAsk by remember(chatId) { mutableStateOf<Pair<String, Set<TgSensitive>>?>(null) }
     var tme by remember(chatId) { mutableStateOf<Pair<TgTme, String>?>(null) }
     var searching by remember(chatId) { mutableStateOf(false) }
     var query by remember(chatId) { mutableStateOf("") }
@@ -247,13 +250,18 @@ internal fun TgConversationPage(
         value = null
         if (inlineAsk != null) { delay(500); value = content.inlineResults(inlineAsk.first, inlineAsk.second) }
     }
+    val doSend = { body: String ->
+        val e = editing
+        if (e != null) store.edit(e.id, body) else store.send(body, replyTo?.id ?: 0, silent, quote, 0, linkOpt, external)
+        put(""); editing = null; replyTo = null; quote = null; external = null; linkOpt = TgLinkOpt.Normal
+    }
     val sendNow = {
         val body = text.trim()
         // A picture or a file may lose its words: an empty caption is a way to edit it.
         if (body.isNotEmpty() || editing?.let { store.canReplace(it.id) } == true) {
-            val e = editing
-            if (e != null) store.edit(e.id, body) else store.send(body, replyTo?.id ?: 0, silent, quote, 0, linkOpt, external)
-            put(""); editing = null; replyTo = null; quote = null; external = null; linkOpt = TgLinkOpt.Normal
+            // An IBAN, a card number or a password in a message to a group or a channel: the person is asked first (idea 77).
+            val kinds = if (TgSafe.sensitive && (c?.kind == TgChatKind.Group || c?.kind == TgChatKind.Channel)) TgSensitiveData.find(body) else emptySet()
+            if (kinds.isNotEmpty()) sensitiveAsk = body to kinds else doSend(body)
         }
     }
     // The keys of a physical keyboard (idea 91): send, search in the chat.
@@ -273,7 +281,12 @@ internal fun TgConversationPage(
     val toggle: (Long) -> Unit = { id -> selected = selected?.let { if (id in it) it - id else it + id } }
 
     // The dialogs sit over the page in a box of their own: in the frame (a column) they would be put under it.
-    CompositionLocalProvider(LocalTgButtons provides botButton, LocalTgTranslations provides translations, LocalTgPollCommand provides { b, cmd -> pollCmd = b to cmd }) {
+    val fileGuard: (TgMedia.Doc, () -> Unit) -> Unit = { m, open -> if (TgSafe.fileWarn && TgFileCheck.check(m.name, m.mime).isNotEmpty()) fileAsk = m to open else open() }
+    // The messages uncovered by the privacy screen are covered again when the chat is left.
+    DisposableEffect(chatId) { onDispose { TgCover.hideAll() } }
+    CompositionLocalProvider(
+        LocalTgButtons provides botButton, LocalTgTranslations provides translations, LocalTgPollCommand provides { b, cmd -> pollCmd = b to cmd }, LocalTgChatId provides chatId, LocalTgFileGuard provides fileGuard,
+    ) {
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         ThreadTitle(c?.title.orEmpty(), c?.kind == TgChatKind.Secret, c?.typing?.let { if (it.isBlank()) stringResource(R.string.tg_typing) else stringResource(R.string.tg_typing_names, it) }, c?.face, onInfo)
@@ -310,7 +323,7 @@ internal fun TgConversationPage(
                 onCopy = {
                     val ids = selected.orEmpty().toSet()
                     val joined = c?.bubbles.orEmpty().flatMap { it.parts.ifEmpty { listOf(it) } }.filter { it.id in ids && it.text.isNotEmpty() }.joinToString("\n") { it.text }
-                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("telegram", joined))
+                    TgClip.copy(context, joined)
                     selected = null
                 },
                 onSave = { val ids = selected.orEmpty().sorted(); selected = null; scope.launch { if (store.saveToSaved(ids)) Toast.makeText(context, R.string.tg_c_saved_done, Toast.LENGTH_SHORT).show() } },
@@ -412,7 +425,7 @@ internal fun TgConversationPage(
             onPrivate = { actions = null; scope.launch { store.replyInPrivate(b)?.let(onOpen) } },
             onSelect = { actions = null; selected = listOf(b.id) },
             onSave = { actions = null; scope.launch { if (store.saveToSaved(listOf(b.id))) Toast.makeText(context, R.string.tg_c_saved_done, Toast.LENGTH_SHORT).show() } },
-            onCopy = { actions = null; context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("telegram", b.text)) },
+            onCopy = { actions = null; TgClip.copy(context, b.text); codeCopied(context, b.text) },
             onForward = { actions = null; forwarding = listOf(b.id) },
             onRetry = { actions = null; store.retry(b.id) },
             // What the message looked like comes back as signs, so that changing a word does not lose its styles.
@@ -498,19 +511,9 @@ internal fun TgConversationPage(
             }
         }
     }
-    link?.let { url ->
-        DialogFrame({ link = null }, title = stringResource(R.string.tg_link_title)) {
-            // The whole address, as it will open: the text that was tapped may say something else.
-            MetroText(url, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.padding(bottom = 12.dp).testTag("tg:link:url"))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetroButton(stringResource(R.string.tg_link_open), Modifier.weight(1f).testTag("tg:link:ok"), ButtonRole.Primary) {
-                    link = null
-                    openLink(context, url)
-                }
-                MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:link:no")) { link = null }
-            }
-        }
-    }
+    link?.let { url -> LinkAsk(url, onOpen = { opened -> link = null; openLink(context, opened) }, onClose = { link = null }) }
+    fileAsk?.let { (m, open) -> FileAsk(m.name, TgFileCheck.check(m.name, m.mime), onOpen = { fileAsk = null; open() }, onClose = { fileAsk = null }) }
+    sensitiveAsk?.let { (body, kinds) -> SensitiveAsk(kinds, onSend = { sensitiveAsk = null; doSend(body) }, onClose = { sensitiveAsk = null }) }
     adDialog?.let { (a, w) -> SponsoredDialog(a, w, store) { adDialog = null } }
     tme?.let { (t, shown) -> TgLinkDialog(t, shown, s, onOpenChat = onOpen, onClose = { tme = null }) }
     webAsk?.let { (name, bot, url) ->
@@ -589,6 +592,12 @@ private fun Bubbles(
     c: TgConv, store: TgStore, onLink: (TgTarget) -> Unit, onLong: (TgBubble) -> Unit, onView: (Long) -> Unit, onReact: (TgBubble, String, Boolean) -> Unit, onThread: (TgBubble) -> Unit, onAd: (TgSponsored, Boolean) -> Unit,
     marked: List<Long> = emptyList(), bg: TgBg = TgBg(), onDouble: ((TgBubble) -> Unit)? = null,
 ) {
+    // The frauds the app can see on this phone (idea 74): the names of the contacts and of the sender, the links, the words. Bots are left out: their links are what they are for.
+    val contacts by store.contacts.collectAsState()
+    val known = remember(contacts) { contacts.orEmpty().map { it.id to it.name } }
+    val scam: ((TgBubble) -> List<TgScamReason>)? = if (TgSafe.scamAlarm && c.kind != TgChatKind.Bot && c.kind != TgChatKind.Secret) { b ->
+        if (b.outgoing || b.text.isEmpty()) emptyList() else TgScam.check(b.text, b.spans, b.sender ?: c.title.takeIf { c.kind == TgChatKind.Private }, b.senderId, known)
+    } else null
     val listState = rememberLazyListState()
     val desc = remember(c.bubbles) { c.bubbles.asReversed() }
     val newest = c.bubbles.lastOrNull()
@@ -623,7 +632,7 @@ private fun Bubbles(
                 val older = desc.getOrNull(i + 1)
                 Column(Modifier.padding(top = if (older?.outgoing != b.outgoing) 6.dp else 0.dp)) {
                     if (dayChanged(older?.date, b.date)) DayHeader(b.date * 1000L)
-                    Bubble(b, onLink, onLong, onView, onReact, onThread, marked = marked.isNotEmpty() && (b.id in marked || b.parts.any { it.id in marked }), onDouble = onDouble)
+                    Bubble(b, onLink, onLong, onView, onReact, onThread, marked = marked.isNotEmpty() && (b.id in marked || b.parts.any { it.id in marked }), onDouble = onDouble, scam = scam)
                 }
             }
             if (!c.atStart) item(key = "more") { LaunchedEffect(c.bubbles.size) { store.loadOlder() } }
@@ -652,9 +661,13 @@ private fun DayHeader(millis: Long) {
 
 /** One message: who wrote it in a group, what it forwards and answers, its words with their styles, and under them the time, "edited" and how far it went. */
 @Composable
-private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) -> Unit)?, onView: (Long) -> Unit, onReact: (TgBubble, String, Boolean) -> Unit, onThread: (TgBubble) -> Unit, marked: Boolean = false, onDouble: ((TgBubble) -> Unit)? = null) {
+private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) -> Unit)?, onView: (Long) -> Unit, onReact: (TgBubble, String, Boolean) -> Unit, onThread: (TgBubble) -> Unit, marked: Boolean = false, onDouble: ((TgBubble) -> Unit)? = null, scam: ((TgBubble) -> List<TgScamReason>)? = null) {
     val context = LocalContext.current
     val colors = LocalMetroColors.current
+    // The privacy screen (idea 69): the content is covered until a touch uncovers it.
+    val chat = LocalTgChatId.current
+    val covered = TgSafe.privacy && chat != 0L && !TgCover.isShown(chat, b.id)
+    val reasons = remember(b.id, b.text, scam) { scam?.invoke(b).orEmpty() }
     val accent = LocalAccent.current
     val failed = b.send == TgSend.Failed
     val fill = if (failed) Danger else if (b.outgoing) accent else colors.surface
@@ -676,7 +689,11 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (b.outgoing) Arrangement.End else Arrangement.Start) {
         Column(
             Modifier.widthIn(max = width).background(fill, shape).then(if (marked) Modifier.border(3.dp, if (b.outgoing) onAccent() else accent, shape) else Modifier).testTag("tg:bubble")
-                .then(if (onLong != null) Modifier.metroPress(onClick = { onLong(b) }, onLongClick = { onLong(b) }, onDoubleClick = onDouble?.let { d -> { d(b) } }) else Modifier)
+                .then(
+                    if (covered) Modifier.metroPress(onClick = { TgCover.show(chat, b.id) }, onLongClick = { onLong?.invoke(b) })
+                    else if (onLong != null) Modifier.metroPress(onClick = { onLong(b) }, onLongClick = { onLong(b) }, onDoubleClick = onDouble?.let { d -> { d(b) } }) else Modifier,
+                )
+                .covered(covered)
                 .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp + tail),
         ) {
             if (marked) MetroText("✓", size = 14.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:sel:mark"))
@@ -696,6 +713,7 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
             if (b.text.isNotEmpty()) RichText(b.text, b.spans, ink, faint, onLink, textSize) { onLong?.invoke(b) }
             LocalTgTranslations.current[b.id]?.let { TranslatedLine(it, LocalTgContent.current?.language().orEmpty(), ink, faint) }
             b.link?.let { LinkCard(it, ink, faint, onLink) }
+            if (reasons.isNotEmpty()) ScamLine(reasons, if (failed || b.outgoing) ink else Danger)
             b.markup?.let { BotButtons(b, it, ink) }
             if (b.reactions.isNotEmpty()) Row(Modifier.padding(top = 4.dp).testTag("tg:reactions"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 b.reactions.take(6).forEach { r ->

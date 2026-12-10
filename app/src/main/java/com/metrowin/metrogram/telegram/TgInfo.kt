@@ -12,6 +12,8 @@ data class TgInfoData(
     val protectedContent: Boolean = false, val inviteLink: String? = null, val canSeeMembers: Boolean = false, val linkedChat: Long = 0, val bot: Boolean = false,
     /** What the administrator tools need: the time after which messages go (0: they stay), slow mode, who waits to join, statistics allowed, Telegram takes a report of the chat. */
     val autoDelete: Int = 0, val slowMode: Int = 0, val pendingRequests: Int = 0, val canStats: Boolean = false, val canReport: Boolean = false, val supergroup: Boolean = false,
+    /** The card of risk of a person who is not a contact (idea 75); null for contacts, bots, groups and oneself. */
+    val risk: TgRisk? = null,
 )
 
 /** A member of a group, with the role Telegram gives. */
@@ -82,9 +84,23 @@ class TgInfo(private val store: TgStore) {
         val u = store.userOf(userId) ?: (call(TdApi.GetUser(userId)) as? TdApi.User)?.also(store::knowUser)
         val full = call(TdApi.GetUserFullInfo(userId)) as? TdApi.UserFullInfo
         val bot = u?.type is TdApi.UserTypeBot
+        val risk = if (u != null && !bot && !u.isContact && userId != store.meId() && userId != TgScam.SERVICE_ID) riskOf(base.chatId, u, full) else null
         return base.copy(
             userId = userId, description = full?.bio?.text.orEmpty(), username = u?.usernames?.editableUsername?.takeIf { it.isNotBlank() }, presence = if (bot) null else presenceOf(u?.status),
-            phone = u?.phoneNumber.orEmpty(), blocked = full?.blockList != null, inCommon = full?.groupInCommonCount ?: 0, bot = bot, face = store.faceOf(u),
+            phone = u?.phoneNumber.orEmpty(), blocked = full?.blockList != null, inCommon = full?.groupInCommonCount ?: 0, bot = bot, face = store.faceOf(u), risk = risk,
+        )
+    }
+
+    /** What Telegram says of a stranger (its marks, the month the account was made and the country of its number when it offers to report the chat) and the date of the first message here. */
+    private suspend fun riskOf(chatId: Long, u: TdApi.User, full: TdApi.UserFullInfo?): TgRisk {
+        val bar = store.chatOf(chatId)?.actionBar
+        val info = (bar as? TdApi.ChatActionBarReportAddBlock)?.accountInfo
+        val first = (call(TdApi.GetChatMessageByDate(chatId, 1)) as? TdApi.Message)?.date ?: 0
+        return TgRisk(
+            scam = u.verificationStatus?.isScam == true, fake = u.verificationStatus?.isFake == true, restricted = u.restrictionInfo != null,
+            canReport = bar is TdApi.ChatActionBarReportSpam || bar is TdApi.ChatActionBarReportAddBlock, inCommon = full?.groupInCommonCount ?: 0,
+            regYear = info?.registrationYear ?: 0, regMonth = info?.registrationMonth ?: 0, country = info?.phoneNumberCountryCode.orEmpty(),
+            nameChanged = info?.lastNameChangeDate ?: 0, photoChanged = info?.lastPhotoChangeDate ?: 0, firstMessage = first,
         )
     }
 

@@ -6,7 +6,7 @@ import com.metrowin.metrogram.telegram.Telegram
 
 /** Leaves the account and deletes what this app keeps on the phone, outside the database of TDLib (which Telegram's own log out wipes). */
 object LocalData {
-    private val prefs = listOf("tgnotify", "tgmedia", "tgsecurity", "tgproxy")
+    private val prefs = listOf("tgnotify", "tgmedia", "tgsecurity", "tgproxy", "tgsafe")
 
     /** Signs out every account at Telegram (TDLib then deletes its database and files), removes the code of the lock, the choices, the notifications and the temporary files. */
     fun wipe(context: Context, logOut: Boolean = true) {
@@ -33,5 +33,8 @@ object LocalData {
         com.metrowin.metrogram.telegram.TgRichBook.reset()
         // The look of the chats and the picture of the background go too (the icon of the disguise is the person's choice in the system and stays).
         com.metrowin.metrogram.telegram.TgLook.wipe(app)
+        // The choices of safety and fraud, the messages uncovered by the privacy screen, and the code that waited in the clipboard.
+        com.metrowin.metrogram.telegram.TgSafe.wipe(app)
+        com.metrowin.metrogram.telegram.TgClip.reset()
     }
 }

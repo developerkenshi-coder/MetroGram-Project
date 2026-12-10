@@ -235,11 +235,12 @@ private fun ExceptionsDialog(d: OrgDialog.Exceptions, local: TgLocal, onClose: (
 
 /** What a long touch on a line of the list offers: read or unread, pin, silence, archive, and what is kept on this phone only. */
 @Composable
-internal fun ChatActions(row: TgChatRow, inArchive: Boolean, store: TgStore, onOrg: (OrgDialog) -> Unit, onClose: () -> Unit) {
+internal fun ChatActions(row: TgChatRow, inArchive: Boolean, store: TgStore, onOrg: (OrgDialog) -> Unit, onClose: () -> Unit, onPeek: (() -> Unit)? = null) {
     var muting by remember { mutableStateOf(false) }
     val unread = row.unread > 0 || row.markedUnread
     DialogFrame(onClose, title = row.title) {
         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).testTag("tg:chatact"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onPeek != null) MetroButton(stringResource(R.string.tg_l8_peek), Modifier.fillMaxWidth().testTag("tg:chatact:peek")) { onClose(); onPeek() }
             MetroButton(stringResource(if (unread) R.string.tg_o_mark_read else R.string.tg_o_mark_unread), Modifier.fillMaxWidth().testTag("tg:chatact:read")) { onClose(); if (unread) store.markRead(row.id) else store.markUnread(row.id) }
             MetroButton(stringResource(if (row.pinned) R.string.tg_o_unpin_chat else R.string.tg_o_pin_chat), Modifier.fillMaxWidth().testTag("tg:chatact:pin")) { onClose(); store.pinChat(row.id, !row.pinned, inArchive) }
             MetroButton(stringResource(if (inArchive) R.string.tg_o_unarchive else R.string.tg_o_archive), Modifier.fillMaxWidth().testTag("tg:chatact:archive")) { onClose(); store.archive(row.id, !inArchive) }

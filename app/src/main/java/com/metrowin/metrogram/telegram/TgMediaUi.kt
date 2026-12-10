@@ -246,8 +246,11 @@ private fun AudioRow(b: TgBubble, m: TgMedia.Audio, store: TgStore?, ink: Color,
 @Composable
 private fun DocRow(b: TgBubble, m: TgMedia.Doc, store: TgStore?, context: Context, ink: Color, faint: Color, onLong: () -> Unit) {
     val ext = m.name.substringAfterLast('.', "").take(4).uppercase().ifEmpty { "FILE" }
+    // A file that looks dangerous (an installer, a double ending, a type that does not fit) asks before it opens, where the page can ask (idea 73).
+    val guard = LocalTgFileGuard.current
+    val open = { if (!openFile(context, m)) Toast.makeText(context, R.string.tg_no_app, Toast.LENGTH_SHORT).show() }
     Row(
-        Modifier.width(MEDIA_WIDTH).metroPress(onClick = { tapFile(store, if (b.send == TgSend.Sending) null else m.file) { if (!openFile(context, m)) Toast.makeText(context, R.string.tg_no_app, Toast.LENGTH_SHORT).show() } }, onLongClick = onLong).testTag("tg:doc"),
+        Modifier.width(MEDIA_WIDTH).metroPress(onClick = { tapFile(store, if (b.send == TgSend.Sending) null else m.file) { if (guard != null) guard(m, open) else open() } }, onLongClick = onLong).testTag("tg:doc"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(44.dp).border(2.dp, ink), contentAlignment = Alignment.Center) { MetroText(ext, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1) }

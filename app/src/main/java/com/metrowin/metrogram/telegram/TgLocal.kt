@@ -50,6 +50,8 @@ data class TgLocalData(
     val birthdayRemind: Boolean = false,
     /** The background of a chat that differs from the general one, as [TgBg.encode] writes it. */
     val chatBg: Map<Long, String> = emptyMap(),
+    /** The people the person let out of the box of message requests (user ids), so that they stay in the list. */
+    val accepted: Set<Long> = emptySet(),
 ) {
     fun toJson(): String = JSONObject().apply {
         put("v", 1)
@@ -67,6 +69,7 @@ data class TgLocalData(
         put("birthdays", JSONObject().also { o -> birthdays.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(v.day, v.month, v.year, v.name))) } })
         put("birthdayRemind", birthdayRemind)
         put("chatBg", JSONObject().also { o -> chatBg.forEach { (k, v) -> o.put(k.toString(), v) } })
+        put("accepted", JSONArray(accepted.toList()))
     }.toString()
 
     companion object {
@@ -90,6 +93,7 @@ data class TgLocalData(
                 birthdays = j.each("birthdays") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgBirthday(a.getInt(0), a.getInt(1), a.getInt(2), a.getString(3)) } }.toMap(),
                 birthdayRemind = j.optBoolean("birthdayRemind"),
                 chatBg = j.each("chatBg") { k, v -> k.toLong() to v.toString() }.toMap(),
+                accepted = j.optJSONArray("accepted")?.longs()?.toSet().orEmpty(),
             )
         }
     }
@@ -119,6 +123,9 @@ class TgLocal(private val file: File? = null, crypt: Crypt? = null) {
         state.value = TgLocalData()
         file?.delete()
     }
+
+    /** Lets the person [userId] out of the box of message requests (idea 76). */
+    fun accept(userId: Long) = update { it.copy(accepted = it.accepted + userId) }
 
     // ---- notes
 

@@ -158,7 +158,7 @@ internal fun ChatBackgroundDialog(d: OrgDialog.Background, local: TgLocal, onClo
 
 /** A line with a name and an On / Off pair, for a choice that is a yes or a no. */
 @Composable
-private fun Switch(label: String, on: Boolean, tag: String, onChange: (Boolean) -> Unit) {
+internal fun Switch(label: String, on: Boolean, tag: String, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         MetroText(label, Modifier.weight(1f), size = 16.sp, weight = FontWeight.Normal)
         Toggle(stringResource(R.string.tg_l7_on), on, "$tag:on", Modifier.widthIn(min = 64.dp)) { onChange(true) }
@@ -167,7 +167,7 @@ private fun Switch(label: String, on: Boolean, tag: String, onChange: (Boolean) 
 }
 
 @Composable
-private fun Heading(text: String) = MetroText(text, size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp))
+internal fun Heading(text: String) = MetroText(text, size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp))
 
 /** The page of the look and the gestures: background, text, corners, emoji, links, transitions, gestures, the keys of a keyboard and the disguise of the app. */
 @Composable
