@@ -49,6 +49,9 @@ sealed interface TgRoute {
     data object Offline : TgRoute
     data object Stickers : TgRoute
 
+    /** The look and the gestures (idea 42, 43, 46, 53, 90, 91, 94). */
+    data object Look : TgRoute
+
     /** The own profile, the page that lets another device in by its QR code, and the birthdays of the contacts. */
     data object Profile : TgRoute
     data object LinkDevice : TgRoute
@@ -95,6 +98,7 @@ sealed interface TgRoute {
         Profile -> "pro"
         LinkDevice -> "lnk"
         Birthdays -> "bdy"
+        Look -> "lok"
         is Timeline -> "tl:$id:$day"
         is Find -> "fd:$id"
         is Requests -> "rq:$id"
@@ -138,6 +142,7 @@ sealed interface TgRoute {
                 "pro" -> Profile
                 "lnk" -> LinkDevice
                 "bdy" -> Birthdays
+                "lok" -> Look
                 "tl" -> id?.let { Timeline(it, p.getOrNull(2)?.toLongOrNull() ?: 0) }
                 "fd" -> id?.let(::Find)
                 "rq" -> id?.let(::Requests)

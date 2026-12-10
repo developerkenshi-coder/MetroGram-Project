@@ -113,9 +113,10 @@ object Look {
         prefs(context).edit().putInt("theme", mode).apply()
     }
 
+    /** The hours wrap round the clock: one hour before 0 is 23, one after 23 is 0. */
     fun chooseNight(context: Context, from: Int, to: Int) {
-        nightFrom = from.coerceIn(0, 23)
-        nightTo = to.coerceIn(0, 23)
+        nightFrom = Math.floorMod(from, 24)
+        nightTo = Math.floorMod(to, 24)
         prefs(context).edit().putInt("nightFrom", nightFrom).putInt("nightTo", nightTo).apply()
     }
 

@@ -106,6 +106,9 @@ internal sealed interface OrgDialog {
     data class Labels(override val id: Long, override val title: String) : OrgDialog
     data class Exceptions(override val id: Long, override val title: String) : OrgDialog
 
+    /** The background of one chat (idea 42). */
+    data class Background(override val id: Long, override val title: String) : OrgDialog
+
     /** Put a chat aside ([messageId] 0) or one message of it. */
     data class Later(override val id: Long, override val title: String, val messageId: Long = 0) : OrgDialog
 }
@@ -118,6 +121,7 @@ internal fun OrgButtons(id: Long, title: String, onPick: (OrgDialog) -> Unit) {
         MetroButton(stringResource(R.string.tg_o_labels_pick), Modifier.fillMaxWidth().testTag("tg:org:labels")) { onPick(OrgDialog.Labels(id, title)) }
         MetroButton(stringResource(R.string.tg_o_exc), Modifier.fillMaxWidth().testTag("tg:org:exc")) { onPick(OrgDialog.Exceptions(id, title)) }
         MetroButton(stringResource(R.string.tg_o_later_add), Modifier.fillMaxWidth().testTag("tg:org:later")) { onPick(OrgDialog.Later(id, title)) }
+        MetroButton(stringResource(R.string.tg_l7_bg_chat), Modifier.fillMaxWidth().testTag("tg:org:bg")) { onPick(OrgDialog.Background(id, title)) }
     }
 }
 
@@ -129,6 +133,7 @@ internal fun OrgDialogs(d: OrgDialog?, local: TgLocal, onClose: () -> Unit) {
         is OrgDialog.Note -> NoteDialog(d, local, onClose)
         is OrgDialog.Labels -> LabelsDialog(d, local, onClose)
         is OrgDialog.Exceptions -> ExceptionsDialog(d, local, onClose)
+        is OrgDialog.Background -> ChatBackgroundDialog(d, local, onClose)
         is OrgDialog.Later -> {
             val context = LocalContext.current
             SchedulePicker(

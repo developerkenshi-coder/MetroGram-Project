@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -57,6 +58,7 @@ import com.metrowin.metrogram.ui.ButtonRole
 import com.metrowin.metrogram.ui.DialogFrame
 import com.metrowin.metrogram.ui.LocalAccent
 import com.metrowin.metrogram.ui.LocalMetroColors
+import com.metrowin.metrogram.ui.LocalReduceMotion
 import com.metrowin.metrogram.ui.Look
 import com.metrowin.metrogram.ui.Mark
 import com.metrowin.metrogram.ui.MarkIcon
@@ -65,6 +67,7 @@ import com.metrowin.metrogram.ui.MetroButton
 import com.metrowin.metrogram.ui.MetroFrame
 import com.metrowin.metrogram.ui.MetroText
 import com.metrowin.metrogram.ui.MetroTextField
+import com.metrowin.metrogram.ui.Motion
 import com.metrowin.metrogram.ui.PageNote
 import com.metrowin.metrogram.ui.PageSwitch
 import com.metrowin.metrogram.ui.PivotHeader
@@ -120,6 +123,8 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
         jump(id)
     }
     CompositionLocalProvider(LocalTgStore provides s.store, LocalTgContent provides s.content) {
+    // F1 or Ctrl+/: the page that lists the keys (idea 91).
+    TgKeyHandler(TgShortcut.Help) { push(TgRoute.Look) }
     // A live location that is still running (the app was closed) goes on: the service starts again when the app opens.
     val liveContext = LocalContext.current
     LaunchedEffect(Unit) { TgLiveService.ensure(liveContext) }
@@ -127,7 +132,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     PageSwitch(
         page = stack.lastOrNull(),
         onBack = { set(stack.dropLast(1)) },
-        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onOrganize = { push(TgRoute.Organize) }, onLater = { push(TgRoute.Later) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }, onMedia = { push(TgRoute.Media) }, onRich = { push(TgRoute.Rich) }, onProfile = { push(TgRoute.Profile) }, onBirthdays = { push(TgRoute.Birthdays) }) } },
+        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onOrganize = { push(TgRoute.Organize) }, onLater = { push(TgRoute.Later) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }, onMedia = { push(TgRoute.Media) }, onRich = { push(TgRoute.Rich) }, onProfile = { push(TgRoute.Profile) }, onBirthdays = { push(TgRoute.Birthdays) }, onLook = { push(TgRoute.Look) }) } },
         detail = { r ->
             MetroFrame(ime = true) {
                 key(r) {
@@ -143,6 +148,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.Profile -> Over { TgProfilePage(s) }
                         TgRoute.LinkDevice -> Over { TgLinkDevicePage(s) }
                         TgRoute.Birthdays -> TgBirthdaysPage(s, onOpen = ::jump)
+                        TgRoute.Look -> TgLookPage()
                         TgRoute.TwoStep -> Over { TgTwoStepPage(s) }
                         TgRoute.Privacy -> Over { TgPrivacyPage(s) }
                         TgRoute.Blocked -> Over { TgBlockedPage(s) }
@@ -195,7 +201,7 @@ internal fun ConnectionLine(offline: Boolean, connecting: Boolean, modifier: Mod
 @Composable
 private fun HomeList(
     state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit, onNew: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onOrganize: () -> Unit, onLater: () -> Unit,
-    onDrafts: () -> Unit, onOutbox: () -> Unit, onMedia: () -> Unit, onRich: () -> Unit, onProfile: () -> Unit, onBirthdays: () -> Unit,
+    onDrafts: () -> Unit, onOutbox: () -> Unit, onMedia: () -> Unit, onRich: () -> Unit, onProfile: () -> Unit, onBirthdays: () -> Unit, onLook: () -> Unit,
 ) {
     val store = s.store
     val pager = rememberPagerState { 3 }
@@ -206,6 +212,11 @@ private fun HomeList(
     var acting by remember { mutableStateOf<Pair<TgChatRow, Boolean>?>(null) }
     var org by remember { mutableStateOf<OrgDialog?>(null) }
     BackHandler(enabled = searching || composing) { searching = false; query = ""; composing = false }
+    // The keys of a physical keyboard (idea 91): search the list, a new group, the settings page.
+    val scope = rememberCoroutineScope()
+    TgKeyHandler(TgShortcut.Search) { if (pager.currentPage < 2) { searching = !searching; if (!searching) query = "" } }
+    TgKeyHandler(TgShortcut.New, onNew)
+    TgKeyHandler(TgShortcut.Settings) { scope.launch { pager.animateScrollToPage(2) } }
     // The shortcut "new message": the contacts page, ready to choose someone.
     val newMessage by TgOpen.compose.collectAsState()
     LaunchedEffect(newMessage) { if (newMessage) { TgOpen.compose.value = false; pager.scrollToPage(1); composing = true } }
@@ -227,12 +238,23 @@ private fun HomeList(
             NoticeLine(store)
             if (searching && pager.currentPage < 2) MetroTextField(query, { query = it }, stringResource(R.string.tg_search), Modifier.padding(bottom = 6.dp).testTag("tg:search"))
         }
-        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { page ->
+        val reduced = LocalReduceMotion.current
+        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth().testTag("tg:pager")) { page ->
+          // The flip (see the page transitions): the pages of the pivot turn like cards as they slide, unless motion is reduced.
+          Box(Modifier.fillMaxSize().graphicsLayer {
+            if (Look.transition == Look.FLIP && !reduced) {
+                val away = (pager.currentPage - page + pager.currentPageOffsetFraction).coerceIn(-1f, 1f)
+                cameraDistance = Motion.CAMERA * density
+                rotationY = away * 35f
+                alpha = 1f - 0.5f * kotlin.math.abs(away)
+            }
+          }) {
             when (page) {
                 0 -> ChatsPage(store, if (searching) query else "", onOpen, onDrafts, onOutbox, onLater) { row, inArchive -> acting = row to inArchive }
                 1 -> PeoplePage(s, people, if (searching) query else "", composing, onOpen = { composing = false; onOpen(it) })
-                else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify, onSecurity = onSecurity, onOrganize = onOrganize, onMedia = onMedia, onRich = onRich, onProfile = onProfile, onBirthdays = onBirthdays)
+                else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify, onSecurity = onSecurity, onOrganize = onOrganize, onMedia = onMedia, onRich = onRich, onProfile = onProfile, onBirthdays = onBirthdays, onLook = onLook)
             }
+          }
         }
         when (pager.currentPage) {
             0 -> AppBar(
@@ -427,13 +449,14 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
 }
 
 @Composable
-private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onOrganize: () -> Unit, onMedia: () -> Unit, onRich: () -> Unit, onProfile: () -> Unit, onBirthdays: () -> Unit) {
+private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onOrganize: () -> Unit, onMedia: () -> Unit, onRich: () -> Unit, onProfile: () -> Unit, onBirthdays: () -> Unit, onLook: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PageNote(state.name?.let { stringResource(R.string.tg_ready_as, it) } ?: stringResource(R.string.tg_ready_plain), Modifier.testTag("tg:ready"))
         MetroButton(stringResource(R.string.tg_pf_open), Modifier.fillMaxWidth().testTag("tg:profile"), onClick = onProfile)
         MetroButton(stringResource(R.string.tg_bd_open), Modifier.fillMaxWidth().testTag("tg:birthdays"), onClick = onBirthdays)
         AccountsSection()
         LookSettings()
+        MetroButton(stringResource(R.string.tg_l7_title), Modifier.fillMaxWidth().testTag("tg:look"), onClick = onLook)
         MediaSettings()
         MetroButton(stringResource(R.string.tg_o_organize_title), Modifier.fillMaxWidth().testTag("tg:organize"), onClick = onOrganize)
         MetroButton(stringResource(R.string.tg_m_title), Modifier.fillMaxWidth().testTag("tg:mediahub"), onClick = onMedia)
@@ -453,7 +476,7 @@ private fun LookSettings() {
     val ink = LocalMetroColors.current.foreground
     PageNote(stringResource(R.string.ui_theme))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(Look.SYSTEM to R.string.ui_theme_system, Look.DARK to R.string.ui_theme_dark, Look.LIGHT to R.string.ui_theme_light).forEach { (mode, label) ->
+        listOf(Look.SYSTEM to R.string.ui_theme_system, Look.DARK to R.string.ui_theme_dark, Look.LIGHT to R.string.ui_theme_light, Look.NIGHT to R.string.tg_l7_theme_night).forEach { (mode, label) ->
             val on = Look.theme == mode
             Box(
                 Modifier.weight(1f).metroPress(onClick = { Look.chooseTheme(context, mode) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
@@ -462,6 +485,7 @@ private fun LookSettings() {
             ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
         }
     }
+    if (Look.theme == Look.NIGHT) NightHours()
     PageNote(stringResource(R.string.ui_accent), Modifier.padding(top = 4.dp))
     val name = stringResource(R.string.ui_accent)
     // Seven colours in a row, three rows: the 21 of Windows Phone.
@@ -475,6 +499,24 @@ private fun LookSettings() {
                     contentAlignment = Alignment.Center,
                 ) { if (index == Look.accent) Box(Modifier.size(12.dp).background(Color.White)) }
             }
+        }
+    }
+}
+
+/** The hours of the theme "dark at night": each end moves an hour at a touch (the minus and the plus say what they move to a screen reader). */
+@Composable
+private fun NightHours() {
+    val context = LocalContext.current
+    fun hour(h: Int) = "%02d:00".format(h)
+    PageNote(stringResource(R.string.tg_l7_night_hours, hour(Look.nightFrom), hour(Look.nightTo)), Modifier.testTag("tg:night:hours"))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(
+            "−" to (R.string.tg_l7_from_less to { Look.chooseNight(context, Look.nightFrom - 1, Look.nightTo) }), "+" to (R.string.tg_l7_from_more to { Look.chooseNight(context, Look.nightFrom + 1, Look.nightTo) }),
+            "−" to (R.string.tg_l7_to_less to { Look.chooseNight(context, Look.nightFrom, Look.nightTo - 1) }), "+" to (R.string.tg_l7_to_more to { Look.chooseNight(context, Look.nightFrom, Look.nightTo + 1) }),
+        ).forEachIndexed { i, (sign, a) ->
+            val (label, act) = a
+            val d = stringResource(label)
+            MetroButton(sign, Modifier.weight(1f).semantics { contentDescription = d }.testTag("tg:night:$i")) { act() }
         }
     }
 }

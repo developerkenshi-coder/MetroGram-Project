@@ -1,7 +1,9 @@
 package com.metrowin.metrogram.telegram
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,6 +37,9 @@ class TelegramActivity : MetroActivity() {
         AppLock.start(this)
         // Secure from the first frame: the window is made before the choice is read from the compositions.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        TgLook.load(this)
+        // An icon of the disguise is always on (a change that was cut short is mended).
+        TgDisguises.repair(this)
         super.onCreate(savedInstanceState)
         Telegram.use("screen")
         offer(intent)
@@ -59,6 +64,11 @@ class TelegramActivity : MetroActivity() {
         applySecure()
         super.onPause()
     }
+
+    // The keys of a hardware keyboard and the volume keys as scroll keys, if chosen (see [TgKeys]); anything unused goes on to the system as before.
+    // Lint false positive: the method is a plain Activity one, androidx only restricts its own override hook.
+    @SuppressLint("RestrictedApi")
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = TgKeys.dispatch(event) { onBackPressedDispatcher.onBackPressed() } || super.dispatchKeyEvent(event)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

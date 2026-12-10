@@ -61,10 +61,10 @@ class TgLookTest {
     }
 
     @Test
-    fun theNightChoiceIsKeptAndStaysInTheRange() {
+    fun theNightChoiceIsKeptAndWrapsRoundTheClock() {
         Look.chooseTheme(context, Look.NIGHT); Look.chooseNight(context, 25, -3)
         Look.load(context)
-        assertEquals(Look.NIGHT, Look.theme); assertEquals(23, Look.nightFrom); assertEquals(0, Look.nightTo)
+        assertEquals(Look.NIGHT, Look.theme); assertEquals(1, Look.nightFrom); assertEquals(21, Look.nightTo)
         Look.chooseTheme(context, 9); assertEquals(Look.NIGHT, Look.theme)
         Look.chooseTransition(context, Look.FLIP); Look.load(context); assertEquals(Look.FLIP, Look.transition)
         Look.chooseTransition(context, 7); assertEquals(Look.FLIP, Look.transition)

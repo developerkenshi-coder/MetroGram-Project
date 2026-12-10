@@ -303,12 +303,17 @@ class TgDemo : TdGateway {
         is TdApi.SendMessageAlbum -> TdApi.Messages(function.inputMessageContents.size, function.inputMessageContents.map { echo(function.chatId, it, 4242) }.toTypedArray())
         is TdApi.CancelDownloadFile -> { queue.trySend(TdApi.UpdateFile(file(function.fileId, 900_000, 0))); TdApi.Ok() }
         is TdApi.GetChatHistory -> if (function.chatId == 8L) TdApi.Messages(2, if (function.fromMessageId != 0L) emptyArray() else botHistory().toTypedArray()) else if (function.chatId == 3L || function.chatId == 4L) TdApi.Messages(2, if (function.fromMessageId != 0L) emptyArray() else groupPosts(function.chatId).toTypedArray()) else if (function.fromMessageId != 0L) TdApi.Messages(0, emptyArray()) else TdApi.Messages(
-            6 + (if (function.chatId == 1L) 17 else 0),
+            8 + (if (function.chatId == 1L) 17 else 0),
             (if (function.chatId == 1L) mediaHistory(1).toTypedArray() else emptyArray()) + arrayOf(
+                // L7: messages of only emoji are drawn large; a link in a message opens in a tab or in the browser, as chosen in "look and gestures".
+                text(27, function.chatId, "😀", false, 30),
+                text(26, function.chatId, "🎉 👍", true, 45),
                 text(25, function.chatId, "The spoiler: the notes end with a surprise.", false, 60).apply {
                     (content as TdApi.MessageText).text = TdApi.FormattedText("The spoiler: the notes end with a surprise.", arrayOf(TdApi.TextEntity(13, 27, TdApi.TextEntityTypeSpoiler())))
                 },
-                text(24, function.chatId, "Sure, I will bring them. Check https://example.org/notes too.", true, 120),
+                text(24, function.chatId, "Sure, I will bring them. Check https://example.org/notes too.", true, 120).apply {
+                    (content as TdApi.MessageText).text = TdApi.FormattedText("Sure, I will bring them. Check https://example.org/notes too.", arrayOf(TdApi.TextEntity(31, 25, TdApi.TextEntityTypeUrl())))
+                },
                 text(23, function.chatId, "See you at eight, bring the notes", false, 300).apply {
                     replyTo = TdApi.MessageReplyToMessage(function.chatId, 21, null, 0, null, null, 0, TdApi.MessageText(TdApi.FormattedText("What time tomorrow?", emptyArray()), null, null))
                 },

@@ -3,6 +3,7 @@ package com.metrowin.metrogram.telegram
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.Context
 import android.widget.Toast
 import android.text.format.DateFormat
 import android.text.format.DateUtils
@@ -75,6 +76,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.metrowin.metrogram.R
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.ui.graphics.toArgb
+import com.metrowin.metrogram.ui.Look
+import com.metrowin.metrogram.ui.MetroAccents
 import com.metrowin.metrogram.ui.AppBar
 import com.metrowin.metrogram.ui.AppBarItem
 import com.metrowin.metrogram.ui.AppTitleLine
@@ -251,7 +256,20 @@ internal fun TgConversationPage(
             put(""); editing = null; replyTo = null; quote = null; external = null; linkOpt = TgLinkOpt.Normal
         }
     }
+    // The keys of a physical keyboard (idea 91): send, search in the chat.
+    TgKeyHandler(TgShortcut.Send) { if (editing != null || c?.canWrite == true) sendNow() }
+    TgKeyHandler(TgShortcut.Search) { searching = !searching; if (!searching) query = "" }
+    // A shake of the phone asks whether to throw the draft away (idea 90; only with a draft in the box and only if the person turned it on).
+    var shaken by remember(chatId) { mutableStateOf(false) }
+    TgShakeEffect(TgLook.shake && editing == null && text.isNotBlank()) { shaken = true }
     val selecting = selected != null
+    // A double tap on a message reacts to it with the first reaction Telegram offers, or takes back the reaction that is already mine (idea 90).
+    val doubleReact: ((TgBubble) -> Unit)? = if (TgLook.doubleTap && !selecting) { b ->
+        if (b.send == TgSend.Sent || b.send == TgSend.Read) scope.launch {
+            val mine = b.reactions.firstOrNull { it.mine }
+            if (mine != null) store.react(b.id, mine.emoji, true) else store.availableReactions(b.id).firstOrNull()?.let { store.react(b.id, it, false) }
+        }
+    } else null
     val toggle: (Long) -> Unit = { id -> selected = selected?.let { if (id in it) it - id else it + id } }
 
     // The dialogs sit over the page in a box of their own: in the frame (a column) they would be put under it.
@@ -278,6 +296,7 @@ internal fun TgConversationPage(
                 Bubbles(
                     c, store, tapLink, onLong = { if (selecting) toggle(it.id) else actions = it }, onView = { id -> if (selecting) toggle(id) else c.bubbles.firstOrNull { it.id == id }?.takeIf { it.oneView }?.let { onceAsk = it } ?: run { viewing = id } },
                     onReact = { b, e, mine -> store.react(b.id, e, mine) }, onThread = openThread, onAd = { a, w -> adDialog = a to w }, marked = selected.orEmpty(),
+                    bg = rememberBackground(chatId, store.local), onDouble = doubleReact,
                 )
                 if (c.mentions > 0) MetroButton(
                     "@ ${c.mentions}", Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 8.dp).testTag("tg:mentions"),
@@ -470,6 +489,15 @@ internal fun TgConversationPage(
             }
         }
     }
+    if (shaken) DialogFrame({ shaken = false }, title = stringResource(R.string.tg_l7_shake_title)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetroText(stringResource(R.string.tg_l7_shake_ask), size = 14.sp, weight = FontWeight.Normal)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MetroButton(stringResource(R.string.tg_l7_shake_yes), Modifier.weight(1f).testTag("tg:shake:yes"), ButtonRole.Danger) { shaken = false; put(""); replyTo = null; quote = null; external = null }
+                MetroButton(stringResource(R.string.tg_l7_shake_no), Modifier.weight(1f).testTag("tg:shake:no")) { shaken = false }
+            }
+        }
+    }
     link?.let { url ->
         DialogFrame({ link = null }, title = stringResource(R.string.tg_link_title)) {
             // The whole address, as it will open: the text that was tapped may say something else.
@@ -477,7 +505,7 @@ internal fun TgConversationPage(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MetroButton(stringResource(R.string.tg_link_open), Modifier.weight(1f).testTag("tg:link:ok"), ButtonRole.Primary) {
                     link = null
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    openLink(context, url)
                 }
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:link:no")) { link = null }
             }
@@ -559,7 +587,7 @@ private fun Context(title: String, body: String, tag: String, onClose: () -> Uni
 @Composable
 private fun Bubbles(
     c: TgConv, store: TgStore, onLink: (TgTarget) -> Unit, onLong: (TgBubble) -> Unit, onView: (Long) -> Unit, onReact: (TgBubble, String, Boolean) -> Unit, onThread: (TgBubble) -> Unit, onAd: (TgSponsored, Boolean) -> Unit,
-    marked: List<Long> = emptyList(),
+    marked: List<Long> = emptyList(), bg: TgBg = TgBg(), onDouble: ((TgBubble) -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     val desc = remember(c.bubbles) { c.bubbles.asReversed() }
@@ -579,7 +607,12 @@ private fun Bubbles(
     }
     val scope = rememberCoroutineScope()
     val fresh = if (atBottom) 0 else newSince(c.bubbles, seen)
+    // Page Up and Page Down, or the volume keys if the person chose that: about one screen at a time (the list is reversed: the older messages are further on).
+    fun page(direction: Int) { scope.launch { listState.animateScrollBy(direction * 0.85f * (listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset)) } }
+    TgKeyHandler(TgShortcut.ScrollOlder) { page(1) }
+    TgKeyHandler(TgShortcut.ScrollNewer) { page(-1) }
     Box(Modifier.fillMaxSize()) {
+        ChatBackdrop(bg, Modifier.matchParentSize())
         LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = 16.dp).testTag("tg:bubbles"), state = listState, reverseLayout = true,
             verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -590,7 +623,7 @@ private fun Bubbles(
                 val older = desc.getOrNull(i + 1)
                 Column(Modifier.padding(top = if (older?.outgoing != b.outgoing) 6.dp else 0.dp)) {
                     if (dayChanged(older?.date, b.date)) DayHeader(b.date * 1000L)
-                    Bubble(b, onLink, onLong, onView, onReact, onThread, marked = marked.isNotEmpty() && (b.id in marked || b.parts.any { it.id in marked }))
+                    Bubble(b, onLink, onLong, onView, onReact, onThread, marked = marked.isNotEmpty() && (b.id in marked || b.parts.any { it.id in marked }), onDouble = onDouble)
                 }
             }
             if (!c.atStart) item(key = "more") { LaunchedEffect(c.bubbles.size) { store.loadOlder() } }
@@ -619,7 +652,7 @@ private fun DayHeader(millis: Long) {
 
 /** One message: who wrote it in a group, what it forwards and answers, its words with their styles, and under them the time, "edited" and how far it went. */
 @Composable
-private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) -> Unit)?, onView: (Long) -> Unit, onReact: (TgBubble, String, Boolean) -> Unit, onThread: (TgBubble) -> Unit, marked: Boolean = false) {
+private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) -> Unit)?, onView: (Long) -> Unit, onReact: (TgBubble, String, Boolean) -> Unit, onThread: (TgBubble) -> Unit, marked: Boolean = false, onDouble: ((TgBubble) -> Unit)? = null) {
     val context = LocalContext.current
     val colors = LocalMetroColors.current
     val accent = LocalAccent.current
@@ -627,7 +660,10 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
     val fill = if (failed) Danger else if (b.outgoing) accent else colors.surface
     val ink = if (failed) Color.White else if (b.outgoing) onAccent() else colors.foreground
     val faint = if (failed) Color.White.copy(alpha = 0.85f) else if (b.outgoing) onAccent().copy(alpha = 0.75f) else colors.subtle
-    val shape: Shape = BubbleShape(b.outgoing)
+    val shape: Shape = BubbleShape(b.outgoing, TgLook.corners.radius)
+    // A message of one to three emoji is drawn large; the text size is the choice of the person.
+    val emoji = if (TgLook.bigEmoji && b.media == null && b.parts.isEmpty() && b.reply == null) TgBigEmoji.onlyEmoji(b.text) else 0
+    val textSize = TgBigEmoji.size(18f, TgLook.textScale, emoji, TgLook.bigEmoji)
     val tail = BubbleShape.TAIL
     val width = (LocalConfiguration.current.screenWidthDp * 0.8f).coerceIn(240f, 520f).dp
     val time = DateFormat.getTimeFormat(context).format(Date(b.date * 1000L))
@@ -640,7 +676,7 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (b.outgoing) Arrangement.End else Arrangement.Start) {
         Column(
             Modifier.widthIn(max = width).background(fill, shape).then(if (marked) Modifier.border(3.dp, if (b.outgoing) onAccent() else accent, shape) else Modifier).testTag("tg:bubble")
-                .then(if (onLong != null) Modifier.metroPress(onClick = { onLong(b) }, onLongClick = { onLong(b) }) else Modifier)
+                .then(if (onLong != null) Modifier.metroPress(onClick = { onLong(b) }, onLongClick = { onLong(b) }, onDoubleClick = onDouble?.let { d -> { d(b) } }) else Modifier)
                 .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp + tail),
         ) {
             if (marked) MetroText("✓", size = 14.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:sel:mark"))
@@ -657,7 +693,7 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
             }
             if (b.media != null || b.parts.isNotEmpty()) MediaBlock(b, ink, faint, onView) { onLong?.invoke(b) }
             else if (b.kind != TgKind.Text) MetroText(kindLabel(b.kind), size = 14.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
-            if (b.text.isNotEmpty()) RichText(b.text, b.spans, ink, faint, onLink) { onLong?.invoke(b) }
+            if (b.text.isNotEmpty()) RichText(b.text, b.spans, ink, faint, onLink, textSize) { onLong?.invoke(b) }
             LocalTgTranslations.current[b.id]?.let { TranslatedLine(it, LocalTgContent.current?.language().orEmpty(), ink, faint) }
             b.link?.let { LinkCard(it, ink, faint, onLink) }
             b.markup?.let { BotButtons(b, it, ink) }
@@ -684,7 +720,7 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
  * the text uncovers all of it (a screen reader hears "spoiler", not the words, until then). [onLong] is the long press, which still opens the commands of the message.
  */
 @Composable
-private fun RichText(text: String, spans: List<TgSpan>, color: Color, faint: Color, onLink: (TgTarget) -> Unit, onLong: () -> Unit = {}) {
+private fun RichText(text: String, spans: List<TgSpan>, color: Color, faint: Color, onLink: (TgTarget) -> Unit, size: Float = 18f, onLong: () -> Unit = {}) {
     val link = rememberUpdatedState(onLink)
     val hidesSomething = spans.any { it.style == TgStyle.Spoiler }
     var revealed by remember(text) { mutableStateOf(false) }
@@ -722,7 +758,7 @@ private fun RichText(text: String, spans: List<TgSpan>, color: Color, faint: Col
     BasicText(
         annotated,
         Modifier.testTag("tg:text").then(if (covered) Modifier.metroPress(onClick = { revealed = true }, onLongClick = onLong).clearAndSetSemantics { contentDescription = label } else Modifier),
-        style = TextStyle(color = color, fontSize = 18.sp, fontWeight = FontWeight.Normal, fontFamily = MetroFont),
+        style = TextStyle(color = color, fontSize = size.sp, fontWeight = FontWeight.Normal, fontFamily = MetroFont),
     )
 }
 
@@ -903,7 +939,7 @@ private fun SponsoredDialog(ad: TgSponsored, why: Boolean, store: TgStore, onClo
                 MetroButton(stringResource(R.string.tg_link_open), Modifier.weight(1f).testTag("tg:sponsored:open"), ButtonRole.Primary) {
                     onClose()
                     store.sponsoredClicked(ad.id)
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    openLink(context, url)
                 }
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:sponsored:no")) { onClose() }
             }
@@ -942,4 +978,10 @@ private fun SponsoredDialog(ad: TgSponsored, why: Boolean, store: TgStore, onClo
             }
         }
     }
+}
+
+/** Opens an address outside the app as the person chose (a tab over the app or the browser, see [TgLinks]); a word says so when nothing on the phone can. */
+internal fun openLink(context: Context, url: String) {
+    val toolbar = MetroAccents[Look.accent].toArgb()
+    if (!TgLinks.open(context, url, TgLook.linksInTab, toolbar)) Toast.makeText(context, R.string.tg_l7_link_none, Toast.LENGTH_SHORT).show()
 }

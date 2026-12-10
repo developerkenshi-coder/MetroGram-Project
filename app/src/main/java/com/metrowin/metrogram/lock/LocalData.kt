@@ -31,5 +31,7 @@ object LocalData {
         com.metrowin.metrogram.telegram.TgLiveService.stop(app)
         com.metrowin.metrogram.telegram.TgRichBook.of(app).wipe()
         com.metrowin.metrogram.telegram.TgRichBook.reset()
+        // The look of the chats and the picture of the background go too (the icon of the disguise is the person's choice in the system and stays).
+        com.metrowin.metrogram.telegram.TgLook.wipe(app)
     }
 }
