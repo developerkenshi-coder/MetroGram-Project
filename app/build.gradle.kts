@@ -16,8 +16,8 @@ android {
         minSdk = 26
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         // api_id and api_hash of the user (my.telegram.org), from local.properties, never from git. Without them the app builds and says what is missing.
         val local = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
         buildConfigField("int", "TELEGRAM_API_ID", (local.getProperty("telegram.api_id")?.trim()?.toIntOrNull() ?: 0).toString())
