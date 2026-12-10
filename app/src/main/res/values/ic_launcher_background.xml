@@ -2,4 +2,8 @@
 <resources>
     <!-- The cyan of the Windows Phone palette. -->
     <color name="ic_launcher_background">#1BA1E2</color>
+    <!-- The grounds of the three disguises (the amber, the steel and the green of the Windows Phone palette). -->
+    <color name="ic_disguise_notes_bg">#F0A30A</color>
+    <color name="ic_disguise_calc_bg">#647687</color>
+    <color name="ic_disguise_clock_bg">#008A00</color>
 </resources>

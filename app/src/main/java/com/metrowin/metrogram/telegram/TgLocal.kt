@@ -48,6 +48,8 @@ data class TgLocalData(
     /** The birthdays of the contacts that were seen, and whether the reminder of them is on (off by default: nothing is shown or sent by itself). */
     val birthdays: Map<Long, TgBirthday> = emptyMap(),
     val birthdayRemind: Boolean = false,
+    /** The background of a chat that differs from the general one, as [TgBg.encode] writes it. */
+    val chatBg: Map<Long, String> = emptyMap(),
 ) {
     fun toJson(): String = JSONObject().apply {
         put("v", 1)
@@ -64,6 +66,7 @@ data class TgLocalData(
         put("favoritePeople", JSONArray(favoritePeople))
         put("birthdays", JSONObject().also { o -> birthdays.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(v.day, v.month, v.year, v.name))) } })
         put("birthdayRemind", birthdayRemind)
+        put("chatBg", JSONObject().also { o -> chatBg.forEach { (k, v) -> o.put(k.toString(), v) } })
     }.toString()
 
     companion object {
@@ -86,6 +89,7 @@ data class TgLocalData(
                 favoritePeople = j.optJSONArray("favoritePeople")?.longs().orEmpty(),
                 birthdays = j.each("birthdays") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgBirthday(a.getInt(0), a.getInt(1), a.getInt(2), a.getString(3)) } }.toMap(),
                 birthdayRemind = j.optBoolean("birthdayRemind"),
+                chatBg = j.each("chatBg") { k, v -> k.toLong() to v.toString() }.toMap(),
             )
         }
     }
@@ -168,6 +172,14 @@ class TgLocal(private val file: File? = null, crypt: Crypt? = null) {
     fun pref(chat: Long): TgChatPref = state.value.prefs[chat] ?: TgChatPref()
 
     fun setPref(chat: Long, p: TgChatPref) = update { d -> d.copy(prefs = if (p.plain) d.prefs - chat else d.prefs + (chat to p)) }
+
+    // ---- backgrounds
+
+    /** The background of [chat] when it has one of its own; null for the general one. */
+    fun chatBg(chat: Long): TgBg? = state.value.chatBg[chat]?.let { TgBg.decode(it) }
+
+    /** Gives [chat] a background of its own, or (null) takes it away so that the general one shows again. */
+    fun setChatBg(chat: Long, bg: TgBg?) = update { d -> d.copy(chatBg = if (bg == null) d.chatBg - chat else d.chatBg + (chat to bg.encode())) }
 
     // ---- the list
 

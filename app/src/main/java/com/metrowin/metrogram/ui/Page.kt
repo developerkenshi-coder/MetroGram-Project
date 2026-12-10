@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -71,14 +73,15 @@ fun whenText(millis: Long, now: Long = System.currentTimeMillis()): String {
     return day + " " + DateFormat.getTimeFormat(context).format(millis)
 }
 
-/** The bubble of Windows Phone: square corners and a small tail under the side of whoever wrote it. */
-class BubbleShape(private val outgoing: Boolean) : Shape {
+/** The bubble of Windows Phone: square corners (or rounded ones by [corner], the choice of the person) and a small tail under the side of whoever wrote it. */
+class BubbleShape(private val outgoing: Boolean, private val corner: Dp = 0.dp) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val tail = with(density) { TAIL.toPx() }
-        val inset = with(density) { 10.dp.toPx() }
+        val inset = with(density) { maxOf(10.dp, corner + 4.dp).toPx() }
         val body = size.height - tail
         val path = Path().apply {
-            addRect(Rect(0f, 0f, size.width, body))
+            val radius = with(density) { corner.toPx() }.coerceAtMost(body / 2f)
+            if (radius > 0f) addRoundRect(RoundRect(Rect(0f, 0f, size.width, body), CornerRadius(radius))) else addRect(Rect(0f, 0f, size.width, body))
             val edge = if (outgoing) size.width - inset else inset
             val toward = if (outgoing) -tail else tail
             moveTo(edge + toward, body)

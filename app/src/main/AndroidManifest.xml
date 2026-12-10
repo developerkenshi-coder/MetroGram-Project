@@ -27,6 +27,14 @@
     <uses-permission android:name="com.metrowin.launcher.permission.PUBLISH_TILE" />
     <queries>
         <provider android:authorities="com.metrowin.launcher.tiles" />
+        <!-- Which browsers can show a link in a tab over this window (Custom Tabs); see TgLinks. -->
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
     </queries>
     <!-- The address book is read only when the person asks to import it (the permission is asked at that touch, never at the start): the numbers go to Telegram only after a yes. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
@@ -53,10 +61,7 @@
             android:supportsPictureInPicture="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+            <!-- No LAUNCHER filter here: the icon in the launcher is one of the aliases below. -->
             <!-- t.me links, when the person picks this app for them. No android:autoVerify: the domain is not claimed, nothing opens without the choice of the person,
                  and even then the app only asks "open this address?" and never follows a link by itself. -->
             <intent-filter>
@@ -76,6 +81,57 @@
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- The icon and the name in the launcher (idea 94, "disguise"): exactly one alias is on, the plain one at install. The person switches them in the settings of the look
+             (see TgDisguises); every alias opens the same screen. Notifications and the list of apps in the system settings keep the real name. -->
+        <activity-alias
+            android:name=".telegram.AliasPlain"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasNotes"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/tg_l7_dis_notes"
+            android:icon="@mipmap/ic_disguise_notes"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasCalc"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/tg_l7_dis_calc"
+            android:icon="@mipmap/ic_disguise_calc"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasClock"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/tg_l7_dis_clock"
+            android:icon="@mipmap/ic_disguise_clock"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- The real time mode. Type specialUse: the other types do not fit (dataSync is for transfers and is cut after 6 hours on Android 15, remoteMessaging is for sending between devices):
              this keeps a connection to the servers of Telegram open so that messages arrive without FCM. Not exported; it stops itself when the account is not signed in. -->

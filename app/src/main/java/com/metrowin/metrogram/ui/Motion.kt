@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -64,8 +65,9 @@ object Motion {
     const val DIALOG_IN_MS = 250
     const val DIALOG_OUT_MS = 180
 
-    /** Rotation of an element that is fully "turned away" in the turnstile. */
+    /** Rotation of an element that is fully "turned away" in the turnstile, and of one edge on in the flip. */
     const val TURNSTILE_DEGREES = 80f
+    const val FLIP_DEGREES = 90f
 
     /** Camera distance, in multiples of the screen density, so rotated elements keep a natural perspective. */
     const val CAMERA = 14f
@@ -81,6 +83,25 @@ fun GraphicsLayerScope.turnstile(away: Float, reduced: Boolean = false, rtl: Boo
     transformOrigin = TransformOrigin(if (rtl) 1f else 0f, 0.5f)
     rotationY = (if (rtl) -1 else 1) * Motion.TURNSTILE_DEGREES * away
     alpha = 1f - away * away * away
+}
+
+/** The flip: the element turns around its middle like a card, edge on when it is [away] (1). The same fade as the turnstile for reduced motion. */
+fun GraphicsLayerScope.flip(away: Float, reduced: Boolean = false) {
+    if (reduced) {
+        alpha = 1f - away
+        return
+    }
+    cameraDistance = Motion.CAMERA * density
+    transformOrigin = TransformOrigin(0.5f, 0.5f)
+    rotationY = Motion.FLIP_DEGREES * away
+    alpha = 1f - away * away * away
+}
+
+/** The way pages change, by [Look.transition]: the turnstile, the flip, or none (the page is just there). */
+fun GraphicsLayerScope.swing(away: Float, style: Int, reduced: Boolean = false) = when (style) {
+    Look.FLIP -> flip(away, reduced)
+    Look.NO_MOTION -> alpha = 1f - away
+    else -> turnstile(away, reduced)
 }
 
 /**
@@ -110,6 +131,8 @@ private const val FEATHER_ROWS = 10
 fun Modifier.metroPress(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    /** A second touch right after the first (only given when the person turned the gesture on): the single tap then waits for the double-tap time to pass. */
+    onDoubleClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     maxTiltDegrees: Float = 9f,
     pressedScale: Float = 0.95f,
@@ -123,7 +146,9 @@ fun Modifier.metroPress(
     val scale = remember { Animatable(1f) }
     val currentClick by rememberUpdatedState(onClick)
     val currentLongClick by rememberUpdatedState(onLongClick)
+    val currentDouble by rememberUpdatedState(onDoubleClick)
     val hasLongClick = onLongClick != null
+    val hasDouble = onDoubleClick != null
     val tilt = if (LocalReduceMotion.current) 0f else maxTiltDegrees
     // A hardware keyboard: Tab and the arrows come here (focusable), Enter or Space press it, and a ring shows where the focus is.
     var focused by remember { mutableStateOf(false) }
@@ -152,7 +177,7 @@ fun Modifier.metroPress(
             scaleY = scale.value
             cameraDistance = Motion.CAMERA * density
         }
-        .pointerInput(enabled, hasLongClick, tilt) {
+        .pointerInput(enabled, hasLongClick, hasDouble, tilt) {
             if (!enabled) return@pointerInput
             detectTapGestures(
                 onPress = { point ->
@@ -169,6 +194,7 @@ fun Modifier.metroPress(
                     scope.launch { scale.animateTo(1f, ReleaseSpring) }
                 },
                 onTap = { currentClick() },
+                onDoubleTap = if (hasDouble) ({ currentDouble?.invoke() }) else null,
                 onLongPress = if (hasLongClick) ({ currentLongClick?.invoke() }) else null,
             )
         }
@@ -196,23 +222,33 @@ fun <T : Any> PageSwitch(
     list: @Composable () -> Unit,
     detail: @Composable (T) -> Unit,
 ) {
+    // The system "remove animations" (reduced) and the choice "none" make the page just come; the choice flip turns it like a card instead of a turnstile.
     val reduced = LocalReduceMotion.current
-    val inMs = if (reduced) 120 else Motion.PAGE_IN_MS
-    val outMs = if (reduced) 120 else Motion.PAGE_OUT_MS
+    val style = Look.transition
+    val still = style == Look.NO_MOTION
+    val inMs = if (still) 1 else if (reduced) 120 else Motion.PAGE_IN_MS
+    val outMs = if (still) 1 else if (reduced) 120 else Motion.PAGE_OUT_MS
     // 1 while the element is turned away, 0 when it faces the screen.
     val away = remember { Animatable(if (page == null) 1f else 0f) }
     val listAway = remember { Animatable(if (page == null) 0f else 1f) }
     var detailOn by remember { mutableStateOf(page != null) }
     var composed by remember { mutableStateOf(page != null) }
-    // The page keeps what it showed while it turns away.
-    val kept = remember { arrayOfNulls<Any>(1) }
-    if (page != null) kept[0] = page
-    LaunchedEffect(page != null) {
-        if (page != null) {
-            listAway.animateTo(1f, tween(outMs, easing = Motion.TurnstileOut))
-            detailOn = true
-        } else {
-            detailOn = false
+    // The page that is on the screen; it keeps what it showed while it turns away, and a new page takes its place when the old one is turned away.
+    var shown by remember { mutableStateOf<Any?>(page) }
+    LaunchedEffect(page) {
+        when {
+            page == null -> detailOn = false
+            !detailOn -> {
+                shown = page
+                listAway.animateTo(1f, tween(outMs, easing = Motion.TurnstileOut))
+                detailOn = true
+            }
+            // From a page to another page (a chat to its info, back to the chat): the old one turns away, the new one turns in.
+            page != shown -> {
+                away.animateTo(1f, tween(outMs, easing = Motion.TurnstileOut))
+                shown = page
+                away.animateTo(0f, tween(inMs, easing = Motion.TurnstileIn))
+            }
         }
     }
     LaunchedEffect(detailOn) {
@@ -231,7 +267,7 @@ fun <T : Any> PageSwitch(
     Box(modifier) {
         Box(
             Modifier.fillMaxSize()
-                .graphicsLayer { turnstile(listAway.value, reduced) }
+                .graphicsLayer { swing(listAway.value, style, reduced) }
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
@@ -243,10 +279,10 @@ fun <T : Any> PageSwitch(
                 .then(if (page != null) Modifier.clearAndSetSemantics { } else Modifier),
         ) { list() }
         if (composed) {
-            Box(Modifier.fillMaxSize().graphicsLayer { turnstile(away.value, reduced) }) {
+            Box(Modifier.fillMaxSize().graphicsLayer { swing(away.value, style, reduced) }) {
                 if (page != null) BackHandler(onBack = onBack)
                 @Suppress("UNCHECKED_CAST")
-                (kept[0] as T?)?.let { detail(it) }
+                (shown as T?)?.let { key(it) { detail(it) } }
             }
         }
     }

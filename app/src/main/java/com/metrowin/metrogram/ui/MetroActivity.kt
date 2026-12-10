@@ -15,7 +15,13 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
+import java.time.LocalTime
+import kotlinx.coroutines.delay
 
 /** The shell of the app: an activity in the look of Windows Phone (the accent and the light or dark theme the user chose), edge to edge. Back leaves the app unless [Content] handles it first (a `BackHandler`). */
 abstract class MetroActivity : ComponentActivity() {
@@ -28,16 +34,15 @@ abstract class MetroActivity : ComponentActivity() {
         Look.load(this)
         // The window shows before the first frame: it follows the choice of the app (not only the theme of Android), or it flashes white on a black page.
         val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        val dark = when (Look.theme) { Look.DARK -> true; Look.LIGHT -> false; else -> night }
+        val dark = Look.dark(night, LocalTime.now().hour)
         window.setBackgroundDrawable(ColorDrawable((if (dark) DarkColors else LightColors).background.toArgb()))
         // 0 in the animation scale of the developer options (or the "remove animations" of Android): the pages just appear.
         val reduce = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         setContent {
-            val dark = when (Look.theme) {
-                Look.DARK -> true
-                Look.LIGHT -> false
-                else -> isSystemInDarkTheme()
-            }
+            // The theme "night" turns dark at its hour: the hour is looked at again every minute.
+            var hour by remember { mutableIntStateOf(LocalTime.now().hour) }
+            LaunchedEffect(Unit) { while (true) { delay(60_000); hour = LocalTime.now().hour } }
+            val dark = Look.dark(isSystemInDarkTheme(), hour)
             val accent = MetroAccents[Look.accent]
             MetroTheme(accent, dark, reduce) {
                 // Light page: dark icons in the bars.

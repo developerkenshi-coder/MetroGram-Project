@@ -64,15 +64,30 @@ fun MetroTheme(accent: Color, dark: Boolean, reduceMotion: Boolean = false, cont
     )
 }
 
-/** What the user chose for the look: the accent (an index of [MetroAccents]) and the theme (0 follows the phone, 1 dark, 2 light). Kept in preferences with nothing private in them. */
+/**
+ * What the user chose for the look: the accent (an index of [MetroAccents]), the theme (0 follows the phone, 1 dark, 2 light, 3 dark at night and like the phone by day) and
+ * the way pages change (turnstile, flip, none). Kept in preferences with nothing private in them.
+ */
 object Look {
     const val SYSTEM = 0
     const val DARK = 1
     const val LIGHT = 2
+    const val NIGHT = 3
+
+    const val TURNSTILE = 0
+    const val FLIP = 1
+    const val NO_MOTION = 2
 
     var accent by mutableIntStateOf(DEFAULT_ACCENT)
         private set
     var theme by mutableIntStateOf(SYSTEM)
+        private set
+    /** The hours (0 to 23) between which the theme "night" is dark: from 21:00 to 7:00 unless chosen. */
+    var nightFrom by mutableIntStateOf(21)
+        private set
+    var nightTo by mutableIntStateOf(7)
+        private set
+    var transition by mutableIntStateOf(TURNSTILE)
         private set
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("look", Context.MODE_PRIVATE)
@@ -80,7 +95,10 @@ object Look {
     fun load(context: Context) {
         val p = prefs(context)
         accent = p.getInt("accent", DEFAULT_ACCENT).takeIf { it in MetroAccents.indices } ?: DEFAULT_ACCENT
-        theme = p.getInt("theme", SYSTEM).takeIf { it in SYSTEM..LIGHT } ?: SYSTEM
+        theme = p.getInt("theme", SYSTEM).takeIf { it in SYSTEM..NIGHT } ?: SYSTEM
+        nightFrom = p.getInt("nightFrom", 21).coerceIn(0, 23)
+        nightTo = p.getInt("nightTo", 7).coerceIn(0, 23)
+        transition = p.getInt("transition", TURNSTILE).takeIf { it in TURNSTILE..NO_MOTION } ?: TURNSTILE
     }
 
     fun chooseAccent(context: Context, index: Int) {
@@ -90,10 +108,37 @@ object Look {
     }
 
     fun chooseTheme(context: Context, mode: Int) {
-        if (mode !in SYSTEM..LIGHT) return
+        if (mode !in SYSTEM..NIGHT) return
         theme = mode
         prefs(context).edit().putInt("theme", mode).apply()
     }
+
+    fun chooseNight(context: Context, from: Int, to: Int) {
+        nightFrom = from.coerceIn(0, 23)
+        nightTo = to.coerceIn(0, 23)
+        prefs(context).edit().putInt("nightFrom", nightFrom).putInt("nightTo", nightTo).apply()
+    }
+
+    fun chooseTransition(context: Context, style: Int) {
+        if (style !in TURNSTILE..NO_MOTION) return
+        transition = style
+        prefs(context).edit().putInt("transition", style).apply()
+    }
+
+    /** Whether the page is dark now: [systemDark] is the choice of the phone, [hour] the hour of the day (0 to 23). */
+    fun dark(systemDark: Boolean, hour: Int): Boolean = when (theme) {
+        DARK -> true
+        LIGHT -> false
+        NIGHT -> isNight(hour, nightFrom, nightTo) || systemDark
+        else -> systemDark
+    }
+}
+
+/** True when [hour] falls from [from] (included) to [to] (excluded), past midnight if [from] is later than [to]; the same hour twice is never night. */
+fun isNight(hour: Int, from: Int, to: Int): Boolean = when {
+    from == to -> false
+    from < to -> hour in from until to
+    else -> hour >= from || hour < to
 }
 
 /** Contrast between two colours, 1 to 21 (the WCAG ratio). */

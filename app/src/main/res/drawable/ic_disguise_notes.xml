@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes: a page with lines: flat and white, drawn for this app. 108 dp grid, the drawing inside the safe zone of 66 dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M34,30 L74,30 L74,78 L34,78 Z M40,38 L68,38 L68,42 L40,42 Z M40,48 L68,48 L68,52 L40,52 Z M40,58 L68,58 L68,62 L40,62 Z M40,68 L58,68 L58,72 L40,72 Z" />
+</vector>

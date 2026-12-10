@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Calculator: a screen and four keys: flat and white, drawn for this app. 108 dp grid, the drawing inside the safe zone of 66 dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M36,30 L72,30 L72,44 L36,44 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M36,50 L52,50 L52,62 L36,62 Z M56,50 L72,50 L72,62 L56,62 Z M36,66 L52,66 L52,78 L36,78 Z M56,66 L72,66 L72,78 L56,78 Z" />
+</vector>
