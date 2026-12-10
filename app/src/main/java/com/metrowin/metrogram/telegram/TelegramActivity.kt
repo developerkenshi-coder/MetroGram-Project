@@ -36,8 +36,8 @@ class TelegramActivity : MetroActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AppLock.start(this)
-        // Secure from the first frame: the window is made before the choice is read from the compositions.
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // Secure from the first frame when the choice or the lock asks for it: the window is made before the choice is read from the compositions.
+        if (ScreenGuard.shouldSecure(this, AppLock.locked.value, false, false)) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         TgLook.load(this)
         TgSafe.load(this)
         // An icon of the disguise is always on (a change that was cut short is mended).

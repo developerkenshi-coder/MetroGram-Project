@@ -52,10 +52,10 @@ class SecurityPageTest {
     private fun absent(tag: String) = rule.onAllNodesWithTag(tag).assertCountEquals(0)
 
     @Test
-    fun byDefaultThereIsNoLockAndTheWindowIsSecure() {
+    fun byDefaultThereIsNoLockAndScreenshotsAreAllowed() {
         page()
         assertFalse(store.exists())
-        assertTrue(SecurityPrefs.secure(context))
+        assertFalse(SecurityPrefs.secure(context))
         absent("tg:sec:locknow"); absent("tg:sec:auto:Now")
     }
 
@@ -73,7 +73,7 @@ class SecurityPageTest {
         page()
         rule.onNodeWithTag("tg:sec:auto:Minute").assertHeightIsAtLeast(48.dp).assertIsSelected()
         rule.onNodeWithTag("tg:sec:auto:Hour").assertIsNotSelected()
-        rule.onNodeWithTag("tg:sec:secure").assertHeightIsAtLeast(48.dp).assertIsSelected()
+        rule.onNodeWithTag("tg:sec:secure").assertHeightIsAtLeast(48.dp).assertIsNotSelected()
     }
 
     @Test
@@ -165,12 +165,12 @@ class SecurityPageTest {
     }
 
     @Test
-    fun theWindowProtectionCanBeSwitchedOffAndOn() {
+    fun theWindowProtectionCanBeSwitchedOnAndOff() {
         page()
         click("tg:sec:secure")
-        assertFalse(SecurityPrefs.secure(context))
-        click("tg:sec:secure")
         assertTrue(SecurityPrefs.secure(context))
+        click("tg:sec:secure")
+        assertFalse(SecurityPrefs.secure(context))
     }
 
     @Test

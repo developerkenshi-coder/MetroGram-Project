@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * When the window is `FLAG_SECURE` (no screenshots, no picture in the recent apps): by choice (on by default), always while the lock is closed, always while a secret chat is
+ * When the window is `FLAG_SECURE` (no screenshots, no picture in the recent apps): by choice (off by default: screenshots are allowed), always while the lock is closed, always while a secret chat is
  * on the screen, and, with a lock set, while the app is out of sight (the recent apps would show the last page before the lock has closed).
  */
 object ScreenGuard {

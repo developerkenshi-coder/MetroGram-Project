@@ -13,7 +13,7 @@ object SecurityPrefs {
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("tgsecurity", Context.MODE_PRIVATE)
 
     /** The window is kept out of screenshots and of the list of recent apps. On unless the person turns it off. */
-    fun secure(context: Context) = prefs(context).getBoolean("secure", true)
+    fun secure(context: Context) = prefs(context).getBoolean("secure", false)
     fun setSecure(context: Context, on: Boolean) { prefs(context).edit().putBoolean("secure", on).apply() }
 
     fun autoLock(context: Context): AutoLock = AutoLock.entries.getOrNull(prefs(context).getInt("autolock", AutoLock.Minute.ordinal)) ?: AutoLock.Minute

@@ -51,7 +51,7 @@
     <string name="tg_sec_quick_reply">Allow quick reply from notifications while the lock is on</string>
     <string name="tg_sec_notify_note">Off by default: with a lock set, a notification only says that there is a new message, and cannot be answered without opening the app. Secret chats never show words.</string>
     <string name="tg_sec_secure">Hide the app from screenshots and recent apps</string>
-    <string name="tg_sec_secure_note">On by default. Secret chats are always hidden, and while the lock is closed or the app is out of sight with a lock set, the window is hidden whatever you choose here.</string>
+    <string name="tg_sec_secure_note">Off by default: screenshots are allowed. Secret chats are always hidden, and while the lock is closed or the app is out of sight with a lock set, the window is hidden whatever you choose here.</string>
     <string name="tg_sec_on">On</string>
     <string name="tg_sec_sessions">Active sessions</string>
     <string name="tg_sec_twostep">Two-step verification</string>

@@ -51,7 +51,7 @@
     <string name="tg_sec_quick_reply">Permitir la respuesta rápida desde las notificaciones con el bloqueo activo</string>
     <string name="tg_sec_notify_note">Desactivados por defecto: con un bloqueo, una notificación solo dice que hay un mensaje nuevo y no se responde sin abrir la app. Los chats secretos nunca muestran texto.</string>
     <string name="tg_sec_secure">Ocultar la app de capturas y apps recientes</string>
-    <string name="tg_sec_secure_note">Activado por defecto. Los chats secretos siempre están ocultos y, con el bloqueo cerrado o la app fuera de vista con un bloqueo, la ventana se oculta elijas lo que elijas.</string>
+    <string name="tg_sec_secure_note">Desactivado por defecto: las capturas están permitidas. Los chats secretos siempre están ocultos y, con el bloqueo cerrado o la app fuera de vista con un bloqueo, la ventana se oculta elijas lo que elijas.</string>
     <string name="tg_sec_on">Sí</string>
     <string name="tg_sec_sessions">Sesiones activas</string>
     <string name="tg_sec_twostep">Verificación en dos pasos</string>

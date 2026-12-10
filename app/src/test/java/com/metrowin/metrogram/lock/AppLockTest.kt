@@ -72,10 +72,11 @@ class AppLockTest {
     fun theDefaultTimeIsOneMinute() = assertEquals(AutoLock.Minute, SecurityPrefs.autoLock(context))
 
     @Test
-    fun theWindowIsSecureByDefaultAndWhenTheChoiceIsOffOnlyForTheReasonsThatForceIt() {
-        assertTrue(ScreenGuard.shouldSecure(context, locked = false, forced = false, foreground = true))
+    fun theWindowIsOpenToScreenshotsByDefaultAndSecureOnlyByChoiceOrForTheReasonsThatForceIt() {
+        assertFalse("screenshots are allowed by default", ScreenGuard.shouldSecure(context, locked = false, forced = false, foreground = true))
+        SecurityPrefs.setSecure(context, true)
+        assertTrue("by choice", ScreenGuard.shouldSecure(context, locked = false, forced = false, foreground = true))
         SecurityPrefs.setSecure(context, false)
-        assertFalse(ScreenGuard.shouldSecure(context, locked = false, forced = false, foreground = true))
         assertTrue("a secret chat", ScreenGuard.shouldSecure(context, locked = false, forced = true, foreground = true))
         assertTrue("the lock is closed", ScreenGuard.shouldSecure(context, locked = true, forced = false, foreground = true))
         assertFalse("out of sight, no lock set", ScreenGuard.shouldSecure(context, locked = false, forced = false, foreground = false))

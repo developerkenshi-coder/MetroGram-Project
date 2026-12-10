@@ -51,7 +51,7 @@
     <string name="tg_sec_quick_reply">Consenti la risposta rapida dalle notifiche con il blocco attivo</string>
     <string name="tg_sec_notify_note">Spenti di default: con un blocco impostato, una notifica dice solo che c’è un nuovo messaggio e non si risponde senza aprire l’app. Le chat segrete non mostrano mai le parole.</string>
     <string name="tg_sec_secure">Nascondi l’app da schermate e ultimi usati</string>
-    <string name="tg_sec_secure_note">Attivo di default. Le chat segrete sono sempre nascoste e, con il blocco chiuso o con l’app fuori vista e un blocco impostato, la finestra è nascosta comunque tu scelga.</string>
+    <string name="tg_sec_secure_note">Spento di default: le schermate sono permesse. Le chat segrete sono sempre nascoste e, con il blocco chiuso o con l’app fuori vista e un blocco impostato, la finestra è nascosta comunque tu scelga.</string>
     <string name="tg_sec_on">Sì</string>
     <string name="tg_sec_sessions">Sessioni attive</string>
     <string name="tg_sec_twostep">Verifica in due passaggi</string>

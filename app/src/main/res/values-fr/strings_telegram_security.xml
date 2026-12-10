@@ -51,7 +51,7 @@
     <string name="tg_sec_quick_reply">Autoriser la réponse rapide depuis les notifications quand le verrouillage est actif</string>
     <string name="tg_sec_notify_note">Désactivé par défaut : avec un verrouillage, une notification dit seulement qu’il y a un nouveau message et on n’y répond pas sans ouvrir l’appli. Les discussions secrètes n’affichent jamais le texte.</string>
     <string name="tg_sec_secure">Masquer l’appli des captures et des applis récentes</string>
-    <string name="tg_sec_secure_note">Activé par défaut. Les discussions secrètes sont toujours masquées et, verrouillage fermé ou appli hors de vue avec un verrouillage, la fenêtre est masquée quoi que tu choisisses.</string>
+    <string name="tg_sec_secure_note">Désactivé par défaut : les captures sont autorisées. Les discussions secrètes sont toujours masquées et, verrouillage fermé ou appli hors de vue avec un verrouillage, la fenêtre est masquée quoi que tu choisisses.</string>
     <string name="tg_sec_on">Oui</string>
     <string name="tg_sec_sessions">Sessions actives</string>
     <string name="tg_sec_twostep">Validation en deux étapes</string>

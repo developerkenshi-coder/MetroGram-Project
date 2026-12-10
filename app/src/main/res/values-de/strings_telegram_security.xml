@@ -51,7 +51,7 @@
     <string name="tg_sec_quick_reply">Schnellantwort aus Benachrichtigungen bei aktiver Sperre erlauben</string>
     <string name="tg_sec_notify_note">Standardmäßig aus: Bei gesetzter Sperre meldet eine Benachrichtigung nur eine neue Nachricht und lässt sich nicht beantworten, ohne die App zu öffnen. Geheime Chats zeigen nie Text.</string>
     <string name="tg_sec_secure">App in Screenshots und zuletzt verwendeten Apps verbergen</string>
-    <string name="tg_sec_secure_note">Standardmäßig an. Geheime Chats sind immer verborgen, und bei geschlossener Sperre oder aus dem Blick geratener App mit gesetzter Sperre ist das Fenster verborgen, was du hier auch wählst.</string>
+    <string name="tg_sec_secure_note">Standardmäßig aus: Screenshots sind erlaubt. Geheime Chats sind immer verborgen, und bei geschlossener Sperre oder aus dem Blick geratener App mit gesetzter Sperre ist das Fenster verborgen, was du hier auch wählst.</string>
     <string name="tg_sec_on">An</string>
     <string name="tg_sec_sessions">Aktive Sitzungen</string>
     <string name="tg_sec_twostep">Bestätigung in zwei Schritten</string>

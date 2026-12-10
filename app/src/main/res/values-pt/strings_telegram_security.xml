@@ -51,7 +51,7 @@
     <string name="tg_sec_quick_reply">Permitir a resposta rápida a partir das notificações com o bloqueio ativo</string>
     <string name="tg_sec_notify_note">Desativado por omissão: com um bloqueio, uma notificação só diz que há uma mensagem nova e não se responde sem abrir o app. As conversas secretas nunca mostram texto.</string>
     <string name="tg_sec_secure">Ocultar o app de capturas e apps recentes</string>
-    <string name="tg_sec_secure_note">Ativo por omissão. As conversas secretas estão sempre ocultas e, com o bloqueio fechado ou o app fora de vista com um bloqueio, a janela fica oculta seja qual for a sua escolha.</string>
+    <string name="tg_sec_secure_note">Desativado por omissão: as capturas são permitidas. As conversas secretas estão sempre ocultas e, com o bloqueio fechado ou o app fora de vista com um bloqueio, a janela fica oculta seja qual for a sua escolha.</string>
     <string name="tg_sec_on">Sim</string>
     <string name="tg_sec_sessions">Sessões ativas</string>
     <string name="tg_sec_twostep">Verificação em dois passos</string>
