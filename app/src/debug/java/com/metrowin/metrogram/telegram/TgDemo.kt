@@ -152,7 +152,14 @@ class TgDemo : TdGateway {
             id = 77; question = TdApi.FormattedText("Where do we meet?", emptyArray()); type = TdApi.PollTypeRegular(); isAnonymous = true; totalVoterCount = 0
             options = arrayOf("The lake", "The old mill", "My place").mapIndexed { i, t -> TdApi.PollOption().apply { this.id = "$i"; text = TdApi.FormattedText(t, emptyArray()) } }.toTypedArray()
         }
+        val tracked = TdApi.LinkPreview().apply {
+            url = "https://shop.example.com/p?id=7&utm_source=tg&fbclid=abc"; displayUrl = "shop.example.com/p"; siteName = "Example Shop"; title = "A lamp"
+            description = TdApi.FormattedText("The link carries tracking: the question shows the real site and the clean address.", emptyArray()); type = TdApi.LinkPreviewTypeUnsupported()
+        }
         return listOf(
+            // L8: a link with tracking, and a program that wears the name of an invoice (it asks before it opens).
+            media(48, chat, TdApi.MessageText(TdApi.FormattedText("Offer: https://shop.example.com/p?id=7&utm_source=tg&fbclid=abc", emptyArray()), tracked, null), ago = 2),
+            media(47, chat, TdApi.MessageDocument(TdApi.Document("invoice.pdf.exe", "application/pdf", null, null, file(231, 250_000)), none), ago = 3),
             // L4: a long post (the reader), a place shared live, a quiz of mine that can be closed, and a public poll that shows who voted.
             media(46, chat, TdApi.MessageText(TdApi.FormattedText(longPost(), emptyArray()), null, null), ago = 5),
             media(45, chat, TdApi.MessageLiveLocation(TdApi.LiveLocation(TdApi.Location(45.4641, 9.1919, 0.0), 900, 0, 0), 900), out = true, ago = 8),
@@ -281,6 +288,9 @@ class TgDemo : TdGateway {
                     chat(6, "Makers forum", 10, text(15, 6, "New rules in Rules", false, 7000, from = 6), type = TdApi.ChatTypeSupergroup(6, false)),
                     chat(7, "Eve Secret", 70, text(16, 7, "Same place, same time", false, 600), type = TdApi.ChatTypeSecret(3, 7)),
                     chat(8, "Demo Bot", 80, text(60, 8, "Hi, I am a demo bot. Try the buttons.", false, 200), type = TdApi.ChatTypePrivate(8)).apply { replyMarkupMessageId = 61 },
+                    // L8: a stranger who wrote first with a fraud-like message and a bank-like link (the bar of Telegram offers to report or block); in the box of requests when it is on.
+                    chat(9, "Postepay Assistenza", 85, text(70, 9, "Your card is blocked. Verify now: https://postepay-verifica.com/x?utm_source=sms", false, 100, from = 9), unread = 1)
+                        .apply { actionBar = TdApi.ChatActionBarReportAddBlock(false, TdApi.AccountInfo(11, 2026, "NG", 0, 0)) },
                     chat(DEMO_ME, "Saved Messages", 5, text(17, DEMO_ME, "The ridge path: start at the old mill", true, 50000, from = DEMO_ME)),
                 ).also { demoWriting(it) }.also { queue.trySend(TdApi.UpdateSecretChat(demoSecret())) }.forEach { queue.trySend(TdApi.UpdateNewChat(it)) }
                 queue.trySend(TdApi.UpdateUser(botUser()))
@@ -302,7 +312,7 @@ class TgDemo : TdGateway {
         is TdApi.SendMessage -> echo(function.chatId, function.inputMessageContent)
         is TdApi.SendMessageAlbum -> TdApi.Messages(function.inputMessageContents.size, function.inputMessageContents.map { echo(function.chatId, it, 4242) }.toTypedArray())
         is TdApi.CancelDownloadFile -> { queue.trySend(TdApi.UpdateFile(file(function.fileId, 900_000, 0))); TdApi.Ok() }
-        is TdApi.GetChatHistory -> if (function.chatId == 8L) TdApi.Messages(2, if (function.fromMessageId != 0L) emptyArray() else botHistory().toTypedArray()) else if (function.chatId == 3L || function.chatId == 4L) TdApi.Messages(2, if (function.fromMessageId != 0L) emptyArray() else groupPosts(function.chatId).toTypedArray()) else if (function.fromMessageId != 0L) TdApi.Messages(0, emptyArray()) else TdApi.Messages(
+        is TdApi.GetChatHistory -> if (function.chatId == 9L) TdApi.Messages(1, if (function.fromMessageId != 0L) emptyArray() else arrayOf(text(70, 9, "Your card is blocked. Verify now: https://postepay-verifica.com/x?utm_source=sms", false, 100, from = 9))) else if (function.chatId == 8L) TdApi.Messages(2, if (function.fromMessageId != 0L) emptyArray() else botHistory().toTypedArray()) else if (function.chatId == 3L || function.chatId == 4L) TdApi.Messages(2, if (function.fromMessageId != 0L) emptyArray() else groupPosts(function.chatId).toTypedArray()) else if (function.fromMessageId != 0L) TdApi.Messages(0, emptyArray()) else TdApi.Messages(
             8 + (if (function.chatId == 1L) 17 else 0),
             (if (function.chatId == 1L) mediaHistory(1).toTypedArray() else emptyArray()) + arrayOf(
                 // L7: messages of only emoji are drawn large; a link in a message opens in a tab or in the browser, as chosen in "look and gestures".
