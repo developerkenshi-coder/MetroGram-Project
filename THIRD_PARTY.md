@@ -24,6 +24,10 @@ Licence: Apache License 2.0. <https://github.com/zxing/zxing>
 The libraries of Google and JetBrains the interface is built on (`androidx.activity`, `androidx.core`, `androidx.lifecycle`, `androidx.compose.*`, `kotlinx-coroutines-android`, the Kotlin standard library).
 Licence: Apache License 2.0.
 
+## Custom Tabs (no library)
+
+The option "links in a tab over the app" asks the browser for a Custom Tab with the documented extras of its protocol (`android.support.customtabs.extra.SESSION` and `...TOOLBAR_COLOR`, see `TgLinks`). `androidx.browser` (Apache License 2.0) is not used, so nothing new is shipped and no dependency is added to the verification file.
+
 ## Selawik (font)
 
 `app/src/main/res/font/selawik_*.ttf` are Selawik Light, Regular and Semibold (`selawkl.ttf`, `selawk.ttf`, `selawksb.ttf` of release 1.01 of

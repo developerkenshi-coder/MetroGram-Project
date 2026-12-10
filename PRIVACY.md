@@ -12,6 +12,7 @@ MetroGram is an unofficial Telegram client. It is free software (GPL-3.0); you c
 - Photos you send are redrawn without EXIF data (no location in them); the app says so before sending.
 - **Bot mini apps** open a web page of the bot owner, never of this app: only after a question, only public `https` addresses, in a separate process without any bridge to the data of the app, and with cache, cookies and storage cleared on close. The page sees what any web page sees (your IP address, what you type in it) and Telegram gives the bot the data that says who you are. Do not open mini apps of bots you do not trust.
 - **Translations** are made by Telegram's own translator (the text goes to Telegram, as the message already did), never for secret chats, and are not saved. GIF search goes through Telegram's search bot.
+- **Links** open outside the app, after a question that shows the whole address: in your browser, or (an option, off by default) in a tab that your browser draws over the app (Custom Tabs). Either way the page is loaded by your browser, with its own storage and cookies; the app loads no web page of its own for a link, and shows only `http` and `https` addresses.
 
 ## Permissions and why
 
@@ -40,6 +41,7 @@ The camera needs no permission (the system camera app takes the picture); pictur
 - Secret chats exist only on this phone, and the app keeps their screen protected (no screenshots, nothing in Recents) and never shows them in a notification.
 - No message text, name or number is written in the logs.
 - Accounts: with more than one account each one has its own TDLib database and key, and the list of accounts is sealed with the Keystore like the rest. Your favorites and the birthdays of your contacts are kept only on the phone, sealed; the daily birthday reminder is a local notification and sends nothing. Logging out with deletion and the panic wipe leave every account and erase all of it.
+- Look and gestures: the choices (background, text size, corners, emoji, how links open, the gestures, the keys) are plain preferences with nothing private in them, and the picture you choose as a background is kept in the private folder, cut down to 1280 pixels (not sealed: it is a wallpaper, and it goes with the delete of local data); the background of a single chat is kept in the sealed local data. The disguise is the state of the icon in the system, not data of the app: it stays after a wipe, and you undo it in the same page. Shake and the volume keys are read only while a chat is open and the choice is on; the shake reads the accelerometer (no permission), keeps no reading and sends nothing.
 
 ## How to delete it
 
@@ -59,6 +61,7 @@ MetroGram è un client Telegram non ufficiale. È software libero (GPL-3.0): si 
 - Le foto inviate sono ridisegnate senza dati EXIF (niente posizione); l'app lo dice prima di inviare.
 - **Le mini app dei bot** aprono una pagina web di chi gestisce il bot, mai di questa app: solo dopo una domanda, solo indirizzi `https` pubblici, in un processo a parte senza alcun ponte verso i dati dell'app, con cache, cookie e archivio cancellati alla chiusura. La pagina vede ciò che vede ogni pagina web (il tuo indirizzo IP, ciò che scrivi) e Telegram dà al bot i dati che dicono chi sei. Non aprire mini app di bot di cui non ti fidi.
 - **Le traduzioni** le fa il traduttore di Telegram (il testo va a Telegram, come già il messaggio), mai per le chat segrete, e non si salvano. La ricerca delle GIF passa dal bot di ricerca di Telegram.
+- **I link** si aprono fuori dall'app, dopo una domanda che mostra l'indirizzo intero: nel browser, o (un'opzione, spenta di base) in una scheda che il browser disegna sopra l'app (Custom Tabs). In ogni caso la pagina la carica il tuo browser, con la sua memoria e i suoi cookie; l'app non carica da sé pagine web per un link, e mostra solo indirizzi `http` e `https`.
 
 ## Permessi e perché
 
@@ -87,6 +90,7 @@ La fotocamera non chiede permessi (scatta l'app fotocamera di sistema); foto e f
 - Le chat segrete esistono solo su questo telefono; l'app ne tiene protetto lo schermo (niente schermate, niente anteprima in Recenti) e non le mostra mai in una notifica.
 - Nei log non finisce testo di messaggi, nomi o numeri.
 - Account: con più di un account ognuno ha il suo database TDLib e la sua chiave, e l'elenco degli account è sigillato col Keystore come il resto. I preferiti e i compleanni dei contatti stanno solo sul telefono, sigillati; il promemoria giornaliero dei compleanni è una notifica locale e non invia nulla. L'uscita con cancellazione e la cancellazione di panico escono da tutti gli account e cancellano tutto.
+- Aspetto e gesti: le scelte (sfondo, dimensione del testo, angoli, emoji, come si aprono i link, i gesti, i tasti) sono semplici preferenze senza nulla di privato, e l'immagine scelta come sfondo sta nella cartella privata, ridotta a 1280 pixel (non sigillata: è uno sfondo, e va via con la cancellazione dei dati locali); lo sfondo di una singola chat sta nei dati locali sigillati. La mimetizzazione è lo stato dell'icona nel sistema, non un dato dell'app: resta dopo una cancellazione e si annulla nella stessa pagina. Lo scossone e i tasti del volume si leggono solo con una chat aperta e la scelta accesa; lo scossone legge l'accelerometro (nessun permesso), non conserva letture e non invia nulla.
 
 ## Come cancellarli
 
