@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l10_title">Daten und Integrationen</string>
+    <string name="tg_l10_intro">Alles hier bleibt auf diesem Telefon. Nichts wird an andere gesendet, außer dort, wo du eine Datei oder eine andere App wählst.</string>
+    <string name="tg_l10_working">Einen Moment…</string>
+    <string name="tg_l10_pass_hint">Passphrase</string>
+    <string name="tg_l10_pass_short">Mindestens %d Zeichen.</string>
+    <string name="tg_l10_backup_title">Sicherung der Einstellungen</string>
+    <string name="tg_l10_backup_intro">Eine Datei mit Einstellungen, Etiketten und privaten Notizen, mit einer Passphrase verschlüsselt (AES-256, Schlüssel aus PBKDF2 mit 600.000 Runden). Bewahre sie auf, wo du willst.</string>
+    <string name="tg_l10_backup_what">Nicht enthalten: der Sperrcode, die Sicherheitseinstellungen, die Proxys sowie die Nachrichten und Dateien deiner Chats (die verwahrt Telegram).</string>
+    <string name="tg_l10_backup_save">Sicherung in Datei speichern</string>
+    <string name="tg_l10_backup_restore">Aus Datei wiederherstellen</string>
+    <string name="tg_l10_backup_saved">Gespeichert.</string>
+    <string name="tg_l10_backup_not_saved">Nicht gespeichert.</string>
+    <string name="tg_l10_backup_restored">Wiederhergestellt. Einstellungen, Etiketten und Notizen sind die der Datei.</string>
+    <string name="tg_l10_backup_wrong">Diese Passphrase öffnet die Datei nicht. Es wurde nichts geändert.</string>
+    <string name="tg_l10_backup_not">Das ist keine MetroGram-Sicherung. Es wurde nichts geändert.</string>
+    <string name="tg_l10_backup_unreadable">Die Datei konnte nicht gelesen werden.</string>
+    <string name="tg_l10_backup_lost">Die Passphrase wird nirgends gespeichert: Wenn du sie verlierst, lässt sich die Datei nicht mehr öffnen.</string>
+</resources>

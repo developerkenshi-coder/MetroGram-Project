@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l10_title">Datos e integraciones</string>
+    <string name="tg_l10_intro">Todo esto se queda en este teléfono. No se envía nada a nadie, salvo donde tú eliges un archivo u otra app.</string>
+    <string name="tg_l10_working">Un momento…</string>
+    <string name="tg_l10_pass_hint">Frase de paso</string>
+    <string name="tg_l10_pass_short">Al menos %d caracteres.</string>
+    <string name="tg_l10_backup_title">Copia de las opciones</string>
+    <string name="tg_l10_backup_intro">Un archivo con tus ajustes, etiquetas y notas privadas, cifrado con una frase de paso (AES-256, clave de PBKDF2 con 600.000 vueltas). Guárdalo donde quieras.</string>
+    <string name="tg_l10_backup_what">No incluye: el código de bloqueo, las opciones de seguridad, los proxies, ni los mensajes y archivos de tus chats (los guarda Telegram).</string>
+    <string name="tg_l10_backup_save">Guardar la copia en un archivo</string>
+    <string name="tg_l10_backup_restore">Restaurar desde un archivo</string>
+    <string name="tg_l10_backup_saved">Guardado.</string>
+    <string name="tg_l10_backup_not_saved">No guardado.</string>
+    <string name="tg_l10_backup_restored">Restaurado. Los ajustes, etiquetas y notas son los del archivo.</string>
+    <string name="tg_l10_backup_wrong">Esa frase no abre el archivo. No se cambió nada.</string>
+    <string name="tg_l10_backup_not">Esto no es una copia de MetroGram. No se cambió nada.</string>
+    <string name="tg_l10_backup_unreadable">No se pudo leer el archivo.</string>
+    <string name="tg_l10_backup_lost">La frase no se guarda en ningún sitio: si la pierdes, el archivo ya no se abre.</string>
+</resources>

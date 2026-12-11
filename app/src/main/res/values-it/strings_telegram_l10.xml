@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l10_title">Dati e integrazioni</string>
+    <string name="tg_l10_intro">Tutto qui resta su questo telefono. Niente va a nessuno, tranne dove scegli tu un file o un\'altra app.</string>
+    <string name="tg_l10_working">Un momento…</string>
+    <string name="tg_l10_pass_hint">Frase d\'accesso</string>
+    <string name="tg_l10_pass_short">Almeno %d caratteri.</string>
+    <string name="tg_l10_backup_title">Backup delle scelte</string>
+    <string name="tg_l10_backup_intro">Un file con impostazioni, etichette e note private, cifrato con una frase d\'accesso (AES-256, chiave da PBKDF2 con 600.000 giri). Conservalo dove vuoi.</string>
+    <string name="tg_l10_backup_what">Non ci sono: il codice di blocco, le scelte di sicurezza, i proxy, e i messaggi e i file delle chat (li tiene Telegram).</string>
+    <string name="tg_l10_backup_save">Salva il backup in un file</string>
+    <string name="tg_l10_backup_restore">Ripristina da un file</string>
+    <string name="tg_l10_backup_saved">Salvato.</string>
+    <string name="tg_l10_backup_not_saved">Non salvato.</string>
+    <string name="tg_l10_backup_restored">Ripristinato. Impostazioni, etichette e note sono quelle del file.</string>
+    <string name="tg_l10_backup_wrong">Questa frase non apre il file. Non è cambiato nulla.</string>
+    <string name="tg_l10_backup_not">Questo non è un backup di MetroGram. Non è cambiato nulla.</string>
+    <string name="tg_l10_backup_unreadable">Non riesco a leggere il file.</string>
+    <string name="tg_l10_backup_lost">La frase non è salvata da nessuna parte: se la perdi, il file non si apre più.</string>
+</resources>

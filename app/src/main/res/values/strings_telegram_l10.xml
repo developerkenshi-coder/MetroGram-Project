@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l10_title">Data and integrations</string>
+    <string name="tg_l10_intro">Everything here stays on this phone. Nothing is sent to anyone except where you choose a file or another app.</string>
+    <string name="tg_l10_working">Working…</string>
+    <string name="tg_l10_pass_hint">Passphrase</string>
+    <string name="tg_l10_pass_short">At least %d characters.</string>
+    <string name="tg_l10_backup_title">Backup of choices</string>
+    <string name="tg_l10_backup_intro">One file with your settings, labels and private notes, sealed with a passphrase (AES-256, key from PBKDF2 with 600,000 rounds). Keep it where you like.</string>
+    <string name="tg_l10_backup_what">Not in it: the lock code, the safety choices, the proxies, and the messages and files of your chats (Telegram keeps those).</string>
+    <string name="tg_l10_backup_save">Save the backup to a file</string>
+    <string name="tg_l10_backup_restore">Put back from a file</string>
+    <string name="tg_l10_backup_saved">Saved.</string>
+    <string name="tg_l10_backup_not_saved">Not saved.</string>
+    <string name="tg_l10_backup_restored">Put back. Your settings, labels and notes are the ones of the file.</string>
+    <string name="tg_l10_backup_wrong">That passphrase does not open this file. Nothing was changed.</string>
+    <string name="tg_l10_backup_not">This is not a backup of MetroGram. Nothing was changed.</string>
+    <string name="tg_l10_backup_unreadable">The file could not be read.</string>
+    <string name="tg_l10_backup_lost">The passphrase is not kept anywhere: if you lose it, the file cannot be opened.</string>
+</resources>

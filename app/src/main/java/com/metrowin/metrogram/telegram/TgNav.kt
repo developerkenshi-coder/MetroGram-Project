@@ -64,6 +64,10 @@ sealed interface TgRoute {
     data object LinkDevice : TgRoute
     data object Birthdays : TgRoute
 
+    /** Data and integrations (L10): the hub, and the backup of the choices. */
+    data object Tools : TgRoute
+    data object Backup : TgRoute
+
     /** The timeline of a chat (days, the same day of other years, a date to go to), and its search by type and by person. */
     data class Timeline(val id: Long, val day: Long = 0) : TgRoute
     data class Find(val id: Long) : TgRoute
@@ -109,6 +113,8 @@ sealed interface TgRoute {
         Look -> "lok"
         Guard -> "gua"
         MsgRequests -> "mrq"
+        Tools -> "tls"
+        Backup -> "bak"
         is Timeline -> "tl:$id:$day"
         is Find -> "fd:$id"
         is Requests -> "rq:$id"
@@ -156,6 +162,8 @@ sealed interface TgRoute {
                 "lok" -> Look
                 "gua" -> Guard
                 "mrq" -> MsgRequests
+                "tls" -> Tools
+                "bak" -> Backup
                 "tl" -> id?.let { Timeline(it, p.getOrNull(2)?.toLongOrNull() ?: 0) }
                 "fd" -> id?.let(::Find)
                 "rq" -> id?.let(::Requests)
