@@ -126,6 +126,9 @@ class TgSession(
     val info = TgInfo(store)
     val admin = TgAdmin(store)
 
+    /** The export of a chat to a file (idea 64). */
+    val export = TgExport(store)
+
     /** Devices, two steps, privacy, blocked people, proxies and space. */
     val account = TgAccount(store)
 

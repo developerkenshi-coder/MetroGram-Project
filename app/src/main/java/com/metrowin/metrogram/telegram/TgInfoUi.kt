@@ -210,6 +210,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
         MetroButton(stringResource(if (fav) R.string.tg_m_fav_off else R.string.tg_m_fav_on), Modifier.fillMaxWidth().testTag("tg:info:fav"), if (fav) ButtonRole.Primary else ButtonRole.Normal) { s.store.box.favorite(chatId, !fav) }
         MetroButton(stringResource(R.string.tg_o_timeline), Modifier.fillMaxWidth().testTag("tg:info:timeline"), onClick = onTimeline)
         MetroButton(stringResource(R.string.tg_o_find), Modifier.fillMaxWidth().testTag("tg:info:find"), onClick = onFind)
+        MetroButton(stringResource(R.string.tg_l10_export_title), Modifier.fillMaxWidth().testTag("tg:info:export")) { onRoute(TgRoute.Export(chatId)) }
 
         if ((d.kind == TgChatKind.Group || d.kind == TgChatKind.Channel) && d.canSeeMembers && (d.kind == TgChatKind.Group || d.rights.role == TgRole.Owner || d.rights.role == TgRole.Admin)) {
             MetroButton(stringResource(R.string.tg_g_members), Modifier.fillMaxWidth().testTag("tg:info:members"), onClick = onMembers)

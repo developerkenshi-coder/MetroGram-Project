@@ -17,4 +17,14 @@
     <string name="tg_l10_backup_not">Esto no es una copia de MetroGram. No se cambió nada.</string>
     <string name="tg_l10_backup_unreadable">No se pudo leer el archivo.</string>
     <string name="tg_l10_backup_lost">La frase no se guarda en ningún sitio: si la pierdes, el archivo ya no se abre.</string>
+    <string name="tg_l10_export_title">Exportar este chat</string>
+    <string name="tg_l10_export_intro">Escribe los mensajes de este chat en un archivo: texto simple, página web (HTML) o JSON. Tú eliges dónde va.</string>
+    <string name="tg_l10_export_seal">Cifrar el archivo con una frase de paso</string>
+    <string name="tg_l10_export_go">Exportar</string>
+    <string name="tg_l10_export_me">Yo</string>
+    <string name="tg_l10_export_progress">%d mensajes leídos…</string>
+    <string name="tg_l10_export_done">El archivo está escrito.</string>
+    <string name="tg_l10_export_cut">Este chat tiene más de 20.000 mensajes: en el archivo solo están los últimos 20.000.</string>
+    <string name="tg_l10_export_refused">Telegram no permite guardar este chat (contenido protegido o chat secreto). No se exportó nada.</string>
+    <string name="tg_l10_export_note">Solo van las palabras: una foto o un archivo aparece con su tipo y su pie, los archivos en sí no se copian. Un archivo sin cifrar lo lee cualquiera que lo encuentre.</string>
 </resources>

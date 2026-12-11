@@ -153,6 +153,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.Look -> TgLookPage()
                         TgRoute.Tools -> TgToolsPage(onRoute = ::push)
                         TgRoute.Backup -> TgBackupPage(s.store.local)
+                        is TgRoute.Export -> TgExportPage(r.id, s)
                         TgRoute.Guard -> TgGuardPage(s, onRequests = { push(TgRoute.MsgRequests) })
                         TgRoute.MsgRequests -> TgRequestsPage(s, onOpen = ::jump)
                         TgRoute.TwoStep -> Over { TgTwoStepPage(s) }

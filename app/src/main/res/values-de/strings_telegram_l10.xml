@@ -17,4 +17,14 @@
     <string name="tg_l10_backup_not">Das ist keine MetroGram-Sicherung. Es wurde nichts geändert.</string>
     <string name="tg_l10_backup_unreadable">Die Datei konnte nicht gelesen werden.</string>
     <string name="tg_l10_backup_lost">Die Passphrase wird nirgends gespeichert: Wenn du sie verlierst, lässt sich die Datei nicht mehr öffnen.</string>
+    <string name="tg_l10_export_title">Diesen Chat exportieren</string>
+    <string name="tg_l10_export_intro">Schreibt die Nachrichten dieses Chats in eine Datei: Klartext, Webseite (HTML) oder JSON. Du wählst, wohin sie geht.</string>
+    <string name="tg_l10_export_seal">Datei mit Passphrase verschlüsseln</string>
+    <string name="tg_l10_export_go">Exportieren</string>
+    <string name="tg_l10_export_me">Ich</string>
+    <string name="tg_l10_export_progress">%d Nachrichten gelesen…</string>
+    <string name="tg_l10_export_done">Die Datei ist geschrieben.</string>
+    <string name="tg_l10_export_cut">Dieser Chat hat mehr als 20.000 Nachrichten: In der Datei sind nur die neuesten 20.000.</string>
+    <string name="tg_l10_export_refused">Telegram erlaubt das Speichern dieses Chats nicht (geschützter Inhalt oder geheimer Chat). Es wurde nichts exportiert.</string>
+    <string name="tg_l10_export_note">Nur der Text kommt hinein: Ein Foto oder eine Datei erscheint mit Art und Beschriftung, die Dateien selbst werden nicht kopiert. Eine unverschlüsselte Datei kann jeder lesen, der sie bekommt.</string>
 </resources>

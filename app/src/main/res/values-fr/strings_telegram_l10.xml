@@ -17,4 +17,14 @@
     <string name="tg_l10_backup_not">Ce n\'est pas une sauvegarde de MetroGram. Rien n\'a été changé.</string>
     <string name="tg_l10_backup_unreadable">Le fichier n\'a pas pu être lu.</string>
     <string name="tg_l10_backup_lost">La phrase n\'est gardée nulle part : si tu la perds, le fichier ne s\'ouvre plus.</string>
+    <string name="tg_l10_export_title">Exporter cette discussion</string>
+    <string name="tg_l10_export_intro">Écrit les messages de cette discussion dans un fichier : texte brut, page web (HTML) ou JSON. Tu choisis où il va.</string>
+    <string name="tg_l10_export_seal">Chiffrer le fichier avec une phrase secrète</string>
+    <string name="tg_l10_export_go">Exporter</string>
+    <string name="tg_l10_export_me">Moi</string>
+    <string name="tg_l10_export_progress">%d messages lus…</string>
+    <string name="tg_l10_export_done">Le fichier est écrit.</string>
+    <string name="tg_l10_export_cut">Cette discussion dépasse 20 000 messages : seuls les 20 000 derniers sont dans le fichier.</string>
+    <string name="tg_l10_export_refused">Telegram n\'autorise pas l\'enregistrement de cette discussion (contenu protégé ou discussion secrète). Rien n\'a été exporté.</string>
+    <string name="tg_l10_export_note">Seuls les mots y vont : une photo ou un fichier apparaît avec son type et sa légende, les fichiers eux-mêmes ne sont pas copiés. Un fichier non chiffré peut être lu par quiconque le trouve.</string>
 </resources>

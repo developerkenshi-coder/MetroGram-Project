@@ -17,4 +17,14 @@
     <string name="tg_l10_backup_not">Isto não é um backup do MetroGram. Nada foi alterado.</string>
     <string name="tg_l10_backup_unreadable">Não foi possível ler o arquivo.</string>
     <string name="tg_l10_backup_lost">A frase não é guardada em lugar nenhum: se você a perder, o arquivo não abre mais.</string>
+    <string name="tg_l10_export_title">Exportar esta conversa</string>
+    <string name="tg_l10_export_intro">Grava as mensagens desta conversa em um arquivo: texto simples, página web (HTML) ou JSON. Você escolhe onde vai.</string>
+    <string name="tg_l10_export_seal">Cifrar o arquivo com uma frase secreta</string>
+    <string name="tg_l10_export_go">Exportar</string>
+    <string name="tg_l10_export_me">Eu</string>
+    <string name="tg_l10_export_progress">%d mensagens lidas…</string>
+    <string name="tg_l10_export_done">O arquivo foi gravado.</string>
+    <string name="tg_l10_export_cut">Esta conversa tem mais de 20.000 mensagens: só as últimas 20.000 estão no arquivo.</string>
+    <string name="tg_l10_export_refused">O Telegram não permite salvar esta conversa (conteúdo protegido ou conversa secreta). Nada foi exportado.</string>
+    <string name="tg_l10_export_note">Só vão as palavras: uma foto ou arquivo aparece com o tipo e a legenda, os arquivos em si não são copiados. Um arquivo sem cifra pode ser lido por quem o encontrar.</string>
 </resources>
