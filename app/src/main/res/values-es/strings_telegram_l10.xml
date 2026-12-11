@@ -88,4 +88,16 @@
     <string name="tg_l10_share_what">Compartido contigo: %1$d archivos, %2$d caracteres de texto.</string>
     <string name="tg_l10_share_asfile">Enviar las imágenes como archivos</string>
     <string name="tg_l10_share_ask">¿Enviar a %s?</string>
+    <string name="tg_l10_widget_section">Widget y mosaico rápido</string>
+    <string name="tg_l10_widget_note">El widget «Chats sin leer» va en la pantalla de inicio del teléfono. Cuenta los chats que no silenciaste. Mientras la app está bloqueada solo muestra «Bloqueado».</string>
+    <string name="tg_l10_widget_names">Mostrar los nombres de los chats en el widget</string>
+    <string name="tg_l10_widget_label">MetroGram chats sin leer</string>
+    <string name="tg_l10_widget_desc">Chats sin leer de MetroGram; nombres solo si lo permites.</string>
+    <string name="tg_l10_widget_locked">MetroGram: bloqueado</string>
+    <string name="tg_l10_widget_empty">Nada que leer</string>
+    <string name="tg_l10_widget_count">%1$d sin leer en %2$d chats</string>
+    <string name="tg_l10_widget_head">Chats sin leer</string>
+    <string name="tg_l10_widget_head_more">Chats sin leer (+%1$d más)</string>
+    <string name="tg_l10_qs_label">Mensajes guardados</string>
+    <string name="tg_l10_qs_note">Ajustes rápidos: edita el panel y añade «Mensajes guardados» para abrir ese chat con un toque. El mosaico tiene un título fijo y no muestra contenido.</string>
 </resources>

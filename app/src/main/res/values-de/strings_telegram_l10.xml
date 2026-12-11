@@ -88,4 +88,16 @@
     <string name="tg_l10_share_what">Mit dir geteilt: %1$d Dateien, %2$d Zeichen Text.</string>
     <string name="tg_l10_share_asfile">Bilder als Dateien senden</string>
     <string name="tg_l10_share_ask">An %s senden?</string>
+    <string name="tg_l10_widget_section">Widget und Schnellkachel</string>
+    <string name="tg_l10_widget_note">Das Widget «Ungelesene Chats» kommt auf den Startbildschirm. Es zählt die Chats, die du nicht stummgeschaltet hast. Solange die App gesperrt ist, zeigt es nur «Gesperrt».</string>
+    <string name="tg_l10_widget_names">Chat-Namen im Widget zeigen</string>
+    <string name="tg_l10_widget_label">MetroGram ungelesene Chats</string>
+    <string name="tg_l10_widget_desc">Ungelesene Chats von MetroGram; Namen nur, wenn du es erlaubst.</string>
+    <string name="tg_l10_widget_locked">MetroGram: gesperrt</string>
+    <string name="tg_l10_widget_empty">Nichts zu lesen</string>
+    <string name="tg_l10_widget_count">%1$d ungelesen in %2$d Chats</string>
+    <string name="tg_l10_widget_head">Ungelesene Chats</string>
+    <string name="tg_l10_widget_head_more">Ungelesene Chats (+%1$d weitere)</string>
+    <string name="tg_l10_qs_label">Gespeicherte Nachrichten</string>
+    <string name="tg_l10_qs_note">Schnelleinstellungen: Bearbeite das Panel und füge «Gespeicherte Nachrichten» hinzu, um den Chat mit einem Tipp zu öffnen. Die Kachel hat einen festen Titel und zeigt keinen Inhalt.</string>
 </resources>

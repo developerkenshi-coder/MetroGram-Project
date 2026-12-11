@@ -88,4 +88,16 @@
     <string name="tg_l10_share_what">Condiviso con te: %1$d file, %2$d caratteri di testo.</string>
     <string name="tg_l10_share_asfile">Invia le immagini come file</string>
     <string name="tg_l10_share_ask">Inviare a %s?</string>
+    <string name="tg_l10_widget_section">Widget e tile rapido</string>
+    <string name="tg_l10_widget_note">Il widget «Chat non lette» si mette nella schermata home del telefono. Conta le chat non silenziate. Mentre l\'app è bloccata mostra solo «Bloccato».</string>
+    <string name="tg_l10_widget_names">Mostra i nomi delle chat nel widget</string>
+    <string name="tg_l10_widget_label">MetroGram chat non lette</string>
+    <string name="tg_l10_widget_desc">Chat non lette di MetroGram; i nomi solo se li permetti.</string>
+    <string name="tg_l10_widget_locked">MetroGram: bloccato</string>
+    <string name="tg_l10_widget_empty">Niente da leggere</string>
+    <string name="tg_l10_widget_count">%1$d non letti in %2$d chat</string>
+    <string name="tg_l10_widget_head">Chat non lette</string>
+    <string name="tg_l10_widget_head_more">Chat non lette (+%1$d altre)</string>
+    <string name="tg_l10_qs_label">Messaggi salvati</string>
+    <string name="tg_l10_qs_note">Impostazioni rapide: modifica il pannello e aggiungi «Messaggi salvati» per aprire quella chat con un tocco. Il tile ha un titolo fisso e non mostra contenuti.</string>
 </resources>

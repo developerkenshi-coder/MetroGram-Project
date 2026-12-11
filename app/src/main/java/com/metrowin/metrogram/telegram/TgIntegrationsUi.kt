@@ -18,6 +18,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.metrowin.metrogram.R
 import com.metrowin.metrogram.notify.SharePrefs
+import com.metrowin.metrogram.notify.TgWidget
+import com.metrowin.metrogram.notify.WidgetOptions
+import com.metrowin.metrogram.notify.WidgetPrefs
 import com.metrowin.metrogram.notify.TileOptions
 import com.metrowin.metrogram.notify.TilePrefs
 import com.metrowin.metrogram.ui.MetroButton
@@ -65,5 +68,12 @@ internal fun TgIntegrationsPage(s: TgSession) {
             }
             PageNote(stringResource(R.string.tg_l10_share_direct_note), Modifier.testTag("tg:int:direct:note"))
         }
+
+        // ---- 92: the widget of unread chats and the quick settings tile
+        PageNote(stringResource(R.string.tg_l10_widget_section), Modifier.padding(top = 6.dp))
+        PageNote(stringResource(R.string.tg_l10_widget_note))
+        val widget by WidgetPrefs.flow(context).collectAsState()
+        Toggle(stringResource(R.string.tg_l10_widget_names), widget.names, "tg:int:wnames", Modifier.fillMaxWidth()) { WidgetPrefs.save(context, WidgetOptions(!widget.names)); TgWidget.refresh(context) }
+        PageNote(stringResource(R.string.tg_l10_qs_note), Modifier.testTag("tg:int:qs:note"))
     }
 }

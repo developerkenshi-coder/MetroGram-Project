@@ -15,6 +15,7 @@ import com.metrowin.metrogram.telegram.TgSession
 import com.metrowin.metrogram.telegram.chatOf
 import com.metrowin.metrogram.telegram.messages
 import com.metrowin.metrogram.telegram.textMsg
+import com.metrowin.metrogram.telegram.userOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -36,13 +37,15 @@ class NotifyOpenScreenTest {
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val td = FakeTd()
 
-    @After fun end() { scope.cancel(); TgOpen.chat.value = 0; TgOpen.compose.value = false; TgShare.clear() }
+    @After fun end() { scope.cancel(); TgOpen.chat.value = 0; TgOpen.compose.value = false; TgOpen.saved.value = false; TgShare.clear() }
 
     private fun start(known: Boolean = true) {
         td.answer = {
             when (it) {
                 is TdApi.LoadChats -> TdApi.Error(404, "Not Found")
-                is TdApi.GetChatHistory -> messages(textMsg(5, 1, "the words in the chat"))
+                is TdApi.GetChatHistory -> messages(textMsg(5, it.chatId, "the words in the chat"))
+                is TdApi.GetMe -> userOf(9, "Me")
+                is TdApi.CreatePrivateChat -> chatOf(9, "Saved messages")
                 is TdApi.GetContacts -> TdApi.Users(0, LongArray(0))
                 else -> null
             }
@@ -88,5 +91,15 @@ class NotifyOpenScreenTest {
         rule.onNodeWithTag("tg:share:what").assertIsDisplayed()
         rule.onNodeWithTag("tg:share:chat:1").assertIsDisplayed()
         assertTrue(td.sent.none { it is TdApi.SendMessage })
+    }
+
+    @Test
+    fun theQuickTileOpensTheChatWithOneself() {
+        start()
+        rule.runOnIdle { TgOpen.saved.value = true }
+        rule.waitForIdle()
+        assertTrue(!TgOpen.saved.value)
+        assertTrue(td.sent.any { it is TdApi.CreatePrivateChat && it.userId == 9L })
+        rule.onNodeWithText("the words in the chat").assertIsDisplayed()
     }
 }

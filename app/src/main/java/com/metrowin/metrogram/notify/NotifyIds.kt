@@ -3,6 +3,7 @@ package com.metrowin.metrogram.notify
 /** Names shared by the notifications, the receiver and the shortcuts. */
 object NotifyIds {
     const val ACTION_OPEN = "com.metrowin.metrogram.OPEN_CHAT"
+    const val ACTION_SAVED = "com.metrowin.metrogram.SAVED_MESSAGES"
     const val ACTION_NEW = "com.metrowin.metrogram.NEW_MESSAGE"
     const val ACTION_REPLY = "com.metrowin.metrogram.notify.REPLY"
     const val ACTION_READ = "com.metrowin.metrogram.notify.READ"

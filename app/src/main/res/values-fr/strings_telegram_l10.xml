@@ -88,4 +88,16 @@
     <string name="tg_l10_share_what">Partagé avec toi : %1$d fichiers, %2$d caractères de texte.</string>
     <string name="tg_l10_share_asfile">Envoyer les images comme fichiers</string>
     <string name="tg_l10_share_ask">Envoyer à %s ?</string>
+    <string name="tg_l10_widget_section">Widget et tuile rapide</string>
+    <string name="tg_l10_widget_note">Le widget « Discussions non lues » se met sur l\'écran d\'accueil du téléphone. Il compte les discussions non mises en sourdine. Tant que l\'appli est verrouillée, il n\'affiche que « Verrouillé ».</string>
+    <string name="tg_l10_widget_names">Afficher les noms des discussions dans le widget</string>
+    <string name="tg_l10_widget_label">MetroGram discussions non lues</string>
+    <string name="tg_l10_widget_desc">Discussions non lues de MetroGram ; noms seulement si tu les autorises.</string>
+    <string name="tg_l10_widget_locked">MetroGram : verrouillé</string>
+    <string name="tg_l10_widget_empty">Rien à lire</string>
+    <string name="tg_l10_widget_count">%1$d non lus dans %2$d discussions</string>
+    <string name="tg_l10_widget_head">Discussions non lues</string>
+    <string name="tg_l10_widget_head_more">Discussions non lues (+%1$d de plus)</string>
+    <string name="tg_l10_qs_label">Messages enregistrés</string>
+    <string name="tg_l10_qs_note">Réglages rapides : modifie le panneau et ajoute « Messages enregistrés » pour ouvrir cette discussion d\'un geste. La tuile a un titre fixe et n\'affiche aucun contenu.</string>
 </resources>

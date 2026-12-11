@@ -88,4 +88,16 @@
     <string name="tg_l10_share_what">Shared with you: %1$d files, %2$d characters of text.</string>
     <string name="tg_l10_share_asfile">Send pictures as files</string>
     <string name="tg_l10_share_ask">Send to %s?</string>
+    <string name="tg_l10_widget_section">Widget and quick tile</string>
+    <string name="tg_l10_widget_note">The widget \"Unread chats\" goes on the home screen of the phone. It counts the chats you did not mute. It shows nothing but \"Locked\" while the app is locked.</string>
+    <string name="tg_l10_widget_names">Show chat names in the widget</string>
+    <string name="tg_l10_widget_label">MetroGram unread chats</string>
+    <string name="tg_l10_widget_desc">Unread chats of MetroGram; names only if you allow them.</string>
+    <string name="tg_l10_widget_locked">MetroGram: locked</string>
+    <string name="tg_l10_widget_empty">Nothing to read</string>
+    <string name="tg_l10_widget_count">%1$d unread in %2$d chats</string>
+    <string name="tg_l10_widget_head">Unread chats</string>
+    <string name="tg_l10_widget_head_more">Unread chats (+%1$d more)</string>
+    <string name="tg_l10_qs_label">Saved messages</string>
+    <string name="tg_l10_qs_note">Quick settings: edit the panel and add \"Saved messages\" to open that chat in one tap. The tile has a fixed title and shows no content.</string>
 </resources>

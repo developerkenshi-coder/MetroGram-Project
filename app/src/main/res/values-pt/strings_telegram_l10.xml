@@ -88,4 +88,16 @@
     <string name="tg_l10_share_what">Compartilhado com você: %1$d arquivos, %2$d caracteres de texto.</string>
     <string name="tg_l10_share_asfile">Enviar as imagens como arquivos</string>
     <string name="tg_l10_share_ask">Enviar para %s?</string>
+    <string name="tg_l10_widget_section">Widget e bloco rápido</string>
+    <string name="tg_l10_widget_note">O widget «Conversas não lidas» vai na tela inicial do telefone. Conta as conversas que você não silenciou. Enquanto o app está bloqueado, mostra só «Bloqueado».</string>
+    <string name="tg_l10_widget_names">Mostrar os nomes das conversas no widget</string>
+    <string name="tg_l10_widget_label">MetroGram conversas não lidas</string>
+    <string name="tg_l10_widget_desc">Conversas não lidas do MetroGram; nomes só se você permitir.</string>
+    <string name="tg_l10_widget_locked">MetroGram: bloqueado</string>
+    <string name="tg_l10_widget_empty">Nada para ler</string>
+    <string name="tg_l10_widget_count">%1$d não lidas em %2$d conversas</string>
+    <string name="tg_l10_widget_head">Conversas não lidas</string>
+    <string name="tg_l10_widget_head_more">Conversas não lidas (+%1$d mais)</string>
+    <string name="tg_l10_qs_label">Mensagens salvas</string>
+    <string name="tg_l10_qs_note">Configurações rápidas: edite o painel e adicione «Mensagens salvas» para abrir essa conversa com um toque. O bloco tem um título fixo e não mostra conteúdo.</string>
 </resources>

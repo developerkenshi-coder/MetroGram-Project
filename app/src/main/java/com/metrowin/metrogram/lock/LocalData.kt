@@ -6,7 +6,7 @@ import com.metrowin.metrogram.telegram.Telegram
 
 /** Leaves the account and deletes what this app keeps on the phone, outside the database of TDLib (which Telegram's own log out wipes). */
 object LocalData {
-    private val prefs = listOf("tgnotify", "tgmedia", "tgsecurity", "tgproxy", "tgsafe", "tgtile", "tgshare")
+    private val prefs = listOf("tgnotify", "tgmedia", "tgsecurity", "tgproxy", "tgsafe", "tgtile", "tgshare", "tgwidget")
 
     /** Signs out every account at Telegram (TDLib then deletes its database and files), removes the code of the lock, the choices, the notifications and the temporary files. */
     fun wipe(context: Context, logOut: Boolean = true) {
@@ -18,6 +18,8 @@ object LocalData {
         com.metrowin.metrogram.notify.TilePrefs.reload(app)
         com.metrowin.metrogram.notify.SharePrefs.reload(app)
         com.metrowin.metrogram.telegram.TgShare.clear()
+        com.metrowin.metrogram.notify.WidgetPrefs.reload(app)
+        com.metrowin.metrogram.notify.TgWidget.erase(app)
         runCatching { NotificationManagerCompat.from(app).cancelAll() }
         app.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
         // The phrases kept for quick answers are the person's own words: they go with the rest.

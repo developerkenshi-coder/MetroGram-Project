@@ -17,6 +17,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.metrowin.metrogram.R
 import com.metrowin.metrogram.notify.TileOptions
 import com.metrowin.metrogram.notify.TilePrefs
+import com.metrowin.metrogram.notify.WidgetOptions
+import com.metrowin.metrogram.notify.WidgetPrefs
 import com.metrowin.metrogram.security.TgKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +27,7 @@ import org.drinkless.tdlib.TdApi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -42,7 +45,7 @@ class TgIntegrationsScreenTest {
     private val td = FakeTd()
     private val session = TgSession(scope, TgParams(1, "hash", "/db", "/files", "en", "P", "1", "1"), TgKey(ByteArray(32), fresh = false), {}, { td })
 
-    @Before fun clean() { TilePrefs.save(context, TileOptions()) }
+    @Before fun clean() { TilePrefs.save(context, TileOptions()); WidgetPrefs.save(context, WidgetOptions()) }
     @After fun end() = scope.cancel()
 
     private fun page() {
@@ -91,5 +94,16 @@ class TgIntegrationsScreenTest {
     fun aLongNameIsCut() {
         TilePrefs.save(context, TileOptions(0, "x".repeat(100) + "\n"))
         assertEquals(TilePrefs.MAX_TITLE, TilePrefs.load(context).title.length)
+    }
+
+    @Test
+    fun theWidgetShowsNoNamesUntilTheSwitchIsOnAndItsNoteIsThere() {
+        page()
+        assertFalse(WidgetPrefs.flow(context).value.names)
+        click("tg:int:wnames")
+        assertTrue(WidgetPrefs.flow(context).value.names)
+        click("tg:int:wnames")
+        assertFalse(WidgetPrefs.flow(context).value.names)
+        rule.onNodeWithTag("tg:int:qs:note").assertIsDisplayed()
     }
 }

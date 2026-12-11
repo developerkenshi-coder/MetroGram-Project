@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget of unread chats (idea 92): flat, black, a thin accent line; the style of the tiles. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tg_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF000000"
+    android:orientation="vertical"
+    android:padding="12dp">
+    <TextView
+        android:id="@+id/tg_widget_head"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-light"
+        android:maxLines="2"
+        android:textColor="#FF1BA1E2"
+        android:textSize="20sp" />
+    <TextView android:id="@+id/tg_widget_l1" style="@style/TgWidgetLine" />
+    <TextView android:id="@+id/tg_widget_l2" style="@style/TgWidgetLine" />
+    <TextView android:id="@+id/tg_widget_l3" style="@style/TgWidgetLine" />
+    <TextView android:id="@+id/tg_widget_l4" style="@style/TgWidgetLine" />
+    <TextView android:id="@+id/tg_widget_l5" style="@style/TgWidgetLine" />
+</LinearLayout>

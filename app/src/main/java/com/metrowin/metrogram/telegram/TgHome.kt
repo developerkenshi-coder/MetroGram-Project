@@ -129,6 +129,9 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
         }
         jump(id)
     }
+    // The quick settings tile "Saved messages": the chat with oneself opens (it is made if it is the first time).
+    val savedWanted by TgOpen.saved.collectAsState()
+    LaunchedEffect(savedWanted) { if (savedWanted) { TgOpen.saved.value = false; s.store.saved()?.let(::jump) } }
     CompositionLocalProvider(LocalTgStore provides s.store, LocalTgContent provides s.content) {
     // F1 or Ctrl+/: the page that lists the keys (idea 91).
     TgKeyHandler(TgShortcut.Help) { push(TgRoute.Look) }

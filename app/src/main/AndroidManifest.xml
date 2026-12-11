@@ -154,6 +154,21 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- The widget of unread chats (idea 92): the system sends it the update; it shows only numbers unless the person allowed names, and nothing while the app is locked. -->
+        <receiver android:name=".notify.TgWidgetProvider" android:label="@string/tg_l10_widget_label" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tg_widget_info" />
+        </receiver>
+        <!-- The quick settings tile "Saved messages": only opens the app on that chat (behind the lock of the app); its title is fixed and shows no content. -->
+        <service
+            android:name=".notify.SavedTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_saved"
+            android:label="@string/tg_l10_qs_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+
         <!-- The real time mode. Type specialUse: the other types do not fit (dataSync is for transfers and is cut after 6 hours on Android 15, remoteMessaging is for sending between devices):
              this keeps a connection to the servers of Telegram open so that messages arrive without FCM. Not exported; it stops itself when the account is not signed in. -->
         <service
