@@ -27,4 +27,16 @@
     <string name="tg_l10_export_cut">Este chat tiene más de 20.000 mensajes: en el archivo solo están los últimos 20.000.</string>
     <string name="tg_l10_export_refused">Telegram no permite guardar este chat (contenido protegido o chat secreto). No se exportó nada.</string>
     <string name="tg_l10_export_note">Solo van las palabras: una foto o un archivo aparece con su tipo y su pie, los archivos en sí no se copian. Un archivo sin cifrar lo lee cualquiera que lo encuentre.</string>
+    <string name="tg_l10_sa_title">Buscar en todos los chats</string>
+    <string name="tg_l10_sa_open">Buscar en todos los mensajes</string>
+    <string name="tg_l10_sa_intro">Una sola búsqueda en todos los chats: por palabras, tipo de contenido, persona y fecha. Las palabras que escribes no se guardan.</string>
+    <string name="tg_l10_sa_person">Parte de un nombre (autor o chat)</string>
+    <string name="tg_l10_sa_date">Escritos en los últimos</string>
+    <string name="tg_l10_sa_any">Siempre</string>
+    <string name="tg_l10_sa_today">Hoy</string>
+    <string name="tg_l10_sa_week">7 días</string>
+    <string name="tg_l10_sa_month">30 días</string>
+    <string name="tg_l10_sa_year">Año</string>
+    <string name="tg_l10_sa_offline">Sin conexión: la búsqueda mira solo lo que este teléfono tiene guardado.</string>
+    <string name="tg_l10_sa_local">Estos resultados vienen solo de este teléfono y pueden no cubrir todo el historial.</string>
 </resources>

@@ -27,4 +27,16 @@
     <string name="tg_l10_export_cut">Dieser Chat hat mehr als 20.000 Nachrichten: In der Datei sind nur die neuesten 20.000.</string>
     <string name="tg_l10_export_refused">Telegram erlaubt das Speichern dieses Chats nicht (geschützter Inhalt oder geheimer Chat). Es wurde nichts exportiert.</string>
     <string name="tg_l10_export_note">Nur der Text kommt hinein: Ein Foto oder eine Datei erscheint mit Art und Beschriftung, die Dateien selbst werden nicht kopiert. Eine unverschlüsselte Datei kann jeder lesen, der sie bekommt.</string>
+    <string name="tg_l10_sa_title">In allen Chats suchen</string>
+    <string name="tg_l10_sa_open">In allen Nachrichten suchen</string>
+    <string name="tg_l10_sa_intro">Eine Suche durch alle Chats: nach Wörtern, Inhaltsart, Person und Datum. Die eingegebenen Wörter werden nicht gespeichert.</string>
+    <string name="tg_l10_sa_person">Teil eines Namens (Autor oder Chat)</string>
+    <string name="tg_l10_sa_date">Geschrieben in den letzten</string>
+    <string name="tg_l10_sa_any">Immer</string>
+    <string name="tg_l10_sa_today">Heute</string>
+    <string name="tg_l10_sa_week">7 Tage</string>
+    <string name="tg_l10_sa_month">30 Tage</string>
+    <string name="tg_l10_sa_year">Jahr</string>
+    <string name="tg_l10_sa_offline">Keine Verbindung: Die Suche betrachtet nur, was dieses Telefon gespeichert hat.</string>
+    <string name="tg_l10_sa_local">Diese Ergebnisse stammen nur von diesem Telefon und decken evtl. nicht den ganzen Verlauf ab.</string>
 </resources>

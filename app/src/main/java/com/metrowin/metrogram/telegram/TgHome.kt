@@ -133,7 +133,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     PageSwitch(
         page = stack.lastOrNull(),
         onBack = { set(stack.dropLast(1)) },
-        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onOrganize = { push(TgRoute.Organize) }, onLater = { push(TgRoute.Later) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }, onMedia = { push(TgRoute.Media) }, onRich = { push(TgRoute.Rich) }, onProfile = { push(TgRoute.Profile) }, onBirthdays = { push(TgRoute.Birthdays) }, onLook = { push(TgRoute.Look) }, onRequests = { push(TgRoute.MsgRequests) }, onTools = { push(TgRoute.Tools) }) } },
+        list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onOrganize = { push(TgRoute.Organize) }, onLater = { push(TgRoute.Later) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }, onMedia = { push(TgRoute.Media) }, onRich = { push(TgRoute.Rich) }, onProfile = { push(TgRoute.Profile) }, onBirthdays = { push(TgRoute.Birthdays) }, onLook = { push(TgRoute.Look) }, onRequests = { push(TgRoute.MsgRequests) }, onTools = { push(TgRoute.Tools) }, onSearchAll = { push(TgRoute.SearchAll) }) } },
         detail = { r ->
             MetroFrame(ime = true) {
                 key(r) {
@@ -154,6 +154,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.Tools -> TgToolsPage(onRoute = ::push)
                         TgRoute.Backup -> TgBackupPage(s.store.local)
                         is TgRoute.Export -> TgExportPage(r.id, s)
+                        TgRoute.SearchAll -> TgSearchAllPage(s, offline, onOpen = ::jump)
                         TgRoute.Guard -> TgGuardPage(s, onRequests = { push(TgRoute.MsgRequests) })
                         TgRoute.MsgRequests -> TgRequestsPage(s, onOpen = ::jump)
                         TgRoute.TwoStep -> Over { TgTwoStepPage(s) }
@@ -208,7 +209,7 @@ internal fun ConnectionLine(offline: Boolean, connecting: Boolean, modifier: Mod
 @Composable
 private fun HomeList(
     state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession, onOpen: (Long) -> Unit, onNew: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onOrganize: () -> Unit, onLater: () -> Unit,
-    onDrafts: () -> Unit, onOutbox: () -> Unit, onMedia: () -> Unit, onRich: () -> Unit, onProfile: () -> Unit, onBirthdays: () -> Unit, onLook: () -> Unit, onRequests: () -> Unit, onTools: () -> Unit,
+    onDrafts: () -> Unit, onOutbox: () -> Unit, onMedia: () -> Unit, onRich: () -> Unit, onProfile: () -> Unit, onBirthdays: () -> Unit, onLook: () -> Unit, onRequests: () -> Unit, onTools: () -> Unit, onSearchAll: () -> Unit,
 ) {
     val store = s.store
     val pager = rememberPagerState { 3 }
@@ -245,6 +246,7 @@ private fun HomeList(
             ConnectionLine(offline, connecting)
             NoticeLine(store)
             if (searching && pager.currentPage < 2) MetroTextField(query, { query = it }, stringResource(R.string.tg_search), Modifier.padding(bottom = 6.dp).testTag("tg:search"))
+            if (searching && pager.currentPage == 0) MetroButton(stringResource(R.string.tg_l10_sa_open), Modifier.fillMaxWidth().padding(bottom = 6.dp).testTag("tg:search:all"), onClick = onSearchAll)
         }
         val reduced = LocalReduceMotion.current
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth().testTag("tg:pager")) { page ->

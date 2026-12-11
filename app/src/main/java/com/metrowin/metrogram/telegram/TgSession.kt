@@ -129,6 +129,9 @@ class TgSession(
     /** The export of a chat to a file (idea 64). */
     val export = TgExport(store)
 
+    /** The search through all the chats (idea 54). */
+    val searchAll = TgSearchAll(store)
+
     /** Devices, two steps, privacy, blocked people, proxies and space. */
     val account = TgAccount(store)
 

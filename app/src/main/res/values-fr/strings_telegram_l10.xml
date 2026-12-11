@@ -27,4 +27,16 @@
     <string name="tg_l10_export_cut">Cette discussion dépasse 20 000 messages : seuls les 20 000 derniers sont dans le fichier.</string>
     <string name="tg_l10_export_refused">Telegram n\'autorise pas l\'enregistrement de cette discussion (contenu protégé ou discussion secrète). Rien n\'a été exporté.</string>
     <string name="tg_l10_export_note">Seuls les mots y vont : une photo ou un fichier apparaît avec son type et sa légende, les fichiers eux-mêmes ne sont pas copiés. Un fichier non chiffré peut être lu par quiconque le trouve.</string>
+    <string name="tg_l10_sa_title">Chercher dans toutes les discussions</string>
+    <string name="tg_l10_sa_open">Chercher dans tous les messages</string>
+    <string name="tg_l10_sa_intro">Une seule recherche dans toutes les discussions : par mots, type de contenu, personne et date. Les mots saisis ne sont pas gardés.</string>
+    <string name="tg_l10_sa_person">Partie d\'un nom (auteur ou discussion)</string>
+    <string name="tg_l10_sa_date">Écrits ces derniers</string>
+    <string name="tg_l10_sa_any">Toujours</string>
+    <string name="tg_l10_sa_today">Aujourd\'hui</string>
+    <string name="tg_l10_sa_week">7 jours</string>
+    <string name="tg_l10_sa_month">30 jours</string>
+    <string name="tg_l10_sa_year">Année</string>
+    <string name="tg_l10_sa_offline">Pas de connexion : la recherche ne regarde que ce que ce téléphone a stocké.</string>
+    <string name="tg_l10_sa_local">Ces résultats viennent de ce téléphone seul et peuvent ne pas couvrir tout l\'historique.</string>
 </resources>

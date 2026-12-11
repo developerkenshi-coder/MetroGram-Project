@@ -27,4 +27,16 @@
     <string name="tg_l10_export_cut">Esta conversa tem mais de 20.000 mensagens: só as últimas 20.000 estão no arquivo.</string>
     <string name="tg_l10_export_refused">O Telegram não permite salvar esta conversa (conteúdo protegido ou conversa secreta). Nada foi exportado.</string>
     <string name="tg_l10_export_note">Só vão as palavras: uma foto ou arquivo aparece com o tipo e a legenda, os arquivos em si não são copiados. Um arquivo sem cifra pode ser lido por quem o encontrar.</string>
+    <string name="tg_l10_sa_title">Buscar em todas as conversas</string>
+    <string name="tg_l10_sa_open">Buscar em todas as mensagens</string>
+    <string name="tg_l10_sa_intro">Uma só busca em todas as conversas: por palavras, tipo de conteúdo, pessoa e data. As palavras digitadas não são guardadas.</string>
+    <string name="tg_l10_sa_person">Parte de um nome (autor ou conversa)</string>
+    <string name="tg_l10_sa_date">Escritos nos últimos</string>
+    <string name="tg_l10_sa_any">Sempre</string>
+    <string name="tg_l10_sa_today">Hoje</string>
+    <string name="tg_l10_sa_week">7 dias</string>
+    <string name="tg_l10_sa_month">30 dias</string>
+    <string name="tg_l10_sa_year">Ano</string>
+    <string name="tg_l10_sa_offline">Sem conexão: a busca olha só o que este telefone guardou.</string>
+    <string name="tg_l10_sa_local">Estes resultados vêm só deste telefone e podem não cobrir todo o histórico.</string>
 </resources>
