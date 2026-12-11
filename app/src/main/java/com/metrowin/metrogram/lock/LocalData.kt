@@ -25,6 +25,9 @@ object LocalData {
         com.metrowin.metrogram.telegram.TgLocalBook.of(app).wipe()
         com.metrowin.metrogram.telegram.TgLocalBook.reset()
         // The rules of download, favorite chats, the data counter and the place of the videos, the same way.
+        // The statistics of messages (counters only) go too.
+        com.metrowin.metrogram.telegram.TgActivityBook.of(app).wipe()
+        com.metrowin.metrogram.telegram.TgActivityBook.reset()
         com.metrowin.metrogram.telegram.TgMediaBoxBook.of(app).wipe()
         com.metrowin.metrogram.telegram.TgMediaBoxBook.reset()
         // The language of translations, the reading mode, the queue to read offline and the live locations, the same way; a share still running is told to stop first.

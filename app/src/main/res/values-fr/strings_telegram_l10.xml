@@ -39,4 +39,16 @@
     <string name="tg_l10_sa_year">Année</string>
     <string name="tg_l10_sa_offline">Pas de connexion : la recherche ne regarde que ce que ce téléphone a stocké.</string>
     <string name="tg_l10_sa_local">Ces résultats viennent de ce téléphone seul et peuvent ne pas couvrir tout l\'historique.</string>
+    <string name="tg_l10_act_title">Mes statistiques</string>
+    <string name="tg_l10_act_intro">Combien de messages tu reçois et envoies par jour, quelles discussions sont les plus actives et à quelles heures. Juste des compteurs, sur ce téléphone seul : ni texte, ni noms gardés, rien d\'envoyé.</string>
+    <string name="tg_l10_act_on">Compter mes messages</string>
+    <string name="tg_l10_act_off">Désactivé : rien n\'est compté. Active-le et le compte commence au prochain message.</string>
+    <string name="tg_l10_act_empty">Rien de compté pour l\'instant.</string>
+    <string name="tg_l10_act_totals">%1$d reçus, %2$d envoyés</string>
+    <string name="tg_l10_act_days">Messages par jour, %d derniers jours</string>
+    <string name="tg_l10_act_today">Aujourd\'hui : %d</string>
+    <string name="tg_l10_act_chats">Discussions les plus actives</string>
+    <string name="tg_l10_act_hours">Heures de la journée</string>
+    <string name="tg_l10_act_peak">Heure de pointe : %s</string>
+    <string name="tg_l10_act_erase">Effacer les statistiques</string>
 </resources>

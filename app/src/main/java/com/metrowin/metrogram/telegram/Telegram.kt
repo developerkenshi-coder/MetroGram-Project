@@ -42,6 +42,7 @@ object Telegram {
         notifier = TgNotifier(app, scope, s, { foreground })
         TileUnread(scope, s, TileUnread.real(app))
         TgShortcuts(app, scope, s)
+        TgActivityBook.of(app).let { a -> s.observe(a::onUpdate) }
         scope.launch { s.state.collect { if (it is TgAuth.Ready && !it.name.isNullOrBlank()) TgAccountBook.of(app).setName(slot, it.name) } }
         TgProxyRotation(scope, s, { TgPrefs.rotateProxy(app) })
     }

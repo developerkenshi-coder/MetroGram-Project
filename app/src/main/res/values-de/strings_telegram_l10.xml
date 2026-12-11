@@ -39,4 +39,16 @@
     <string name="tg_l10_sa_year">Jahr</string>
     <string name="tg_l10_sa_offline">Keine Verbindung: Die Suche betrachtet nur, was dieses Telefon gespeichert hat.</string>
     <string name="tg_l10_sa_local">Diese Ergebnisse stammen nur von diesem Telefon und decken evtl. nicht den ganzen Verlauf ab.</string>
+    <string name="tg_l10_act_title">Meine Statistik</string>
+    <string name="tg_l10_act_intro">Wie viele Nachrichten du pro Tag bekommst und sendest, welche Chats am aktivsten sind und zu welchen Stunden. Nur Zähler, nur auf diesem Telefon: kein Text, keine Namen gespeichert, nichts gesendet.</string>
+    <string name="tg_l10_act_on">Meine Nachrichten zählen</string>
+    <string name="tg_l10_act_off">Aus: Es wird nichts gezählt. Schalte es ein, und die Zählung beginnt mit der nächsten Nachricht.</string>
+    <string name="tg_l10_act_empty">Noch nichts gezählt.</string>
+    <string name="tg_l10_act_totals">%1$d empfangen, %2$d gesendet</string>
+    <string name="tg_l10_act_days">Nachrichten pro Tag, letzte %d Tage</string>
+    <string name="tg_l10_act_today">Heute: %d</string>
+    <string name="tg_l10_act_chats">Aktivste Chats</string>
+    <string name="tg_l10_act_hours">Stunden des Tages</string>
+    <string name="tg_l10_act_peak">Stärkste Stunde: %s</string>
+    <string name="tg_l10_act_erase">Statistik löschen</string>
 </resources>

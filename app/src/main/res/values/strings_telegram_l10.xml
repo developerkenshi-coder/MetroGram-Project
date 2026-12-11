@@ -39,4 +39,16 @@
     <string name="tg_l10_sa_year">Year</string>
     <string name="tg_l10_sa_offline">No connection: the search looks only at what this phone has stored.</string>
     <string name="tg_l10_sa_local">These results come from this phone only, and may not cover the whole history.</string>
+    <string name="tg_l10_act_title">My statistics</string>
+    <string name="tg_l10_act_intro">How many messages you get and send a day, which chats are busiest, and at which hours. Only counters, only on this phone: no text, no names kept, nothing sent.</string>
+    <string name="tg_l10_act_on">Count my messages</string>
+    <string name="tg_l10_act_off">Off: nothing is counted. Turn it on and the counting starts from the next message.</string>
+    <string name="tg_l10_act_empty">Nothing counted yet.</string>
+    <string name="tg_l10_act_totals">%1$d received, %2$d sent</string>
+    <string name="tg_l10_act_days">Messages a day, last %d days</string>
+    <string name="tg_l10_act_today">Today: %d</string>
+    <string name="tg_l10_act_chats">Busiest chats</string>
+    <string name="tg_l10_act_hours">Hours of the day</string>
+    <string name="tg_l10_act_peak">Busiest hour: %s</string>
+    <string name="tg_l10_act_erase">Erase the statistics</string>
 </resources>

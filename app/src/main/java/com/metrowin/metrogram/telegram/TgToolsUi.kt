@@ -37,6 +37,7 @@ internal fun TgToolsPage(onRoute: (TgRoute) -> Unit, extra: @Composable () -> Un
         MetroText(stringResource(R.string.tg_l10_title).lowercase(Locale.getDefault()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:tools:title"))
         PageNote(stringResource(R.string.tg_l10_intro))
         MetroButton(stringResource(R.string.tg_l10_sa_title), Modifier.fillMaxWidth().testTag("tg:tools:search")) { onRoute(TgRoute.SearchAll) }
+        MetroButton(stringResource(R.string.tg_l10_act_title), Modifier.fillMaxWidth().testTag("tg:tools:activity")) { onRoute(TgRoute.Activity) }
         MetroButton(stringResource(R.string.tg_l10_backup_title), Modifier.fillMaxWidth().testTag("tg:tools:backup")) { onRoute(TgRoute.Backup) }
         extra()
     }
