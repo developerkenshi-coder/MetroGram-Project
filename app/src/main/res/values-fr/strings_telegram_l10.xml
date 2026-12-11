@@ -51,4 +51,21 @@
     <string name="tg_l10_act_hours">Heures de la journée</string>
     <string name="tg_l10_act_peak">Heure de pointe : %s</string>
     <string name="tg_l10_act_erase">Effacer les statistiques</string>
+    <string name="tg_l10_diag_title">Diagnostic</string>
+    <string name="tg_l10_diag_intro">Ce que fait la connexion et ce qui attend. Utile quand quelque chose ne va pas, et pour les rapports de bug.</string>
+    <string name="tg_l10_diag_connection">Connexion</string>
+    <string name="tg_l10_diag_server">Serveur</string>
+    <string name="tg_l10_diag_network">Réseau</string>
+    <string name="tg_l10_diag_account">État du compte</string>
+    <string name="tg_l10_diag_tdlib">TDLib</string>
+    <string name="tg_l10_diag_queues">Files d\'attente</string>
+    <string name="tg_l10_diag_outbox">Boîte d\'envoi : %1$d (échecs %2$d)</string>
+    <string name="tg_l10_diag_downloads">Téléchargements : %1$d en cours, %2$d en attente, %3$d en pause, %4$d échoués</string>
+    <string name="tg_l10_diag_drafts">Brouillons : %d</string>
+    <string name="tg_l10_diag_log">Derniers événements</string>
+    <string name="tg_l10_diag_log_empty">Rien pour l\'instant.</string>
+    <string name="tg_l10_diag_note">Le rapport contient les chiffres ci-dessus et le journal : noms d\'états, d\'appels et motif court d\'une erreur. Aucun message, nom, numéro de téléphone, lien ni adresse. Il n\'est enregistré nulle part et ne va que là où tu l\'envoies.</string>
+    <string name="tg_l10_diag_copy">Copier le rapport</string>
+    <string name="tg_l10_diag_share">Partager le rapport</string>
+    <string name="tg_l10_diag_copied">Copié.</string>
 </resources>

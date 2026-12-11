@@ -51,4 +51,21 @@
     <string name="tg_l10_act_hours">Stunden des Tages</string>
     <string name="tg_l10_act_peak">Stärkste Stunde: %s</string>
     <string name="tg_l10_act_erase">Statistik löschen</string>
+    <string name="tg_l10_diag_title">Diagnose</string>
+    <string name="tg_l10_diag_intro">Was die Verbindung tut und was wartet. Nützlich, wenn etwas nicht klappt, und für Fehlerberichte.</string>
+    <string name="tg_l10_diag_connection">Verbindung</string>
+    <string name="tg_l10_diag_server">Server</string>
+    <string name="tg_l10_diag_network">Netz</string>
+    <string name="tg_l10_diag_account">Kontostatus</string>
+    <string name="tg_l10_diag_tdlib">TDLib</string>
+    <string name="tg_l10_diag_queues">Warteschlangen</string>
+    <string name="tg_l10_diag_outbox">Postausgang: %1$d (fehlgeschlagen %2$d)</string>
+    <string name="tg_l10_diag_downloads">Downloads: %1$d laufen, %2$d warten, %3$d pausiert, %4$d fehlgeschlagen</string>
+    <string name="tg_l10_diag_drafts">Entwürfe: %d</string>
+    <string name="tg_l10_diag_log">Letzte Ereignisse</string>
+    <string name="tg_l10_diag_log_empty">Noch nichts.</string>
+    <string name="tg_l10_diag_note">Der Bericht enthält die Zahlen oben und das Protokoll: Namen von Zuständen, Aufrufen und den kurzen Grund eines Fehlers. Keine Nachricht, kein Name, keine Telefonnummer, kein Link, keine Adresse. Er wird nirgends gespeichert und geht nur dorthin, wohin du ihn schickst.</string>
+    <string name="tg_l10_diag_copy">Bericht kopieren</string>
+    <string name="tg_l10_diag_share">Bericht teilen</string>
+    <string name="tg_l10_diag_copied">Kopiert.</string>
 </resources>

@@ -51,4 +51,21 @@
     <string name="tg_l10_act_hours">Hours of the day</string>
     <string name="tg_l10_act_peak">Busiest hour: %s</string>
     <string name="tg_l10_act_erase">Erase the statistics</string>
+    <string name="tg_l10_diag_title">Diagnostics</string>
+    <string name="tg_l10_diag_intro">What the connection is doing and what is waiting. Useful when something does not work, and to put in a bug report.</string>
+    <string name="tg_l10_diag_connection">Connection</string>
+    <string name="tg_l10_diag_server">Server</string>
+    <string name="tg_l10_diag_network">Network</string>
+    <string name="tg_l10_diag_account">Account state</string>
+    <string name="tg_l10_diag_tdlib">TDLib</string>
+    <string name="tg_l10_diag_queues">Queues</string>
+    <string name="tg_l10_diag_outbox">Outbox: %1$d (failed %2$d)</string>
+    <string name="tg_l10_diag_downloads">Downloads: %1$d running, %2$d waiting, %3$d paused, %4$d failed</string>
+    <string name="tg_l10_diag_drafts">Drafts: %d</string>
+    <string name="tg_l10_diag_log">Last events</string>
+    <string name="tg_l10_diag_log_empty">Nothing yet.</string>
+    <string name="tg_l10_diag_note">The report has the numbers above and the log: names of states, of calls and the short reason of an error. No message, name, phone number, link or address. It is not saved anywhere and goes only where you send it.</string>
+    <string name="tg_l10_diag_copy">Copy the report</string>
+    <string name="tg_l10_diag_share">Share the report</string>
+    <string name="tg_l10_diag_copied">Copied.</string>
 </resources>

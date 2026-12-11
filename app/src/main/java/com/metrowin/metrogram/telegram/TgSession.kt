@@ -116,8 +116,11 @@ class TgSession(
     /** TDLib reaches for Telegram (connecting, or through a proxy) and is not there yet: the screen says "connecting". */
     val connecting: StateFlow<Boolean> = _connecting.asStateFlow()
 
+    /** What the connection did and which calls failed, without any content (idea 96). */
+    val diag = TgDiag()
+
     /** The chats and the conversation of the account: fed by every update that comes, asked through the client. */
-    val store = TgStore(scope, { f -> client?.send(f) ?: TdApi.Error(500, "no client") }, auto = auto, wifi = wifi, local = local, box = box, net = net ?: { if (wifi()) TgNet.Wifi else TgNet.Mobile }, charging = charging, rich = rich)
+    val store = TgStore(scope, { f -> (client?.send(f) ?: TdApi.Error(500, "no client")).also { if (it is TdApi.Error) diag.error(f.javaClass.simpleName, it.code, it.message) } }, auto = auto, wifi = wifi, local = local, box = box, net = net ?: { if (wifi()) TgNet.Wifi else TgNet.Mobile }, charging = charging, rich = rich)
 
     /** The timeline, searches by type and person, and the topics of forums. */
     val organize = TgOrganize(store)
@@ -173,6 +176,7 @@ class TgSession(
     }
 
     private fun onUpdate(update: TdApi.Object) {
+        diag.onUpdate(update)
         store.onUpdate(update)
         // An observer that fails must not stop the updates of the account.
         observers.forEach { runCatching { it(update) } }

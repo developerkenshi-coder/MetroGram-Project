@@ -155,6 +155,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.Backup -> TgBackupPage(s.store.local)
                         is TgRoute.Export -> TgExportPage(r.id, s)
                         TgRoute.SearchAll -> TgSearchAllPage(s, offline, onOpen = ::jump)
+                        TgRoute.Diag -> TgDiagPage(s, network = { when { offline -> "none"; else -> TgPrefs.net(context).name } })
                         TgRoute.Activity -> TgActivityPage(TgActivityBook.of(context), nameOf = { id -> s.store.chatOf(id)?.title ?: s.store.nameOf(id) })
                         TgRoute.Guard -> TgGuardPage(s, onRequests = { push(TgRoute.MsgRequests) })
                         TgRoute.MsgRequests -> TgRequestsPage(s, onOpen = ::jump)

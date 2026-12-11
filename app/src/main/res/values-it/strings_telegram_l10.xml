@@ -51,4 +51,21 @@
     <string name="tg_l10_act_hours">Ore del giorno</string>
     <string name="tg_l10_act_peak">Ora di punta: %s</string>
     <string name="tg_l10_act_erase">Cancella le statistiche</string>
+    <string name="tg_l10_diag_title">Diagnostica</string>
+    <string name="tg_l10_diag_intro">Cosa fa la connessione e cosa è in attesa. Serve quando qualcosa non va, e per i rapporti sui bug.</string>
+    <string name="tg_l10_diag_connection">Connessione</string>
+    <string name="tg_l10_diag_server">Server</string>
+    <string name="tg_l10_diag_network">Rete</string>
+    <string name="tg_l10_diag_account">Stato dell\'account</string>
+    <string name="tg_l10_diag_tdlib">TDLib</string>
+    <string name="tg_l10_diag_queues">Code</string>
+    <string name="tg_l10_diag_outbox">In uscita: %1$d (non andati %2$d)</string>
+    <string name="tg_l10_diag_downloads">Scaricamenti: %1$d in corso, %2$d in attesa, %3$d in pausa, %4$d falliti</string>
+    <string name="tg_l10_diag_drafts">Bozze: %d</string>
+    <string name="tg_l10_diag_log">Ultimi eventi</string>
+    <string name="tg_l10_diag_log_empty">Ancora nulla.</string>
+    <string name="tg_l10_diag_note">Il rapporto ha i numeri qui sopra e il registro: nomi di stati, di chiamate e il motivo breve di un errore. Nessun messaggio, nome, numero di telefono, link o indirizzo. Non viene salvato da nessuna parte e va solo dove lo mandi tu.</string>
+    <string name="tg_l10_diag_copy">Copia il rapporto</string>
+    <string name="tg_l10_diag_share">Condividi il rapporto</string>
+    <string name="tg_l10_diag_copied">Copiato.</string>
 </resources>
