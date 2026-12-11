@@ -3,10 +3,12 @@ package com.metrowin.metrogram.telegram
 import android.content.Context
 import android.os.Build
 import com.metrowin.metrogram.BuildConfig
+import com.metrowin.metrogram.lock.AppLock
 import com.metrowin.metrogram.security.TgKey
 import com.metrowin.metrogram.security.TgKeyStore
 import com.metrowin.metrogram.notify.TgNotifier
 import com.metrowin.metrogram.notify.TgShortcuts
+import com.metrowin.metrogram.notify.SharePrefs
 import com.metrowin.metrogram.notify.TileUnread
 import com.metrowin.metrogram.notify.TilePrefs
 import java.io.File
@@ -42,7 +44,7 @@ object Telegram {
     private fun attach(app: Context, slot: Int = 0): (TgSession) -> Unit = { s ->
         notifier = TgNotifier(app, scope, s, { foreground })
         TileUnread(scope, s, TileUnread.real(app), options = TilePrefs.flow(app))
-        TgShortcuts(app, scope, s)
+        TgShortcuts(app, scope, s, share = SharePrefs.flow(app), hidden = { AppLock.namesHidden(app) }, locked = AppLock.locked)
         TgActivityBook.of(app).let { a -> s.observe(a::onUpdate) }
         scope.launch { s.state.collect { if (it is TgAuth.Ready && !it.name.isNullOrBlank()) TgAccountBook.of(app).setName(slot, it.name) } }
         TgProxyRotation(scope, s, { TgPrefs.rotateProxy(app) })

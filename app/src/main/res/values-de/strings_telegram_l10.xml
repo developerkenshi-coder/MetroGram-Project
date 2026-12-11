@@ -79,4 +79,13 @@
     <string name="tg_l10_tile_name_hint">Name auf der Kachel (optional)</string>
     <string name="tg_l10_tile_name_use">Namen des Chats verwenden</string>
     <string name="tg_l10_tile_name_warn">Dieser Name ist auf dem Startbildschirm auch bei gesperrtem MetroGram zu sehen. Ohne Namen erscheint nur die Zahl.</string>
+    <string name="tg_l10_share_section">Mit MetroGram teilen</string>
+    <string name="tg_l10_share_note">In jeder App listet «Teilen» MetroGram auf. Text und bis zu 10 Dateien werden übernommen; nichts wird gesendet, bis du einen Chat wählst und bestätigst. Ist die App gesperrt, entsperrst du sie zuerst.</string>
+    <string name="tg_l10_share_direct">Chats im Teilen-Menü (Direct Share)</string>
+    <string name="tg_l10_share_max">Wie viele Chats</string>
+    <string name="tg_l10_share_direct_note">Die letzten Chats erscheinen mit Namen im Teilen-Menü jeder App. Die Namen verschwinden vom Telefon, wenn die App gesperrt ist, wenn du dies ausschaltest und wenn du dich abmeldest.</string>
+    <string name="tg_l10_share_title">In einen Chat teilen</string>
+    <string name="tg_l10_share_what">Mit dir geteilt: %1$d Dateien, %2$d Zeichen Text.</string>
+    <string name="tg_l10_share_asfile">Bilder als Dateien senden</string>
+    <string name="tg_l10_share_ask">An %s senden?</string>
 </resources>

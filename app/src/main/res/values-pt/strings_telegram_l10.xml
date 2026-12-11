@@ -79,4 +79,13 @@
     <string name="tg_l10_tile_name_hint">Nome no tile (opcional)</string>
     <string name="tg_l10_tile_name_use">Usar o nome da conversa</string>
     <string name="tg_l10_tile_name_warn">Este nome aparece na tela inicial mesmo com o MetroGram bloqueado. Sem nome só o número aparece.</string>
+    <string name="tg_l10_share_section">Compartilhar com o MetroGram</string>
+    <string name="tg_l10_share_note">Em qualquer app, «Compartilhar» lista o MetroGram. Pegam-se o texto e até 10 arquivos; nada é enviado até você escolher uma conversa e confirmar. Se o app estiver bloqueado, você o desbloqueia antes.</string>
+    <string name="tg_l10_share_direct">Conversas na folha de compartilhamento (Direct Share)</string>
+    <string name="tg_l10_share_max">Quantas conversas</string>
+    <string name="tg_l10_share_direct_note">As últimas conversas aparecem pelo nome na folha de compartilhamento de cada app. Os nomes somem do telefone quando o app está bloqueado, quando você desliga isto e quando sai da conta.</string>
+    <string name="tg_l10_share_title">Compartilhar em uma conversa</string>
+    <string name="tg_l10_share_what">Compartilhado com você: %1$d arquivos, %2$d caracteres de texto.</string>
+    <string name="tg_l10_share_asfile">Enviar as imagens como arquivos</string>
+    <string name="tg_l10_share_ask">Enviar para %s?</string>
 </resources>

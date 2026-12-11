@@ -73,6 +73,9 @@ sealed interface TgRoute {
     data object Diag : TgRoute
     data object Integrations : TgRoute
 
+    /** What another app shared with the app: the page that asks to which chat it goes. */
+    data object Share : TgRoute
+
     /** The timeline of a chat (days, the same day of other years, a date to go to), and its search by type and by person. */
     data class Timeline(val id: Long, val day: Long = 0) : TgRoute
     data class Find(val id: Long) : TgRoute
@@ -125,6 +128,7 @@ sealed interface TgRoute {
         Activity -> "act"
         Diag -> "dia"
         Integrations -> "int"
+        Share -> "shr"
         is Timeline -> "tl:$id:$day"
         is Find -> "fd:$id"
         is Requests -> "rq:$id"
@@ -179,6 +183,7 @@ sealed interface TgRoute {
                 "act" -> Activity
                 "dia" -> Diag
                 "int" -> Integrations
+                "shr" -> Share
                 "tl" -> id?.let { Timeline(it, p.getOrNull(2)?.toLongOrNull() ?: 0) }
                 "fd" -> id?.let(::Find)
                 "rq" -> id?.let(::Requests)

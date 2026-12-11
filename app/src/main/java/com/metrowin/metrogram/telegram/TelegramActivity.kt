@@ -44,7 +44,8 @@ class TelegramActivity : MetroActivity() {
         TgDisguises.repair(this)
         super.onCreate(savedInstanceState)
         Telegram.use("screen")
-        offer(intent)
+        // A share that started this window is taken once: a window that Android brings back after the process died is not a new share.
+        offer(intent, share = savedInstanceState == null)
         lifecycleScope.launch { combine(AppLock.locked, ScreenGuard.forced, ScreenGuard.changed) { _, _, _ -> }.collect { applySecure() } }
     }
 
@@ -84,10 +85,12 @@ class TelegramActivity : MetroActivity() {
     }
 
     /** A `t.me` link that the person chose to open with this app: only kept; the page asks before anything is opened or joined. */
-    private fun offer(i: Intent?) {
+    private fun offer(i: Intent?, share: Boolean = true) {
         if (i?.action == Intent.ACTION_VIEW) TgIncoming.offer(i.data?.toString())
         // A notification or a shortcut: only an id (or "new message") is kept until the account is ready.
         TgOpen.offer(i)
+        // Something another app shared: only kept in memory until the account is ready and the person has opened the app (behind the lock).
+        if (share) TgShare.offer(this, i)
     }
 
     // The small window of a playing video (the button of the viewer, or the home key while a video plays). The app does not lock while it is shown: it is not stopped.

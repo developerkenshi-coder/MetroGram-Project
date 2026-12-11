@@ -2,6 +2,7 @@ package com.metrowin.metrogram.telegram
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.metrowin.metrogram.R
+import com.metrowin.metrogram.notify.SharePrefs
 import com.metrowin.metrogram.notify.TileOptions
 import com.metrowin.metrogram.notify.TilePrefs
 import com.metrowin.metrogram.ui.MetroButton
@@ -50,5 +52,18 @@ internal fun TgIntegrationsPage(s: TgSession) {
             MetroButton(stringResource(R.string.tg_l10_tile_name_use), Modifier.fillMaxWidth().testTag("tg:tile:use")) { change(options.copy(title = chosen.take(TilePrefs.MAX_TITLE))) }
         }
         if (options.title.isNotEmpty()) PageNote(stringResource(R.string.tg_l10_tile_name_warn), Modifier.testTag("tg:tile:warn"))
+
+        // ---- 47: share into the app, and Direct Share
+        PageNote(stringResource(R.string.tg_l10_share_section), Modifier.padding(top = 6.dp))
+        PageNote(stringResource(R.string.tg_l10_share_note))
+        val share by SharePrefs.flow(context).collectAsState()
+        Toggle(stringResource(R.string.tg_l10_share_direct), share.direct, "tg:int:direct", Modifier.fillMaxWidth()) { SharePrefs.save(context, share.copy(direct = !share.direct)) }
+        if (share.direct) {
+            PageNote(stringResource(R.string.tg_l10_share_max))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (1..4).forEach { n -> Choice(n.toString(), share.max == n, "tg:int:max:$n", Modifier.weight(1f)) { SharePrefs.save(context, share.copy(max = n)) } }
+            }
+            PageNote(stringResource(R.string.tg_l10_share_direct_note), Modifier.testTag("tg:int:direct:note"))
+        }
     }
 }

@@ -79,4 +79,13 @@
     <string name="tg_l10_tile_name_hint">Nom sur la tuile (facultatif)</string>
     <string name="tg_l10_tile_name_use">Utiliser le nom de la discussion</string>
     <string name="tg_l10_tile_name_warn">Ce nom est visible sur l\'accueil même quand MetroGram est verrouillée. Sans nom, seul le nombre s\'affiche.</string>
+    <string name="tg_l10_share_section">Partager avec MetroGram</string>
+    <string name="tg_l10_share_note">Dans toute appli, « Partager » liste MetroGram. Le texte et jusqu\'à 10 fichiers sont repris ; rien n\'est envoyé tant que tu n\'as pas choisi une discussion et confirmé. Si l\'appli est verrouillée, tu la déverrouilles d\'abord.</string>
+    <string name="tg_l10_share_direct">Discussions dans le menu de partage (Direct Share)</string>
+    <string name="tg_l10_share_max">Combien de discussions</string>
+    <string name="tg_l10_share_direct_note">Les dernières discussions apparaissent par nom dans le menu de partage de chaque appli. Les noms disparaissent du téléphone quand l\'appli est verrouillée, quand tu désactives ceci et quand tu te déconnectes.</string>
+    <string name="tg_l10_share_title">Partager dans une discussion</string>
+    <string name="tg_l10_share_what">Partagé avec toi : %1$d fichiers, %2$d caractères de texte.</string>
+    <string name="tg_l10_share_asfile">Envoyer les images comme fichiers</string>
+    <string name="tg_l10_share_ask">Envoyer à %s ?</string>
 </resources>

@@ -94,4 +94,13 @@ class AppLockTest {
         assertFalse(AppLock.locked.value)
         assertFalse(SecurityPrefs.biometric(context))
     }
+
+    @Test
+    fun namesAreHiddenOutsideTheAppWhileLockedAndOnAColdStartButNeverWithoutACode() {
+        assertFalse(AppLock.namesHidden(context))
+        store.set(LockKind.Pin, "4711")
+        assertTrue(AppLock.namesHidden(context))
+        AppLock.start(context); assertTrue(AppLock.namesHidden(context))
+        AppLock.unlock(); assertFalse(AppLock.namesHidden(context))
+    }
 }

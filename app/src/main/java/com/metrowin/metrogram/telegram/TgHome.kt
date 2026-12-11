@@ -102,6 +102,12 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     // A chat that is a forum opens on its topics; the chats reached from a page go over the pages, not on top of them.
     fun jump(id: Long) = set(listOf(if (s.store.isForum(id)) TgRoute.Topics(id) else TgRoute.Chat(id)))
     val incoming by TgIncoming.link.collectAsState()
+    // Something another app shared (idea 47): the page that asks "to which chat" opens over what is on the screen, and goes when the share is done or given up.
+    val shared by TgShare.pending.collectAsState()
+    LaunchedEffect(shared) {
+        if (shared != null && stack.lastOrNull() != TgRoute.Share) push(TgRoute.Share)
+        else if (shared == null && stack.lastOrNull() == TgRoute.Share) set(stack.dropLast(1))
+    }
     // The account is ready: the background mode the person chose (if any) is put in place; and a tap on a notification or a shortcut goes to its chat.
     val context = LocalContext.current
     LaunchedEffect(Unit) { NotifyControl.apply(context) }
@@ -155,6 +161,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.Backup -> TgBackupPage(s.store.local)
                         is TgRoute.Export -> TgExportPage(r.id, s)
                         TgRoute.SearchAll -> TgSearchAllPage(s, offline, onOpen = ::jump)
+                        TgRoute.Share -> shared?.let { item -> TgSharePage(item, s, onSent = ::jump) }
                         TgRoute.Integrations -> TgIntegrationsPage(s)
                         TgRoute.Diag -> TgDiagPage(s, network = { when { offline -> "none"; else -> TgPrefs.net(context).name } })
                         TgRoute.Activity -> TgActivityPage(TgActivityBook.of(context), nameOf = { id -> s.store.chatOf(id)?.title ?: s.store.nameOf(id) })

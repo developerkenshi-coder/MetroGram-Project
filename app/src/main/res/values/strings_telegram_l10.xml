@@ -79,4 +79,13 @@
     <string name="tg_l10_tile_name_hint">Name on the tile (optional)</string>
     <string name="tg_l10_tile_name_use">Use the name of the chat</string>
     <string name="tg_l10_tile_name_warn">This name is shown on the Start screen even when MetroGram is locked. Without a name only the number shows.</string>
+    <string name="tg_l10_share_section">Share with MetroGram</string>
+    <string name="tg_l10_share_note">In any app, \"Share\" lists MetroGram. Text and up to 10 files are taken; nothing is sent until you pick a chat and say yes. If the app is locked, you unlock it first.</string>
+    <string name="tg_l10_share_direct">Chats in the share sheet (Direct Share)</string>
+    <string name="tg_l10_share_max">How many chats</string>
+    <string name="tg_l10_share_direct_note">The latest chats show by name in the share sheet of every app. The names go away from the phone when the app is locked, when you turn this off and when you sign out.</string>
+    <string name="tg_l10_share_title">Share to a chat</string>
+    <string name="tg_l10_share_what">Shared with you: %1$d files, %2$d characters of text.</string>
+    <string name="tg_l10_share_asfile">Send pictures as files</string>
+    <string name="tg_l10_share_ask">Send to %s?</string>
 </resources>

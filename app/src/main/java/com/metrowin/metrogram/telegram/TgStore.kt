@@ -1058,8 +1058,9 @@ class TgStore(
      * Sends [items] (files already in the private cache, see [TgOut]) to the open chat with a [caption] on the first: one message, or an album when there are more.
      * The files are deleted when the send is done, or at once when Telegram refuses it.
      */
-    fun sendMedia(items: List<TgOutgoing>, caption: String, replyTo: Long = 0) {
-        val id = synchronized(lock) { openId }
+    fun sendMedia(items: List<TgOutgoing>, caption: String, replyTo: Long = 0, to: Long = 0) {
+        // [to] is a chat that is not the open one (what another app shared, see [sendShared]); the topic and the answer belong to the open chat, so they do not go there.
+        val id = if (to != 0L) to else synchronized(lock) { openId }
         if (id == 0L || items.isEmpty()) { items.forEach { TgOut.drop(it.file) }; return }
         // An album holds pictures and videos together, or files together, never both: two groups, the caption on the first.
         // A picture or video to be seen once, and a round video, go alone (Telegram does not put them in an album).
@@ -1068,13 +1069,28 @@ class TgStore(
         groups.forEachIndexed { g, group ->
             val contents = group.mapIndexed { i, o -> o.content(caption(if (g == 0 && i == 0) caption else "")) }
             scope.launch {
-                val r = if (contents.size == 1) call(TdApi.SendMessage(id, topic(), reply(replyTo), null, null, contents[0]))
-                else call(TdApi.SendMessageAlbum(id, topic(), reply(replyTo), null, contents.toTypedArray()))
+                val r = if (contents.size == 1) call(TdApi.SendMessage(id, if (to != 0L) null else topic(), if (to != 0L) null else reply(replyTo), null, null, contents[0]))
+                else call(TdApi.SendMessageAlbum(id, if (to != 0L) null else topic(), if (to != 0L) null else reply(replyTo), null, contents.toTypedArray()))
                 val sent = when (r) { is TdApi.Message -> listOf(r); is TdApi.Messages -> r.messages.orEmpty().filterNotNull(); else -> emptyList() }
                 if (sent.isEmpty()) { fail(r); group.forEach { TgOut.drop(it.file) } }
                 else synchronized(lock) { sent.forEachIndexed { i, m -> group.getOrNull(i)?.let { temps[m.id] = it.file } } }
             }
         }
+    }
+
+    /**
+     * Sends what another app shared (idea 47) to [chatId], which need not be the open chat: the text goes as it came (no sign of the box is read in it, so a link with underscores stays a link),
+     * as a message of its own; the [items] (files already in the private cache) go after it as media. False when nothing could go (nothing to send, or the connection is not there).
+     */
+    suspend fun sendShared(chatId: Long, text: String, items: List<TgOutgoing>): Boolean {
+        val t = text.take(MAX_TEXT)
+        if (waiting() || (t.isBlank() && items.isEmpty())) { items.forEach { TgOut.drop(it.file) }; return false }
+        if (t.isNotBlank()) {
+            val r = call(TdApi.SendMessage(chatId, null, null, null, null, TdApi.InputMessageText(TdApi.FormattedText(t, emptyArray()), null, true)))
+            if (r !is TdApi.Message) { fail(r); items.forEach { TgOut.drop(it.file) }; return false }
+        }
+        if (items.isNotEmpty()) sendMedia(items, "", to = chatId)
+        return true
     }
 
     private val _voiceDrafts = MutableStateFlow<Map<Long, TgVoice>>(emptyMap())

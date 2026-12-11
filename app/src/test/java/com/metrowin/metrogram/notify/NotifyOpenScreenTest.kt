@@ -1,13 +1,16 @@
 package com.metrowin.metrogram.notify
 
+import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.core.app.ApplicationProvider
 import com.metrowin.metrogram.security.TgKey
 import com.metrowin.metrogram.telegram.FakeTd
 import com.metrowin.metrogram.telegram.TelegramScreen
 import com.metrowin.metrogram.telegram.TgParams
+import com.metrowin.metrogram.telegram.TgShare
 import com.metrowin.metrogram.telegram.TgSession
 import com.metrowin.metrogram.telegram.chatOf
 import com.metrowin.metrogram.telegram.messages
@@ -17,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import org.drinkless.tdlib.TdApi
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,7 +36,7 @@ class NotifyOpenScreenTest {
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val td = FakeTd()
 
-    @After fun end() { scope.cancel(); TgOpen.chat.value = 0; TgOpen.compose.value = false }
+    @After fun end() { scope.cancel(); TgOpen.chat.value = 0; TgOpen.compose.value = false; TgShare.clear() }
 
     private fun start(known: Boolean = true) {
         td.answer = {
@@ -74,5 +78,15 @@ class NotifyOpenScreenTest {
         rule.runOnIdle { TgOpen.compose.value = true }
         rule.waitForIdle()
         rule.onNodeWithTag("tg:new").assertIsDisplayed()
+    }
+
+    @Test
+    fun somethingSharedFromAnotherAppOpensTheChoiceOfChatAndNothingIsSent() {
+        start()
+        rule.runOnIdle { TgShare.offer(ApplicationProvider.getApplicationContext(), Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, "a link")) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("tg:share:what").assertIsDisplayed()
+        rule.onNodeWithTag("tg:share:chat:1").assertIsDisplayed()
+        assertTrue(td.sent.none { it is TdApi.SendMessage })
     }
 }

@@ -49,6 +49,9 @@ object AppLock {
 
     fun enabled(context: Context) = store(context).exists()
 
+    /** True when a code exists and the app is locked, or has not been opened yet in this process (which is a locked start): no name of a chat may be shown outside the app. */
+    fun namesHidden(context: Context) = enabled(context) && (!started || _locked.value)
+
     /** Once per process: a cold start with a code is locked. */
     fun start(context: Context) {
         if (started) return
