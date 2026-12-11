@@ -111,11 +111,13 @@ internal fun Toggle(label: String, on: Boolean, tag: String, modifier: Modifier 
     ) { MetroText(label, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
 }
 
+private fun modeName(m: RecvMode) = when (m) { RecvMode.OpenOnly -> R.string.tg_n_mode_open; RecvMode.Periodic -> R.string.tg_n_mode_periodic; RecvMode.Realtime -> R.string.tg_n_mode_realtime }
+
 private fun kindName(k: NKind) = when (k) { NKind.Private -> R.string.tg_n_ch_private; NKind.Group -> R.string.tg_n_ch_group; NKind.Channel -> R.string.tg_n_ch_channel; NKind.Other -> R.string.tg_n_ch_other }
 
 /** The notifications: how messages come when the app is closed, what a notification shows, sound and vibration for each kind of chat, silence for a time, and the state of the service. */
 @Composable
-fun NotifyPage(says: StateFlow<Map<NKind, TdApi.ScopeNotificationSettings>> = Telegram.notifier?.telegramSays ?: remember { MutableStateFlow(emptyMap()) }) {
+fun NotifyPage(says: StateFlow<Map<NKind, TdApi.ScopeNotificationSettings>> = Telegram.notifier?.telegramSays ?: remember { MutableStateFlow(emptyMap()) }, onCalm: (() -> Unit)? = null) {
     val context = LocalContext.current
     var o by remember { mutableStateOf(NotifyPrefs.load(context)) }
     var tick by remember { mutableStateOf(0) }
@@ -140,6 +142,7 @@ fun NotifyPage(says: StateFlow<Map<NKind, TdApi.ScopeNotificationSettings>> = Te
             }
         }
 
+        if (onCalm != null) MetroButton(stringResource(R.string.tg_l9_title), Modifier.fillMaxWidth().testTag("tg:n:calm"), onClick = onCalm)
         PageNote(stringResource(R.string.tg_n_mode))
         Choice(listOf(RecvMode.OpenOnly to R.string.tg_n_mode_open, RecvMode.Periodic to R.string.tg_n_mode_periodic, RecvMode.Realtime to R.string.tg_n_mode_realtime), o.mode, "tg:n:mode") { change(o.copy(mode = it)) }
         PageNote(
@@ -156,6 +159,9 @@ fun NotifyPage(says: StateFlow<Map<NKind, TdApi.ScopeNotificationSettings>> = Te
             ),
             Modifier.testTag("tg:n:status"),
         )
+        // With the battery rule on, the mode chosen is the highest one and this says which runs now.
+        val calm = tick >= 0 && CalmPrefs.load(context).batteryAuto
+        if (calm) PageNote(stringResource(R.string.tg_l9_bat_now, stringResource(modeName(BatteryAuto.effective(context, o)))), Modifier.testTag("tg:n:effective"))
         if (o.mode != RecvMode.OpenOnly) {
             // Only at the touch of the person, and with the reason: the system asks again in its own words.
             val ignoring = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)

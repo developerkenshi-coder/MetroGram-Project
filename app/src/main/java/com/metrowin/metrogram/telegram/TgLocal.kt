@@ -25,6 +25,11 @@ data class TgChatPref(val sound: Int = 0, val preview: Int = 0, val vibration: I
     val plain get() = sound == 0 && preview == 0 && vibration == 0
 }
 
+/** What one person has of their own in the notifications (idea 93): a sound (the address of a tone, "" for the one of the phone), one of the patterns of vibration, and the name for the channel in the settings of Android. */
+data class TgPersonal(val sound: String = "", val vib: Int = 0, val name: String = "") {
+    val plain get() = sound.isEmpty() && vib == 0
+}
+
 /** The birthday of a contact, as the contact set it: [year] is 0 when it is not given; [name] is the name to say in the reminder. */
 data class TgBirthday(val day: Int, val month: Int, val year: Int, val name: String)
 
@@ -52,6 +57,10 @@ data class TgLocalData(
     val chatBg: Map<Long, String> = emptyMap(),
     /** The people the person let out of the box of message requests (user ids), so that they stay in the list. */
     val accepted: Set<Long> = emptySet(),
+    /** The people who pass the focus (idea 56), the words that give an alert even in a muted chat (57) and the sound and vibration of single people (93): who matters to whom is private, so it is kept sealed. */
+    val vips: Set<Long> = emptySet(),
+    val keywords: List<String> = emptyList(),
+    val personal: Map<Long, TgPersonal> = emptyMap(),
 ) {
     fun toJson(): String = JSONObject().apply {
         put("v", 1)
@@ -70,6 +79,9 @@ data class TgLocalData(
         put("birthdayRemind", birthdayRemind)
         put("chatBg", JSONObject().also { o -> chatBg.forEach { (k, v) -> o.put(k.toString(), v) } })
         put("accepted", JSONArray(accepted.toList()))
+        put("vips", JSONArray(vips.toList()))
+        put("keywords", JSONArray(keywords))
+        put("personal", JSONObject().also { o -> personal.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(v.sound, v.vib, v.name))) } })
     }.toString()
 
     companion object {
@@ -94,6 +106,9 @@ data class TgLocalData(
                 birthdayRemind = j.optBoolean("birthdayRemind"),
                 chatBg = j.each("chatBg") { k, v -> k.toLong() to v.toString() }.toMap(),
                 accepted = j.optJSONArray("accepted")?.longs()?.toSet().orEmpty(),
+                vips = j.optJSONArray("vips")?.longs()?.toSet().orEmpty(),
+                keywords = j.optJSONArray("keywords")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
+                personal = j.each("personal") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgPersonal(a.getString(0), a.getInt(1), a.getString(2)) } }.toMap(),
             )
         }
     }
@@ -179,6 +194,35 @@ class TgLocal(private val file: File? = null, crypt: Crypt? = null) {
     fun pref(chat: Long): TgChatPref = state.value.prefs[chat] ?: TgChatPref()
 
     fun setPref(chat: Long, p: TgChatPref) = update { d -> d.copy(prefs = if (p.plain) d.prefs - chat else d.prefs + (chat to p)) }
+
+    // ---- focus and alerts (L9)
+
+    fun isVip(chat: Long) = chat in state.value.vips
+
+    fun setVip(chat: Long, on: Boolean) = update { it.copy(vips = if (on) it.vips + chat else it.vips - chat) }
+
+    /** A word to watch (idea 57); false when it is blank, already there or the list is full. */
+    fun addKeyword(word: String): Boolean {
+        val w = com.metrowin.metrogram.notify.CalmRules.cleanWord(word) ?: return false
+        var ok = false
+        update { d -> if (w in d.keywords || d.keywords.size >= com.metrowin.metrogram.notify.CalmRules.MAX_KEYWORDS) d else { ok = true; d.copy(keywords = d.keywords + w) } }
+        return ok
+    }
+
+    fun removeKeyword(word: String) = update { d -> d.copy(keywords = d.keywords - word) }
+
+    fun personal(chat: Long): TgPersonal = state.value.personal[chat] ?: TgPersonal()
+
+    /** The sound and vibration of one person; false when [chat] has none yet and the phone already has [com.metrowin.metrogram.notify.CalmRules.MAX_PERSONAL] (a channel of Android each). A plain one takes the entry away. */
+    fun setPersonal(chat: Long, p: TgPersonal): Boolean {
+        var ok = true
+        update { d ->
+            if (p.plain) d.copy(personal = d.personal - chat)
+            else if (chat !in d.personal && d.personal.size >= com.metrowin.metrogram.notify.CalmRules.MAX_PERSONAL) { ok = false; d }
+            else d.copy(personal = d.personal + (chat to p))
+        }
+        return ok
+    }
 
     // ---- backgrounds
 

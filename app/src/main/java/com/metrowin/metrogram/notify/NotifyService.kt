@@ -42,7 +42,9 @@ object NotifyControl {
 
     fun apply(context: Context, o: NotifyOptions = NotifyPrefs.load(context)) {
         val app = context.applicationContext
-        val plan = NotifyRules.plan(o.mode)
+        // With the battery rule on, the mode that runs may be lower than the one chosen (never higher).
+        val plan = NotifyRules.plan(BatteryAuto.effective(app, o))
+        BatteryAuto.schedule(app, CalmPrefs.load(app).batteryAuto)
         val jobs = app.getSystemService(JobScheduler::class.java)
         if (plan.job) {
             // Persisted: the system brings the job back after a restart of the phone by itself (this is what RECEIVE_BOOT_COMPLETED is declared for).
@@ -136,6 +138,7 @@ class PollJob : JobService() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (NotifyPrefs.load(context).mode != RecvMode.OpenOnly) NotifyControl.apply(context)
+        runCatching { MorningAlarm.arm(context) }
         // The reminders of "read later" are set again.
         runCatching { TgReminders.rearm(context) }
         runCatching { TgBirthdayAlarm.arm(context) }
@@ -146,6 +149,8 @@ class BootReceiver : BroadcastReceiver() {
 class NotifyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
+        // The yes to the reading aloud: not an action on the chat, so the notification stays.
+        if (action == NotifyIds.ACTION_SPEAK) { CarVoice.yes(context.applicationContext); return }
         val chat = intent.getLongExtra(NotifyIds.EXTRA_CHAT, 0)
         val group = intent.getIntExtra(NotifyIds.EXTRA_GROUP, 0)
         val max = intent.getIntExtra(NotifyIds.EXTRA_MAX, 0)

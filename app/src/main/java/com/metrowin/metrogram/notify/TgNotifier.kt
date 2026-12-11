@@ -16,9 +16,13 @@ import com.metrowin.metrogram.R
 import com.metrowin.metrogram.lock.AppLock
 import com.metrowin.metrogram.lock.SecurityPrefs
 import com.metrowin.metrogram.telegram.TelegramActivity
+import com.metrowin.metrogram.telegram.TgPersonal
 import com.metrowin.metrogram.telegram.TgSession
 import com.metrowin.metrogram.telegram.kindRes
 import com.metrowin.metrogram.telegram.previewOf
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +49,33 @@ internal object NotifyChannels {
         c.lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
         nm.createNotificationChannel(c)
         return id
+    }
+
+    /**
+     * The channel of one person (idea 93): their sound and their pattern of vibration. Android fixes both when a channel is made, so each choice has its own id; when the choice changes the channels of
+     * that person that are left over are deleted. The name of the channel is the name of the person: it shows in the notification settings of Android, and nowhere else.
+     */
+    fun person(context: Context, chat: Long, p: TgPersonal): String {
+        val id = CalmRules.personalChannel(chat, p.sound, p.vib)
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(id) != null) return id
+        nm.notificationChannels.filter { it.id.startsWith(CalmRules.personalPrefix(chat)) }.forEach { nm.deleteNotificationChannel(it.id) }
+        val c = NotificationChannel(id, p.name.ifBlank { context.getString(R.string.tg_n_ch_private) }, NotificationManager.IMPORTANCE_HIGH)
+        if (p.sound.isNotEmpty()) c.setSound(Uri.parse(p.sound), android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+        val pattern = CalmRules.PATTERNS.getOrNull(p.vib)
+        c.enableVibration(true)
+        if (pattern != null && pattern.isNotEmpty()) c.vibrationPattern = pattern
+        c.setShowBadge(true)
+        c.lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
+        nm.createNotificationChannel(c)
+        return id
+    }
+
+    /** Deletes every channel of a person that the choices no longer ask for (a person was taken off, or the data were wiped). */
+    fun prune(context: Context, personal: Map<Long, TgPersonal>) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        val keep = personal.filterValues { !it.plain }.map { (k, v) -> CalmRules.personalChannel(k, v.sound, v.vib) }.toSet()
+        nm.notificationChannels.filter { it.id.startsWith("tg_p_") && it.id !in keep }.forEach { nm.deleteNotificationChannel(it.id) }
     }
 
     fun service(context: Context): String {
@@ -80,6 +111,9 @@ class TgNotifier(
     private val groups = LinkedHashMap<Int, Group>()
     private val work = Channel<suspend () -> Unit>(Channel.UNLIMITED)
     private val scopes = MutableStateFlow<Map<NKind, TdApi.ScopeNotificationSettings>>(emptyMap())
+    private var burst = CalmRules.burst(CalmOptions())
+    private var burstKey = Triple(0, 0, 0)
+    private val keywordAt = HashMap<Long, Long>()
 
     /** What Telegram itself says of each kind of chat (muted, no preview, no sound): shown in the settings, and TDLib already applies it. */
     val telegramSays: StateFlow<Map<NKind, TdApi.ScopeNotificationSettings>> = scopes.asStateFlow()
@@ -96,6 +130,7 @@ class TgNotifier(
             is TdApi.UpdateNotificationGroup -> later { change(u) }
             is TdApi.UpdateNotification -> later { replace(u) }
             is TdApi.UpdateActiveNotifications -> later { restore(u) }
+            is TdApi.UpdateNewMessage -> later { keyword(u.message) }
             is TdApi.UpdateScopeNotificationSettings -> later { scopes.value = scopes.value + (scopeKind(u.scope) to u.notificationSettings) }
             is TdApi.UpdateAuthorizationState -> when (u.authorizationState) {
                 is TdApi.AuthorizationStateReady -> later { setup() }
@@ -115,6 +150,7 @@ class TgNotifier(
         // Without these two numbers TDLib sends no notification at all.
         s.store.callTd(TdApi.SetOption("notification_group_count_max", TdApi.OptionValueInteger(NotifyIds.GROUPS_MAX)))
         s.store.callTd(TdApi.SetOption("notification_group_size_max", TdApi.OptionValueInteger(NotifyIds.GROUP_SIZE_MAX)))
+        NotifyChannels.prune(context, s.store.local.data.value.personal)
         listOf(TdApi.NotificationSettingsScopePrivateChats(), TdApi.NotificationSettingsScopeGroupChats(), TdApi.NotificationSettingsScopeChannelChats()).forEach { sc ->
             (s.store.callTd(TdApi.GetScopeNotificationSettings(sc)) as? TdApi.ScopeNotificationSettings)?.let { scopes.value = scopes.value + (scopeKind(sc) to it) }
         }
@@ -132,7 +168,11 @@ class TgNotifier(
         g.type = u.type; g.chatId = u.chatId; g.soundId = u.notificationSoundId
         u.removedNotificationIds?.forEach { g.items.remove(it) }
         var loud = false
-        u.addedNotifications?.forEach { n -> item(n)?.let { g.items[n.id] = it; if (!n.isSilent) loud = true } }
+        val calm = CalmPrefs.load(context)
+        u.addedNotifications?.forEach { n ->
+            item(n)?.let { g.items[n.id] = it; if (!n.isSilent) loud = true }
+            if (calm.smart && n.type is TdApi.NotificationTypeNewMessage) burstFor(calm).add(u.chatId, now())
+        }
         show(g.id, loud)
     }
 
@@ -158,7 +198,43 @@ class TgNotifier(
     /** The account was left: no notification, no word of a chat remains. */
     private fun wipe() {
         groups.clear()
-        nm.activeNotifications.filter { it.tag == NotifyIds.TAG || it.tag == NotifyIds.TAG_SUMMARY }.forEach { nm.cancel(it.tag, it.id) }
+        burst.clear()
+        CarVoice.stop()
+        nm.activeNotifications.filter { it.tag == NotifyIds.TAG || it.tag == NotifyIds.TAG_SUMMARY || it.tag == KeywordAlert.TAG }.forEach { nm.cancel(it.tag, it.id) }
+    }
+
+    private fun burstFor(c: CalmOptions): CalmRules.Burst {
+        val key = Triple(c.smartCount, c.smartWindow, c.smartQuiet)
+        if (key != burstKey) { burst = CalmRules.burst(c); burstKey = key }
+        return burst
+    }
+
+    private fun quietNow(calm: CalmOptions, chat: Long, vip: Boolean, t: Long): Boolean {
+        if (vip) return false
+        val busy = calm.calendar && CalendarBusy.busy(context, t)
+        val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(t), ZoneId.systemDefault())
+        return CalmRules.hush(calm, false, at, busy) || (calm.smart && burstFor(calm).hushed(chat, t))
+    }
+
+    /** A message in a chat that is muted: when it holds a word the person watches, a local alert says so (never the message). TDLib makes no notification for a muted chat, so this is the only one. */
+    private suspend fun keyword(m: TdApi.Message) {
+        val words = s.store.local.data.value.keywords
+        if (words.isEmpty() || m.isOutgoing) return
+        val chat = s.store.chatOf(m.chatId) ?: return
+        if (chat.type is TdApi.ChatTypeSecret) return
+        val n = chat.notificationSettings
+        val scope = scopes.value[NotifyRules.kindOf(chat.type, null)]?.muteFor ?: 0
+        if (n == null || !CalmRules.mutedChat(n.useDefaultMuteFor, n.muteFor, scope)) return
+        if (foreground() && m.chatId == s.store.openChatId()) return
+        if (!CalmRules.mentions(previewOf(m.content).text, words)) return
+        val t = now()
+        // One alert in half a minute for one chat: a muted chat that is busy does not fill the screen.
+        if (t - (keywordAt[m.chatId] ?: 0) < 30_000) return
+        keywordAt[m.chatId] = t
+        val o = NotifyPrefs.load(context)
+        val hides = AppLock.enabled(context) && !SecurityPrefs.notifyContent(context)
+        val quiet = quietNow(CalmPrefs.load(context), m.chatId, m.chatId in s.store.local.data.value.vips, t)
+        KeywordAlert.post(context, m.chatId, chat.title.takeIf { TgReminders.showsTitle(o, hides) }, quiet || NotifyRules.muted(o, t))
     }
 
     private suspend fun show(id: Int, alert: Boolean) {
@@ -217,9 +293,14 @@ class TgNotifier(
             last = text
         }
 
-        val snd = NotifyRules.exception(pref.sound, NotifyRules.sound(o, kind, g.soundId, silent = false, t), o, t)
-        val vib = NotifyRules.exception(pref.vibration, NotifyRules.vibration(o, kind, silent = false, t), o, t)
-        val channel = NotifyChannels.ensure(context, kind, snd, vib)
+        // Focus, calendar and the chat that writes too much make the notification quiet (it still comes); a VIP chat passes all of them.
+        val calm = CalmPrefs.load(context)
+        val data = s.store.local.data.value
+        val quiet = quietNow(calm, g.chatId, g.chatId in data.vips, t)
+        val snd = !quiet && NotifyRules.exception(pref.sound, NotifyRules.sound(o, kind, g.soundId, silent = false, t), o, t)
+        val vib = !quiet && NotifyRules.exception(pref.vibration, NotifyRules.vibration(o, kind, silent = false, t), o, t)
+        val own = data.personal[g.chatId]
+        val channel = if (own != null && !own.plain && !quiet && pref.sound != 2 && !NotifyRules.muted(o, t)) NotifyChannels.person(context, g.chatId, own) else NotifyChannels.ensure(context, kind, snd, vib)
         val maxId = g.items.keys.max()
         val ids = g.items.values.mapNotNull { it.message?.id }.toLongArray()
         val open = PendingIntent.getActivity(
@@ -240,7 +321,7 @@ class TgNotifier(
             .setWhen(g.items.values.last().date * 1000L).setShowWhen(true).setAutoCancel(true)
             // Not mirrored to a watch or another device; no suggested answers made by another service from the words of the message.
             .setLocalOnly(true).setGroup(NotifyIds.BUNDLE).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
-            .setSilent(!alert).setContentIntent(open).setDeleteIntent(receiver(NotifyIds.ACTION_DISMISS))
+            .setSilent(!alert || quiet).setContentIntent(open).setDeleteIntent(receiver(NotifyIds.ACTION_DISMISS))
             .setVisibility(if (overall == Detail.Full) NotificationCompat.VISIBILITY_PUBLIC else NotificationCompat.VISIBILITY_PRIVATE)
         if (overall != Detail.Full) {
             // On the lock screen: no words, and the name only when the user said so.
@@ -261,6 +342,12 @@ class TgNotifier(
                 NotificationCompat.Action.Builder(0, context.getString(R.string.tg_n_read), receiver(NotifyIds.ACTION_READ))
                     .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ).setShowsUserInterface(false).setAuthenticationRequired(true).build(),
             )
+        }
+        // Reading aloud (idea 89): only offered, and only when the person turned it on; the words are spoken after a yes from the headset or from the button.
+        if (calm.voice && alert && !foreground() && CalmRules.voiceAllowed(calm, secret, overall, kind, quiet || NotifyRules.muted(o, t), CarVoice.route(context))) {
+            builder.addAction(NotificationCompat.Action.Builder(0, context.getString(R.string.tg_l9_voice_btn), receiver(NotifyIds.ACTION_SPEAK)).setShowsUserInterface(false).setAuthenticationRequired(true).build())
+            val who = shown.takeIf { named && title.isNotBlank() }
+            CarVoice.offer(context, if (who != null && kind == NKind.Group) "$who: $last" else last, if (who != null) context.getString(R.string.tg_l9_voice_from, who) else context.getString(R.string.tg_l9_voice_plain))
         }
         runCatching { nm.notify(NotifyIds.TAG, g.id, builder.build()) }
     }

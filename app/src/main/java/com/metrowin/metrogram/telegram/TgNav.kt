@@ -17,6 +17,9 @@ sealed interface TgRoute {
     /** The page of the notifications. */
     data object Notify : TgRoute
 
+    /** Focus and alerts (L9): focus hours, VIP chats, calendar, watched words, quiet for busy chats, the summary of the morning, reading aloud, the mode by battery. */
+    data object Calm : TgRoute
+
     /** The pages of security and of the account (see [com.metrowin.metrogram.lock.SecurityPage] and [TgAccountUi]). */
     data object Security : TgRoute
     data object Sessions : TgRoute
@@ -77,6 +80,7 @@ sealed interface TgRoute {
         is Topics -> "o:$id"
         New -> "n"
         Notify -> "y"
+        Calm -> "cal"
         Security -> "sec"
         Sessions -> "ses"
         TwoStep -> "two"
@@ -123,6 +127,7 @@ sealed interface TgRoute {
                 "o" -> id?.let(::Topics)
                 "n" -> New
                 "y" -> Notify
+                "cal" -> Calm
                 "sec" -> Security
                 "ses" -> Sessions
                 "two" -> TwoStep

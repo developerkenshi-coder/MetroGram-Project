@@ -1,6 +1,12 @@
 package com.metrowin.metrogram.telegram
 
+import android.content.Intent
+import android.media.RingtoneManager
+import android.net.Uri
 import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.IntentCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -46,6 +52,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrowin.metrogram.R
+import com.metrowin.metrogram.notify.CalmRules
+import com.metrowin.metrogram.notify.NotifyChannels
 import com.metrowin.metrogram.notify.TgReminders
 import com.metrowin.metrogram.ui.ButtonRole
 import com.metrowin.metrogram.ui.DialogFrame
@@ -216,6 +224,43 @@ private fun TriRow(label: Int, value: Int, tag: String, onPick: (Int) -> Unit) {
     }
 }
 
+/** The sound and the vibration of one person: a tone of the system and one of the patterns; a plain choice takes the channel away. */
+@Composable
+private fun PersonalRows(d: OrgDialog.Exceptions, local: TgLocal, per: TgPersonal) {
+    val context = LocalContext.current
+    var full by remember { mutableStateOf(false) }
+    fun set(p: TgPersonal) {
+        full = !local.setPersonal(d.id, p.copy(name = d.title))
+        NotifyChannels.prune(context, local.data.value.personal)
+    }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val data = r.data ?: return@rememberLauncherForActivityResult
+        if (r.resultCode == android.app.Activity.RESULT_OK) set(per.copy(sound = IntentCompat.getParcelableExtra(data, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)?.toString().orEmpty()))
+    }
+    PageNote(stringResource(R.string.tg_l9_person))
+    PageNote(stringResource(R.string.tg_l9_person_note))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        MetroButton(stringResource(R.string.tg_l9_person_sound_pick), Modifier.weight(1f).testTag("tg:exc:sound:pick")) {
+            runCatching {
+                pick.launch(
+                    Intent(RingtoneManager.ACTION_RINGTONE_PICKER).putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
+                        .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, per.sound.takeIf { it.isNotEmpty() }?.let(Uri::parse)),
+                )
+            }
+        }
+        MetroButton(stringResource(R.string.tg_l9_person_sound_default), Modifier.weight(1f).testTag("tg:exc:sound:default")) { set(per.copy(sound = "")) }
+    }
+    PageNote(stringResource(R.string.tg_l9_person_vib))
+    CalmRules.PATTERNS.indices.toList().chunked(3).forEach { r ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            r.forEach { i -> Choice(stringResource(patternName(i)), per.vib == i, "tg:exc:pat:$i", Modifier.weight(1f)) { set(per.copy(vib = i)) } }
+        }
+    }
+    if (full) PageNote(stringResource(R.string.tg_l9_person_full, CalmRules.MAX_PERSONAL), Modifier.testTag("tg:exc:full"))
+}
+
+private fun patternName(i: Int) = when (i) { 1 -> R.string.tg_l9_pat_1; 2 -> R.string.tg_l9_pat_2; 3 -> R.string.tg_l9_pat_3; 4 -> R.string.tg_l9_pat_4; 5 -> R.string.tg_l9_pat_5; else -> R.string.tg_l9_pat_0 }
+
 /** What differs for this chat: the sound, the words of the notification, the vibration. The silence itself is Telegram's setting (the chat actions and the information have it). */
 @Composable
 private fun ExceptionsDialog(d: OrgDialog.Exceptions, local: TgLocal, onClose: () -> Unit) {
@@ -228,6 +273,10 @@ private fun ExceptionsDialog(d: OrgDialog.Exceptions, local: TgLocal, onClose: (
             TriRow(R.string.tg_o_exc_sound, p.sound, "tg:exc:sound") { local.setPref(d.id, p.copy(sound = it)) }
             TriRow(R.string.tg_o_exc_preview, p.preview, "tg:exc:preview") { local.setPref(d.id, p.copy(preview = it)) }
             TriRow(R.string.tg_o_exc_vibration, p.vibration, "tg:exc:vibration") { local.setPref(d.id, p.copy(vibration = it)) }
+            // L9: a VIP chat passes the focus and the quiet; a person has a sound and a vibration of their own (one channel of Android each).
+            PageNote(stringResource(R.string.tg_l9_vip_chat))
+            Choice(stringResource(if (d.id in data.vips) R.string.tg_o_exc_on else R.string.tg_o_exc_off), d.id in data.vips, "tg:exc:vip", Modifier.fillMaxWidth()) { local.setVip(d.id, d.id !in data.vips) }
+            if (d.id > 0) PersonalRows(d, local, data.personal[d.id] ?: TgPersonal())
             MetroButton(stringResource(R.string.tg_c_done), Modifier.fillMaxWidth().padding(top = 6.dp).testTag("tg:exc:done"), onClick = onClose)
         }
     }

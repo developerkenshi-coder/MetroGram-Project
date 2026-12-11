@@ -77,6 +77,7 @@ import com.metrowin.metrogram.ui.onAccent
 import com.metrowin.metrogram.ui.scrollIndicator
 import com.metrowin.metrogram.ui.whenText
 import com.metrowin.metrogram.notify.LocalAskNotifications
+import com.metrowin.metrogram.notify.CalmPage
 import com.metrowin.metrogram.notify.NotifyAskDialog
 import com.metrowin.metrogram.notify.NotifyControl
 import com.metrowin.metrogram.notify.NotifyPage
@@ -142,7 +143,8 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         is TgRoute.Members -> TgMembersPage(r.id, s, onOpen = ::jump)
                         is TgRoute.Topics -> TgTopicsPage(r.id, s, onPick = { t -> push(TgRoute.Chat(r.id, TgTopic.Forum(t))) }, onInfo = { push(TgRoute.Info(r.id)) })
                         TgRoute.New -> TgCreatePage(s, onDone = ::jump)
-                        TgRoute.Notify -> NotifyPage()
+                        TgRoute.Notify -> NotifyPage(onCalm = { push(TgRoute.Calm) })
+                        TgRoute.Calm -> CalmPage(s.store.local, nameOf = { id -> s.store.chatOf(id)?.title ?: s.store.nameOf(id) })
                         TgRoute.Security -> SecurityPage(onOpen = ::push)
                         TgRoute.Sessions -> Over { TgSessionsPage(s, onLink = { push(TgRoute.LinkDevice) }) }
                         TgRoute.Profile -> Over { TgProfilePage(s) }

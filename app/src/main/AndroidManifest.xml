@@ -25,6 +25,8 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- The number of unread messages for the tile of MetroWin Launcher (normal permission, no prompt; nothing happens if the launcher is not installed). -->
     <uses-permission android:name="com.metrowin.launcher.permission.PUBLISH_TILE" />
+    <!-- Optional, asked only at the touch of the person who turns on "quiet during calendar events" (page of focus): only the times and the busy mark of the events under way are read, never a title. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <queries>
         <provider android:authorities="com.metrowin.launcher.tiles" />
         <!-- Which browsers can show a link in a tab over this window (Custom Tabs); see TgLinks. -->
@@ -167,6 +169,13 @@
             android:name=".notify.PollJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- The battery rule: a job about every 15 minutes that looks at the level of charge, only while the rule is on. -->
+        <service
+            android:name=".notify.BatteryJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- The alarm of the summary of the morning; never from another app. -->
+        <receiver android:name=".notify.MorningReceiver" android:exported="false" />
         <!-- The buttons of a notification (answer, mark as read, swiped away): never from another app. -->
         <receiver android:name=".notify.NotifyReceiver" android:exported="false" />
         <!-- The alarm of "read later": shows one reminder; never from another app. -->
