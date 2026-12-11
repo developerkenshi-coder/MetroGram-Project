@@ -237,13 +237,14 @@ class TgDemo : TdGateway {
         if (id == 1L || id == 2L) photo = TdApi.ChatPhotoInfo(file(300 + id.toInt(), 6000), file(310 + id.toInt(), 90_000), TdApi.Minithumbnail(8, 6, miniBytes(id.toInt())), false, false)
     }
 
-    /** Notifications need these two options (see the notifier): when they come, a few made-up messages arrive from Bob (private) and Family (group), one every 25 seconds. */
+    /** Notifications need these two options (see the notifier): when they come, a few made-up messages arrive from Bob (private) and Family (group), one every 25 seconds. A message with the word "deadline" also comes in the muted group (3), for the watched words of focus and alerts. */
     private var incoming: kotlinx.coroutines.Job? = null
 
     private fun startIncoming() {
         if (incoming != null) return
         incoming = scope.launch {
             delay(5000)
+            queue.trySend(TdApi.UpdateNewMessage(text(2100L, 3, "The deadline moved to Friday (demo)", false, 0, from = 6)))
             repeat(4) { n ->
                 val bob = n % 2 == 0
                 val chat = if (bob) 5L else 2L

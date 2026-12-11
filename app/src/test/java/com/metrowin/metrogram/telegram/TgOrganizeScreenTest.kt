@@ -255,6 +255,31 @@ class TgOrganizeScreenTest {
     }
 
     @Test
+    fun aChatCanBeAVipAndAPersonGetsAVibrationOfTheirOwnWithAChannelThatGoesWhenTheyAreTakenOff() {
+        start()
+        chat(chatOf(1, "Ada")); chat(chatOf(-5, "Team", type = TdApi.ChatTypeBasicGroup(5)))
+        long("Ada"); click("tg:org:exc")
+        click("tg:exc:vip")
+        assertTrue(local.isVip(1))
+        click("tg:exc:pat:3")
+        val p = local.personal(1)
+        assertEquals(3, p.vib)
+        assertEquals("the name for the channel is the one of the chat", "Ada", p.name)
+        val nm = context.getSystemService(android.app.NotificationManager::class.java)
+        click("tg:exc:pat:4")
+        click("tg:exc:pat:0")
+        assertTrue("a plain choice takes the entry away", local.data.value.personal.isEmpty())
+        assertEquals(0, nm.notificationChannels.count { it.id.startsWith("tg_p_") })
+        click("tg:exc:vip")
+        assertFalse(local.isVip(1))
+        click("tg:exc:done")
+        // A group can be a VIP chat but has no sound of its own.
+        long("Team"); click("tg:org:exc")
+        assertTrue(exists("tg:exc:vip"))
+        assertFalse(exists("tg:exc:pat:2"))
+    }
+
+    @Test
     fun aChatPutAsideForLaterGetsAnAlarmAShortcutAndAPageToTickItOff() {
         start()
         chat(chatOf(1, "Ada"))
