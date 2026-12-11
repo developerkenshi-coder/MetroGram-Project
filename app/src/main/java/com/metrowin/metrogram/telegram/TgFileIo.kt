@@ -27,8 +27,20 @@ object TgFileIo {
         runCatching { context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }; true }.getOrDefault(false)
     }
 
+    /** At most [MAX_READ] bytes (readNBytes needs API 33); null when the file is bigger. */
+    private fun bounded(s: java.io.InputStream): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        while (true) {
+            val n = s.read(buf)
+            if (n < 0) return out.toByteArray()
+            if (out.size() + n > MAX_READ) return null
+            out.write(buf, 0, n)
+        }
+    }
+
     suspend fun read(context: Context, uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
-        runCatching { context.contentResolver.openInputStream(uri)!!.use { s -> s.readNBytes(MAX_READ.toInt() + 1).takeIf { it.size <= MAX_READ } } }.getOrNull()
+        runCatching { context.contentResolver.openInputStream(uri)!!.use { s -> bounded(s) } }.getOrNull()
     }
 }
 

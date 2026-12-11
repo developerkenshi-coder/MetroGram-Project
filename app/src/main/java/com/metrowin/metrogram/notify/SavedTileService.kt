@@ -13,6 +13,8 @@ class SavedTileService : TileService() {
         qsTile?.apply { state = Tile.STATE_INACTIVE; updateTile() }
     }
 
+    // Below API 34 only the Intent form exists; the other branch uses the PendingIntent one.
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
     override fun onClick() {
         val open = open(this)
         // The phone is unlocked first when it must be; the shade closes with the start.
