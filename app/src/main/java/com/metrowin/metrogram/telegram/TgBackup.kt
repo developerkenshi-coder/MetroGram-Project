@@ -18,7 +18,7 @@ enum class TgRestore { Restored, WrongPassphrase, NotABackup }
  */
 object TgBackup {
     /** The preference files that are saved; the name of the file and its content as the app wrote it. */
-    val PREFS = listOf("look", "tglook", "tgnotify", "tgcalm", "tgmedia")
+    val PREFS = listOf("look", "tglook", "tgnotify", "tgcalm", "tgmedia", "tgtile")
     private const val VERSION = 1
     private const val APP = "metrogram"
 
@@ -76,6 +76,7 @@ object TgBackup {
         // What the app read at the start is read again.
         Look.load(context)
         TgLook.load(context)
+        com.metrowin.metrogram.notify.TilePrefs.reload(context)
         return TgRestore.Restored
     }
 

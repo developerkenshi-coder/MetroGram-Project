@@ -71,6 +71,7 @@ sealed interface TgRoute {
     data object SearchAll : TgRoute
     data object Activity : TgRoute
     data object Diag : TgRoute
+    data object Integrations : TgRoute
 
     /** The timeline of a chat (days, the same day of other years, a date to go to), and its search by type and by person. */
     data class Timeline(val id: Long, val day: Long = 0) : TgRoute
@@ -123,6 +124,7 @@ sealed interface TgRoute {
         SearchAll -> "sal"
         Activity -> "act"
         Diag -> "dia"
+        Integrations -> "int"
         is Timeline -> "tl:$id:$day"
         is Find -> "fd:$id"
         is Requests -> "rq:$id"
@@ -176,6 +178,7 @@ sealed interface TgRoute {
                 "sal" -> SearchAll
                 "act" -> Activity
                 "dia" -> Diag
+                "int" -> Integrations
                 "tl" -> id?.let { Timeline(it, p.getOrNull(2)?.toLongOrNull() ?: 0) }
                 "fd" -> id?.let(::Find)
                 "rq" -> id?.let(::Requests)

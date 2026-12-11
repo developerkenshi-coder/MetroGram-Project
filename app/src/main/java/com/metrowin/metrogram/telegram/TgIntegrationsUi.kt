@@ -1,0 +1,54 @@
+package com.metrowin.metrogram.telegram
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.metrowin.metrogram.R
+import com.metrowin.metrogram.notify.TileOptions
+import com.metrowin.metrogram.notify.TilePrefs
+import com.metrowin.metrogram.ui.MetroButton
+import com.metrowin.metrogram.ui.MetroTextField
+import com.metrowin.metrogram.ui.PageNote
+
+/** What MetroGram offers to the launcher and to other apps: the tile on the Start screen (idea 51), and later the widget, the quick settings tile and sharing into the app. */
+@Composable
+internal fun TgIntegrationsPage(s: TgSession) {
+    val context = LocalContext.current
+    val options by TilePrefs.flow(context).collectAsState()
+    val rows by s.store.main.collectAsState()
+    var picking by remember { mutableStateOf(false) }
+    fun change(o: TileOptions) = TilePrefs.save(context, o)
+    AccountPage(R.string.tg_l10_int_title, "tg:int") {
+        PageNote(stringResource(R.string.tg_l10_int_intro))
+
+        // ---- 51: the tile on the Start screen of the launcher
+        PageNote(stringResource(R.string.tg_l10_tile_title), Modifier.padding(top = 6.dp))
+        PageNote(stringResource(R.string.tg_l10_tile_note))
+        val chosen = options.chatId.takeIf { it != 0L }?.let { id -> rows.firstOrNull { it.id == id }?.title ?: s.store.chatOf(id)?.title }
+        PageNote(if (options.chatId == 0L) stringResource(R.string.tg_l10_tile_all) else stringResource(R.string.tg_l10_tile_one, chosen.orEmpty()), Modifier.testTag("tg:tile:now"))
+        MetroButton(stringResource(R.string.tg_l10_tile_all_btn), Modifier.fillMaxWidth().testTag("tg:tile:all")) { change(options.copy(chatId = 0)); picking = false }
+        MetroButton(stringResource(R.string.tg_l10_tile_pick), Modifier.fillMaxWidth().testTag("tg:tile:pick")) { picking = !picking }
+        if (picking) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            rows.take(40).forEach { r ->
+                MetroButton(r.title.ifBlank { r.id.toString() }, Modifier.fillMaxWidth().testTag("tg:tile:chat:${r.id}")) { change(options.copy(chatId = r.id)); picking = false }
+            }
+        }
+        MetroTextField(options.title, { change(options.copy(title = it.take(TilePrefs.MAX_TITLE))) }, stringResource(R.string.tg_l10_tile_name_hint), Modifier.testTag("tg:tile:name"))
+        if (options.chatId != 0L && chosen != null && options.title != chosen.take(TilePrefs.MAX_TITLE)) {
+            MetroButton(stringResource(R.string.tg_l10_tile_name_use), Modifier.fillMaxWidth().testTag("tg:tile:use")) { change(options.copy(title = chosen.take(TilePrefs.MAX_TITLE))) }
+        }
+        if (options.title.isNotEmpty()) PageNote(stringResource(R.string.tg_l10_tile_name_warn), Modifier.testTag("tg:tile:warn"))
+    }
+}

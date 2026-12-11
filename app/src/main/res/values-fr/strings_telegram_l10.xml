@@ -68,4 +68,15 @@
     <string name="tg_l10_diag_copy">Copier le rapport</string>
     <string name="tg_l10_diag_share">Partager le rapport</string>
     <string name="tg_l10_diag_copied">Copié.</string>
+    <string name="tg_l10_int_title">Lanceur, widget et partage</string>
+    <string name="tg_l10_int_intro">Ce que MetroGram donne à ton lanceur et aux autres applis. Chaque chose, tu l\'actives toi-même, et aucune n\'envoie rien par internet.</string>
+    <string name="tg_l10_tile_title">Tuile sur l\'écran d\'accueil de MetroWin Launcher</string>
+    <string name="tg_l10_tile_note">Le lanceur donne une seule tuile à chaque appli, c\'est donc celle de MetroGram : elle montre un nombre, par défaut les messages non lus de toutes les discussions, ou ceux de la discussion que tu choisis. Épingle MetroGram à l\'accueil du lanceur.</string>
+    <string name="tg_l10_tile_all">La tuile montre : toutes les discussions</string>
+    <string name="tg_l10_tile_one">La tuile montre : %s</string>
+    <string name="tg_l10_tile_all_btn">Toutes les discussions</string>
+    <string name="tg_l10_tile_pick">Choisir une discussion</string>
+    <string name="tg_l10_tile_name_hint">Nom sur la tuile (facultatif)</string>
+    <string name="tg_l10_tile_name_use">Utiliser le nom de la discussion</string>
+    <string name="tg_l10_tile_name_warn">Ce nom est visible sur l\'accueil même quand MetroGram est verrouillée. Sans nom, seul le nombre s\'affiche.</string>
 </resources>

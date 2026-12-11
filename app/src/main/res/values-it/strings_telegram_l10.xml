@@ -68,4 +68,15 @@
     <string name="tg_l10_diag_copy">Copia il rapporto</string>
     <string name="tg_l10_diag_share">Condividi il rapporto</string>
     <string name="tg_l10_diag_copied">Copiato.</string>
+    <string name="tg_l10_int_title">Launcher, widget e condivisione</string>
+    <string name="tg_l10_int_intro">Cosa MetroGram dà al tuo launcher e alle altre app. Ogni cosa la accendi tu, e nessuna manda niente su internet.</string>
+    <string name="tg_l10_tile_title">Tile sulla Start di MetroWin Launcher</string>
+    <string name="tg_l10_tile_note">Il launcher dà una sola tile a ogni app, quindi questa è la tile di MetroGram: mostra un numero, di norma i messaggi non letti di tutte le chat, oppure della sola chat che scegli. Fissa MetroGram sulla Start del launcher.</string>
+    <string name="tg_l10_tile_all">La tile mostra: tutte le chat</string>
+    <string name="tg_l10_tile_one">La tile mostra: %s</string>
+    <string name="tg_l10_tile_all_btn">Tutte le chat</string>
+    <string name="tg_l10_tile_pick">Scegli una chat</string>
+    <string name="tg_l10_tile_name_hint">Nome sulla tile (facoltativo)</string>
+    <string name="tg_l10_tile_name_use">Usa il nome della chat</string>
+    <string name="tg_l10_tile_name_warn">Questo nome si vede sulla Start anche quando MetroGram è bloccata. Senza nome si vede solo il numero.</string>
 </resources>

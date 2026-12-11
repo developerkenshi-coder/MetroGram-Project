@@ -39,6 +39,7 @@ internal fun TgToolsPage(onRoute: (TgRoute) -> Unit, extra: @Composable () -> Un
         MetroButton(stringResource(R.string.tg_l10_sa_title), Modifier.fillMaxWidth().testTag("tg:tools:search")) { onRoute(TgRoute.SearchAll) }
         MetroButton(stringResource(R.string.tg_l10_act_title), Modifier.fillMaxWidth().testTag("tg:tools:activity")) { onRoute(TgRoute.Activity) }
         MetroButton(stringResource(R.string.tg_l10_diag_title), Modifier.fillMaxWidth().testTag("tg:tools:diag")) { onRoute(TgRoute.Diag) }
+        MetroButton(stringResource(R.string.tg_l10_int_title), Modifier.fillMaxWidth().testTag("tg:tools:integrations")) { onRoute(TgRoute.Integrations) }
         MetroButton(stringResource(R.string.tg_l10_backup_title), Modifier.fillMaxWidth().testTag("tg:tools:backup")) { onRoute(TgRoute.Backup) }
         extra()
     }

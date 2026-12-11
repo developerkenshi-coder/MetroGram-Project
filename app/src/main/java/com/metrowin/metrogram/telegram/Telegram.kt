@@ -8,6 +8,7 @@ import com.metrowin.metrogram.security.TgKeyStore
 import com.metrowin.metrogram.notify.TgNotifier
 import com.metrowin.metrogram.notify.TgShortcuts
 import com.metrowin.metrogram.notify.TileUnread
+import com.metrowin.metrogram.notify.TilePrefs
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +41,7 @@ object Telegram {
     /** Notifications, the number for the tile and shortcuts follow every session, whoever opened it; the name of the account goes to the list of accounts, and the proxy is changed when it is blocked. */
     private fun attach(app: Context, slot: Int = 0): (TgSession) -> Unit = { s ->
         notifier = TgNotifier(app, scope, s, { foreground })
-        TileUnread(scope, s, TileUnread.real(app))
+        TileUnread(scope, s, TileUnread.real(app), options = TilePrefs.flow(app))
         TgShortcuts(app, scope, s)
         TgActivityBook.of(app).let { a -> s.observe(a::onUpdate) }
         scope.launch { s.state.collect { if (it is TgAuth.Ready && !it.name.isNullOrBlank()) TgAccountBook.of(app).setName(slot, it.name) } }

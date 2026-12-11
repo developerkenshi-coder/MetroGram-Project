@@ -68,4 +68,15 @@
     <string name="tg_l10_diag_copy">Bericht kopieren</string>
     <string name="tg_l10_diag_share">Bericht teilen</string>
     <string name="tg_l10_diag_copied">Kopiert.</string>
+    <string name="tg_l10_int_title">Launcher, Widget und Teilen</string>
+    <string name="tg_l10_int_intro">Was MetroGram deinem Launcher und anderen Apps gibt. Jedes davon schaltest du selbst ein, und nichts davon sendet etwas über das Internet.</string>
+    <string name="tg_l10_tile_title">Kachel auf dem Startbildschirm von MetroWin Launcher</string>
+    <string name="tg_l10_tile_note">Der Launcher gibt jeder App eine Kachel, dies ist also die MetroGram-Kachel: Sie zeigt eine Zahl, normalerweise die ungelesenen Nachrichten aller Chats oder die des einen gewählten Chats. Hefte MetroGram im Launcher an Start.</string>
+    <string name="tg_l10_tile_all">Die Kachel zeigt: alle Chats</string>
+    <string name="tg_l10_tile_one">Die Kachel zeigt: %s</string>
+    <string name="tg_l10_tile_all_btn">Alle Chats</string>
+    <string name="tg_l10_tile_pick">Einen Chat wählen</string>
+    <string name="tg_l10_tile_name_hint">Name auf der Kachel (optional)</string>
+    <string name="tg_l10_tile_name_use">Namen des Chats verwenden</string>
+    <string name="tg_l10_tile_name_warn">Dieser Name ist auf dem Startbildschirm auch bei gesperrtem MetroGram zu sehen. Ohne Namen erscheint nur die Zahl.</string>
 </resources>
