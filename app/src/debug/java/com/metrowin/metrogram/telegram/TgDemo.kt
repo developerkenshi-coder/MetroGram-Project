@@ -379,7 +379,11 @@ class TgDemo : TdGateway {
         is TdApi.GetPasswordState -> TdApi.PasswordState().apply { hasPassword = false }
         is TdApi.GetAccountTtl -> TdApi.AccountTtl(365)
         // The gallery of all the pictures and videos, and the space of each chat: a few made-up ones.
-        is TdApi.SearchMessages -> mediaHistory(1).filter { !(it.content as? TdApi.MessagePhoto)?.isSecret.orFalse() && (it.content is TdApi.MessagePhoto || it.content is TdApi.MessageVideo) }.let { TdApi.FoundMessages(it.size, it.toTypedArray(), "") }
+        // The search across all chats (idea 54): a few made-up lines that contain the word; with no word, the pictures as before.
+        is TdApi.SearchMessages -> if (function.query.isNotBlank()) listOf(
+            text(5100, 5, "Are you free tonight? Dinner at eight", false, 3_600, from = 5), text(5101, 2, "Mum: dinner is on the table", false, 90_000, from = 1),
+            text(5102, 3, "The deadline for the dinner budget is Friday", false, 200_000, from = 6),
+        ).filter { m -> (m.content as TdApi.MessageText).text.text.contains(function.query, true) }.let { TdApi.FoundMessages(it.size, it.toTypedArray(), "") } else mediaHistory(1).filter { !(it.content as? TdApi.MessagePhoto)?.isSecret.orFalse() && (it.content is TdApi.MessagePhoto || it.content is TdApi.MessageVideo) }.let { TdApi.FoundMessages(it.size, it.toTypedArray(), "") }
         is TdApi.EditMessageCaption -> media(function.messageId, function.chatId, TdApi.MessagePhoto(pic(101, 102, 1), null, function.caption, false, false, false), out = true).also { m -> queue.trySend(TdApi.UpdateMessageContent(m.chatId, m.id, m.content)) }
         is TdApi.GetStorageStatistics -> TdApi.StorageStatistics(60_000_000L, 90, arrayOf(
             TdApi.StorageStatisticsByChat(1, 38_000_000L, 55, emptyArray()), TdApi.StorageStatisticsByChat(2, 22_000_000L, 35, emptyArray()),
