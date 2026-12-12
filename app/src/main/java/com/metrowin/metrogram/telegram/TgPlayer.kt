@@ -2,6 +2,7 @@ package com.metrowin.metrogram.telegram
 
 import android.media.MediaPlayer
 import android.media.PlaybackParams
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -12,8 +13,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** What the one player says: which file ([fileId], 0 for none), whether it plays, where it is and how long it is (milliseconds), and its speed. */
-data class TgPlay(val fileId: Int = 0, val playing: Boolean = false, val pos: Int = 0, val len: Int = 0, val speed: Float = 1f)
+/** Why a file did not play: it is not on the phone any more ([Missing]), or the player could not read it ([Failed]). */
+enum class TgPlayError { Missing, Failed }
+
+/** What the one player says: which file ([fileId], 0 for none), whether it plays, where it is and how long it is (milliseconds), its speed, and [error] when [fileId] could not be played. */
+data class TgPlay(val fileId: Int = 0, val playing: Boolean = false, val pos: Int = 0, val len: Int = 0, val speed: Float = 1f, val error: TgPlayError? = null)
 
 val PLAY_SPEEDS = floatArrayOf(1f, 1.5f, 2f)
 
@@ -35,24 +39,33 @@ object TgPlayer {
     fun toggle(fileId: Int, path: String) {
         val p = mp
         if (p != null && _state.value.fileId == fileId) {
-            if (p.isPlaying) { p.pause(); _state.value = _state.value.copy(playing = false) } else { p.start(); applySpeed(p); _state.value = _state.value.copy(playing = true); ticking() }
+            try {
+                if (p.isPlaying) { p.pause(); _state.value = _state.value.copy(playing = false) } else { p.start(); applySpeed(p); _state.value = _state.value.copy(playing = true); ticking() }
+            } catch (_: IllegalStateException) { stop(); fail(fileId, TgPlayError.Failed) }
             return
         }
         val speed = _state.value.speed
         stop()
+        // The file may be gone (the storage was cleaned): the person is told, instead of a play button that does nothing.
+        if (!File(path).let { it.isFile && it.length() > 0 }) { fail(fileId, TgPlayError.Missing); return }
         val m = MediaPlayer()
         try {
             m.setDataSource(path)
             m.setOnCompletionListener { _state.value = _state.value.copy(playing = false, pos = 0); tick?.cancel(); onEnd?.invoke() }
-            m.setOnErrorListener { _, _, _ -> stop(); true }
+            m.setOnErrorListener { _, _, _ -> val id = _state.value.fileId; stop(); fail(id, TgPlayError.Failed); true }
             m.prepare()
             m.start()
             mp = m
             _state.value = TgPlay(fileId, true, 0, m.duration, speed)
             applySpeed(m)
             ticking()
-        } catch (_: Exception) { runCatching { m.release() }; mp = null; _state.value = TgPlay(speed = speed) }
+        } catch (_: Exception) { runCatching { m.release() }; mp = null; fail(fileId, TgPlayError.Failed) }
     }
+
+    private fun fail(fileId: Int, e: TgPlayError) { tick?.cancel(); _state.value = TgPlay(fileId, speed = _state.value.speed, error = e) }
+
+    /** The person has been told: the state goes back to none. */
+    fun clearError() { if (_state.value.error != null) _state.value = TgPlay(speed = _state.value.speed) }
 
     private fun applySpeed(p: MediaPlayer) { runCatching { p.playbackParams = PlaybackParams().setSpeed(_state.value.speed) } }
 

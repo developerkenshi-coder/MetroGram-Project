@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -200,10 +201,23 @@ private fun PlayDisc(playing: Boolean, file: TgFile, sending: Boolean, store: Tg
     }
 }
 
+/** Says with a line why the file [fileId] did not play (the player tells it, see [TgPlayer]); a file that is gone is asked again. */
+@Composable
+internal fun PlayErrorNotice(fileId: Int, play: TgPlay, store: TgStore?) {
+    val context = LocalContext.current
+    val e = play.error?.takeIf { play.fileId == fileId } ?: return
+    LaunchedEffect(e, fileId) {
+        Toast.makeText(context, if (e == TgPlayError.Missing) R.string.tg_play_missing else R.string.tg_play_failed, Toast.LENGTH_LONG).show()
+        if (e == TgPlayError.Missing) store?.download(fileId)
+        TgPlayer.clearError()
+    }
+}
+
 @Composable
 private fun VoiceRow(b: TgBubble, m: TgMedia.Voice, store: TgStore?, ink: Color, faint: Color) {
     val play by TgPlayer.state.collectAsState()
     val mine = play.fileId == m.file.id
+    PlayErrorNotice(m.file.id, play, store)
     Row(Modifier.width(MEDIA_WIDTH).testTag("tg:voice"), verticalAlignment = Alignment.CenterVertically) {
         PlayDisc(mine && play.playing, m.file, b.send == TgSend.Sending, store, { m.file.path?.let { TgPlayer.toggle(m.file.id, it) } }, ink)
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
@@ -233,6 +247,7 @@ private fun VoiceRow(b: TgBubble, m: TgMedia.Voice, store: TgStore?, ink: Color,
 private fun AudioRow(b: TgBubble, m: TgMedia.Audio, store: TgStore?, ink: Color, faint: Color) {
     val play by TgPlayer.state.collectAsState()
     val mine = play.fileId == m.file.id
+    PlayErrorNotice(m.file.id, play, store)
     Row(Modifier.width(MEDIA_WIDTH).testTag("tg:audio"), verticalAlignment = Alignment.CenterVertically) {
         PlayDisc(mine && play.playing, m.file, b.send == TgSend.Sending, store, { m.file.path?.let { TgPlayer.toggle(m.file.id, it) } }, ink)
         Column(Modifier.weight(1f).padding(start = 10.dp)) {

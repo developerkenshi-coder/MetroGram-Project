@@ -51,6 +51,7 @@ internal fun LockedRecordingBar(recorder: VoiceRecorder, onStop: () -> Unit, onC
 internal fun VoiceDraftBar(draft: TgVoice, onSend: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
     val play by TgPlayer.state.collectAsState()
     val mine = play.fileId == DRAFT_PLAY
+    PlayErrorNotice(DRAFT_PLAY, play, null)
     // The player is not left on a file that is about to go.
     DisposableEffect(draft.file) { onDispose { if (TgPlayer.state.value.fileId == DRAFT_PLAY) TgPlayer.stop() } }
     Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("tg:draft"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

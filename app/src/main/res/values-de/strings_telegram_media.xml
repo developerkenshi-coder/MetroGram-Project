@@ -44,4 +44,6 @@
     <string name="tg_auto_wifi">Im WLAN</string>
     <string name="tg_auto_always">Immer</string>
     <string name="tg_auto_note">Die winzige unscharfe Vorschau kommt immer mit der Nachricht. Bei „Nie“ wird ein Foto oder eine Datei beim Antippen geladen. Nur kleine Fotos, Sticker, Sprachnachrichten und GIFs; nie Video, Musik oder Dateien.</string>
+    <string name="tg_play_missing">Die Datei ist nicht mehr auf dem Telefon: Sie wird erneut geladen.</string>
+    <string name="tg_play_failed">Der Player kann diese Datei nicht abspielen.</string>
 </resources>

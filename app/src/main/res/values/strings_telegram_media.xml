@@ -44,4 +44,6 @@
     <string name="tg_auto_wifi">On Wi-Fi</string>
     <string name="tg_auto_always">Always</string>
     <string name="tg_auto_note">The tiny blurred preview always comes with the message. With \"Never\" a photo or a file comes down when you touch it. Small photos, stickers, voice messages and GIFs only; never video, music or files.</string>
+    <string name="tg_play_missing">This file is no longer on the phone: downloading it again.</string>
+    <string name="tg_play_failed">The player cannot play this file.</string>
 </resources>

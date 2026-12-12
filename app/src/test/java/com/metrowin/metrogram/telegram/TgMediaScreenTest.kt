@@ -279,6 +279,19 @@ class TgMediaScreenTest {
         assertFalse(TgPlayer.state.value.playing)
     }
 
+    @Test fun aVoiceWhoseFileWasDeletedIsAskedAgainWithALineInsteadOfNothing() {
+        history = listOf(media(7, 5, voiceContent(tdFile(51, 4000), 7)))
+        start()
+        val file = File(context.cacheDir, "gone.ogg").apply { writeBytes(ByteArray(10)) }
+        push(TdApi.UpdateFile(tdFile(51, 4000, file.path, done = true)))
+        file.delete()
+        click("tg:play")
+        rule.waitForIdle()
+        assertEquals(1, td.sent.count { it is TdApi.DownloadFile && it.fileId == 51 })
+        assertFalse(TgPlayer.state.value.playing)
+        assertEquals(org.robolectric.shadows.ShadowToast.getTextOfLatestToast(), context.getString(com.metrowin.metrogram.R.string.tg_play_missing))
+    }
+
     @Test fun musicShowsTitleAndArtist() {
         history = listOf(media(7, 5, TdApi.MessageAudio(TdApi.Audio(200, "Blue Song", "The Band", "b.mp3", "audio/mpeg", null, null, emptyArray(), tdFile(61, 3_000_000)), ft(""))))
         start()
