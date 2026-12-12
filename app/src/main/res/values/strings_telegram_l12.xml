@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l12_select">Select</string>
+    <string name="tg_l12_remove_n">Remove %d</string>
+    <string name="tg_l12_options">Options</string>
+    <string name="tg_l12_share_btn">Share my number</string>
+    <string name="tg_l12_share_title">Share my number</string>
+    <string name="tg_l12_share_text">%s will get your phone number from you.</string>
+    <string name="tg_l12_share_yes">Share</string>
+    <string name="tg_l12_group_btn">Add to a group</string>
+    <string name="tg_l12_group_title">Add %s to a group</string>
+    <string name="tg_l12_group_none">No group.</string>
+    <string name="tg_l12_add_phone">Or write a number with the +, as +39…</string>
+    <string name="tg_l12_add_share">Share my number with them</string>
+    <string name="tg_l12_remove_title">Remove contacts</string>
+    <string name="tg_l12_remove_text">%d contacts will be taken out of your list. The chats stay.</string>
+    <string name="tg_l12_remove_yes">Remove</string>
+    <string name="tg_l12_sort_chats">Order: last chat</string>
+    <string name="tg_l12_sort_name">Order: name</string>
+    <string name="tg_l12_sort_seen">Order: last seen</string>
+    <string name="tg_l12_joined">Tell me when a contact joins Telegram</string>
+    <string name="tg_l12_forget_btn">Forget imported contacts</string>
+    <string name="tg_l12_forget_text">Telegram forgets the numbers taken from the phone book. Your contacts stay.</string>
+    <string name="tg_l12_forget_yes">Forget</string>
+    <string name="tg_l12_un_title">Public names</string>
+    <string name="tg_l12_un_up">Up</string>
+    <string name="tg_l12_un_off">Off</string>
+    <string name="tg_l12_un_on">On</string>
+    <string name="tg_l12_un_note">Only names bought on Fragment can be switched off. The order is the one people see.</string>
+</resources>

@@ -65,6 +65,11 @@ internal sealed interface PeopleDialog {
     data object Add : PeopleDialog
     data object Qr : PeopleDialog
     class Actions(val userId: Long, val name: String) : PeopleDialog
+    class Share(val userId: Long, val name: String) : PeopleDialog
+    class Group(val userId: Long, val name: String) : PeopleDialog
+    data object Remove : PeopleDialog
+    data object Options : PeopleDialog
+    data object Forget : PeopleDialog
 }
 
 /**
@@ -75,6 +80,10 @@ internal class PeopleState {
     var book by mutableStateOf<List<PhoneEntry>?>(null)
     var dialog by mutableStateOf<PeopleDialog?>(null)
     var full by mutableStateOf(false)
+
+    /** The people ticked to be removed together; null when the list is not being chosen from. */
+    var picked by mutableStateOf<Set<Long>?>(null)
+    var sort by mutableStateOf(TgPeopleSort.Chats)
 }
 
 /** Sends [text] to another app of the phone to send it (the person chooses which): nothing leaves the phone by this app. */
@@ -102,7 +111,7 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
     var name by remember { mutableStateOf("") }
     var missing by remember { mutableStateOf(false) }
     val q = query.trim()
-    val rows = mergePeople(contacts.orEmpty(), chats, st.book.orEmpty()).filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
+    val rows = orderPeople(mergePeople(contacts.orEmpty(), chats, st.book.orEmpty()).filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }, st.sort, contacts.orEmpty().associate { it.id to it.seen })
     val favorites = people.favorites(contacts.orEmpty(), local.favoritePeople)
     val listState = rememberLazyListState()
     fun write(id: Long) { scope.launch { store.privateChat(id)?.let(onOpen) } }
@@ -126,6 +135,15 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
                 scope.launch { shareText(context, TgPeople.inviteText(context.getString(R.string.tg_pe_invite_text), people.profileLink())) }
             }
         }
+        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val picked = st.picked
+            if (picked == null) MetroButton(stringResource(R.string.tg_l12_select), Modifier.weight(1f).testTag("tg:people:select")) { st.picked = emptySet() }
+            else {
+                MetroButton(stringResource(R.string.tg_l12_remove_n, picked.size), Modifier.weight(1f).testTag("tg:people:removepick"), ButtonRole.Danger) { if (picked.isNotEmpty()) st.dialog = PeopleDialog.Remove }
+                MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:people:selectno")) { st.picked = null }
+            }
+            if (picked == null) MetroButton(stringResource(R.string.tg_l12_options), Modifier.weight(1f).testTag("tg:people:options")) { st.dialog = PeopleDialog.Options }
+        }
         if (st.full) PageNote(stringResource(R.string.tg_pe_fav_full), Modifier.testTag("tg:fav:full"))
         if (contacts != null && rows.isEmpty() && favorites.isEmpty()) PageNote(stringResource(R.string.tg_contacts_empty), Modifier.testTag("tg:contacts:empty"))
         LazyColumn(Modifier.fillMaxSize().scrollIndicator(listState).testTag("tg:contacts"), state = listState) {
@@ -136,13 +154,13 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
             items(rows.size, key = { i -> rows[i].userId.takeIf { it != 0L } ?: "book:${rows[i].phone}" }) { i ->
                 val c = rows[i]
                 if (c.userId != 0L) Row(
-                    Modifier.fillMaxWidth().featherRow(i).metroPress(onClick = { write(c.userId) }, onLongClick = { st.dialog = PeopleDialog.Actions(c.userId, c.name) }).padding(vertical = 7.dp).testTag("tg:contact"),
+                    Modifier.fillMaxWidth().featherRow(i).metroPress(onClick = { val p = st.picked; if (p == null) write(c.userId) else st.picked = if (c.userId in p) p - c.userId else p + c.userId }, onLongClick = { if (st.picked == null) st.dialog = PeopleDialog.Actions(c.userId, c.name) }).padding(vertical = 7.dp).testTag("tg:contact"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TgAvatar(c.name, 44.dp, face = c.face)
                     Box(Modifier.size(10.dp))
                     Column(Modifier.weight(1f)) {
-                        MetroText(c.name, size = 22.sp, weight = FontWeight.Light, maxLines = 1)
+                        MetroText((if (st.picked?.contains(c.userId) == true) "☑ " else if (st.picked != null) "☐ " else "") + c.name, size = 22.sp, weight = FontWeight.Light, maxLines = 1)
                         c.last?.let { MetroText(lineOf(it.kind, it.text), Modifier.testTag("tg:contact:last"), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1) }
                     }
                 } else Row(Modifier.fillMaxWidth().featherRow(i).padding(vertical = 7.dp).testTag("tg:invitee"), verticalAlignment = Alignment.CenterVertically) {
@@ -178,11 +196,54 @@ internal fun PeopleDialogs(s: TgSession, st: PeopleState, onOpen: (Long) -> Unit
                         st.full = !people.setFavorite(d.userId, !on)
                         st.dialog = null
                     }
+                    MetroButton(stringResource(R.string.tg_l12_share_btn), Modifier.fillMaxWidth().testTag("tg:people:share")) { st.dialog = PeopleDialog.Share(d.userId, d.name) }
+                    MetroButton(stringResource(R.string.tg_l12_group_btn), Modifier.fillMaxWidth().testTag("tg:people:group")) { st.dialog = PeopleDialog.Group(d.userId, d.name) }
                     MetroButton(stringResource(android.R.string.cancel), Modifier.fillMaxWidth().testTag("tg:people:actions:no")) { st.dialog = null }
                 }
             }
         }
+        is PeopleDialog.Share -> ConfirmDialog(stringResource(R.string.tg_l12_share_title), stringResource(R.string.tg_l12_share_text, d.name), stringResource(R.string.tg_l12_share_yes), "tg:people:share", {
+            st.dialog = null; scope.launch { people.sharePhone(d.userId) }
+        }, { st.dialog = null })
+        is PeopleDialog.Group -> GroupDialog(s, d.userId, d.name) { st.dialog = null }
+        PeopleDialog.Remove -> ConfirmDialog(stringResource(R.string.tg_l12_remove_title), stringResource(R.string.tg_l12_remove_text, st.picked.orEmpty().size), stringResource(R.string.tg_l12_remove_yes), "tg:people:remove", {
+            val ids = st.picked.orEmpty(); st.dialog = null; st.picked = null; scope.launch { people.remove(ids) }
+        }, { st.dialog = null })
+        PeopleDialog.Forget -> ConfirmDialog(stringResource(R.string.tg_l12_forget_btn), stringResource(R.string.tg_l12_forget_text), stringResource(R.string.tg_l12_forget_yes), "tg:people:forget", {
+            st.dialog = null; scope.launch { people.forgetImported() }
+        }, { st.dialog = null })
+        PeopleDialog.Options -> {
+            var joined by remember { mutableStateOf<Boolean?>(null) }
+            LaunchedEffect(Unit) { joined = people.joinedNotices() }
+            DialogFrame({ st.dialog = null }, title = stringResource(R.string.tg_l12_options)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MetroButton(stringResource(when (st.sort) { TgPeopleSort.Chats -> R.string.tg_l12_sort_chats; TgPeopleSort.Name -> R.string.tg_l12_sort_name; TgPeopleSort.Seen -> R.string.tg_l12_sort_seen }), Modifier.fillMaxWidth().testTag("tg:people:sort")) {
+                        st.sort = TgPeopleSort.entries[(st.sort.ordinal + 1) % TgPeopleSort.entries.size]
+                    }
+                    joined?.let { on ->
+                        Toggle(stringResource(R.string.tg_l12_joined), on, "tg:people:joined", Modifier.fillMaxWidth()) { joined = !on; scope.launch { if (people.setJoinedNotices(!on) != null) joined = on } }
+                    }
+                    MetroButton(stringResource(R.string.tg_l12_forget_btn), Modifier.fillMaxWidth().testTag("tg:people:forgetbtn")) { st.dialog = PeopleDialog.Forget }
+                    MetroButton(stringResource(android.R.string.ok), Modifier.fillMaxWidth().testTag("tg:people:optionsok")) { st.dialog = null }
+                }
+            }
+        }
         null -> {}
+    }
+}
+
+/** The groups of the person to put one contact in: the list is the one of the chats, Telegram says no where the rights are missing. */
+@Composable
+private fun GroupDialog(s: TgSession, userId: Long, name: String, onClose: () -> Unit) {
+    val groups = s.store.main.collectAsState().value.filter { it.kind == TgChatKind.Group }
+    val scope = rememberCoroutineScope()
+    DialogFrame(onClose, title = stringResource(R.string.tg_l12_group_title, name)) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (groups.isEmpty()) PageNote(stringResource(R.string.tg_l12_group_none), Modifier.testTag("tg:people:group:none"))
+            groups.forEach { g ->
+                MetroText(g.title, Modifier.fillMaxWidth().metroPress(onClick = { onClose(); scope.launch { s.people.addToGroup(g.id, userId) } }).padding(vertical = 8.dp).testTag("tg:people:group:row"), size = 20.sp, weight = FontWeight.Light, maxLines = 1)
+            }
+        }
     }
 }
 
@@ -283,13 +344,16 @@ private fun AddDialog(people: TgPeople, onOpen: (Long) -> Unit, onClose: () -> U
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
     var failed by remember { mutableStateOf<TgError?>(null) }
+    var share by remember { mutableStateOf(false) }
     DialogFrame(onClose, title = stringResource(R.string.tg_pe_add), modifier = Modifier.testTag("tg:add")) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MetroTextField(name, { name = it.take(64); failed = null }, stringResource(R.string.tg_pe_add_hint), Modifier.testTag("tg:add:name"), onSearch = {})
+            PageNote(stringResource(R.string.tg_l12_add_phone))
+            Toggle(stringResource(R.string.tg_l12_add_share), share, "tg:add:share", Modifier.fillMaxWidth()) { share = !share }
             failed?.let { ErrorText(if (it is TgError.BadLink) stringResource(R.string.tg_pe_add_fail) else errorText(it).orEmpty(), "tg:add:error") }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MetroButton(stringResource(R.string.tg_pe_add_go), Modifier.weight(1f).testTag("tg:add:go"), ButtonRole.Primary) {
-                    scope.launch { val r = people.addByUsername(name); if (r.value != null) onOpen(r.value) else failed = r.error ?: TgError.BadLink }
+                    scope.launch { val r = people.addByUsername(name, share); if (r.value != null) onOpen(r.value) else failed = r.error ?: TgError.BadLink }
                 }
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:add:no"), onClick = onClose)
             }

@@ -90,7 +90,7 @@ data class TgOutItem(val chatId: Long, val title: String, val id: Long, val kind
 /** A line of the suggestions under the box: [shown] to read, [insert] to put in the text. */
 data class TgSuggest(val shown: String, val insert: String)
 
-class TgContact(val id: Long, val name: String, val phone: String = "", val face: TgFace? = null)
+class TgContact(val id: Long, val name: String, val phone: String = "", val face: TgFace? = null, /** When the person was last seen, in seconds (online now: the time of asking; 0: unknown, hidden). */ val seen: Long = 0)
 
 /**
  * What the screens know of the account: the chats, the open conversation, the contacts, built from what TDLib says ([onUpdate]) and the answers to what is asked.
@@ -663,7 +663,7 @@ class TgStore(
             ids.map { id -> async { synchronized(lock) { users[id] } ?: call(TdApi.GetUser(id)) as? TdApi.User } }.awaitAll().filterNotNull()
         }
         synchronized(lock) { found.forEach { users[it.id] = it } }
-        _contacts.value = synchronized(lock) { found.map { TgContact(it.id, userName(it).ifBlank { it.usernames?.editableUsername.orEmpty() }, it.phoneNumber.orEmpty(), face(it.profilePhoto)) } }.sortedBy { it.name.lowercase() }
+        _contacts.value = synchronized(lock) { found.map { TgContact(it.id, userName(it).ifBlank { it.usernames?.editableUsername.orEmpty() }, it.phoneNumber.orEmpty(), face(it.profilePhoto), seenOf(it.status, now() / 1000)) } }.sortedBy { it.name.lowercase() }
     }
 
     /** The private chat with [userId] (made when it is the first), or null. */

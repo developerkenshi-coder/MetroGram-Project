@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l12_select">Elegir</string>
+    <string name="tg_l12_remove_n">Quitar %d</string>
+    <string name="tg_l12_options">Opciones</string>
+    <string name="tg_l12_share_btn">Compartir mi número</string>
+    <string name="tg_l12_share_title">Compartir mi número</string>
+    <string name="tg_l12_share_text">%s recibirá tu número de teléfono de ti.</string>
+    <string name="tg_l12_share_yes">Compartir</string>
+    <string name="tg_l12_group_btn">Añadir a un grupo</string>
+    <string name="tg_l12_group_title">Añadir a %s a un grupo</string>
+    <string name="tg_l12_group_none">Ningún grupo.</string>
+    <string name="tg_l12_add_phone">O escribe un número con +, como +34…</string>
+    <string name="tg_l12_add_share">Compartir mi número con ellos</string>
+    <string name="tg_l12_remove_title">Quitar contactos</string>
+    <string name="tg_l12_remove_text">%d contactos saldrán de tu lista. Los chats se quedan.</string>
+    <string name="tg_l12_remove_yes">Quitar</string>
+    <string name="tg_l12_sort_chats">Orden: último chat</string>
+    <string name="tg_l12_sort_name">Orden: nombre</string>
+    <string name="tg_l12_sort_seen">Orden: última vez</string>
+    <string name="tg_l12_joined">Avisarme cuando un contacto se une a Telegram</string>
+    <string name="tg_l12_forget_btn">Olvidar contactos importados</string>
+    <string name="tg_l12_forget_text">Telegram olvida los números tomados de la agenda. Tus contactos se quedan.</string>
+    <string name="tg_l12_forget_yes">Olvidar</string>
+    <string name="tg_l12_un_title">Nombres públicos</string>
+    <string name="tg_l12_un_up">Subir</string>
+    <string name="tg_l12_un_off">Apagar</string>
+    <string name="tg_l12_un_on">Encender</string>
+    <string name="tg_l12_un_note">Solo los nombres comprados en Fragment se pueden apagar. El orden es el que ven los demás.</string>
+</resources>

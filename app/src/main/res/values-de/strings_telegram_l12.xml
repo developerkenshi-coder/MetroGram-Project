@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l12_select">Auswählen</string>
+    <string name="tg_l12_remove_n">%d entfernen</string>
+    <string name="tg_l12_options">Optionen</string>
+    <string name="tg_l12_share_btn">Meine Nummer teilen</string>
+    <string name="tg_l12_share_title">Meine Nummer teilen</string>
+    <string name="tg_l12_share_text">%s erhält deine Telefonnummer von dir.</string>
+    <string name="tg_l12_share_yes">Teilen</string>
+    <string name="tg_l12_group_btn">Zu einer Gruppe hinzufügen</string>
+    <string name="tg_l12_group_title">%s zu einer Gruppe hinzufügen</string>
+    <string name="tg_l12_group_none">Keine Gruppe.</string>
+    <string name="tg_l12_add_phone">Oder eine Nummer mit +, z. B. +49…</string>
+    <string name="tg_l12_add_share">Meine Nummer mit ihnen teilen</string>
+    <string name="tg_l12_remove_title">Kontakte entfernen</string>
+    <string name="tg_l12_remove_text">%d Kontakte werden aus deiner Liste entfernt. Die Chats bleiben.</string>
+    <string name="tg_l12_remove_yes">Entfernen</string>
+    <string name="tg_l12_sort_chats">Reihenfolge: letzter Chat</string>
+    <string name="tg_l12_sort_name">Reihenfolge: Name</string>
+    <string name="tg_l12_sort_seen">Reihenfolge: zuletzt online</string>
+    <string name="tg_l12_joined">Melden, wenn ein Kontakt Telegram beitritt</string>
+    <string name="tg_l12_forget_btn">Importierte Kontakte vergessen</string>
+    <string name="tg_l12_forget_text">Telegram vergisst die Nummern aus dem Telefonbuch. Deine Kontakte bleiben.</string>
+    <string name="tg_l12_forget_yes">Vergessen</string>
+    <string name="tg_l12_un_title">Öffentliche Namen</string>
+    <string name="tg_l12_un_up">Hoch</string>
+    <string name="tg_l12_un_off">Aus</string>
+    <string name="tg_l12_un_on">An</string>
+    <string name="tg_l12_un_note">Nur auf Fragment gekaufte Namen lassen sich ausschalten. Die Reihenfolge sehen auch andere.</string>
+</resources>

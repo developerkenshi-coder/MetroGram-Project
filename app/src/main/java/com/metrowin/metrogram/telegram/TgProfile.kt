@@ -25,7 +25,7 @@ object TgDates {
 }
 
 /** The own profile as the page shows it: [photos] are those of Telegram, the newest (the one everybody sees) first. */
-data class TgMyProfile(val first: String, val last: String, val bio: String, val birthdate: TgDate?, val username: String, val photos: List<TdApi.ChatPhoto>)
+data class TgMyProfile(val first: String, val last: String, val bio: String, val birthdate: TgDate?, val username: String, val photos: List<TdApi.ChatPhoto>, val names: TdApi.Usernames? = null)
 
 /** What the person may change of the own profile (idea 36): name, bio, birthday, public name and the photos. Telegram checks every change again and says no with a reason. */
 class TgProfile(private val store: TgStore) {
@@ -39,8 +39,16 @@ class TgProfile(private val store: TgStore) {
         val full = call(TdApi.GetUserFullInfo(u.id)) as? TdApi.UserFullInfo
         val photos = (call(TdApi.GetUserProfilePhotos(u.id, 0, MAX_PHOTOS)) as? TdApi.ChatPhotos)?.photos?.toList().orEmpty()
         val b = full?.birthdate?.let { TgDate(it.day, it.month, it.year) }
-        return TgAnswer(TgMyProfile(u.firstName, u.lastName, full?.bio?.text.orEmpty(), b, u.usernames?.editableUsername.orEmpty(), photos), null)
+        return TgAnswer(TgMyProfile(u.firstName, u.lastName, full?.bio?.text.orEmpty(), b, u.usernames?.editableUsername.orEmpty(), photos, u.usernames), null)
     }
+
+    /** The public names of the account: the active ones in the order people see them, and the ones switched off. */
+    suspend fun usernames(): TdApi.Usernames? = (call(TdApi.GetMe()) as? TdApi.User)?.usernames
+
+    suspend fun setUsernameActive(name: String, on: Boolean): TgError? = done(TdApi.ToggleUsernameIsActive(name, on))
+
+    /** The active names in a new order (all of them, as Telegram asks). */
+    suspend fun reorderUsernames(names: List<String>): TgError? = done(TdApi.ReorderActiveUsernames(names.toTypedArray()))
 
     /** A first name is needed (up to 64 letters); the last one may be empty. */
     suspend fun setName(first: String, last: String): TgError? {

@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -123,6 +124,26 @@ fun TgProfilePage(s: TgSession) {
         MetroTextField(user, { user = it.take(33) }, stringResource(R.string.tg_pf_username), Modifier.testTag("tg:pf:user"))
         PageNote(stringResource(R.string.tg_pf_username_note))
         MetroButton(stringResource(R.string.tg_pf_save), Modifier.fillMaxWidth().testTag("tg:pf:usersave")) { run { s.profile.setUsername(user) } }
+        // The public names of the account, when there is more than one: the order of the active ones is the one people see, and a name can be switched off.
+        val names = data?.names
+        if (names != null && names.activeUsernames.orEmpty().size + names.disabledUsernames.orEmpty().size > 1) {
+            PageNote(stringResource(R.string.tg_l12_un_title))
+            val active = names.activeUsernames.orEmpty().toList()
+            active.forEachIndexed { i, n ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MetroText("@$n", Modifier.weight(1f), size = 18.sp, weight = FontWeight.Light, maxLines = 1)
+                    if (i > 0) MetroButton(stringResource(R.string.tg_l12_un_up), Modifier.testTag("tg:pf:un:up:$n")) { run { s.profile.reorderUsernames(active.toMutableList().also { it.add(i - 1, it.removeAt(i)) }) } }
+                    if (n != names.editableUsername) MetroButton(stringResource(R.string.tg_l12_un_off), Modifier.testTag("tg:pf:un:off:$n")) { run { s.profile.setUsernameActive(n, false) } }
+                }
+            }
+            names.disabledUsernames.orEmpty().forEach { n ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MetroText("@$n", Modifier.weight(1f), size = 18.sp, weight = FontWeight.Light, color = LocalMetroColors.current.subtle, maxLines = 1)
+                    MetroButton(stringResource(R.string.tg_l12_un_on), Modifier.testTag("tg:pf:un:on:$n")) { run { s.profile.setUsernameActive(n, true) } }
+                }
+            }
+            PageNote(stringResource(R.string.tg_l12_un_note))
+        }
         PageNote(stringResource(R.string.tg_pf_birthday))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroTextField(day, { day = it.filter(Char::isDigit).take(2) }, stringResource(R.string.tg_pf_day), Modifier.weight(1f).testTag("tg:pf:day"), keyboardType = KeyboardType.Number)
