@@ -94,21 +94,73 @@ class TgStoreTest {
         assertEquals(1, all<TdApi.LoadChats>().count { it.chatList is TdApi.ChatListArchive })
     }
 
+    /** TDLib's GetChatHistory over a made-up chat of messages 1..[total]: at most [chunk] each time (it may answer less than asked), the message of `from` included as TDLib does. */
+    private fun history(total: Int, chunk: Int = 1000, chat: Long = 1) = { f: TdApi.Function<*> ->
+        if (f is TdApi.GetChatHistory) {
+            val top = if (f.fromMessageId == 0L) total.toLong() else f.fromMessageId
+            messages(*(top downTo 1L).take(minOf(f.limit, chunk)).map { textMsg(it, chat, "m$it") }.toTypedArray())
+        } else TdApi.Ok()
+    }
+
+    private fun openHistory(total: Int, chunk: Int = 1000, answerFirst: ((TdApi.Function<*>) -> TdApi.Object?)? = null) {
+        val chat = chatOf(1, "Ada", last = textMsg(total.toLong(), 1, "m$total"))
+        chats(chat)
+        val h = history(total, chunk)
+        answer = { answerFirst?.invoke(it) ?: h(it) }
+        store.open(chat.id)
+    }
+
     @Test
     fun theHistoryIsReadInPagesUpwardsUntilItsFirstMessage() {
-        openWith(textMsg(3, 1, "c"), textMsg(2, 1, "b"))
+        openHistory(40)
         assertEquals(1L, all<TdApi.OpenChat>().single().chatId)
         assertEquals(0L, all<TdApi.GetChatHistory>().first().fromMessageId)
-        assertEquals(listOf(2L, 3L), store.conv.value!!.bubbles.map { it.id })
+        assertEquals((11L..40L).toList(), store.conv.value!!.bubbles.map { it.id })
         assertFalse(store.conv.value!!.atStart)
-        // The next page starts at the oldest message; the same one again (nothing older) is the start.
-        answer = { if (it is TdApi.GetChatHistory) messages(textMsg(2, 1, "b")) else TdApi.Ok() }
+        // The next page starts at the oldest message; when nothing older comes, twice, it is the start.
         store.loadOlder()
-        assertEquals(2L, all<TdApi.GetChatHistory>().last().fromMessageId)
+        assertEquals(11L, all<TdApi.GetChatHistory>()[1].fromMessageId)
+        assertEquals((1L..40L).toList(), store.conv.value!!.bubbles.map { it.id })
         assertTrue(store.conv.value!!.atStart)
         val n = all<TdApi.GetChatHistory>().size
         store.loadOlder()
         assertEquals(n, all<TdApi.GetChatHistory>().size)
+    }
+
+    @Test
+    fun aHistoryAnsweredInSmallPiecesIsAskedAgainAndStillOpensOnTheLastMessages() {
+        // TDLib gives 1, then 5 messages at a time: the page is filled by asking again, from the oldest one, and the list is the last 30 without a hole.
+        var calls = 0
+        openHistory(100) { f -> if (f is TdApi.GetChatHistory) { calls++; history(100, chunk = if (calls == 1) 1 else 5)(f) } else null }
+        val ids = store.conv.value!!.bubbles.map { it.id }
+        assertTrue(ids.size >= 30)
+        assertEquals((ids.first()..100L).toList(), ids)
+        assertFalse(store.conv.value!!.atStart)
+    }
+
+    @Test
+    fun anAnswerThatDoesNotReachTheLastMessageIsNotKept() {
+        // The first answer holds old messages only (the cache of an earlier visit): the chat does not open there.
+        var calls = 0
+        openHistory(100) { f -> if (f is TdApi.GetChatHistory && ++calls == 1) messages(textMsg(5, 1, "old"), textMsg(4, 1, "older")) else null }
+        assertEquals(100L, store.conv.value!!.bubbles.last().id)
+        assertEquals(71L, store.conv.value!!.bubbles.first().id)
+    }
+
+    @Test
+    fun anEmptyFirstAnswerIsNotTheEndOfTheHistory() {
+        var calls = 0
+        openHistory(5) { f -> if (f is TdApi.GetChatHistory && ++calls == 1) messages() else null }
+        assertEquals((1L..5L).toList(), store.conv.value!!.bubbles.map { it.id })
+        // Whole chat read, then nothing older twice: that is the start.
+        assertTrue(store.conv.value!!.atStart)
+    }
+
+    @Test
+    fun aChatWithNoMessageIsTheStartAfterTwoEmptyAnswers() {
+        openHistory(0)
+        assertTrue(store.conv.value!!.atStart)
+        assertEquals(2, all<TdApi.GetChatHistory>().size)
     }
 
     @Test

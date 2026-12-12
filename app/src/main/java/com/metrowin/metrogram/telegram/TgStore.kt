@@ -665,20 +665,36 @@ class TgStore(
             publishConv()
         }
         scope.launch {
-            val raw = when (val t = synchronized(lock) { openTopic }) {
-                null -> call(TdApi.GetChatHistory(id, from, 0, PAGE_MESSAGES, false))
-                is TgTopic.Thread -> call(TdApi.GetMessageThreadHistory(id, t.id, from, 0, PAGE_MESSAGES))
-                is TgTopic.Forum -> call(TdApi.SearchChatMessages(id, TdApi.MessageTopicForum(t.id.toInt()), "", null, from, 0, PAGE_MESSAGES, TdApi.SearchMessagesFilterEmpty()))
+            // TDLib may answer with fewer messages than asked (and an empty answer at first) while more exist: the request is repeated, and only a repeated answer
+            // with nothing older ends the history. A first answer that does not reach the last message of the chat is partial too: it is not kept, so the list never starts in the past.
+            var got = 0
+            var dry = 0
+            var gaps = 0
+            var rounds = 0
+            while (got < PAGE_MESSAGES && dry < 2 && rounds++ < MAX_ROUNDS) {
+                val (t, from) = synchronized(lock) { if (openId != id) return@launch; openTopic to (if (msgs.isEmpty()) 0L else msgs.firstKey()) }
+                val raw = when (t) {
+                    null -> call(TdApi.GetChatHistory(id, from, 0, PAGE_MESSAGES, false))
+                    is TgTopic.Thread -> call(TdApi.GetMessageThreadHistory(id, t.id, from, 0, PAGE_MESSAGES))
+                    is TgTopic.Forum -> call(TdApi.SearchChatMessages(id, TdApi.MessageTopicForum(t.id.toInt()), "", null, from, 0, PAGE_MESSAGES, TdApi.SearchMessagesFilterEmpty()))
+                }
+                val r = if (raw is TdApi.FoundChatMessages) TdApi.Messages(raw.messages.size, raw.messages) else raw
+                synchronized(lock) {
+                    if (openId != id || openTopic != t) return@launch
+                    if (r !is TdApi.Messages) { loadingOlder = false; fail(r); publishConv(); return@launch }
+                    val list = r.messages.orEmpty().filterNotNull().filter { it.chatId == id }
+                    val last = if (t == null && from == 0L) chats[id]?.lastMessage?.id ?: 0L else 0L
+                    if (list.isNotEmpty() && list.none { it.id >= last } && gaps++ < 2) return@synchronized
+                    val before = msgs.size
+                    list.forEach { msgs[it.id] = it; autoFetch(it); track(it) }
+                    val added = msgs.size - before
+                    if (added == 0) dry++ else { dry = 0; got += added }
+                }
             }
-            val r = if (raw is TdApi.FoundChatMessages) TdApi.Messages(raw.messages.size, raw.messages) else raw
             synchronized(lock) {
-                loadingOlder = false
                 if (openId == id) {
-                    if (r is TdApi.Messages) {
-                        val before = msgs.size
-                        r.messages.orEmpty().filterNotNull().filter { it.chatId == id }.forEach { msgs[it.id] = it; autoFetch(it); track(it) }
-                        if (msgs.size == before) atStart = true
-                    } else fail(r)
+                    loadingOlder = false
+                    if (dry >= 2) atStart = true
                     publishConv()
                 }
             }
@@ -1460,6 +1476,7 @@ class TgStore(
         const val MAX_CAPTION = 1024
         const val PAGE_CHATS = 30
         const val PAGE_MESSAGES = 30
+        private const val MAX_ROUNDS = 12
         const val MAX_TEXT = 4096
         const val WRITING_MS = 6000L
         const val ACTION_EVERY_MS = 5000L
