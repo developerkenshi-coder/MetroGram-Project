@@ -11,7 +11,13 @@ class TgAnswer<out T>(val value: T?, val error: TgError?) {
 }
 
 /** One device that is signed in to the account: no address, only what Telegram says to identify it. */
-data class TgSessionRow(val id: Long, val current: Boolean, val unconfirmed: Boolean, val app: String, val device: String, val place: String, val lastActive: Int)
+data class TgSessionRow(val id: Long, val current: Boolean, val unconfirmed: Boolean, val app: String, val device: String, val place: String, val lastActive: Int, val secret: Boolean = false, val calls: Boolean = false)
+
+/** A site where the account was used to log in ("Log in with Telegram"). */
+data class TgSiteRow(val id: Long, val domain: String, val how: String, val place: String, val lastActive: Int)
+
+/** What a site asks before it gets the person in: the real domain, and whether it also wants to write to the person. */
+data class TgLoginAsk(val domain: String, val write: Boolean)
 
 /** Who may see something about the person: the base choice of Telegram's privacy (the exceptions of Telegram stay as they are). */
 enum class TgWho { Everybody, Contacts, Nobody }
@@ -21,6 +27,13 @@ enum class TgPrivacy(val setting: () -> TdApi.UserPrivacySetting) {
     Phone({ TdApi.UserPrivacySettingShowPhoneNumber() }),
     Photo({ TdApi.UserPrivacySettingShowProfilePhoto() }),
     Invites({ TdApi.UserPrivacySettingAllowChatInvites() }),
+    Birthdate({ TdApi.UserPrivacySettingShowBirthdate() }),
+    Bio({ TdApi.UserPrivacySettingShowBio() }),
+    ForwardLink({ TdApi.UserPrivacySettingShowLinkInForwardedMessages() }),
+
+    /** Telegram lets only everybody or the contacts find a person by the number: the choice "nobody" does not exist here. */
+    FindByPhone({ TdApi.UserPrivacySettingAllowFindingByPhoneNumber() }),
+    Calls({ TdApi.UserPrivacySettingAllowCalls() }),
 }
 
 /** A proxy the person added, as the list shows it: the secret and the password are never shown. */
@@ -75,12 +88,49 @@ class TgAccount(private val store: TgStore) {
 
     // ---- devices
 
-    suspend fun sessions(): TgAnswer<List<TgSessionRow>> = reply(call(TdApi.GetActiveSessions())) { o ->
-        (o as? TdApi.Sessions)?.sessions?.map {
-            TgSessionRow(it.id, it.isCurrent, it.isUnconfirmed, listOf(it.applicationName, it.applicationVersion).filter { s -> !s.isNullOrBlank() }.joinToString(" "),
-                listOf(it.deviceModel, it.platform, it.systemVersion).filter { s -> !s.isNullOrBlank() }.distinct().joinToString(", "), it.location.orEmpty(), it.lastActiveDate)
+    private fun rowOf(it: TdApi.Session) = TgSessionRow(
+        it.id, it.isCurrent, it.isUnconfirmed, listOf(it.applicationName, it.applicationVersion).filter { s -> !s.isNullOrBlank() }.joinToString(" "),
+        listOf(it.deviceModel, it.platform, it.systemVersion).filter { s -> !s.isNullOrBlank() }.distinct().joinToString(", "), it.location.orEmpty(), it.lastActiveDate, it.canAcceptSecretChats, it.canAcceptCalls,
+    )
+
+    suspend fun sessions(): TgAnswer<List<TgSessionRow>> = reply(call(TdApi.GetActiveSessions())) { o -> (o as? TdApi.Sessions)?.sessions?.map(::rowOf) }
+
+    /** After how many days of not being used a device is ended by Telegram (0 when it did not say). */
+    suspend fun sessionTtl(): Int? = (call(TdApi.GetActiveSessions()) as? TdApi.Sessions)?.inactiveSessionTtlDays?.takeIf { it > 0 }
+    suspend fun setSessionTtl(days: Int): TgError? = done(TdApi.SetInactiveSessionTtl(days))
+    suspend fun setSessionSecret(id: Long, on: Boolean): TgError? = done(TdApi.ToggleSessionCanAcceptSecretChats(id, on))
+    suspend fun setSessionCalls(id: Long, on: Boolean): TgError? = done(TdApi.ToggleSessionCanAcceptCalls(id, on))
+
+    // ---- sites that were logged in with Telegram
+
+    suspend fun sites(): TgAnswer<List<TgSiteRow>> = reply(call(TdApi.GetConnectedWebsites())) { o ->
+        (o as? TdApi.ConnectedWebsites)?.websites?.map {
+            TgSiteRow(it.id, it.domainName.orEmpty(), listOf(it.browser, it.platform).filter { s -> !s.isNullOrBlank() }.joinToString(", "), it.location.orEmpty(), it.lastActiveDate)
         }
     }
+
+    suspend fun disconnectSite(id: Long): TgError? = done(TdApi.DisconnectWebsite(id))
+    suspend fun disconnectAllSites(): TgError? = done(TdApi.DisconnectAllWebsites())
+
+    /** The button of a message that logs the person in on a site: what the site is, or the address when Telegram needs no question. The domain is the one Telegram checked, not the words of the button. */
+    suspend fun loginInfo(chatId: Long, messageId: Long, buttonId: Long): TgAnswer<Pair<TgLoginAsk?, String?>> = reply(call(TdApi.GetLoginUrlInfo(chatId, messageId, buttonId))) { o ->
+        when (o) {
+            is TdApi.LoginUrlInfoOpen -> null to o.url
+            is TdApi.LoginUrlInfoRequestConfirmation -> TgLoginAsk(o.domain.orEmpty(), o.requestWriteAccess) to null
+            else -> null
+        }
+    }
+
+    /** The address to open once the person said yes ([write]: the site may also write to them). */
+    suspend fun loginUrl(chatId: Long, messageId: Long, buttonId: Long, write: Boolean): TgAnswer<String> = reply(call(TdApi.GetLoginUrl(chatId, messageId, buttonId, write))) { (it as? TdApi.HttpUrl)?.url }
+
+    // ---- deleting, resetting
+
+    /** Puts every setting of notifications (the account's, per kind and per chat) back as Telegram has it at the start. */
+    suspend fun resetNotifications(): TgError? = done(TdApi.ResetAllNotificationSettings())
+
+    /** Deletes the account for good: no way back. [password] of the two steps when it is on. */
+    suspend fun deleteAccount(password: String): TgError? = done(TdApi.DeleteAccount("", password))
 
     suspend fun terminate(id: Long): TgError? = done(TdApi.TerminateSession(id))
     suspend fun terminateOthers(): TgError? = done(TdApi.TerminateAllOtherSessions())
@@ -89,10 +139,7 @@ class TgAccount(private val store: TgStore) {
     suspend fun confirmQr(link: String): TgAnswer<TgSessionRow> {
         val l = TgQrLogin.clean(link) ?: return TgAnswer(null, TgError.BadLink)
         return reply(call(TdApi.ConfirmQrCodeAuthentication(l))) { o ->
-            (o as? TdApi.Session)?.let {
-                TgSessionRow(it.id, it.isCurrent, it.isUnconfirmed, listOf(it.applicationName, it.applicationVersion).filter { s -> !s.isNullOrBlank() }.joinToString(" "),
-                    listOf(it.deviceModel, it.platform, it.systemVersion).filter { s -> !s.isNullOrBlank() }.distinct().joinToString(", "), it.location.orEmpty(), it.lastActiveDate)
-            }
+            (o as? TdApi.Session)?.let(::rowOf)
         }
     }
 
@@ -130,6 +177,7 @@ class TgAccount(private val store: TgStore) {
 
     /** Puts the base choice and keeps the exceptions the person made in another app (named people or groups). */
     suspend fun setPrivacy(k: TgPrivacy, who: TgWho): TgError? {
+        if (k == TgPrivacy.FindByPhone && who == TgWho.Nobody) return TgError.Other
         val old = (call(TdApi.GetUserPrivacySettingRules(k.setting())) as? TdApi.UserPrivacySettingRules)?.rules.orEmpty()
         val choice: TdApi.UserPrivacySettingRule = when (who) {
             TgWho.Everybody -> TdApi.UserPrivacySettingRuleAllowAll()

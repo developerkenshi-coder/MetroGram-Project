@@ -104,6 +104,7 @@ import kotlinx.coroutines.launch
 internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, s: TgSession) {
     // The places the person went through, as text of ids (see [TgRoute]); the last one is on the screen and the back key takes it off.
     var places by rememberSaveable { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     val stack = TgRoute.stackOf(places)
     fun set(l: List<TgRoute>) { places = TgRoute.textOf(l) }
     fun push(r: TgRoute) = set(stack + r)
@@ -163,7 +164,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.Notify -> NotifyPage(onCalm = { push(TgRoute.Calm) })
                         TgRoute.Calm -> CalmPage(s.store.local, nameOf = { id -> s.store.chatOf(id)?.title ?: s.store.nameOf(id) })
                         TgRoute.Security -> SecurityPage(onOpen = ::push)
-                        TgRoute.Sessions -> Over { TgSessionsPage(s, onLink = { push(TgRoute.LinkDevice) }) }
+                        TgRoute.Sessions -> Over { TgSessionsPage(s, onLink = { push(TgRoute.LinkDevice) }, onCodes = { id -> scope.launch { s.store.privateChat(id)?.let(::jump) } }) }
                         TgRoute.Profile -> Over { TgProfilePage(s) }
                         TgRoute.LinkDevice -> Over { TgLinkDevicePage(s) }
                         TgRoute.Birthdays -> TgBirthdaysPage(s, onOpen = ::jump)

@@ -289,7 +289,7 @@ internal fun BotButtons(b: TgBubble, markup: TgMarkup, ink: Color) {
                 row.forEach { btn ->
                     val live = btn.kind != TgBtnKind.Other
                     MetroText(
-                        (if (btn.kind == TgBtnKind.Url) "↗ " else if (btn.kind == TgBtnKind.WebApp) "▣ " else "") + btn.text,
+                        (if (btn.kind == TgBtnKind.Url || btn.kind == TgBtnKind.Login) "↗ " else if (btn.kind == TgBtnKind.WebApp) "▣ " else "") + btn.text,
                         Modifier.weight(1f).border(1.dp, ink.copy(alpha = if (live) 0.8f else 0.35f)).metroPress(enabled = live && press != null, onClick = { press?.invoke(b, btn) }).padding(horizontal = 6.dp, vertical = 8.dp).testTag("tg:botbtn"),
                         size = 14.sp, weight = FontWeight.SemiBold, color = ink.copy(alpha = if (live) 1f else 0.5f), textAlign = TextAlign.Center, maxLines = 2,
                     )

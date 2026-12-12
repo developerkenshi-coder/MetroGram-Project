@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l13_login_title">Mit Telegram anmelden</string>
+    <string name="tg_l13_login_text">Die Seite %1$s möchte dich mit deinem Telegram-Konto anmelden. Sie erhält deinen Namen und deinen öffentlichen Namen. Mach nur weiter, wenn du die Seite selbst geöffnet hast.</string>
+    <string name="tg_l13_login_write">Darf mir auch schreiben</string>
+    <string name="tg_l13_login_yes">Anmelden</string>
+    <string name="tg_l13_codes">Chat mit Anmeldecodes</string>
+    <string name="tg_l13_ses_secret">Nimmt geheime Chats an</string>
+    <string name="tg_l13_ses_calls">Nimmt Anrufe an</string>
+    <string name="tg_l13_idle">Ungenutzte Geräte werden beendet nach</string>
+    <string name="tg_l13_idle_7">7 Tagen</string>
+    <string name="tg_l13_idle_30">30 Tagen</string>
+    <string name="tg_l13_idle_90">90 Tagen</string>
+    <string name="tg_l13_idle_180">180 Tagen</string>
+    <string name="tg_l13_sites">Seiten, auf denen du dich mit Telegram angemeldet hast</string>
+    <string name="tg_l13_site_out">Abmelden</string>
+    <string name="tg_l13_site_outall">Von allen Seiten abmelden</string>
+    <string name="tg_l13_site_outall_text">Du wirst von jeder Seite abgemeldet, auf der du dich mit Telegram angemeldet hast.</string>
+    <string name="tg_l13_pri_birth">Wer sieht meinen Geburtstag</string>
+    <string name="tg_l13_pri_bio">Wer sieht meine Bio</string>
+    <string name="tg_l13_pri_fwd">Wer sieht meinen Link in weitergeleiteten Nachrichten</string>
+    <string name="tg_l13_pri_find">Wer findet mich über die Nummer</string>
+    <string name="tg_l13_pri_calls">Wer darf mich anrufen (nur die Einstellung)</string>
+    <string name="tg_l13_reset">Alle Benachrichtigungen zurücksetzen</string>
+    <string name="tg_l13_reset_text">Jede Benachrichtigungseinstellung (des Kontos, je Chatart und je Chat) geht auf den Anfang zurück. Chats und Nachrichten bleiben.</string>
+    <string name="tg_l13_reset_yes">Zurücksetzen</string>
+    <string name="tg_l13_del_btn">Mein Konto löschen</string>
+    <string name="tg_l13_del_text">Das Konto, seine Chats, Kontakte und Cloud-Nachrichten werden für immer gelöscht. Das lässt sich nicht rückgängig machen, und die Nummer wird für alle wieder frei. Auch geheime Chats und Dateien auf diesem Telefon verschwinden.</string>
+    <string name="tg_l13_del_next">Weiter</string>
+    <string name="tg_l13_del_word">LÖSCHEN</string>
+    <string name="tg_l13_del_final">Letzter Schritt. Tippe %1$s, um das Konto für immer zu löschen.</string>
+    <string name="tg_l13_del_yes">Für immer löschen</string>
+</resources>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l13_login_title">Entrar com o Telegram</string>
+    <string name="tg_l13_login_text">O site %1$s pede para te deixar entrar com a tua conta do Telegram. Recebe o teu nome e o teu nome público. Só continua se abriste tu este site.</string>
+    <string name="tg_l13_login_write">Deixar também escrever-me</string>
+    <string name="tg_l13_login_yes">Entrar</string>
+    <string name="tg_l13_codes">Conversa dos códigos de acesso</string>
+    <string name="tg_l13_ses_secret">Aceita conversas secretas</string>
+    <string name="tg_l13_ses_calls">Aceita chamadas</string>
+    <string name="tg_l13_idle">Os dispositivos inativos terminam após</string>
+    <string name="tg_l13_idle_7">7 dias</string>
+    <string name="tg_l13_idle_30">30 dias</string>
+    <string name="tg_l13_idle_90">90 dias</string>
+    <string name="tg_l13_idle_180">180 dias</string>
+    <string name="tg_l13_sites">Sites onde entraste com o Telegram</string>
+    <string name="tg_l13_site_out">Sair</string>
+    <string name="tg_l13_site_outall">Sair de todos os sites</string>
+    <string name="tg_l13_site_outall_text">Vais sair de todos os sites onde usaste o Telegram para entrar.</string>
+    <string name="tg_l13_pri_birth">Quem vê o meu aniversário</string>
+    <string name="tg_l13_pri_bio">Quem vê a minha bio</string>
+    <string name="tg_l13_pri_fwd">Quem vê o meu link nos reencaminhados</string>
+    <string name="tg_l13_pri_find">Quem me encontra pelo número</string>
+    <string name="tg_l13_pri_calls">Quem pode ligar-me (só a definição)</string>
+    <string name="tg_l13_reset">Repor todas as notificações</string>
+    <string name="tg_l13_reset_text">Cada definição de notificações (da conta, por tipo de conversa e por conversa) volta ao início. Conversas e mensagens ficam.</string>
+    <string name="tg_l13_reset_yes">Repor</string>
+    <string name="tg_l13_del_btn">Eliminar a minha conta</string>
+    <string name="tg_l13_del_text">A conta, as suas conversas, contactos e mensagens na nuvem são eliminados para sempre. Não se pode desfazer, e o número fica livre para qualquer pessoa. As conversas secretas e os ficheiros deste telefone também desaparecem.</string>
+    <string name="tg_l13_del_next">Continuar</string>
+    <string name="tg_l13_del_word">ELIMINAR</string>
+    <string name="tg_l13_del_final">Último passo. Escreve %1$s para eliminar a conta para sempre.</string>
+    <string name="tg_l13_del_yes">Eliminar para sempre</string>
+</resources>

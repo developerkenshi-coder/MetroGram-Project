@@ -5,7 +5,7 @@ import org.drinkless.tdlib.TdApi
 
 // ---- bots: the buttons of a message
 
-enum class TgBtnKind { Callback, Url, WebApp, Text, Other }
+enum class TgBtnKind { Callback, Url, WebApp, Login, Text, Other }
 
 /** One button of a bot: [payload] is the data of a callback button (hex) or the address of a link or mini app. A kind this app cannot do ([Other]) is shown but does nothing. */
 data class TgButton(val text: String, val kind: TgBtnKind, val payload: String = "")
@@ -33,6 +33,7 @@ private fun inlineButton(b: TdApi.InlineKeyboardButton): TgButton {
         is TdApi.InlineKeyboardButtonTypeCallback -> TgButton(text, TgBtnKind.Callback, hex(t.data ?: ByteArray(0)))
         is TdApi.InlineKeyboardButtonTypeUrl -> TgButton(text, TgBtnKind.Url, t.url.orEmpty())
         is TdApi.InlineKeyboardButtonTypeWebApp -> TgButton(text, TgBtnKind.WebApp, t.url.orEmpty())
+        is TdApi.InlineKeyboardButtonTypeLoginUrl -> TgButton(text, TgBtnKind.Login, t.id.toString())
         else -> TgButton(text, TgBtnKind.Other)
     }
 }

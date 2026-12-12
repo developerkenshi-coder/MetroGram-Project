@@ -189,6 +189,9 @@ class TgStore(
     val notice: StateFlow<TgError?> = _notice.asStateFlow()
     fun clearNotice() { _notice.value = null }
 
+    /** Shows [e] as the notice of the page (for what a tool outside the store could not do). */
+    fun setNotice(e: TgError) { _notice.value = e }
+
     private val _contacts = MutableStateFlow<List<TgContact>?>(null)
     val contacts: StateFlow<List<TgContact>?> = _contacts.asStateFlow()
 

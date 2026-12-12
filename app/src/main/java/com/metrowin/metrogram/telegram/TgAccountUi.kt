@@ -83,8 +83,11 @@ private fun Confirm(title: Int, text: Int, yes: Int, tag: String, onNo: () -> Un
 // ---- sessions
 
 @Composable
-fun TgSessionsPage(s: TgSession, onLink: () -> Unit = {}) {
+fun TgSessionsPage(s: TgSession, onLink: () -> Unit = {}, onCodes: (Long) -> Unit = {}) {
     val load = rememberLoad { s.account.sessions() }
+    val sites = rememberLoad { s.account.sites() }
+    val idle = rememberLoad { s.account.sessionTtl().let { TgAnswer(it, if (it == null) TgError.Other else null) } }
+    var askSites by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var ask by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf<TgError?>(null) }
@@ -92,6 +95,7 @@ fun TgSessionsPage(s: TgSession, onLink: () -> Unit = {}) {
     AccountPage(R.string.tg_sec_sessions, "tg:ses") {
         PageNote(stringResource(R.string.tg_acc_ses_note))
         MetroButton(stringResource(R.string.tg_lk_open), Modifier.fillMaxWidth().testTag("tg:ses:link"), onClick = onLink)
+        MetroButton(stringResource(R.string.tg_l13_codes), Modifier.fillMaxWidth().testTag("tg:ses:codes")) { onCodes(TgScam.SERVICE_ID) }
         Failure(load.reply?.error ?: error, "tg:ses:error")
         val rows = load.reply?.value.orEmpty()
         rows.sortedByDescending { it.current }.forEach { r ->
@@ -105,11 +109,34 @@ fun TgSessionsPage(s: TgSession, onLink: () -> Unit = {}) {
                         MetroButton(stringResource(R.string.tg_acc_ses_me), Modifier.testTag("tg:ses:confirm:${r.id}")) { run { s.account.confirm(r.id) } }
                         MetroButton(stringResource(R.string.tg_acc_ses_notme), Modifier.testTag("tg:ses:reject:${r.id}"), ButtonRole.Danger) { run { s.account.terminate(r.id) } }
                     }
-                } else if (!r.current) MetroButton(stringResource(R.string.tg_acc_ses_end), Modifier.padding(top = 4.dp).testTag("tg:ses:end:${r.id}")) { ask = r.id }
+                } else {
+                    Toggle(stringResource(R.string.tg_l13_ses_secret), r.secret, "tg:ses:secret:${r.id}", Modifier.fillMaxWidth()) { run { s.account.setSessionSecret(r.id, !r.secret) } }
+                    Toggle(stringResource(R.string.tg_l13_ses_calls), r.calls, "tg:ses:calls:${r.id}", Modifier.fillMaxWidth()) { run { s.account.setSessionCalls(r.id, !r.calls) } }
+                }
+                if (!r.unconfirmed && !r.current) MetroButton(stringResource(R.string.tg_acc_ses_end), Modifier.padding(top = 4.dp).testTag("tg:ses:end:${r.id}")) { ask = r.id }
             }
         }
         if (rows.any { !it.current }) MetroButton(stringResource(R.string.tg_acc_ses_endall), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:ses:endall"), ButtonRole.Danger) { ask = 0 }
+        // Devices that nobody uses are ended by Telegram after this many days.
+        PageNote(stringResource(R.string.tg_l13_idle), Modifier.padding(top = 8.dp))
+        Choice(listOf(7 to R.string.tg_l13_idle_7, 30 to R.string.tg_l13_idle_30, 90 to R.string.tg_l13_idle_90, 180 to R.string.tg_l13_idle_180), idle.reply?.value, "tg:ses:idle") { d ->
+            scope.launch { error = s.account.setSessionTtl(d); idle.reload() }
+        }
+        // The sites where the account logged in with Telegram.
+        val siteRows = sites.reply?.value.orEmpty()
+        if (siteRows.isNotEmpty()) {
+            PageNote(stringResource(R.string.tg_l13_sites), Modifier.padding(top = 8.dp))
+            siteRows.forEach { w ->
+                Column(Modifier.fillMaxWidth().testTag("tg:site:${w.id}"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    MetroText(w.domain, size = 20.sp, maxLines = 1)
+                    PageNote(listOf(w.how, w.place, whenText(w.lastActive * 1000L)).filter { it.isNotBlank() }.joinToString(" · "))
+                    MetroButton(stringResource(R.string.tg_l13_site_out), Modifier.padding(top = 4.dp).testTag("tg:site:out:${w.id}")) { scope.launch { error = s.account.disconnectSite(w.id); sites.reload() } }
+                }
+            }
+            MetroButton(stringResource(R.string.tg_l13_site_outall), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:site:outall"), ButtonRole.Danger) { askSites = true }
+        }
     }
+    if (askSites) Confirm(R.string.tg_l13_site_outall, R.string.tg_l13_site_outall_text, R.string.tg_l13_site_out, "tg:site:confirm", { askSites = false }) { askSites = false; scope.launch { error = s.account.disconnectAllSites(); sites.reload() } }
     ask?.let { id ->
         Confirm(
             R.string.tg_acc_ses_end_title, if (id == 0L) R.string.tg_acc_ses_endall_text else R.string.tg_acc_ses_end_text, R.string.tg_acc_ses_end, "tg:ses:confirmend", { ask = null },
@@ -195,15 +222,17 @@ fun TgPrivacyPage(s: TgSession) {
     val scope = rememberCoroutineScope()
     val ttl = rememberLoad { s.account.ttlDays().let { TgAnswer(it, if (it == null) TgError.Other else null) } }
     var error by remember { mutableStateOf<TgError?>(null) }
+    var resetAsk by remember { mutableStateOf(false) }
+    var delStep by remember { mutableStateOf(0) }
     AccountPage(R.string.tg_sec_privacy, "tg:pri") {
         PageNote(stringResource(R.string.tg_acc_pri_note))
         Failure(error, "tg:pri:error")
         TgPrivacy.entries.forEach { k ->
             val load = rememberLoad { s.account.privacy(k) }
-            PageNote(stringResource(when (k) { TgPrivacy.LastSeen -> R.string.tg_acc_pri_seen; TgPrivacy.Phone -> R.string.tg_acc_pri_phone; TgPrivacy.Photo -> R.string.tg_acc_pri_photo; TgPrivacy.Invites -> R.string.tg_acc_pri_invites }), Modifier.padding(top = 4.dp))
+            PageNote(stringResource(when (k) { TgPrivacy.LastSeen -> R.string.tg_acc_pri_seen; TgPrivacy.Phone -> R.string.tg_acc_pri_phone; TgPrivacy.Photo -> R.string.tg_acc_pri_photo; TgPrivacy.Invites -> R.string.tg_acc_pri_invites; TgPrivacy.Birthdate -> R.string.tg_l13_pri_birth; TgPrivacy.Bio -> R.string.tg_l13_pri_bio; TgPrivacy.ForwardLink -> R.string.tg_l13_pri_fwd; TgPrivacy.FindByPhone -> R.string.tg_l13_pri_find; TgPrivacy.Calls -> R.string.tg_l13_pri_calls }), Modifier.padding(top = 4.dp))
             if (load.reply?.error != null) Failure(load.reply?.error, "tg:pri:${k.name}:error")
             else Choice(
-                listOf(TgWho.Everybody to R.string.tg_acc_who_all, TgWho.Contacts to R.string.tg_acc_who_contacts, TgWho.Nobody to R.string.tg_acc_who_nobody), load.reply?.value, "tg:pri:${k.name}",
+                listOf(TgWho.Everybody to R.string.tg_acc_who_all, TgWho.Contacts to R.string.tg_acc_who_contacts, TgWho.Nobody to R.string.tg_acc_who_nobody).filter { k != TgPrivacy.FindByPhone || it.first != TgWho.Nobody }, load.reply?.value, "tg:pri:${k.name}",
             ) { who -> scope.launch { error = s.account.setPrivacy(k, who); load.reload() } }
         }
         PageNote(stringResource(R.string.tg_acc_pri_exceptions))
@@ -212,6 +241,36 @@ fun TgPrivacyPage(s: TgSession) {
             scope.launch { error = s.account.setTtlDays(d); ttl.reload() }
         }
         PageNote(stringResource(R.string.tg_acc_ttl_note))
+        MetroButton(stringResource(R.string.tg_l13_reset), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:pri:reset")) { resetAsk = true }
+        MetroButton(stringResource(R.string.tg_l13_del_btn), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:pri:delete"), ButtonRole.Danger) { delStep = 1 }
+    }
+    if (resetAsk) Confirm(R.string.tg_l13_reset, R.string.tg_l13_reset_text, R.string.tg_l13_reset_yes, "tg:pri:resetask", { resetAsk = false }) { resetAsk = false; scope.launch { error = s.account.resetNotifications() } }
+    if (delStep == 1) Confirm(R.string.tg_l13_del_btn, R.string.tg_l13_del_text, R.string.tg_l13_del_next, "tg:pri:del1", { delStep = 0 }) { delStep = 2 }
+    if (delStep == 2) DeleteAccountDialog(s, onClose = { delStep = 0 })
+}
+
+/** The last step of deleting the account: the word typed by hand (and the password of the two steps), then Telegram deletes it, for good, and this session ends. */
+@Composable
+private fun DeleteAccountDialog(s: TgSession, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val state = rememberLoad { s.account.password() }
+    var typed by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<TgError?>(null) }
+    val needsPassword = state.reply?.value?.hasPassword == true
+    val word = stringResource(R.string.tg_l13_del_word)
+    DialogFrame(onClose, title = stringResource(R.string.tg_l13_del_btn), modifier = Modifier.testTag("tg:pri:del2")) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PageNote(stringResource(R.string.tg_l13_del_final, word))
+            MetroTextField(typed, { typed = it.take(32) }, word, Modifier.testTag("tg:pri:del:word"))
+            if (needsPassword) MetroTextField(password, { password = it.take(256); error = null }, stringResource(R.string.tg_acc_two_old), Modifier.testTag("tg:pri:del:password"), password = true)
+            Failure(error, "tg:pri:del:error")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val ready = state.reply?.value != null && typed.trim().equals(word, ignoreCase = true) && (!needsPassword || password.isNotEmpty())
+                MetroButton(stringResource(R.string.tg_l13_del_yes), Modifier.weight(1f).testTag("tg:pri:del:yes"), ButtonRole.Danger) { if (ready) scope.launch { error = s.account.deleteAccount(password) } }
+                MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:pri:del:no"), onClick = onClose)
+            }
+        }
     }
 }
 

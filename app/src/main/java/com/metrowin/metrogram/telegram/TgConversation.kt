@@ -175,6 +175,8 @@ internal fun TgConversationPage(
     var panel by remember(chatId) { mutableStateOf(false) }
     var reader by remember(chatId) { mutableStateOf<Pair<String, String>?>(null) }
     val translations = remember(chatId) { mutableStateMapOf<Long, String>() }
+    // A site asks to log the person in: the message, the button and what the site is.
+    var loginAsk by remember(chatId) { mutableStateOf<Triple<Long, Long, TgLoginAsk>?>(null) }
     var webAsk by remember(chatId) { mutableStateOf<Triple<String, Long, String>?>(null) }
     var webLaunch by remember(chatId) { mutableLongStateOf(0L) }
     var botAnswer by remember(chatId) { mutableStateOf<TgCallbackAnswer?>(null) }
@@ -246,6 +248,14 @@ internal fun TgConversationPage(
                 }
             }
             TgBtnKind.Url -> tapLink(TgTarget.Url(btn.payload))
+            // "Log in with Telegram": the site is named by Telegram, and nothing opens before the person says yes.
+            TgBtnKind.Login -> scope.launch {
+                val id = btn.payload.toLongOrNull() ?: return@launch
+                val r = s.account.loginInfo(chatId, b.id, id)
+                r.value?.second?.let { tapLink(TgTarget.Url(it)) }
+                r.value?.first?.let { loginAsk = Triple(b.id, id, it) }
+                r.error?.let(store::setNotice)
+            }
             TgBtnKind.WebApp -> webAsk = Triple(b.sender ?: c?.title.orEmpty(), b.senderId.takeIf { it != 0L } ?: c?.botId ?: 0L, btn.payload)
             else -> Unit
         }
@@ -577,6 +587,22 @@ internal fun TgConversationPage(
     sensitiveAsk?.let { (body, kinds) -> SensitiveAsk(kinds, onSend = { sensitiveAsk = null; doSend(body) }, onClose = { sensitiveAsk = null }) }
     adDialog?.let { (a, w) -> SponsoredDialog(a, w, store) { adDialog = null } }
     tme?.let { (t, shown) -> TgLinkDialog(t, shown, s, onOpenChat = onOpen, onClose = { tme = null }) }
+    loginAsk?.let { (message, button, ask) ->
+        var write by remember { mutableStateOf(false) }
+        DialogFrame({ loginAsk = null }, title = stringResource(R.string.tg_l13_login_title)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PageNote(stringResource(R.string.tg_l13_login_text, ask.domain), Modifier.testTag("tg:login:text"))
+                if (ask.write) Toggle(stringResource(R.string.tg_l13_login_write), write, "tg:login:write", Modifier.fillMaxWidth()) { write = !write }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MetroButton(stringResource(R.string.tg_l13_login_yes), Modifier.weight(1f).testTag("tg:login:yes"), ButtonRole.Primary) {
+                        loginAsk = null
+                        scope.launch { val r = s.account.loginUrl(chatId, message, button, write); r.value?.let { tapLink(TgTarget.Url(it)) }; r.error?.let(store::setNotice) }
+                    }
+                    MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:login:no")) { loginAsk = null }
+                }
+            }
+        }
+    }
     webAsk?.let { (name, bot, url) ->
         WebAskDialog(name, url, onOpen = {
             webAsk = null
