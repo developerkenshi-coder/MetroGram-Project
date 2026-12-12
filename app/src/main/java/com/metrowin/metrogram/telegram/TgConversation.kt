@@ -616,6 +616,11 @@ private fun Bubbles(
     val atBottom by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 } }
     var seen by remember { mutableLongStateOf(0L) }
     LaunchedEffect(atBottom, newest?.id) { if (atBottom) seen = newest?.id ?: 0 }
+    // Until the person touches the list it stays on the last message, whatever pages of older ones come in, and what is there when the chat opens is not "new": the number on the
+    // jump button counts only what arrives after that.
+    var touched by remember(c.chatId) { mutableStateOf(false) }
+    LaunchedEffect(listState) { listState.interactionSource.interactions.collect { touched = true } }
+    LaunchedEffect(c.bubbles.size) { if (!touched) { listState.scrollToItem(0); seen = newest?.id ?: 0 } }
     // At (or one message above) the bottom a new message stays in sight; an own message always does.
     LaunchedEffect(newest?.id) { if (newest != null && (newest.outgoing || listState.firstVisibleItemIndex <= 1)) listState.scrollToItem(0) }
     // What is on the screen is read, but only while this screen is in front.
@@ -627,7 +632,7 @@ private fun Bubbles(
         if (front) snapshotFlow { listState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? Long } }.collect { store.view(it) }
     }
     val scope = rememberCoroutineScope()
-    val fresh = if (atBottom) 0 else newSince(c.bubbles, seen)
+    val fresh = if (atBottom || !touched) 0 else newSince(c.bubbles, seen)
     // Page Up and Page Down, or the volume keys if the person chose that: about one screen at a time (the list is reversed: the older messages are further on).
     fun page(direction: Int) { scope.launch { listState.animateScrollBy(direction * 0.85f * (listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset)) } }
     TgKeyHandler(TgShortcut.ScrollOlder) { page(1) }

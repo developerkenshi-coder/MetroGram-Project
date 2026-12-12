@@ -132,6 +132,16 @@ class TgComposeScreenTest {
     }
 
     @Test
+    fun aLongChatOpensOnTheLastMessageWithNoNewCounterAndStaysThere() {
+        history = (60L downTo 1L).map { textMsg(it, 1, "message $it", from = 20) }
+        start(); chat(chatOf(1, "Ada", unread = 0))
+        open("Ada")
+        rule.waitForIdle()
+        rule.onNodeWithText("message 60").assertIsDisplayed()
+        assertFalse(exists("tg:jump"))
+    }
+
+    @Test
     fun aTextBehindASpoilerIsCoveredUntilATouch() {
         history = listOf(textMsg(1, 1, "the secret word", entities = arrayOf(TdApi.TextEntity(4, 6, TdApi.TextEntityTypeSpoiler()))))
         start(); chat(chatOf(1, "Ada"))
