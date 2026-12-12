@@ -85,6 +85,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
     var asFile by remember { mutableStateOf(false) }
     var spoiler by remember { mutableStateOf(false) }
     var once by remember { mutableStateOf(false) }
+    var above by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<TgOutgoing?>(null) }
     var replacing by remember { mutableStateOf(0L) }
     var working by remember { mutableStateOf(false) }
@@ -96,15 +97,15 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
 
     val fetchPlace = { TgOut.place(context) { loc -> if (loc == null) note = R.string.tg_loc_none else place = loc } }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
-        if (uris.isNotEmpty()) { picked = Picked(uris, null, false); caption = ""; asFile = false; spoiler = false; once = false }
+        if (uris.isNotEmpty()) { picked = Picked(uris, null, false); caption = ""; asFile = false; spoiler = false; once = false; above = false }
     }
     val documents = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) { picked = Picked(listOf(uri), null, true); caption = ""; asFile = true; spoiler = false; once = false }
+        if (uri != null) { picked = Picked(listOf(uri), null, true); caption = ""; asFile = true; spoiler = false; once = false; above = false }
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val f = shot
         shot = null
-        if (ok && f != null) { picked = Picked(emptyList(), f, false); caption = ""; asFile = false; spoiler = false; once = false } else f?.let(TgOut::drop)
+        if (ok && f != null) { picked = Picked(emptyList(), f, false); caption = ""; asFile = false; spoiler = false; once = false; above = false } else f?.let(TgOut::drop)
     }
     val replacer = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val id = replacing
@@ -214,6 +215,12 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                         if (once) MetroText(stringResource(R.string.tg_m_once_note), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
                     }
                     MetroTextField(caption, { caption = it.take(TgStore.MAX_CAPTION) }, stringResource(R.string.tg_send_caption), Modifier.testTag("tg:send:caption"))
+                    // The words over the picture or video (a document has no picture to put them over).
+                    if (!asFile && !p.fixedFile) Box(
+                        Modifier.fillMaxWidth().metroPress(onClick = { above = !above }).border(2.dp, if (above) LocalAccent.current else LocalMetroColors.current.foreground)
+                            .background(if (above) LocalAccent.current else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 8.dp).testTag("tg:send:above"),
+                        contentAlignment = Alignment.Center,
+                    ) { MetroText(stringResource(R.string.tg_l11_cap_above), size = 14.sp, weight = FontWeight.SemiBold, color = if (above) onAccent() else LocalMetroColors.current.foreground) }
                     MetroText(stringResource(R.string.tg_send_exif), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         MetroButton(stringResource(R.string.tg_send), Modifier.weight(1f).testTag("tg:send:go"), ButtonRole.Primary) {
@@ -226,7 +233,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                                 working = false
                                 picked = null
                                 if (outs.size < count) note = R.string.tg_send_failed
-                                if (outs.isNotEmpty()) store.sendMedia(outs.map { it.hidden(spoiler && !asFile).once(once && !asFile && privateChat()) }, caption, replyTo())
+                                if (outs.isNotEmpty()) store.sendMedia(outs.map { it.hidden(spoiler && !asFile).once(once && !asFile && privateChat()) }, caption, replyTo(), captionAbove = above && !asFile)
                             }
                         }
                         MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:send:no"), onClick = ::cancelPick)

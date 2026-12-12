@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l11_pin_limit" formatted="true">Es können nur %d Chats angeheftet werden. Löse zuerst einen.</string>
+    <string name="tg_l11_pin_limit0">Telegram lehnt ab: zu viele angeheftete Chats. Löse zuerst einen.</string>
+    <string name="tg_l11_only_unread">Nur ungelesene</string>
+    <string name="tg_l11_recent">Zuletzt</string>
+    <string name="tg_l11_recent_clear">Löschen</string>
+    <string name="tg_l11_top">Am häufigsten kontaktiert</string>
+    <string name="tg_l11_autodelete_desc">Nachrichten verschwinden von selbst</string>
+    <string name="tg_l11_reaction_desc">Ungesehene Reaktionen</string>
+    <string name="tg_l11_ar_title">Archiv, im Konto (auf jedem Gerät gleich)</string>
+    <string name="tg_l11_ar_new">Neue Chats von Nicht-Kontakten archivieren und stummschalten</string>
+    <string name="tg_l11_ar_unmuted">Stummgeschaltete Chats bei neuer Nachricht archiviert lassen</string>
+    <string name="tg_l11_ar_folders">Chats aus Ordnern bei neuer Nachricht archiviert lassen</string>
+</resources>

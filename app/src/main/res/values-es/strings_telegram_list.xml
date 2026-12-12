@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l11_pin_limit" formatted="true">Solo se pueden fijar %d chats. Quita uno antes.</string>
+    <string name="tg_l11_pin_limit0">Telegram lo rechaza: demasiados chats fijados. Quita uno antes.</string>
+    <string name="tg_l11_only_unread">Solo no leídos</string>
+    <string name="tg_l11_recent">Recientes</string>
+    <string name="tg_l11_recent_clear">Borrar</string>
+    <string name="tg_l11_top">Más contactados</string>
+    <string name="tg_l11_autodelete_desc">Los mensajes desaparecen solos</string>
+    <string name="tg_l11_reaction_desc">Reacciones sin ver</string>
+    <string name="tg_l11_ar_title">Archivo, en la cuenta (igual en cada dispositivo)</string>
+    <string name="tg_l11_ar_new">Archivar y silenciar los chats nuevos de quien no es contacto</string>
+    <string name="tg_l11_ar_unmuted">Mantener archivados los chats silenciados cuando llega un mensaje</string>
+    <string name="tg_l11_ar_folders">Mantener archivados los chats de carpetas cuando llega un mensaje</string>
+</resources>

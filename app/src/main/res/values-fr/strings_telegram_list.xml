@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l11_pin_limit" formatted="true">Seuls %d chats peuvent être épinglés. Désépingle-en un d\'abord.</string>
+    <string name="tg_l11_pin_limit0">Telegram refuse : trop de chats épinglés. Désépingle-en un d\'abord.</string>
+    <string name="tg_l11_only_unread">Non lus seulement</string>
+    <string name="tg_l11_recent">Récents</string>
+    <string name="tg_l11_recent_clear">Effacer</string>
+    <string name="tg_l11_top">Les plus contactés</string>
+    <string name="tg_l11_autodelete_desc">Les messages disparaissent seuls</string>
+    <string name="tg_l11_reaction_desc">Réactions non vues</string>
+    <string name="tg_l11_ar_title">Archives, sur le compte (identique sur chaque appareil)</string>
+    <string name="tg_l11_ar_new">Archiver et mettre en sourdine les nouveaux chats de non-contacts</string>
+    <string name="tg_l11_ar_unmuted">Garder archivés les chats en sourdine à l\'arrivée d\'un message</string>
+    <string name="tg_l11_ar_folders">Garder archivés les chats des dossiers à l\'arrivée d\'un message</string>
+</resources>

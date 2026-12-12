@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l11_pin_limit" formatted="true">Só podem ser fixadas %d conversas. Desafixa uma primeiro.</string>
+    <string name="tg_l11_pin_limit0">O Telegram recusou: conversas fixadas demais. Desafixa uma primeiro.</string>
+    <string name="tg_l11_only_unread">Só não lidas</string>
+    <string name="tg_l11_recent">Recentes</string>
+    <string name="tg_l11_recent_clear">Limpar</string>
+    <string name="tg_l11_top">Mais contactados</string>
+    <string name="tg_l11_autodelete_desc">As mensagens desaparecem sozinhas</string>
+    <string name="tg_l11_reaction_desc">Reações não vistas</string>
+    <string name="tg_l11_ar_title">Arquivo, na conta (igual em cada dispositivo)</string>
+    <string name="tg_l11_ar_new">Arquivar e silenciar as novas conversas de quem não é contacto</string>
+    <string name="tg_l11_ar_unmuted">Manter arquivadas as conversas silenciadas quando chega uma mensagem</string>
+    <string name="tg_l11_ar_folders">Manter arquivadas as conversas das pastas quando chega uma mensagem</string>
+</resources>

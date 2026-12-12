@@ -118,6 +118,7 @@ internal fun errorText(e: TgError?): String? = when (e) {
     is TgError.Forbidden -> stringResource(R.string.tg_err_forbidden, e.code)
     TgError.Privacy -> stringResource(R.string.tg_err_privacy)
     TgError.BadLink -> stringResource(R.string.tg_err_badlink)
+    is TgError.PinLimit -> if (e.max > 0) stringResource(R.string.tg_l11_pin_limit, e.max) else stringResource(R.string.tg_l11_pin_limit0)
     TgError.Other -> stringResource(R.string.tg_err_other)
     is TgError.Rejected -> rejectedText(e)
 }

@@ -27,13 +27,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,15 +84,18 @@ internal data class TgView(val folder: Int = 0, val label: Int = 0)
 
 /** The folders of the account and the labels of this phone, one line of words to touch; nothing shows when there are none. */
 @Composable
-internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView, onFolderMenu: (Int) -> Unit = {}, onView: (TgView) -> Unit) {
+internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView, onFolderMenu: (Int) -> Unit = {}, unread: Map<Int, Int> = emptyMap(), onView: (TgView) -> Unit) {
     if (folders.items.isEmpty() && labels.isEmpty()) return
     val tabs = folders.items.toMutableList().also { it.add(folders.mainAt.coerceIn(0, it.size), TgFolder(0, "")) }
     val subtle = LocalMetroColors.current.subtle
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp).testTag("tg:filters"), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         tabs.forEach { f ->
             val on = view.label == 0 && view.folder == f.id
+            // The picture Telegram gave the folder comes first, and the number of chats with something unread (not silenced) after the name.
+            val glyph = folderGlyph(f.icon).let { if (it.isEmpty()) "" else "$it " }
+            val count = unread[f.id]?.takeIf { it > 0 }?.let { " $it" }.orEmpty()
             MetroText(
-                if (f.id == 0) stringResource(R.string.tg_o_all) else f.name,
+                (if (f.id == 0) stringResource(R.string.tg_o_all) else glyph + f.name) + count,
                 Modifier.metroPress(onClick = { onView(TgView(f.id, 0)) }, onLongClick = { if (folders.items.isNotEmpty()) onFolderMenu(f.id) }).padding(vertical = 8.dp).semantics { selected = on }.testTag("tg:filter:f${f.id}"),
                 size = 18.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Light, color = if (on) LocalAccent.current else subtle, maxLines = 1,
             )
@@ -116,10 +121,11 @@ internal fun moveFolder(store: TgStore, folders: TgFolders, id: Int, d: Int) {
 
 /** What a long touch on a folder of the list offers: move it one place, make it the one shown when the person comes back. */
 @Composable
-internal fun FolderMenu(id: Int, store: TgStore, folders: TgFolders, favorite: Int, onClose: () -> Unit) {
+internal fun FolderMenu(id: Int, store: TgStore, folders: TgFolders, favorite: Int, onRead: () -> Unit = {}, onClose: () -> Unit) {
     val name = if (id == 0) stringResource(R.string.tg_o_all) else folders.items.firstOrNull { it.id == id }?.name.orEmpty()
     DialogFrame(onClose, title = name) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetroButton(stringResource(R.string.tg_l11_read_all), Modifier.fillMaxWidth().testTag("tg:folmenu:read")) { onRead(); onClose() }
             MetroButton(stringResource(R.string.tg_fol_left), Modifier.fillMaxWidth().testTag("tg:folmenu:left")) { moveFolder(store, folders, id, -1); onClose() }
             MetroButton(stringResource(R.string.tg_fol_right), Modifier.fillMaxWidth().testTag("tg:folmenu:right")) { moveFolder(store, folders, id, 1); onClose() }
             MetroButton(stringResource(if (favorite == id) R.string.tg_fol_unfav else R.string.tg_fol_fav), Modifier.fillMaxWidth().testTag("tg:folmenu:fav"), ButtonRole.Primary) {
@@ -381,6 +387,16 @@ internal fun TgOrganizePage(s: TgSession, onRoute: (TgRoute) -> Unit) {
             if (!data.archiveRule) s.store.applyArchiveRule()
         }
         PageNote(stringResource(R.string.tg_o_archive_rule_note))
+        // The rules that Telegram keeps for the account (the same on every device).
+        var rules by remember { mutableStateOf<TgArchiveRules?>(null) }
+        val scope = rememberCoroutineScope()
+        LaunchedEffect(Unit) { rules = s.lists.archiveRules() }
+        rules?.let { r ->
+            PageNote(stringResource(R.string.tg_l11_ar_title))
+            Choice(stringResource(R.string.tg_l11_ar_new), r.newFromStrangers, "tg:org:ar:new", Modifier.fillMaxWidth()) { val n = r.copy(newFromStrangers = !r.newFromStrangers); scope.launch { if (s.lists.setArchiveRules(n)) rules = n } }
+            Choice(stringResource(R.string.tg_l11_ar_unmuted), r.keepUnmuted, "tg:org:ar:unmuted", Modifier.fillMaxWidth()) { val n = r.copy(keepUnmuted = !r.keepUnmuted); scope.launch { if (s.lists.setArchiveRules(n)) rules = n } }
+            Choice(stringResource(R.string.tg_l11_ar_folders), r.keepFolders, "tg:org:ar:folders", Modifier.fillMaxWidth()) { val n = r.copy(keepFolders = !r.keepFolders); scope.launch { if (s.lists.setArchiveRules(n)) rules = n } }
+        }
         MetroButton(stringResource(R.string.tg_o_folders), Modifier.fillMaxWidth().testTag("tg:org:folders")) { onRoute(TgRoute.Folders) }
         MetroButton(stringResource(R.string.tg_o_labels), Modifier.fillMaxWidth().testTag("tg:org:labelspage")) { onRoute(TgRoute.Labels) }
         MetroButton(stringResource(R.string.tg_o_later), Modifier.fillMaxWidth().testTag("tg:org:laterpage")) { onRoute(TgRoute.Later) }

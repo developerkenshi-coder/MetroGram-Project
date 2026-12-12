@@ -27,10 +27,12 @@ data class TgChatRow(
     val markedUnread: Boolean = false,
     /** A message request (idea 76): a stranger, not a contact, to whom nothing was written, with the offer of Telegram to report or add them; the user id of that person. */
     val request: Long = 0,
+    /** Messages with a reaction not seen yet; the time after which new messages of the chat go (seconds, 0 for none). */
+    val reactions: Int = 0, val autoDelete: Int = 0,
 )
 
 /** A folder of chats of the account (Telegram keeps them, so they come on every device). */
-data class TgFolder(val id: Int, val name: String)
+data class TgFolder(val id: Int, val name: String, /** The name of the icon Telegram gave it ("Work", "Cat"…), empty when none. */ val icon: String = "")
 
 /** The folders in the order the account has them; [mainAt] is the place of the list of all chats among them. */
 data class TgFolders(val items: List<TgFolder> = emptyList(), val mainAt: Int = 0)
@@ -55,6 +57,8 @@ data class TgBubble(
     val oneView: Boolean = false,
     /** The buttons a bot put under this message (null when none). */
     val markup: TgMarkup? = null,
+    /** The caption is shown over the picture or video (the sender chose so). */
+    val captionAbove: Boolean = false,
 )
 
 /** The open conversation: [bubbles] oldest first; [atStart] when the whole history is here; [draft] the text kept for this chat when it was opened. */
@@ -73,6 +77,8 @@ data class TgConv(
     val keyboard: TgMarkup? = null, val botId: Long = 0,
     /** The chat lets the person post as somebody else (a group, a channel); [sendAsChat] is the title of the chat he posts as now (null: as himself). */
     val sendAs: Boolean = false, val sendAsChat: String? = null,
+    /** Messages of the chat that have a reaction not seen yet (the heart button). */
+    val reactions: Int = 0,
 )
 
 /** The message of a group that is answered from the private chat with its writer: the place of the answer is [toChat]. */
@@ -121,6 +127,9 @@ class TgStore(
     private val askedGroups = HashSet<Long>()
     private var floodUntil = 0L
     private var meId = 0L
+
+    /** The reaction of a double tap that Telegram says is the person's quick one (null: the first one offered). */
+    @Volatile var defaultReaction: String? = null
     private val pending = LinkedHashMap<Pair<Long, Long>, TdApi.Message>()
     private var keyboardMessage: TdApi.Message? = null
     private val liveExpected = HashMap<Pair<Long, Long>, Long>()
@@ -141,6 +150,10 @@ class TgStore(
 
     /** The folders of the account, as Telegram last said. */
     val folders: StateFlow<TgFolders> = _folders.asStateFlow()
+    private val _folderUnread = MutableStateFlow<Map<Int, Int>>(emptyMap())
+
+    /** How many chats with something unread (and not silenced) each folder holds, as Telegram counts them; the key 0 is the list of all chats. */
+    val folderUnread: StateFlow<Map<Int, Int>> = _folderUnread.asStateFlow()
     private var folderOpen = 0
     private val folderDone = HashSet<Int>()
     private var folderBusy = false
@@ -385,7 +398,7 @@ class TgStore(
         return TgChatRow(
             c.id, c.title.orEmpty(), kindOf(c), previewMsg(c.lastMessage), c.lastMessage?.date ?: 0, c.unreadCount,
             n != null && !n.useDefaultMuteFor && n.muteFor > 0, position(c, list)?.isPinned == true, draft, writingNames(c.id), face(c.photo), c.unreadMentionCount, isSaved(c), c.isMarkedAsUnread,
-            requestOf(c),
+            requestOf(c), c.unreadReactionCount, c.messageAutoDeleteTime,
         )
     }
 
@@ -454,8 +467,13 @@ class TgStore(
             is TdApi.UpdateChatActionBar -> chat(u.chatId)?.let { it.actionBar = u.actionBar; publish() }
             is TdApi.UpdateChatNotificationSettings -> chat(u.chatId)?.let { it.notificationSettings = u.notificationSettings; publish(); ruleFor(it) }
             is TdApi.UpdateChatIsMarkedAsUnread -> chat(u.chatId)?.let { it.isMarkedAsUnread = u.isMarkedAsUnread; publish() }
+            is TdApi.UpdateUnreadChatCount -> when (val l = u.chatList) {
+                is TdApi.ChatListMain -> _folderUnread.value = _folderUnread.value + (0 to (u.unreadUnmutedCount + u.markedAsUnreadUnmutedCount))
+                is TdApi.ChatListFolder -> _folderUnread.value = _folderUnread.value + (l.chatFolderId to (u.unreadUnmutedCount + u.markedAsUnreadUnmutedCount))
+                else -> Unit
+            }
             is TdApi.UpdateChatFolders -> {
-                _folders.value = TgFolders(u.chatFolders.orEmpty().map { TgFolder(it.id, it.name?.text?.text.orEmpty()) }, u.mainChatListPosition)
+                _folders.value = TgFolders(u.chatFolders.orEmpty().map { TgFolder(it.id, it.name?.text?.text.orEmpty(), it.icon?.name.orEmpty()) }, u.mainChatListPosition)
                 if (folderOpen != 0 && _folders.value.items.none { it.id == folderOpen }) { folderOpen = 0; publish() }
             }
             is TdApi.UpdateChatDraftMessage -> chat(u.chatId)?.let { it.draftMessage = u.draftMessage; if (u.positions != null) it.positions = u.positions; publish() }
@@ -468,6 +486,8 @@ class TgStore(
             is TdApi.UpdateChatMessageSender -> chat(u.chatId)?.let { it.messageSenderId = u.messageSenderId; publish() }
             is TdApi.UpdateChatHasProtectedContent -> chat(u.chatId)?.let { it.hasProtectedContent = u.hasProtectedContent; publish() }
             is TdApi.UpdateChatUnreadMentionCount -> chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount; publish() }
+            is TdApi.UpdateChatUnreadReactionCount -> chat(u.chatId)?.let { it.unreadReactionCount = u.unreadReactionCount; publish() }
+            is TdApi.UpdateDefaultReactionType -> (u.reactionType as? TdApi.ReactionTypeEmoji)?.let { defaultReaction = it.emoji }
             is TdApi.UpdateChatReplyMarkup -> chat(u.chatId)?.let {
                 it.replyMarkupMessageId = u.replyMarkupMessage?.id ?: 0L
                 if (u.chatId == openId) keyboardMessage = u.replyMarkupMessage
@@ -586,14 +606,24 @@ class TgStore(
     fun markUnread(chatId: Long) { fire(TdApi.ToggleChatIsMarkedAsUnread(chatId, true)) }
 
     /** Pins a chat to the top of the list it is in (the list [archive] or main), or takes it off. */
-    fun pinChat(chatId: Long, on: Boolean, inArchive: Boolean = false) { fire(TdApi.ToggleChatIsPinned(if (inArchive) TdApi.ChatListArchive() else TdApi.ChatListMain(), chatId, on)) }
+    fun pinChat(chatId: Long, on: Boolean, inArchive: Boolean = false) {
+        val list = if (inArchive) TdApi.ChatListArchive() else TdApi.ChatListMain()
+        if (!on) { fire(TdApi.ToggleChatIsPinned(list, chatId, false)); return }
+        if (waiting()) return
+        scope.launch {
+            // Telegram allows only so many pinned chats: the number is told before the call, in words, instead of its error.
+            val max = (call(TdApi.GetOption(if (inArchive) "pinned_archived_chat_count_max" else "pinned_chat_count_max")) as? TdApi.OptionValueInteger)?.value?.toInt() ?: 0
+            val pinned = synchronized(lock) { chats.values.count { c -> c.id != chatId && position(c, list)?.isPinned == true } }
+            if (max > 0 && pinned >= max) _notice.value = TgError.PinLimit(max) else fail(call(TdApi.ToggleChatIsPinned(list, chatId, true)), "ToggleChatIsPinned")
+        }
+    }
 
     /** Silences a chat for [seconds] (0 to hear it again). */
     fun mute(chatId: Long, seconds: Int) { synchronized(lock) { chats[chatId]?.notificationSettings }.let { old -> fire(TdApi.SetChatNotificationSettings(chatId, muted(old, seconds))) } }
 
     /** The link of a message (a public name or a private link of a channel or a group), or null when Telegram gives none. */
-    suspend fun messageLink(chatId: Long, messageId: Long, inThread: Boolean = false): String? =
-        (call(TdApi.GetMessageLink(chatId, messageId, 0, 0, "", false, inThread)).also(::fail) as? TdApi.MessageLink)?.link?.takeIf { it.isNotBlank() }
+    suspend fun messageLink(chatId: Long, messageId: Long, inThread: Boolean = false, seconds: Int = 0): String? =
+        (call(TdApi.GetMessageLink(chatId, messageId, seconds, 0, "", false, inThread)).also(::fail) as? TdApi.MessageLink)?.link?.takeIf { it.isNotBlank() }
 
     // ---- searches
 
@@ -621,7 +651,7 @@ class TgStore(
         val id = synchronized(lock) { openId }
         val q = query.trim()
         if (id == 0L || q.isEmpty()) return emptyList()
-        val r = call(TdApi.SearchChatMessages(id, null, q, null, 0, 0, 50, null)) as? TdApi.FoundChatMessages ?: return emptyList()
+        val r = call(TdApi.SearchChatMessages(id, topic(), q, null, 0, 0, 50, null)) as? TdApi.FoundChatMessages ?: return emptyList()
         return synchronized(lock) { r.messages.orEmpty().filterNotNull().map { bubble(it, chats[id]) } }
     }
 
@@ -760,6 +790,7 @@ class TgStore(
             c?.replyMarkupMessageId?.takeIf { it != 0L }?.let { msgs[it] ?: keyboardMessage?.takeIf { k -> k.id == it } }?.let { markupOf(it.replyMarkup) }?.takeIf { !it.inline },
             ((c?.type as? TdApi.ChatTypePrivate)?.userId ?: 0L).takeIf { it != 0L && users[it]?.type is TdApi.UserTypeBot } ?: 0L,
             c?.messageSenderId != null, (c?.messageSenderId as? TdApi.MessageSenderChat)?.let { chats[it.chatId]?.title.orEmpty() },
+            reactions = c?.unreadReactionCount ?: 0,
         )
     }
 
@@ -801,7 +832,7 @@ class TgStore(
             reactions = m.interactionInfo?.reactions?.reactions.orEmpty().mapNotNull { r -> (r.type as? TdApi.ReactionTypeEmoji)?.let { TgReaction(it.emoji, r.totalCount, r.isChosen) } },
             replies = m.interactionInfo?.replyInfo?.replyCount ?: 0, pinned = m.isPinned, mentioned = m.containsUnreadMention,
             senderId = (m.senderId as? TdApi.MessageSenderUser)?.userId ?: 0, spoiler = spoilerOf(m.content), scheduled = scheduledOf(m), oneView = oneViewOf(m.content),
-            markup = markupOf(m.replyMarkup)?.takeIf { it.inline },
+            markup = markupOf(m.replyMarkup)?.takeIf { it.inline }, captionAbove = captionAboveOf(m.content),
         )
     }
 
@@ -914,10 +945,10 @@ class TgStore(
      * [messageIds] of the open chat to every chat of [to]; with [withoutAuthor] as new messages that do not say where they come from (a copy).
      * Nothing leaves a chat with protected content: the screen does not offer it, and this refuses it as well.
      */
-    fun forward(messageIds: List<Long>, to: List<Long>, withoutAuthor: Boolean) {
+    fun forward(messageIds: List<Long>, to: List<Long>, withoutAuthor: Boolean, removeCaption: Boolean = false) {
         val id: Long
         synchronized(lock) { id = openId; if (id == 0L || protectedOf(chats[id])) return }
-        to.forEach { fire(TdApi.ForwardMessages(it, null, id, messageIds.toLongArray(), null, withoutAuthor, false)) }
+        to.forEach { fire(TdApi.ForwardMessages(it, null, id, messageIds.toLongArray(), null, withoutAuthor || removeCaption, removeCaption)) }
     }
 
     /** The text left in the box of [chatId] is kept by Telegram as its draft (empty: no draft). */
@@ -1173,7 +1204,7 @@ class TgStore(
      * Sends [items] (files already in the private cache, see [TgOut]) to the open chat with a [caption] on the first: one message, or an album when there are more.
      * The files are deleted when the send is done, or at once when Telegram refuses it.
      */
-    fun sendMedia(items: List<TgOutgoing>, caption: String, replyTo: Long = 0, to: Long = 0) {
+    fun sendMedia(items: List<TgOutgoing>, caption: String, replyTo: Long = 0, to: Long = 0, captionAbove: Boolean = false) {
         // [to] is a chat that is not the open one (what another app shared, see [sendShared]); the topic and the answer belong to the open chat, so they do not go there.
         val id = if (to != 0L) to else synchronized(lock) { openId }
         if (id == 0L || items.isEmpty()) { items.forEach { TgOut.drop(it.file) }; return }
@@ -1182,7 +1213,7 @@ class TgStore(
         val (once, rest) = items.partition { it.viewOnce || it.kind == OutKind.Round }
         val groups = rest.partition { it.kind != OutKind.Doc }.toList().filter { it.isNotEmpty() } + once.map { listOf(it) }
         groups.forEachIndexed { g, group ->
-            val contents = group.mapIndexed { i, o -> o.content(caption(if (g == 0 && i == 0) caption else "")) }
+            val contents = group.mapIndexed { i, o -> o.content(caption(if (g == 0 && i == 0) caption else ""), captionAbove) }
             scope.launch {
                 val r = if (contents.size == 1) call(TdApi.SendMessage(id, if (to != 0L) null else topic(), if (to != 0L) null else reply(replyTo), null, null, contents[0]))
                 else call(TdApi.SendMessageAlbum(id, if (to != 0L) null else topic(), if (to != 0L) null else reply(replyTo), null, contents.toTypedArray()))
@@ -1419,6 +1450,8 @@ class TgStore(
         is TdApi.MessageSchedulingStateSendWhenOnline -> -1
         else -> 0
     }
+
+    private fun captionAboveOf(c: TdApi.MessageContent?): Boolean = (c as? TdApi.MessagePhoto)?.showCaptionAboveMedia == true || (c as? TdApi.MessageVideo)?.showCaptionAboveMedia == true || (c as? TdApi.MessageAnimation)?.showCaptionAboveMedia == true
 
     private fun spoilerOf(c: TdApi.MessageContent?): Boolean = (c as? TdApi.MessagePhoto)?.hasSpoiler == true || (c as? TdApi.MessageVideo)?.hasSpoiler == true
 

@@ -32,6 +32,9 @@ sealed interface TgError {
 
     /** The link of invitation is wrong, expired or revoked; or the name is taken or not valid. */
     data object BadLink : TgError
+
+    /** The chat cannot be pinned: [max] are pinned already (0 when Telegram refused without saying how many). */
+    data class PinLimit(val max: Int) : TgError
     data object Other : TgError
 }
 
@@ -127,6 +130,8 @@ class TgSession(
 
     /** The timeline, searches by type and person, and the topics of forums. */
     val organize = TgOrganize(store)
+    val conv = TgConvTools(store)
+    val lists = TgListTools(store)
 
     /** Information, members, links and the making of groups and channels. */
     val info = TgInfo(store)
@@ -287,6 +292,7 @@ object TgErrors {
             m.contains("PHONE_CODE_EXPIRED", true) || m.contains("AUTH_TOKEN", true) -> TgError.CodeExpired
             m.contains("PHONE_CODE_INVALID", true) || m.contains("PHONE_CODE_EMPTY", true) -> TgError.WrongCode
             m.contains("PASSWORD_HASH_INVALID", true) || m.contains("PASSWORD_EMPTY", true) -> TgError.WrongPassword
+            m.contains("PINNED_DIALOGS_TOO_MUCH", true) || m.contains("PINNED_TOO_MUCH", true) -> TgError.PinLimit(0)
             m.contains("INVITE_HASH", true) || m.contains("USERNAME_OCCUPIED", true) || m.contains("USERNAME_INVALID", true) -> TgError.BadLink
             m.contains("USER_PRIVACY", true) || m.contains("USER_NOT_MUTUAL", true) || m.contains("USERS_TOO_MUCH", true) || m.contains("USER_CHANNELS_TOO_MUCH", true) -> TgError.Privacy
             code403(e, m) -> TgError.Forbidden(m.take(60).filter { it.isLetterOrDigit() || it == '_' || it == ' ' })

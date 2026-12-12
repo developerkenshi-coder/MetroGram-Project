@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l11_pin_limit" formatted="true">Only %d chats can be pinned. Unpin one first.</string>
+    <string name="tg_l11_pin_limit0">Telegram refused: too many pinned chats. Unpin one first.</string>
+    <string name="tg_l11_only_unread">Unread only</string>
+    <string name="tg_l11_recent">Recent</string>
+    <string name="tg_l11_recent_clear">Clear</string>
+    <string name="tg_l11_top">Most contacted</string>
+    <string name="tg_l11_autodelete_desc">Messages disappear on their own</string>
+    <string name="tg_l11_reaction_desc">Reactions not seen</string>
+    <string name="tg_l11_ar_title">Archive, on the account (same on every device)</string>
+    <string name="tg_l11_ar_new">Archive and silence new chats from people who are not contacts</string>
+    <string name="tg_l11_ar_unmuted">Keep silenced chats archived when a message comes</string>
+    <string name="tg_l11_ar_folders">Keep chats of folders archived when a message comes</string>
+</resources>

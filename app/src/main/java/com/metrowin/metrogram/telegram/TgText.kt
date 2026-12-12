@@ -53,10 +53,19 @@ sealed interface TgTarget {
     data class Mention(val name: String) : TgTarget
     data class Hashtag(val tag: String) : TgTarget
     data class User(val id: Long) : TgTarget
+
+    /** A phone number in the words: call, copy, or write on Telegram. */
+    data class Phone(val number: String) : TgTarget
+
+    /** A bank card number in the words: the bank and the network Telegram knows for it. */
+    data class Card(val number: String) : TgTarget
+
+    /** A time of the video or audio of this message ("1:23"): [seconds] from its start. */
+    data class Time(val seconds: Int) : TgTarget
 }
 
 /** [start] to [end] of the text (UTF-16 units, as TDLib counts) in a [style]; a [TgStyle.Link] has its [target]. */
-class TgSpan(val start: Int, val end: Int, val style: TgStyle, val target: TgTarget? = null)
+class TgSpan(val start: Int, val end: Int, val style: TgStyle, val target: TgTarget? = null, val expandable: Boolean = false)
 
 private val SAFE_SCHEMES = setOf("http", "https", "mailto", "tel")
 
@@ -91,14 +100,17 @@ fun spansOf(text: TdApi.FormattedText?): List<TgSpan> {
             is TdApi.TextEntityTypeCode -> TgSpan(start, end, TgStyle.Code)
             is TdApi.TextEntityTypePre, is TdApi.TextEntityTypePreCode -> TgSpan(start, end, TgStyle.Pre)
             is TdApi.TextEntityTypeSpoiler -> TgSpan(start, end, TgStyle.Spoiler)
-            is TdApi.TextEntityTypeBlockQuote, is TdApi.TextEntityTypeExpandableBlockQuote -> TgSpan(start, end, TgStyle.Quote)
+            is TdApi.TextEntityTypeBlockQuote -> TgSpan(start, end, TgStyle.Quote)
+            is TdApi.TextEntityTypeExpandableBlockQuote -> TgSpan(start, end, TgStyle.Quote, expandable = true)
             is TdApi.TextEntityTypeUrl -> TgSpan(start, end, TgStyle.Link, TgTarget.Url(part))
             is TdApi.TextEntityTypeTextUrl -> TgSpan(start, end, TgStyle.Link, TgTarget.Url(type.url))
             is TdApi.TextEntityTypeEmailAddress -> TgSpan(start, end, TgStyle.Link, TgTarget.Url("mailto:$part"))
-            is TdApi.TextEntityTypePhoneNumber -> TgSpan(start, end, TgStyle.Link, TgTarget.Url("tel:" + part.filter { it.isDigit() || it == '+' }))
+            is TdApi.TextEntityTypePhoneNumber -> TgSpan(start, end, TgStyle.Link, TgTarget.Phone(part.filter { it.isDigit() || it == '+' }))
             is TdApi.TextEntityTypeMention -> TgSpan(start, end, TgStyle.Link, TgTarget.Mention(part.removePrefix("@")))
             is TdApi.TextEntityTypeMentionName -> TgSpan(start, end, TgStyle.Link, TgTarget.User(type.userId))
-            is TdApi.TextEntityTypeHashtag -> TgSpan(start, end, TgStyle.Link, TgTarget.Hashtag(part))
+            is TdApi.TextEntityTypeHashtag, is TdApi.TextEntityTypeCashtag -> TgSpan(start, end, TgStyle.Link, TgTarget.Hashtag(part))
+            is TdApi.TextEntityTypeBankCardNumber -> TgSpan(start, end, TgStyle.Link, TgTarget.Card(part.filter { it.isDigit() }))
+            is TdApi.TextEntityTypeMediaTimestamp -> TgSpan(start, end, TgStyle.Link, TgTarget.Time(type.mediaTimestamp))
             else -> null
         }
     }

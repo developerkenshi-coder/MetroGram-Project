@@ -33,12 +33,12 @@ class TgOutgoing(val file: File, val kind: OutKind, val w: Int, val h: Int, val 
     /** The same file, to be seen once (it destroys itself after the other person has seen it; Telegram allows it in private chats only). */
     fun once(on: Boolean) = if (on && kind != OutKind.Doc) TgOutgoing(file, kind, w, h, duration, false, true) else this
 
-    fun content(caption: TdApi.FormattedText): TdApi.InputMessageContent {
+    fun content(caption: TdApi.FormattedText, above: Boolean = false): TdApi.InputMessageContent {
         val f = TdApi.InputFileLocal(file.path)
         val destruct: TdApi.MessageSelfDestructType? = if (viewOnce) TdApi.MessageSelfDestructTypeImmediately() else null
         return when (kind) {
-            OutKind.Photo -> TdApi.InputMessagePhoto(TdApi.InputPhoto(f, null, null, IntArray(0), w, h), caption, false, destruct, spoiler)
-            OutKind.Video -> TdApi.InputMessageVideo(TdApi.InputVideo(f, null, null, 0, IntArray(0), duration, w, h, true), caption, false, destruct, spoiler)
+            OutKind.Photo -> TdApi.InputMessagePhoto(TdApi.InputPhoto(f, null, null, IntArray(0), w, h), caption, above, destruct, spoiler)
+            OutKind.Video -> TdApi.InputMessageVideo(TdApi.InputVideo(f, null, null, 0, IntArray(0), duration, w, h, true), caption, above, destruct, spoiler)
             // The type is not guessed again by TDLib: a file sent "as a file" stays a file.
             OutKind.Doc -> TdApi.InputMessageDocument(TdApi.InputDocument(f, null, true), caption)
             // The caption has no place in a round video; its side is the shorter one of the picture.

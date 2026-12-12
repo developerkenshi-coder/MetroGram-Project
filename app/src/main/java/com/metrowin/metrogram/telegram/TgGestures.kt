@@ -55,7 +55,7 @@ fun TgShakeEffect(enabled: Boolean, onShake: () -> Unit) {
 
 /** What a key of a physical keyboard does. [Back], [Search], [New], [Send], [Settings] and [Help] go with Escape or Ctrl; [ScrollOlder] and [ScrollNewer] are Page Up and Page Down (or the volume keys, if chosen). */
 enum class TgShortcut(val keys: String) {
-    Back("Esc"), Search("Ctrl+F"), New("Ctrl+N"), Send("Ctrl+Enter"), Settings("Ctrl+,"), Help("F1, Ctrl+/"), ScrollOlder("Page Up"), ScrollNewer("Page Down");
+    Back("Esc"), Search("Ctrl+F"), New("Ctrl+N"), Send("Ctrl+Enter"), Settings("Ctrl+,"), Help("F1, Ctrl+/"), ScrollOlder("Page Up"), ScrollNewer("Page Down"), EditLast("Ctrl+↑");
 
     companion object {
         /** The command for a key with its modifiers, or null for a key that means nothing here. */
@@ -67,6 +67,7 @@ enum class TgShortcut(val keys: String) {
                 KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> Send
                 KeyEvent.KEYCODE_COMMA -> Settings
                 KeyEvent.KEYCODE_SLASH -> Help
+                KeyEvent.KEYCODE_DPAD_UP -> EditLast
                 else -> null
             } else when (keyCode) {
                 KeyEvent.KEYCODE_ESCAPE -> Back

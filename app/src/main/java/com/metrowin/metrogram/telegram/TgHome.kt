@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -280,7 +281,7 @@ private fun HomeList(
             }
           }) {
             when (page) {
-                0 -> ChatsPage(store, if (searching) query else "", onOpen, onDrafts, onOutbox, onLater, onRequests) { row, inArchive -> acting = row to inArchive }
+                0 -> ChatsPage(s, searching, if (searching) query else "", onOpen, onDrafts, onOutbox, onLater, onRequests) { row, inArchive -> acting = row to inArchive }
                 1 -> PeoplePage(s, people, if (searching) query else "", composing, onOpen = { composing = false; onOpen(it) })
                 else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify, onSecurity = onSecurity, onOrganize = onOrganize, onMedia = onMedia, onRich = onRich, onProfile = onProfile, onBirthdays = onBirthdays, onLook = onLook, onTools = onTools)
             }
@@ -321,7 +322,8 @@ private fun HomeList(
 }
 
 @Composable
-private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onDrafts: () -> Unit, onOutbox: () -> Unit, onLater: () -> Unit, onRequests: () -> Unit, onAct: (TgChatRow, Boolean) -> Unit) {
+private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (Long) -> Unit, onDrafts: () -> Unit, onOutbox: () -> Unit, onLater: () -> Unit, onRequests: () -> Unit, onAct: (TgChatRow, Boolean) -> Unit) {
+    val store = s.store
     val main by store.main.collectAsState()
     val drafts by store.drafts.collectAsState()
     val outbox by store.outbox.collectAsState()
@@ -358,11 +360,18 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onD
     }
     val plain = !inArchive && folder == 0 && label == 0
     val q = query.trim()
+    var recent by remember { mutableStateOf<List<TgChatRow>>(emptyList()) }
+    var top by remember { mutableStateOf<List<TgChatRow>>(emptyList()) }
+    LaunchedEffect(searching) { if (searching) { recent = s.lists.recent(); top = s.lists.top() } else { recent = emptyList(); top = emptyList() } }
     val found by produceState(emptyList<TgChatRow>(), q) {
         value = emptyList()
         if (q.isNotEmpty()) { delay(300); value = store.searchChats(q) }
     }
-    val rows = when { inArchive -> archive; label != 0 -> main.filter { label in local.chatLabels[it.id].orEmpty() }; folder != 0 -> folderRows; else -> main }
+    var onlyUnread by rememberSaveable { mutableStateOf(false) }
+    val folderUnread by store.folderUnread.collectAsState()
+    val rows0 = when { inArchive -> archive; label != 0 -> main.filter { label in local.chatLabels[it.id].orEmpty() }; folder != 0 -> folderRows; else -> main }
+    val unreadHere = rows0.count { it.unread > 0 || it.markedUnread }
+    val rows = if (onlyUnread) rows0.filter { it.unread > 0 || it.markedUnread } else rows0
     // The chat with oneself has a line of its own at the top (the Saved messages), so it is not among the others.
     val savedRow = main.firstOrNull { it.saved }
     // The strangers who wrote first wait in their own box when the person asked for it (idea 76); a search still finds them.
@@ -385,9 +394,38 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onD
         }
     }
     Column(Modifier.fillMaxSize()) {
-        if (!inArchive && q.isEmpty()) ChatFilters(folders, local.labels, TgView(folder, label), onFolderMenu = { folderMenu = it }) { folder = it.folder; label = it.label }
+        if (!inArchive && q.isEmpty()) ChatFilters(folders, local.labels, TgView(folder, label), onFolderMenu = { folderMenu = it }, unread = folderUnread) { folder = it.folder; label = it.label }
+        // Only the unread ones, or all of the list read with one call: shown when there is something unread (or the filter is on).
+        if (q.isEmpty() && !searching && (unreadHere > 0 || onlyUnread)) Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            MetroText(
+                (if (onlyUnread) "☑ " else "☐ ") + stringResource(R.string.tg_l11_only_unread), Modifier.metroPress(onClick = { onlyUnread = !onlyUnread }).padding(vertical = 6.dp).testTag("tg:onlyunread"),
+                size = 14.sp, weight = FontWeight.SemiBold, color = if (onlyUnread) LocalAccent.current else LocalMetroColors.current.subtle, maxLines = 1,
+            )
+            if (label == 0 && unreadHere > 0) MetroText(
+                stringResource(R.string.tg_l11_read_all), Modifier.metroPress(onClick = { scope.launch { s.lists.readList(if (inArchive) -1 else folder) } }).padding(vertical = 6.dp).testTag("tg:readall"),
+                size = 14.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle, maxLines = 1,
+            )
+        }
         if (shown.isEmpty() && q.isNotEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:empty"))
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).nestedScroll(pull).scrollIndicator(listState).testTag("tg:chats"), state = listState) {
+            // An open search box with nothing typed: the chats found before and the people written to most, over the list.
+            if (searching && q.isEmpty() && (recent.isNotEmpty() || top.isNotEmpty())) {
+                if (recent.isNotEmpty()) item(key = "recent") {
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        MetroText(stringResource(R.string.tg_l11_recent), Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+                        MetroText(stringResource(R.string.tg_l11_recent_clear), Modifier.metroPress(onClick = { scope.launch { if (s.lists.clearRecent()) recent = emptyList() } }).padding(6.dp).testTag("tg:recent:clear"), size = 13.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle, maxLines = 1)
+                    }
+                }
+                items(recent.size, key = { "recent:${recent[it].id}" }) { i -> MetroText(recent[i].title, Modifier.fillMaxWidth().metroPress(onClick = { onOpen(recent[i].id) }).padding(vertical = 8.dp).testTag("tg:recent:row"), size = 20.sp, weight = FontWeight.Light, maxLines = 1) }
+                if (top.isNotEmpty()) item(key = "top") {
+                    Column(Modifier.fillMaxWidth()) {
+                        MetroText(stringResource(R.string.tg_l11_top), Modifier.padding(top = 10.dp), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            top.forEach { r -> MetroText(r.title, Modifier.metroPress(onClick = { onOpen(r.id) }).padding(vertical = 8.dp).testTag("tg:top:row"), size = 18.sp, weight = FontWeight.Light, maxLines = 1) }
+                        }
+                    }
+                }
+            }
             if (plain && q.isEmpty()) item(key = "saved") {
                 SavedRow(savedRow, Modifier.metroPress(onClick = { scope.launch { store.saved()?.let(onOpen) } }).testTag("tg:saved"))
             }
@@ -411,14 +449,14 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onD
                 ChatRow(
                     row, local.chatLabels[row.id].orEmpty().mapNotNull { id -> local.labels.firstOrNull { it.id == id } },
                     Modifier.swipeRow(local.swipeLeft != TgSwipe.None, local.swipeRight != TgSwipe.None, { swipe(local.swipeLeft, row) }, { swipe(local.swipeRight, row) })
-                        .featherRow(i).metroPress(onClick = { onOpen(row.id) }, onLongClick = { onAct(row, inArchive) }).testTag("tg:chat"),
+                        .featherRow(i).metroPress(onClick = { if (q.isNotEmpty()) scope.launch { s.lists.remember(row.id) }; onOpen(row.id) }, onLongClick = { onAct(row, inArchive) }).testTag("tg:chat"),
                 )
             }
             // The end of what is here: the next page of chats is asked for, and again each time one came and the end is still on screen.
             if (q.isEmpty()) item(key = "more") { LaunchedEffect(shown.size, loads, inArchive, folder) { if (!inArchive && folder != 0) store.loadFolder() else store.loadMore(inArchive) } }
         }
     }
-    folderMenu?.let { FolderMenu(it, store, folders, local.favoriteFolder) { folderMenu = null } }
+    folderMenu?.let { FolderMenu(it, store, folders, local.favoriteFolder, onRead = { scope.launch { s.lists.readList(it) } }) { folderMenu = null } }
     if (archiveMenu) DialogFrame({ archiveMenu = false }, title = stringResource(R.string.tg_archive)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroButton(stringResource(if (local.archiveHidden) R.string.tg_archive_show else R.string.tg_archive_hide), Modifier.fillMaxWidth().testTag("tg:archive:hide")) {
@@ -490,6 +528,8 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
     val secretDescription = stringResource(R.string.tg_sc_lock_desc)
     val muted = stringResource(R.string.tg_muted)
     val markedUnread = stringResource(R.string.tg_o_marked_unread)
+    val autoDeleteDesc = stringResource(R.string.tg_l11_autodelete_desc)
+    val reactionDesc = stringResource(R.string.tg_l11_reaction_desc)
     Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         TgAvatar(row.title, 48.dp, face = row.face)
         Box(Modifier.size(10.dp))
@@ -509,7 +549,9 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
             Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (row.muted) MarkIcon(Mark.Moon, 14.dp, Modifier.semantics { contentDescription = muted }, colors.subtle)
                 if (row.pinned) MarkIcon(Mark.Pin, 14.dp, Modifier.semantics { contentDescription = pinned }, colors.subtle)
+                if (row.autoDelete > 0) MetroText("⏱", Modifier.semantics { contentDescription = autoDeleteDesc }.testTag("tg:autodelete"), size = 12.sp, weight = FontWeight.Normal, color = colors.subtle)
                 if (row.mentions > 0) MetroText("@", Modifier.testTag("tg:mention"), size = 16.sp, weight = FontWeight.SemiBold, color = accent)
+                if (row.reactions > 0) MetroText("♥", Modifier.semantics { contentDescription = reactionDesc }.testTag("tg:reactionmark"), size = 16.sp, weight = FontWeight.SemiBold, color = accent)
                 if (row.unread > 0) Badge(row.unread)
                 else if (row.markedUnread) MetroText("●", Modifier.semantics { contentDescription = markedUnread }.testTag("tg:markedunread"), size = 16.sp, weight = FontWeight.SemiBold, color = accent)
             }

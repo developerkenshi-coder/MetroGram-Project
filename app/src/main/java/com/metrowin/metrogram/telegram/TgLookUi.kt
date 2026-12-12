@@ -259,4 +259,5 @@ internal fun shortcutLabel(k: TgShortcut): Int = when (k) {
     TgShortcut.Help -> R.string.tg_l7_key_help
     TgShortcut.ScrollOlder -> R.string.tg_l7_key_older
     TgShortcut.ScrollNewer -> R.string.tg_l7_key_newer
+    TgShortcut.EditLast -> R.string.tg_l11_key_edit
 }

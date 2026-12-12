@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l11_who_reacted">Chi ha reagito</string>
+    <string name="tg_l11_all">Tutte</string>
+    <string name="tg_l11_nobody">Nessuno da mostrare.</string>
+    <string name="tg_l11_report_reaction">Segnala</string>
+    <string name="tg_l11_reported">Segnalato.</string>
+    <string name="tg_l11_quick">Usa come reazione rapida</string>
+    <string name="tg_l11_quick_done">%s è ora la tua reazione rapida.</string>
+    <string name="tg_l11_who_saw">Chi l\'ha visto</string>
+    <string name="tg_l11_read_all">Segna tutto come letto</string>
+    <string name="tg_l11_reactions_list">Reazioni</string>
+    <string name="tg_l11_del_by">Elimina tutti i messaggi di %s</string>
+    <string name="tg_l11_del_by_ask">Ogni messaggio di questa persona in questo gruppo sarà eliminato per tutti. Non si può annullare.</string>
+    <string name="tg_l11_spam">Segnala come spam</string>
+    <string name="tg_l11_spam_done">Segnalato come spam.</string>
+    <string name="tg_l11_purge">Elimina per data</string>
+    <string name="tg_l11_purge_24">Le ultime 24 ore</string>
+    <string name="tg_l11_purge_7">Gli ultimi 7 giorni</string>
+    <string name="tg_l11_purge_30">Gli ultimi 30 giorni</string>
+    <string name="tg_l11_purge_old">Più vecchi di 30 giorni</string>
+    <string name="tg_l11_purge_ask">I messaggi di questo periodo sono eliminati per tutti dove Telegram lo permette, altrimenti per te. Non si può annullare.</string>
+    <string name="tg_l11_clear_both">Svuota per entrambi</string>
+    <string name="tg_l11_clear_both_text">Tutta la cronologia sparisce dal tuo telefono e dal suo. Non si può annullare.</string>
+    <string name="tg_l11_cap_above">Didascalia sopra l\'immagine</string>
+    <string name="tg_l11_more">Mostra tutto</string>
+    <string name="tg_l11_less">Mostra meno</string>
+    <string name="tg_l11_nocaption">Senza la didascalia</string>
+    <string name="tg_l11_first">Primi messaggi</string>
+    <string name="tg_l11_call">Chiama</string>
+    <string name="tg_l11_phone_tg">Scrivi su Telegram</string>
+    <string name="tg_l11_phone_none">Nessun account Telegram trovato per questo numero.</string>
+    <string name="tg_l11_card_title">Carta bancaria</string>
+    <string name="tg_l11_card_none">Telegram non sa nulla di questa carta.</string>
+    <string name="tg_l11_tag_here">Cerca in questa chat</string>
+    <string name="tg_l11_tag_public">Cerca nei post pubblici</string>
+    <string name="tg_l11_link_at">Link a un istante</string>
+    <string name="tg_l11_link_at_hint">Tempo, come 1:23</string>
+    <string name="tg_l11_link_at_bad">Scrivi un tempo come 1:23.</string>
+    <string name="tg_l11_key_edit">Modifica l\'ultimo messaggio inviato</string>
+</resources>

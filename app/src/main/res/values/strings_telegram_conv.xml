@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l11_who_reacted">Who reacted</string>
+    <string name="tg_l11_all">All</string>
+    <string name="tg_l11_nobody">Nobody to show.</string>
+    <string name="tg_l11_report_reaction">Report</string>
+    <string name="tg_l11_reported">Reported.</string>
+    <string name="tg_l11_quick">Use as quick reaction</string>
+    <string name="tg_l11_quick_done">%s is now your quick reaction.</string>
+    <string name="tg_l11_who_saw">Who saw it</string>
+    <string name="tg_l11_read_all">Mark all as read</string>
+    <string name="tg_l11_reactions_list">Reactions</string>
+    <string name="tg_l11_del_by">Delete all messages of %s</string>
+    <string name="tg_l11_del_by_ask">Every message of this person in this group will be deleted for everybody. This cannot be undone.</string>
+    <string name="tg_l11_spam">Report as spam</string>
+    <string name="tg_l11_spam_done">Reported as spam.</string>
+    <string name="tg_l11_purge">Delete by date</string>
+    <string name="tg_l11_purge_24">The last 24 hours</string>
+    <string name="tg_l11_purge_7">The last 7 days</string>
+    <string name="tg_l11_purge_30">The last 30 days</string>
+    <string name="tg_l11_purge_old">Older than 30 days</string>
+    <string name="tg_l11_purge_ask">The messages of this period are deleted for everybody where Telegram allows it, for you otherwise. This cannot be undone.</string>
+    <string name="tg_l11_clear_both">Clear for both of us</string>
+    <string name="tg_l11_clear_both_text">The whole history disappears from your phone and from theirs. This cannot be undone.</string>
+    <string name="tg_l11_cap_above">Caption above the picture</string>
+    <string name="tg_l11_more">Show all</string>
+    <string name="tg_l11_less">Show less</string>
+    <string name="tg_l11_nocaption">Without the caption</string>
+    <string name="tg_l11_first">First messages</string>
+    <string name="tg_l11_call">Call</string>
+    <string name="tg_l11_phone_tg">Write on Telegram</string>
+    <string name="tg_l11_phone_none">No Telegram account found for this number.</string>
+    <string name="tg_l11_card_title">Bank card</string>
+    <string name="tg_l11_card_none">Telegram knows nothing of this card.</string>
+    <string name="tg_l11_tag_here">Search in this chat</string>
+    <string name="tg_l11_tag_public">Search public posts</string>
+    <string name="tg_l11_link_at">Link to a moment</string>
+    <string name="tg_l11_link_at_hint">Time, like 1:23</string>
+    <string name="tg_l11_link_at_bad">Write a time like 1:23.</string>
+    <string name="tg_l11_key_edit">Edit the last message you sent</string>
+</resources>

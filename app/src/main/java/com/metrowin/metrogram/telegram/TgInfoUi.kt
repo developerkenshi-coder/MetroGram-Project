@@ -122,7 +122,7 @@ internal fun Choice(text: String, on: Boolean, tag: String, modifier: Modifier =
     ) { MetroText(text, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
 }
 
-private enum class Ask { Clear, Leave, Block, Revoke, Secret }
+private enum class Ask { Clear, ClearBoth, Leave, Block, Revoke, Secret }
 
 /**
  * The page of information of a chat (a tap on its title): the photo, name, description, link, the number of members, the notifications, what is shared,
@@ -144,6 +144,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
     var revoking by remember { mutableStateOf<String?>(null) }
     var newLink by remember { mutableStateOf(false) }
     var reportOpen by remember { mutableStateOf(false) }
+    var purge by remember { mutableStateOf(false) }
     var sharedItems by remember(chatId) { mutableStateOf<List<TgBubble>>(emptyList()) }
     var sharedNext by remember(chatId) { mutableStateOf(0L) }
     LaunchedEffect(tab) {
@@ -286,6 +287,9 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
             stringResource(if (d.blocked) R.string.tg_g_unblock else R.string.tg_g_block), Modifier.fillMaxWidth().testTag("tg:info:block"), if (d.blocked) ButtonRole.Normal else ButtonRole.Danger,
         ) { if (d.blocked) scope.launch { if (s.info.block(d.userId, false)) refresh++ } else ask = Ask.Block }
         MetroButton(stringResource(R.string.tg_g_clear), Modifier.fillMaxWidth().testTag("tg:info:clear"), ButtonRole.Danger) { ask = Ask.Clear }
+        // In a private chat Telegram lets the history go from both phones; in a group an administrator may delete what was written in a period.
+        if (d.kind == TgChatKind.Private && s.store.chatOf(chatId)?.canBeDeletedForAllUsers == true) MetroButton(stringResource(R.string.tg_l11_clear_both), Modifier.fillMaxWidth().testTag("tg:info:clearboth"), ButtonRole.Danger) { ask = Ask.ClearBoth }
+        if (d.kind == TgChatKind.Group && d.rights.canDelete) MetroButton(stringResource(R.string.tg_l11_purge), Modifier.fillMaxWidth().testTag("tg:info:purge"), ButtonRole.Danger) { purge = true }
         if (d.rights.member || d.kind == TgChatKind.Private || d.kind == TgChatKind.Secret) {
             MetroButton(
                 stringResource(if (d.kind == TgChatKind.Private || d.kind == TgChatKind.Secret) R.string.tg_g_delete_chat else R.string.tg_g_leave), Modifier.fillMaxWidth().testTag("tg:info:leave"), ButtonRole.Danger,
@@ -296,12 +300,14 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
 
     OrgDialogs(org, s.store.local) { org = null }
     if (reportOpen) ReportDialog(chatId, emptyList(), s) { reportOpen = false }
+    if (purge) PurgeDialog(chatId, s) { purge = false }
     if (newLink) NewLinkDialog(chatId, s, { newLink = false }) { newLink = false; scope.launch { invites = s.info.invites(chatId) } }
     val shownAsk = ask
     if (shownAsk != null && d != null) {
         val close = { ask = null }
         when (shownAsk) {
             Ask.Clear -> ConfirmDialog(stringResource(R.string.tg_g_clear), stringResource(R.string.tg_g_clear_text), stringResource(R.string.tg_g_clear_me), "tg:ask", { close(); scope.launch { s.info.clear(chatId, false) } }, close)
+            Ask.ClearBoth -> ConfirmDialog(stringResource(R.string.tg_l11_clear_both), stringResource(R.string.tg_l11_clear_both_text), stringResource(R.string.tg_l11_clear_both), "tg:ask", { close(); scope.launch { s.info.clear(chatId, true) } }, close)
             Ask.Leave -> ConfirmDialog(
                 stringResource(R.string.tg_g_leave_title), stringResource(R.string.tg_g_leave_text), stringResource(R.string.tg_g_leave_yes), "tg:ask",
                 { close(); scope.launch { if (s.info.leave(chatId)) onGone() } }, close,
