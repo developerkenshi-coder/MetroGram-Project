@@ -32,6 +32,7 @@ MetroGram is an unofficial Telegram client. It is free software (GPL-3.0); you c
 | `RECEIVE_BOOT_COMPLETED` | Start the periodic or real-time mode again after a restart. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Only behind a button you press, to keep the real-time mode alive. |
 | `com.metrowin.launcher.permission.PUBLISH_TILE` | Give the number of unread messages to the MetroWin launcher tile (if you use it). |
+| `REQUEST_INSTALL_PACKAGES` | Hand an .apk you tap in a chat to the installer of the phone. The app installs nothing by itself. |
 | `READ_CALENDAR` | Optional, asked only when you turn on "quiet during calendar events": the app reads only the times and the "busy" mark of an event under way, never its title, place or guests; nothing is kept or sent. The app works without it. |
 
 The camera needs no permission (the system camera app takes the picture); pictures and files come from the system pickers, so the app has no access to your storage.
@@ -86,6 +87,7 @@ MetroGram è un client Telegram non ufficiale. È software libero (GPL-3.0): si 
 | `RECEIVE_BOOT_COMPLETED` | Far ripartire il modo periodico o in tempo reale dopo un riavvio. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Solo dietro un pulsante che premi tu, per tenere vivo il modo in tempo reale. |
 | `com.metrowin.launcher.permission.PUBLISH_TILE` | Dare il numero dei messaggi non letti alla tile del launcher MetroWin (se lo usi). |
+| `REQUEST_INSTALL_PACKAGES` | Passare all'installer del telefono un .apk che tocchi in una chat. L'app non installa nulla da sola. |
 | `READ_CALENDAR` | Facoltativo, chiesto solo quando accendi «silenzio durante gli eventi del calendario»: l'app legge solo gli orari e il segno «occupato» di un evento in corso, mai titolo, luogo o invitati; niente viene tenuto né inviato. L'app funziona anche senza. |
 
 La fotocamera non chiede permessi (scatta l'app fotocamera di sistema); foto e file arrivano dai selettori di sistema, quindi l'app non ha accesso alla tua memoria.
