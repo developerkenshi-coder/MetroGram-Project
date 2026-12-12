@@ -3,6 +3,7 @@ package com.metrowin.metrogram.telegram
 import android.content.Context
 import android.os.Build
 import com.metrowin.metrogram.BuildConfig
+import com.metrowin.metrogram.R
 import com.metrowin.metrogram.lock.AppLock
 import com.metrowin.metrogram.security.TgKey
 import com.metrowin.metrogram.security.TgKeyStore
@@ -168,6 +169,12 @@ object Telegram {
         val params = params(app, root)
         val keyed = BuildConfig.TELEGRAM_API_ID > 0 && BuildConfig.TELEGRAM_API_HASH.isNotBlank()
         val key = if (keyed) TgKeyStore(TgAccountBook.keyFile(app.noBackupFilesDir, slot)).load() else null
-        return TgSession(scope, params, key, { root.deleteRecursively() }, { gateway() }, current?.closed, { TgPrefs.auto(app) }, { TgPrefs.onWifi(app) }, attach(app, slot), TgLocalBook.of(app), TgMediaBoxBook.of(app), { TgPrefs.net(app) }, { TgPrefs.charging(app) }, TgRichBook.of(app)).also { current = it }
+        return TgSession(scope, params, key, { root.deleteRecursively() }, { gateway() }, current?.closed, { TgPrefs.auto(app) }, { TgPrefs.onWifi(app) }, attach(app, slot), TgLocalBook.of(app), TgMediaBoxBook.of(app), { TgPrefs.net(app) }, { TgPrefs.charging(app) }, TgRichBook.of(app)).also { sess ->
+            current = sess
+            // What the person downloads is also copied into Downloads/Media MetroGram, with a line to say so.
+            sess.store.saveDownload = { file, name ->
+                if (TgOut.saveToDownloads(app, file, name, "")) android.os.Handler(android.os.Looper.getMainLooper()).post { android.widget.Toast.makeText(app, app.getString(R.string.tg_saved_downloads), android.widget.Toast.LENGTH_SHORT).show() }
+            }
+        }
     }
 }

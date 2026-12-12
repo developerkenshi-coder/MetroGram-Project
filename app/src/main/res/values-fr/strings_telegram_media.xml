@@ -46,4 +46,5 @@
     <string name="tg_auto_note">La minuscule aperçu flou arrive toujours avec le message. Avec « Jamais », une photo ou un fichier se télécharge au toucher. Seulement petites photos, stickers, messages vocaux et GIF ; jamais vidéo, musique ni fichiers.</string>
     <string name="tg_play_missing">Le fichier n’est plus sur le téléphone : il est téléchargé de nouveau.</string>
     <string name="tg_play_failed">Le lecteur ne peut pas lire ce fichier.</string>
+    <string name="tg_saved_downloads">Enregistré dans Téléchargements/Media MetroGram</string>
 </resources>

@@ -124,7 +124,7 @@ class TgStore(
     private val pending = LinkedHashMap<Pair<Long, Long>, TdApi.Message>()
     private var keyboardMessage: TdApi.Message? = null
     private val liveExpected = HashMap<Pair<Long, Long>, Long>()
-    private class FileInfo(val chatId: Long, val name: String, val size: Long)
+    private class FileInfo(val chatId: Long, val name: String, val size: Long, val keep: Boolean = true)
     private val fileInfo = HashMap<Int, FileInfo>()
     private val queue = TgQueue()
     private val seenDown = HashMap<Int, Long>()
@@ -438,7 +438,7 @@ class TgStore(
             is TdApi.UpdateChatAvailableReactions -> chat(u.chatId)?.let { it.availableReactions = u.availableReactions }
             is TdApi.UpdateMessageInteractionInfo -> if (u.chatId == openId) msgs[u.messageId]?.let { it.interactionInfo = u.interactionInfo; publishConv() }
             is TdApi.UpdateMessageIsPinned -> if (u.chatId == openId) { msgs[u.messageId]?.isPinned = u.isPinned; scope.launch { loadPinned() }; publishConv() }
-            is TdApi.UpdateFile -> { files[u.file.id] = u.file; countFile(u.file); fileDone(u.file); if (u.file.id in galleryFiles) _galleryTick.value++; if (u.file.id in faceIds) publish() else if (openId != 0L) publishConv() }
+            is TdApi.UpdateFile -> { files[u.file.id] = u.file; maybeKeep(u.file); countFile(u.file); fileDone(u.file); if (u.file.id in galleryFiles) _galleryTick.value++; if (u.file.id in faceIds) publish() else if (openId != 0L) publishConv() }
             is TdApi.UpdatePoll -> msgs.values.firstOrNull { (it.content as? TdApi.MessagePoll)?.poll?.id == u.poll.id }?.let { (it.content as TdApi.MessagePoll).poll = u.poll; publishConv() }
             is TdApi.UpdateChatAction -> {
                 val who = when (val s = u.senderId) { is TdApi.MessageSenderUser -> s.userId; is TdApi.MessageSenderChat -> s.chatId; else -> 0L }
@@ -454,6 +454,8 @@ class TgStore(
             is TdApi.UpdateNewMessage -> {
                 track(u.message)
                 if (u.message.chatId == openId && inTopic(u.message) && u.message.schedulingState == null) { msgs[u.message.id] = u.message; autoFetch(u.message); publishConv() }
+                // A chat that is not open gets its files by the rules of the person too (as the real Telegram does), not only when it is opened.
+                else if (u.message.chatId != openId && u.message.schedulingState == null) autoFetch(u.message)
             }
             is TdApi.UpdateMessageContent -> if (u.chatId == openId) msgs[u.messageId]?.let { it.content = u.newContent; publishConv() }
             is TdApi.UpdateMessageEdited -> if (u.chatId == openId) msgs[u.messageId]?.let { it.editDate = u.editDate; publishConv() }
@@ -926,11 +928,34 @@ class TgStore(
             is TgMedia.Doc -> m.file to m.name.ifEmpty { "file" }
             else -> return
         }
-        if (f != null) fileInfo[f.id] = FileInfo(chatId, name, f.size)
+        // A voice message is listened to, not a download to keep in the folder of downloads.
+        if (f != null) fileInfo[f.id] = FileInfo(chatId, name, f.size, keep = m !is TgMedia.Voice)
+    }
+
+    /**
+     * Where a file goes when the person downloaded it (a tap, not the rules of the automatic download): the folder "Media MetroGram" in Downloads, written by whoever sets this
+     * (name of the file as shown, its path). Never for a chat that forbids saving. Null: nothing is copied.
+     */
+    @Volatile var saveDownload: ((java.io.File, String) -> Unit)? = null
+    private val wanted = HashSet<Int>()
+
+    /** A file the person asked for is whole: it is copied to the folder of downloads, once. */
+    private fun maybeKeep(f: TdApi.File) {
+        val l = f.local ?: return
+        if (!l.isDownloadingCompleted || l.path.isNullOrEmpty()) return
+        val save = saveDownload ?: return
+        val info: FileInfo?
+        synchronized(lock) {
+            if (!wanted.remove(f.id)) return
+            info = fileInfo[f.id]?.takeIf { it.keep && !protectedOf(chats[it.chatId]) }
+        }
+        if (info == null) return
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { save(java.io.File(l.path), info.name) } }
     }
 
     /** Starts the download of [fileId] (a tap, or the policy of the user). The progress comes back as updates of the file. A big file goes through the queue (see [transfers]). */
-    fun download(fileId: Int, priority: Int = 16) {
+    fun download(fileId: Int, priority: Int = 16, manual: Boolean = true) {
+        if (manual) synchronized(lock) { wanted.add(fileId) }
         val info = synchronized(lock) { fileInfo[fileId] }
         if (info == null || info.size < QUEUE_MIN) { startDownload(fileId, priority); return }
         synchronized(lock) { queue.add(TgTransfer(fileId, info.chatId, info.name, info.size, priority, TgTState.Waiting)); pump() }
@@ -940,7 +965,7 @@ class TgStore(
         scope.launch {
             val r = call(TdApi.DownloadFile(fileId, priority, 0, 0, false))
             synchronized(lock) {
-                if (r is TdApi.File) { files[r.id] = r; if (openId != 0L) publishConv() } else if (fail(r)) { queue.fail(fileId); pump() }
+                if (r is TdApi.File) { files[r.id] = r; maybeKeep(r); if (openId != 0L) publishConv() } else if (fail(r)) { queue.fail(fileId); pump() }
             }
         }
     }
@@ -1021,7 +1046,8 @@ class TgStore(
         val kind = c?.let(::kindOf) ?: TgChatKind.Private
         val data = box.data.value
         val limit = autoLimitFor(data, auto(), net(), chatClassOf(kind), media)
-        autoFilesFor(media, limit).forEach { download(it.id, 1) }
+        register(m.chatId, media)
+        autoFilesFor(media, limit).forEach { download(it.id, 1, manual = false) }
         // A favorite chat with the smart download on: big files wait in the queue and start when the phone is on Wi-Fi and charging.
         if (data.smart && m.chatId in data.favorites && (media is TgMedia.Clip || media is TgMedia.Doc || media is TgMedia.Audio)) {
             val f = when (media) { is TgMedia.Clip -> media.file; is TgMedia.Doc -> media.file; is TgMedia.Audio -> media.file; else -> null }

@@ -49,6 +49,42 @@ class TgMediaStoreTest {
         assertFalse(photoOf(last()).full()!!.file.done)
     }
 
+    @Test fun aDownloadTheUserAskedForIsCopiedToTheFolderOfDownloadsButAnAutomaticOneIsNot() {
+        val saved = java.util.Collections.synchronizedList(mutableListOf<Pair<String, String>>())
+        store.saveDownload = { f, n -> saved += f.path to n }
+        policy = TgAuto.Always
+        open(media(7, 1, docContent(tdFile(31, 5000), "report.pdf")), photoMsg(5, 1))
+        // The photo came by the rules: finished, it is not copied.
+        store.onUpdate(TdApi.UpdateFile(tdFile(11, 20_000, "/data/p.jpg", done = true)))
+        assertTrue(saved.isEmpty())
+        // The document was asked for with a tap: finished, it is copied once, with its name.
+        store.download(31)
+        store.onUpdate(TdApi.UpdateFile(tdFile(31, 5000, "/data/r.pdf", done = true)))
+        store.onUpdate(TdApi.UpdateFile(tdFile(31, 5000, "/data/r.pdf", done = true)))
+        // The copy runs off the main thread.
+        for (i in 0 until 100) { if (saved.isNotEmpty()) break; Thread.sleep(20) }
+        Thread.sleep(100)
+        assertEquals(listOf("/data/r.pdf" to "report.pdf"), saved.toList())
+    }
+
+    @Test fun aVoiceMessageOrAChatThatForbidsSavingIsNeverCopied() {
+        val saved = java.util.Collections.synchronizedList(mutableListOf<String>())
+        store.saveDownload = { f, _ -> saved += f.path }
+        open(media(7, 1, voiceContent(tdFile(51, 4000))), media(8, 1, docContent(tdFile(31, 5000))), chat = chatOf(1, "Ada").apply { hasProtectedContent = true })
+        store.download(51); store.download(31)
+        store.onUpdate(TdApi.UpdateFile(tdFile(51, 4000, "/data/v.oga", done = true)))
+        store.onUpdate(TdApi.UpdateFile(tdFile(31, 5000, "/data/r.pdf", done = true)))
+        Thread.sleep(200)
+        assertTrue(saved.isEmpty())
+    }
+
+    @Test fun aChatThatIsNotOpenGetsItsPhotosByTheRulesToo() {
+        policy = TgAuto.Always
+        store.onUpdate(TdApi.UpdateNewChat(chatOf(2, "Other")))
+        store.onUpdate(TdApi.UpdateNewMessage(photoMsg(9, 2, small = 21, big = 22)))
+        assertEquals(listOf(21), all<TdApi.DownloadFile>().map { it.fileId })
+    }
+
     @Test fun aTapDownloadsAndAStopCancels() {
         open()
         store.download(11)

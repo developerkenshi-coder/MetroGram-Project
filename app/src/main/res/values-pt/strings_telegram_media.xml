@@ -46,4 +46,5 @@
     <string name="tg_auto_note">A miniatura borrada sempre chega com a mensagem. Com «Nunca», uma foto ou arquivo é baixado ao tocar. Só fotos pequenas, figurinhas, mensagens de voz e GIFs; nunca vídeo, música ou arquivos.</string>
     <string name="tg_play_missing">O ficheiro já não está no telefone: a transferir de novo.</string>
     <string name="tg_play_failed">O leitor não consegue reproduzir este ficheiro.</string>
+    <string name="tg_saved_downloads">Guardado em Transferências/Media MetroGram</string>
 </resources>

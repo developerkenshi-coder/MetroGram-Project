@@ -268,6 +268,29 @@ object TgOut {
         return ok
     }
 
+    /**
+     * A file the person downloaded into the folder "Media MetroGram" inside Downloads (Android 10 and later: no permission is needed to add to it). [name] without an extension takes the one of [src].
+     * True when it was written. Before Android 10 nothing is copied (a write permission would be needed): the file stays in the private folder of the app.
+     */
+    fun saveToDownloads(context: Context, src: File, name: String, mime: String): Boolean {
+        if (Build.VERSION.SDK_INT < 29 || !src.isFile) return false
+        val shown = safeName(if (name.substringAfterLast('.', "").isEmpty() && src.extension.isNotEmpty()) name + "." + src.extension else name)
+        val type = mime.ifEmpty { android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(shown.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream" }
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, shown)
+            put(MediaStore.MediaColumns.MIME_TYPE, type)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, DOWNLOADS_DIR)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val resolver = context.contentResolver
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
+        val ok = runCatching { resolver.openOutputStream(uri)?.use { o -> src.inputStream().use { it.copyTo(o) } } != null }.getOrDefault(false)
+        if (ok) resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null) else resolver.delete(uri, null, null)
+        return ok
+    }
+
+    const val DOWNLOADS_DIR = "Download/Media MetroGram"
+
     /** The place of the phone now; [done] gets null when it cannot be found or no permission was given. Only after a tap, never in the background. */
     fun place(context: Context, done: (Location?) -> Unit) {
         val lm = context.getSystemService(LocationManager::class.java)

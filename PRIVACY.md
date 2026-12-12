@@ -35,7 +35,7 @@ MetroGram is an unofficial Telegram client. It is free software (GPL-3.0); you c
 | `REQUEST_INSTALL_PACKAGES` | Hand an .apk you tap in a chat to the installer of the phone. The app installs nothing by itself. |
 | `READ_CALENDAR` | Optional, asked only when you turn on "quiet during calendar events": the app reads only the times and the "busy" mark of an event under way, never its title, place or guests; nothing is kept or sent. The app works without it. |
 
-The camera needs no permission (the system camera app takes the picture); pictures and files come from the system pickers, so the app has no access to your storage.
+The camera needs no permission (the system camera app takes the picture); pictures and files come from the system pickers, so the app has no access to your storage. What you download with a tap is also copied into Downloads/Media MetroGram (Android 10 and later; the app can only add files there, and never for a chat that forbids saving or for voice messages).
 
 ## Where the data is
 
@@ -90,7 +90,7 @@ MetroGram è un client Telegram non ufficiale. È software libero (GPL-3.0): si 
 | `REQUEST_INSTALL_PACKAGES` | Passare all'installer del telefono un .apk che tocchi in una chat. L'app non installa nulla da sola. |
 | `READ_CALENDAR` | Facoltativo, chiesto solo quando accendi «silenzio durante gli eventi del calendario»: l'app legge solo gli orari e il segno «occupato» di un evento in corso, mai titolo, luogo o invitati; niente viene tenuto né inviato. L'app funziona anche senza. |
 
-La fotocamera non chiede permessi (scatta l'app fotocamera di sistema); foto e file arrivano dai selettori di sistema, quindi l'app non ha accesso alla tua memoria.
+La fotocamera non chiede permessi (scatta l'app fotocamera di sistema); foto e file arrivano dai selettori di sistema, quindi l'app non ha accesso alla tua memoria. Ciò che scarichi con un tocco viene copiato anche in Download/Media MetroGram (Android 10 e successivi; l'app può solo aggiungere file lì, e mai per una chat che vieta di salvare né per i messaggi vocali).
 
 ## Dove sono i dati
 
