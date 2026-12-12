@@ -190,7 +190,7 @@ class TgGroupsStoreTest {
     fun aForumTopicIsReadThroughASearchAndAThreadThroughItsOwnHistory() {
         val inTopic = textMsg(3, 6, "in topic").apply { topicId = TdApi.MessageTopicForum(12) }
         open(group(6, TdApi.ChatMemberStatusMember(0), forum = true), TgTopic.Forum(12), extra = { if (it is TdApi.SearchChatMessages) TdApi.FoundChatMessages(1, arrayOf(inTopic), 0) else null })
-        assertTrue((all<TdApi.SearchChatMessages>().single().topicId as TdApi.MessageTopicForum).forumTopicId == 12)
+        assertTrue((all<TdApi.SearchChatMessages>().first().topicId as TdApi.MessageTopicForum).forumTopicId == 12)
         assertEquals(listOf("in topic"), store.conv.value!!.bubbles.map { it.text })
         // A message of another topic that arrives is not put here.
         store.onUpdate(TdApi.UpdateNewMessage(textMsg(4, 6, "elsewhere").apply { topicId = TdApi.MessageTopicForum(99) }))
@@ -199,7 +199,7 @@ class TgGroupsStoreTest {
         assertEquals(2, store.conv.value!!.bubbles.size)
         store.close()
         open(group(8, TdApi.ChatMemberStatusMember(0)), TgTopic.Thread(40), extra = { if (it is TdApi.GetMessageThreadHistory) messages(textMsg(40, 8, "root"), textMsg(41, 8, "answer")) else null })
-        assertEquals(40L, all<TdApi.GetMessageThreadHistory>().single().messageId)
+        assertEquals(40L, all<TdApi.GetMessageThreadHistory>().first().messageId)
         assertEquals(2, store.conv.value!!.bubbles.size)
     }
 

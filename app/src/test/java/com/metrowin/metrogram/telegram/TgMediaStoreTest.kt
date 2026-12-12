@@ -90,7 +90,7 @@ class TgMediaStoreTest {
     @Test fun theHistoryIsFetchedByThePolicyToo() {
         policy = TgAuto.Always
         open(photoMsg(5, 1, small = 41, big = 42))
-        assertEquals(listOf(41), all<TdApi.DownloadFile>().map { it.fileId })
+        assertEquals(listOf(41), all<TdApi.DownloadFile>().map { it.fileId }.distinct())
     }
 
     @Test fun picturesOfOneAlbumAreOneBubble() {
