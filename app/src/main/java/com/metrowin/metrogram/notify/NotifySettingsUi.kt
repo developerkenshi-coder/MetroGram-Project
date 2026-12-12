@@ -78,9 +78,19 @@ fun NotifyAskDialog() {
         fun done() { NotifyPrefs.markAsked(context); show = false }
         DialogFrame(onCancel = ::done, title = stringResource(R.string.tg_n_title), modifier = Modifier.testTag("tg:n:ask")) {
             PageNote(stringResource(R.string.tg_n_ask_text))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MetroButton(stringResource(R.string.tg_n_ask_yes), Modifier.testTag("tg:n:ask:yes"), ButtonRole.Primary) { done(); ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
-                MetroButton(stringResource(R.string.tg_n_ask_no), Modifier.testTag("tg:n:ask:no")) { done() }
+            // With the app closed nothing arrives unless something keeps listening: said here, with the choice, because "Allow" alone left people without notifications.
+            PageNote(stringResource(R.string.tg_n_ask_closed))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetroButton(stringResource(R.string.tg_n_ask_live), Modifier.fillMaxWidth().testTag("tg:n:ask:live"), ButtonRole.Primary) {
+                    done()
+                    val n = NotifyPrefs.load(context).copy(mode = RecvMode.Realtime)
+                    NotifyPrefs.save(context, n)
+                    NotifyControl.apply(context, n)
+                    Telegram.notifier?.refresh()
+                    ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }
+                MetroButton(stringResource(R.string.tg_n_ask_yes), Modifier.fillMaxWidth().testTag("tg:n:ask:yes")) { done(); ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+                MetroButton(stringResource(R.string.tg_n_ask_no), Modifier.fillMaxWidth().testTag("tg:n:ask:no")) { done() }
             }
         }
     }

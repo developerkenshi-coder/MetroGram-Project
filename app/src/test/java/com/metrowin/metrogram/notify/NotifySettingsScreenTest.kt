@@ -145,6 +145,16 @@ class NotifySettingsScreenTest {
     }
 
     @Test
+    fun allowAndKeepListeningSetsTheRealTimeModeSoThatMessagesComeWithTheAppClosed() {
+        shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        rule.setContent { NotifyAskDialog() }
+        rule.waitForIdle()
+        click("tg:n:ask:live")
+        assertEquals(RecvMode.Realtime, NotifyPrefs.load(context).mode)
+        assertTrue(NotifyPrefs.asked(context))
+    }
+
+    @Test
     fun theShortcutsFileNamesTheTargetOfTheNewMessageAction() {
         // The static shortcut sends this action and the activity turns it into the contacts page.
         TgOpen.compose.value = false

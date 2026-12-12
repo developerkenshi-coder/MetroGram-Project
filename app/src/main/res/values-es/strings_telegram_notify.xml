@@ -54,4 +54,6 @@
     <string name="tg_n_muted_until">En silencio hasta las %1$s</string>
     <string name="tg_n_shortcut_new">Mensaje nuevo</string>
     <string name="tg_n_shortcut_new_long">Mensaje nuevo</string>
+    <string name="tg_n_ask_closed">Con la app cerrada los mensajes solo llegan si MetroGram sigue escuchando (una notificación fija y más batería). Puedes cambiarlo luego en los ajustes de notificaciones.</string>
+    <string name="tg_n_ask_live">Permitir y seguir escuchando</string>
 </resources>
