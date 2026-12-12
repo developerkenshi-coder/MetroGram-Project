@@ -368,7 +368,7 @@ class TgAdminScreenTest {
         start(); chat(c); status(5, TdApi.ChatMemberStatusMember(0))
         open("Hikers")
         assertFalse(exists("tg:sendas:line"))
-        click("tg:tools:toggle")
+        click("tg:panelbtn"); click("tg:panel:t3")
         click("tg:sendas")
         soon("tg:sendas:item")
         rule.onNodeWithText("My channel").performClick(); rule.waitForIdle()
@@ -382,7 +382,7 @@ class TgAdminScreenTest {
     fun aChatWithoutTheChoiceHasNoPostAsButton() {
         start(); chat(group(5)); status(5, TdApi.ChatMemberStatusMember(0))
         open("Hikers")
-        click("tg:tools:toggle")
+        click("tg:panelbtn"); click("tg:panel:t3")
         assertFalse(exists("tg:sendas"))
     }
 
@@ -405,7 +405,7 @@ class TgAdminScreenTest {
         soon("tg:common")
         assertEquals(7L, all<TdApi.GetGroupsInCommon>().single().userId)
         rule.onAllNodesWithTag("tg:common")[0].performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle()
-        soon("tg:send")
+        soon("tg:field")
         assertTrue(all<TdApi.OpenChat>().any { it.chatId == 5L })
     }
 }

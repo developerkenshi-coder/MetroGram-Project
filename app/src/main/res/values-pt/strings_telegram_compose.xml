@@ -54,4 +54,5 @@
     <string name="tg_c_discard">Descartar rascunho</string>
     <string name="tg_c_outbox">Caixa de saída</string>
     <string name="tg_c_outbox_note">Mensagens ainda a enviar ou que não saíram, desde que a app foi aberta. Uma mensagem que não saiu nunca fica escondida.</string>
+    <string name="tg_bar_attach">Anexar</string>
 </resources>

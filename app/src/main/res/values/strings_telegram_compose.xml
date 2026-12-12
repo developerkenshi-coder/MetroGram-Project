@@ -54,4 +54,5 @@
     <string name="tg_c_discard">Discard draft</string>
     <string name="tg_c_outbox">Outbox</string>
     <string name="tg_c_outbox_note">Messages that are still sending or did not go, since the app opened. A message that did not go is never hidden.</string>
+    <string name="tg_bar_attach">Attach</string>
 </resources>

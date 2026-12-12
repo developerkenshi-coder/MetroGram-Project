@@ -54,4 +54,5 @@
     <string name="tg_c_discard">Scarta la bozza</string>
     <string name="tg_c_outbox">Posta in uscita</string>
     <string name="tg_c_outbox_note">Messaggi ancora in invio o che non sono partiti, da quando l\'app è aperta. Un messaggio non partito non viene mai nascosto.</string>
+    <string name="tg_bar_attach">Allega</string>
 </resources>

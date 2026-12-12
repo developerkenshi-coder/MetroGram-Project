@@ -105,7 +105,7 @@ internal fun PollCommandDialogs(content: TgContent, cmd: Pair<TgBubble, PollCmd>
 internal fun Toggle(text: String, on: Boolean, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val ink = LocalMetroColors.current.foreground
     Box(
-        modifier.metroPress(onClick = onClick).border(2.dp, if (on) LocalAccent.current else ink).background(if (on) LocalAccent.current else Color.Transparent).padding(horizontal = 10.dp, vertical = 8.dp).testTag(tag),
+        modifier.heightIn(min = 48.dp).metroPress(onClick = onClick).border(2.dp, if (on) LocalAccent.current else ink).background(if (on) LocalAccent.current else Color.Transparent).padding(horizontal = 10.dp, vertical = 8.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) { MetroText(text, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center, maxLines = 2) }
 }
@@ -139,18 +139,23 @@ internal fun TgThumb(file: TgFile?, size: Dp, fallback: String, modifier: Modifi
  * saved ones and a search). Everything a search finds comes from Telegram; the emoji go into the box, the others are sent at a touch. A long touch on a sticker or a GIF keeps it or drops it.
  */
 @Composable
-internal fun TgPanel(content: TgContent, onEmoji: (String) -> Unit, onSticker: (TgSticker) -> Unit, onGif: (TgGif) -> Unit, modifier: Modifier = Modifier) {
+internal fun TgPanel(
+    content: TgContent, onEmoji: (String) -> Unit, onSticker: (TgSticker) -> Unit, onGif: (TgGif) -> Unit, modifier: Modifier = Modifier, maxHeight: Dp = 320.dp, tools: (@Composable () -> Unit)? = null,
+) {
     var tab by remember { mutableIntStateOf(0) }
-    Column(modifier.fillMaxWidth().heightIn(max = 320.dp).background(LocalMetroColors.current.surface).padding(8.dp).testTag("tg:panel"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.fillMaxWidth().heightIn(max = maxHeight).background(LocalMetroColors.current.surface).padding(8.dp).testTag("tg:panel"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Toggle(stringResource(R.string.tg_r_emoji), tab == 0, "tg:panel:t0", Modifier.weight(1f)) { tab = 0 }
             Toggle(stringResource(R.string.tg_r_stickers), tab == 1, "tg:panel:t1", Modifier.weight(1f)) { tab = 1 }
             Toggle("GIF", tab == 2, "tg:panel:t2", Modifier.weight(1f)) { tab = 2 }
+            // The styles, the phrases and the options of the send: one tab here, not a row of their own over the box.
+            if (tools != null) Toggle(stringResource(R.string.tg_c_tools), tab == 3, "tg:panel:t3", Modifier.weight(1f)) { tab = 3 }
         }
         when (tab) {
             0 -> EmojiTab(content, onEmoji)
             1 -> StickerTab(content, onSticker)
-            else -> GifTab(content, onGif)
+            2 -> GifTab(content, onGif)
+            else -> tools?.invoke()
         }
     }
 }

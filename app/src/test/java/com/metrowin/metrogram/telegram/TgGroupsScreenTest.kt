@@ -615,7 +615,7 @@ class TgGroupsScreenTest {
     fun aSilentMessageIsSentWithoutNotification() {
         start(); chat(group(5)); status(5, TdApi.ChatMemberStatusMember(0))
         open("Hikers")
-        click("tg:tools:toggle")
+        click("tg:panelbtn"); click("tg:panel:t3")
         click("tg:silent")
         typeInBox("quiet one")
         click("tg:send")

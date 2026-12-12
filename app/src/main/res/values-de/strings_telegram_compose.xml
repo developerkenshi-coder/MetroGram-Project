@@ -54,4 +54,5 @@
     <string name="tg_c_discard">Entwurf verwerfen</string>
     <string name="tg_c_outbox">Postausgang</string>
     <string name="tg_c_outbox_note">Nachrichten, die noch gesendet werden oder nicht ankamen, seit die App geöffnet wurde. Eine nicht gesendete Nachricht wird nie versteckt.</string>
+    <string name="tg_bar_attach">Anhängen</string>
 </resources>

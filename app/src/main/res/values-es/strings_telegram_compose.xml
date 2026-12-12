@@ -54,4 +54,5 @@
     <string name="tg_c_discard">Descartar borrador</string>
     <string name="tg_c_outbox">Bandeja de salida</string>
     <string name="tg_c_outbox_note">Mensajes que aún se envían o que no salieron, desde que se abrió la app. Un mensaje que no salió nunca se oculta.</string>
+    <string name="tg_bar_attach">Adjuntar</string>
 </resources>

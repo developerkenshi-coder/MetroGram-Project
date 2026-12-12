@@ -54,6 +54,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -155,7 +159,6 @@ internal fun TgConversationPage(
     val voiceDraft = drafts[chatId]
     var cancelling by remember(chatId) { mutableStateOf(false) }
     var silent by remember(chatId) { mutableStateOf(false) }
-    var tools by remember(chatId) { mutableStateOf(false) }
     var sendAsOpen by remember(chatId) { mutableStateOf(false) }
     var reporting by remember(chatId) { mutableStateOf<Long?>(null) }
     var options by remember(chatId) { mutableStateOf(false) }
@@ -352,14 +355,18 @@ internal fun TgConversationPage(
                 onEmoji = { e -> val a = box.selection.min; val z = box.selection.max; val joined = box.text.substring(0, a) + e + box.text.substring(z); box = TextFieldValue(joined, TextRange(a + e.length)) },
                 onSticker = { st -> content.sendSticker(st, replyTo?.id ?: 0); replyTo = null; quote = null },
                 onGif = { g -> content.sendGif(g, replyTo?.id ?: 0); replyTo = null; quote = null },
+                // The room of the panel follows the screen: a third of it, less while the keyboard is up, so that the messages and the box are never pushed out.
+                maxHeight = (LocalConfiguration.current.screenHeightDp * (if (WindowInsets.ime.getBottom(LocalDensity.current) > 0) 0.22f else 0.36f)).dp.coerceIn(120.dp, 320.dp),
+                tools = {
+                    ComposeTools(
+                        box, { box = it }, if (c.kind != TgChatKind.Private && c.kind != TgChatKind.Bot && c.kind != TgChatKind.Secret) silent else null, { silent = !silent },
+                        onTemplates = { templates = true }, onOptions = { options = true }, onSendAs = if (c.sendAs) ({ sendAsOpen = true }) else null,
+                    )
+                },
             )
             Suggestions(suggestions) { sg ->
                 if (trigger != null) { val e = TgComplete.apply(box.text, trigger, box.selection.start, sg.insert); box = TextFieldValue(e.text, TextRange(e.start, e.end)) }
             }
-            if (tools && editing == null && !recording) ComposeTools(
-                box, { box = it }, if (c.kind != TgChatKind.Private && c.kind != TgChatKind.Bot && c.kind != TgChatKind.Secret) silent else null, { silent = !silent },
-                onTemplates = { templates = true }, onOptions = { options = true }, onSendAs = if (c.sendAs) ({ sendAsOpen = true }) else null,
-            )
             c.sendAsChat?.let { PageNote(stringResource(R.string.tg_a_as_line, it), Modifier.padding(horizontal = 16.dp).testTag("tg:sendas:line")) }
             VoiceQueueBar()
             if (locked) LockedRecordingBar(
@@ -367,29 +374,34 @@ internal fun TgConversationPage(
                 onStop = { locked = false; recording = false; recorder.stop()?.let { store.setVoiceDraft(chatId, it) } },
                 onCancel = { locked = false; recording = false; recorder.cancel() },
             ) else if (voiceDraft != null) VoiceDraftBar(voiceDraft, onSend = { store.sendVoiceDraft() }, onDelete = { store.setVoiceDraft(chatId, null) })
-            else Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
-                // Without the right to send media the "+" is not offered.
-                if (editing == null && !recording && c.rights.canMedia) MetroText(
-                    "+", Modifier.padding(end = 8.dp).size(48.dp).border(2.dp, LocalAccent.current).metroPress(onClick = attach.open).wrapContentSize().testTag("tg:attach"),
-                    size = 28.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, textAlign = TextAlign.Center,
-                )
-                if (recording) RecordingBar(cancelling, Modifier.weight(1f))
-                else Box(Modifier.weight(1f).heightIn(max = 140.dp)) {
-                    MetroTextBox(box, { v -> val grew = v.text != box.text; box = v.copy(text = v.text.take(TgStore.MAX_TEXT)); if (grew && v.text.isNotEmpty() && editing == null) store.typing() }, stringResource(R.string.tg_msg_hint), Modifier.testTag("tg:field"))
+            else {
+                // One clean row, as on the stock Windows Phone messages: attach, the box, emoji, and one button that is the microphone while the box is empty and "send" after. The styles, phrases and
+                // options of the send are in the panel of the emoji (a tab), so nothing else crowds the row.
+                val micShown = editing == null && text.isBlank() && c.rights.canMedia && voiceSupported()
+                val keyboard = LocalSoftwareKeyboardController.current
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).testTag("tg:bar"), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Without the right to send media the "+" is not offered.
+                    if (editing == null && !recording && c.rights.canMedia) MetroText(
+                        "+", Modifier.size(BAR_BUTTON).border(2.dp, LocalAccent.current).metroPress(onClick = attach.open).wrapContentSize().semantics { contentDescription = context.getString(R.string.tg_bar_attach) }.testTag("tg:attach"),
+                        size = 28.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, textAlign = TextAlign.Center,
+                    )
+                    if (recording) RecordingBar(cancelling, Modifier.weight(1f))
+                    else Box(Modifier.weight(1f).heightIn(max = 140.dp)) {
+                        MetroTextBox(box, { v -> val grew = v.text != box.text; box = v.copy(text = v.text.take(TgStore.MAX_TEXT)); if (grew && v.text.isNotEmpty() && editing == null) store.typing() }, stringResource(R.string.tg_msg_hint), Modifier.testTag("tg:field"))
+                    }
+                    if (editing == null && !recording) MetroText(
+                        "☺", Modifier.size(BAR_BUTTON).border(2.dp, if (panel) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = { panel = !panel; if (panel) keyboard?.hide() }).wrapContentSize()
+                            .semantics { contentDescription = context.getString(R.string.tg_r_panel) }.testTag("tg:panelbtn"),
+                        size = 20.sp, weight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    )
+                    // Hold to record (Android 10 and later: the system makes OGG with Opus only from there); the box says how to cancel. It is the last button, so it does not move when the others come and go.
+                    if (micShown) MicButton(recorder, { store.sendVoice(it.file, it.seconds) }, { on, cancel -> recording = on; cancelling = cancel }, Modifier, onLocked = { locked = true; recording = true })
+                    else if (!recording) MetroText(
+                        "➤", Modifier.size(BAR_BUTTON).background(LocalAccent.current).metroPress(onClick = sendNow, onLongClick = { if (editing == null) options = true }).wrapContentSize()
+                            .semantics { contentDescription = context.getString(R.string.tg_send) }.testTag("tg:send"),
+                        size = 20.sp, weight = FontWeight.SemiBold, color = onAccent(), textAlign = TextAlign.Center,
+                    )
                 }
-                // Hold to record (Android 10 and later: the system makes OGG with Opus only from there); the box says how to cancel.
-                if (editing == null && text.isBlank() && c.rights.canMedia && voiceSupported()) MicButton(recorder, { store.sendVoice(it.file, it.seconds) }, { on, cancel -> recording = on; cancelling = cancel }, Modifier.padding(start = 8.dp), onLocked = { locked = true; recording = true })
-                // The tools: styles, phrases, options of the send.
-                // It stays while recording, so that the microphone under the finger does not move.
-                if (editing == null) MetroText(
-                    "☺", Modifier.padding(start = 8.dp).size(48.dp).border(2.dp, if (panel) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = { panel = !panel }).wrapContentSize().semantics { contentDescription = context.getString(R.string.tg_r_panel) }.testTag("tg:panelbtn"),
-                    size = 20.sp, weight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                )
-                if (editing == null) MetroText(
-                    "Aa", Modifier.padding(start = 8.dp).size(48.dp).border(2.dp, if (tools) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = { tools = !tools }).wrapContentSize().semantics { contentDescription = context.getString(R.string.tg_c_tools) }.testTag("tg:tools:toggle"),
-                    size = 16.sp, weight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                )
-                if (!recording) MetroButton(stringResource(R.string.tg_send), Modifier.padding(start = 8.dp).testTag("tg:send"), onLongClick = { if (editing == null) options = true }, onClick = sendNow)
             }
         }
         AppBar(
@@ -632,7 +644,7 @@ private fun Bubbles(
                 val older = desc.getOrNull(i + 1)
                 Column(Modifier.padding(top = if (older?.outgoing != b.outgoing) 6.dp else 0.dp)) {
                     if (dayChanged(older?.date, b.date)) DayHeader(b.date * 1000L)
-                    Bubble(b, onLink, onLong, onView, onReact, onThread, marked = marked.isNotEmpty() && (b.id in marked || b.parts.any { it.id in marked }), onDouble = onDouble, scam = scam)
+                    Bubble(if (sameSenderAsOlder(b, older)) b.copy(sender = null) else b, onLink, onLong, onView, onReact, onThread, marked = marked.isNotEmpty() && (b.id in marked || b.parts.any { it.id in marked }), onDouble = onDouble, scam = scam)
                 }
             }
             if (!c.atStart) item(key = "more") { LaunchedEffect(c.bubbles.size) { store.loadOlder() } }
@@ -646,6 +658,13 @@ private fun Bubbles(
         }
     }
 }
+
+/** A message of the same person as the one before it, on the same day: the name is not repeated over it. */
+internal fun sameSenderAsOlder(b: TgBubble, older: TgBubble?): Boolean =
+    b.sender != null && older != null && !older.outgoing && b.senderId != 0L && older.senderId == b.senderId && !dayChanged(older.date, b.date)
+
+/** The side of the buttons of the bar of the message: 48 dp is the least a finger needs. */
+private val BAR_BUTTON = 48.dp
 
 @Composable
 private fun DayHeader(millis: Long) {

@@ -54,4 +54,5 @@
     <string name="tg_c_discard">Écarter le brouillon</string>
     <string name="tg_c_outbox">Boîte d\'envoi</string>
     <string name="tg_c_outbox_note">Messages encore en envoi ou non partis, depuis l\'ouverture de l\'app. Un message non parti n\'est jamais caché.</string>
+    <string name="tg_bar_attach">Joindre</string>
 </resources>

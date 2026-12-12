@@ -34,6 +34,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -90,7 +91,8 @@ class TgComposeScreenTest {
     private fun click(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
     private fun typeInBox(text: String) { rule.onAllNodes(hasSetTextAction())[0].performTextReplacement(text); rule.waitForIdle() }
     private fun open(title: String) { rule.onNodeWithText(title).performClick(); rule.waitForIdle() }
-    private fun tools() = click("tg:tools:toggle")
+    private fun exists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    private fun tools() { click("tg:panelbtn"); click("tg:panel:t3") }
     private inline fun <reified T : TdApi.Function<*>> last(): T? = td.last<T>()
     private fun boxText(): String = rule.onAllNodes(hasSetTextAction())[0].fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
     private fun sentText() = (last<TdApi.SendMessage>()!!.inputMessageContent as TdApi.InputMessageText)
@@ -108,6 +110,25 @@ class TgComposeScreenTest {
         val t = sentText().text
         assertEquals("hello", t.text)
         assertTrue(t.entities.single().type is TdApi.TextEntityTypeBold)
+    }
+
+    @Test
+    fun theBarIsOneCleanRowWithTheBoxWideAndEveryButtonAtLeast48dp() {
+        start(); chat(chatOf(1, "Ada"))
+        open("Ada")
+        typeInBox("hi")
+        val dp = context.resources.displayMetrics.density
+        fun bounds(tag: String) = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+        val tags = listOf("tg:attach", "tg:field", "tg:panelbtn", "tg:send").map { it to bounds(it) }
+        // One row: the same line, side by side in this order, no overlap.
+        tags.zipWithNext().forEach { (a, b) -> assertTrue("${a.first} overlaps ${b.first}", a.second.right <= b.second.left + 0.5f) }
+        // The box keeps more than half of the width; the buttons are at least 48 dp.
+        assertTrue(bounds("tg:field").width / dp >= 150f)
+        listOf("tg:attach", "tg:panelbtn", "tg:send").forEach { assertTrue("$it too small", bounds(it).width / dp >= 47.9f && bounds(it).height / dp >= 47.9f) }
+        // The styles, the phrases and the options are one tab of the panel, not a row over the box.
+        assertFalse(exists("tg:tools"))
+        tools()
+        assertTrue(exists("tg:tools"))
     }
 
     @Test
