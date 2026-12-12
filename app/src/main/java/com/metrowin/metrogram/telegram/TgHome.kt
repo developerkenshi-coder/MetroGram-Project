@@ -1,5 +1,11 @@
 package com.metrowin.metrogram.telegram
 
+import android.widget.Toast
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -323,6 +329,10 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onD
     val loads by store.loads.collectAsState()
     var inArchive by remember { mutableStateOf(false) }
     BackHandler(enabled = inArchive) { inArchive = false }
+    // A hidden archive shows after a pull down of the list; it hides again with the next scroll down, and when the page is left (this state goes with it).
+    var revealed by remember { mutableStateOf(false) }
+    var archiveMenu by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     // The folders of the account and the labels of this phone: a line of words over the list; a touch shows one folder or the chats with one label.
     val folders by store.folders.collectAsState()
     val folderRows by store.folder.collectAsState()
@@ -347,6 +357,11 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onD
     val boxed = if (TgSafe.requests && q.isEmpty()) rows.filter { it.request != 0L } else emptyList()
     val shown = if (q.isEmpty()) rows.filter { !it.saved && it !in boxed } else (rows.filter { it.title.contains(q, ignoreCase = true) } + found).distinctBy { it.id }
     val listState = rememberLazyListState()
+    val pull = remember { object : NestedScrollConnection {
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset { if (available.y > 8f && source == NestedScrollSource.UserInput) revealed = true; return Offset.Zero }
+    } }
+    LaunchedEffect(listState) { snapshotFlow { listState.firstVisibleItemIndex > 0 }.collect { if (it) revealed = false } }
+    val showArchive = archive.isNotEmpty() && (!local.archiveHidden || revealed)
     // What a swipe on a line does (the choices of the person; none by default on the left, so that the pivot still turns).
     fun swipe(sw: TgSwipe, row: TgChatRow) {
         when (sw) {
@@ -360,7 +375,7 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onD
     Column(Modifier.fillMaxSize()) {
         if (!inArchive && q.isEmpty()) ChatFilters(folders, local.labels, TgView(folder, label)) { folder = it.folder; label = it.label }
         if (shown.isEmpty() && q.isNotEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:empty"))
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).scrollIndicator(listState).testTag("tg:chats"), state = listState) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).nestedScroll(pull).scrollIndicator(listState).testTag("tg:chats"), state = listState) {
             if (plain && q.isEmpty()) item(key = "saved") {
                 SavedRow(savedRow, Modifier.metroPress(onClick = { scope.launch { store.saved()?.let(onOpen) } }).testTag("tg:saved"))
             }
@@ -376,8 +391,8 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onD
             if (plain && boxed.isNotEmpty()) item(key = "requests") {
                 CountRow(stringResource(R.string.tg_l8_req_h), boxed.size, Modifier.metroPress(onClick = onRequests).testTag("tg:reqrow"))
             }
-            if (plain && q.isEmpty() && archive.isNotEmpty()) item(key = "archive") {
-                ArchiveRow(archive.sumOf { it.unread }, archive.size, Modifier.testTag("tg:archive").metroPress(onClick = { inArchive = true }))
+            if (plain && q.isEmpty() && showArchive) item(key = "archive") {
+                ArchiveRow(archive.sumOf { it.unread }, archive.size, Modifier.testTag("tg:archive").metroPress(onClick = { inArchive = true }, onLongClick = { archiveMenu = true }))
             }
             items(shown.size, key = { shown[it].id }) { i ->
                 val row = shown[i]
@@ -389,6 +404,17 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onD
             }
             // The end of what is here: the next page of chats is asked for, and again each time one came and the end is still on screen.
             if (q.isEmpty()) item(key = "more") { LaunchedEffect(shown.size, loads, inArchive, folder) { if (!inArchive && folder != 0) store.loadFolder() else store.loadMore(inArchive) } }
+        }
+    }
+    if (archiveMenu) DialogFrame({ archiveMenu = false }, title = stringResource(R.string.tg_archive)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetroButton(stringResource(if (local.archiveHidden) R.string.tg_archive_show else R.string.tg_archive_hide), Modifier.fillMaxWidth().testTag("tg:archive:hide")) {
+                archiveMenu = false
+                revealed = false
+                store.local.setArchiveHidden(!local.archiveHidden)
+                if (!local.archiveHidden) Toast.makeText(context, R.string.tg_archive_hidden_note, Toast.LENGTH_LONG).show()
+            }
+            MetroButton(stringResource(R.string.tg_archive_read), Modifier.fillMaxWidth().testTag("tg:archive:read")) { archiveMenu = false; store.markArchiveRead() }
         }
     }
 }

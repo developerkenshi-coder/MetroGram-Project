@@ -46,6 +46,8 @@ data class TgLocalData(
     val exempt: Set<Long> = emptySet(),
     val pinOrder: Map<Long, List<Long>> = emptyMap(),
     val archiveRule: Boolean = false,
+    /** The line of the archive is not in the list until the person pulls the list down (it hides again when they scroll or leave the page). */
+    val archiveHidden: Boolean = false,
     val swipeLeft: TgSwipe = TgSwipe.None,
     val swipeRight: TgSwipe = TgSwipe.Read,
     /** The up to six people of the grid of favorites (user ids, in the order shown). */
@@ -72,6 +74,7 @@ data class TgLocalData(
         put("exempt", JSONArray(exempt.toList()))
         put("pinOrder", JSONObject().also { o -> pinOrder.forEach { (k, v) -> o.put(k.toString(), JSONArray(v)) } })
         put("archiveRule", archiveRule)
+        put("archiveHidden", archiveHidden)
         put("swipeLeft", swipeLeft.name)
         put("swipeRight", swipeRight.name)
         put("favoritePeople", JSONArray(favoritePeople))
@@ -99,6 +102,7 @@ data class TgLocalData(
                 exempt = j.optJSONArray("exempt")?.longs()?.toSet().orEmpty(),
                 pinOrder = j.each("pinOrder") { k, v -> k.toLong() to (v as JSONArray).longs() }.toMap(),
                 archiveRule = j.optBoolean("archiveRule"),
+                archiveHidden = j.optBoolean("archiveHidden"),
                 swipeLeft = TgSwipe.entries.firstOrNull { it.name == j.optString("swipeLeft") } ?: TgSwipe.None,
                 swipeRight = TgSwipe.entries.firstOrNull { it.name == j.optString("swipeRight") } ?: TgSwipe.Read,
                 favoritePeople = j.optJSONArray("favoritePeople")?.longs().orEmpty(),
@@ -235,6 +239,7 @@ class TgLocal(private val file: File? = null, crypt: Crypt? = null) {
     // ---- the list
 
     fun setArchiveRule(on: Boolean) = update { it.copy(archiveRule = on) }
+    fun setArchiveHidden(on: Boolean) = update { it.copy(archiveHidden = on) }
     fun setSwipe(left: TgSwipe, right: TgSwipe) = update { it.copy(swipeLeft = left, swipeRight = right) }
 
     /** The person put [chat] back from the archive by hand: the rule leaves it alone from now on (and takes it again if the person archives it by hand). */

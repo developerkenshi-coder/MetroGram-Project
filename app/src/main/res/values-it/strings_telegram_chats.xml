@@ -60,4 +60,8 @@
     <string name="tg_search_in">Cerca in questa chat</string>
     <string name="tg_link_title">Aprire questo link?</string>
     <string name="tg_link_open">Apri</string>
+    <string name="tg_archive_hide">Nascondi archivio</string>
+    <string name="tg_archive_show">Mostra archivio</string>
+    <string name="tg_archive_read">Segna tutto come già letto</string>
+    <string name="tg_archive_hidden_note">Archivio nascosto. Tira giù la lista per mostrarlo.</string>
 </resources>

@@ -60,4 +60,8 @@
     <string name="tg_search_in">Rechercher dans cette discussion</string>
     <string name="tg_link_title">Ouvrir ce lien ?</string>
     <string name="tg_link_open">Ouvrir</string>
+    <string name="tg_archive_hide">Masquer les archives</string>
+    <string name="tg_archive_show">Afficher les archives</string>
+    <string name="tg_archive_read">Tout marquer comme lu</string>
+    <string name="tg_archive_hidden_note">Archives masquées. Tirez la liste vers le bas pour les afficher.</string>
 </resources>

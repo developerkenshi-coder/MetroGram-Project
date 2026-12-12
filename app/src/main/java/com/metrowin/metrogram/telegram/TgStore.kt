@@ -539,6 +539,9 @@ class TgStore(
         }
     }
 
+    /** Marks every chat of the archive as read (the ones that are loaded here), one by one as [markRead] does. */
+    fun markArchiveRead() { _archive.value.filter { it.unread > 0 || it.markedUnread }.forEach { markRead(it.id) } }
+
     fun markUnread(chatId: Long) { fire(TdApi.ToggleChatIsMarkedAsUnread(chatId, true)) }
 
     /** Pins a chat to the top of the list it is in (the list [archive] or main), or takes it off. */

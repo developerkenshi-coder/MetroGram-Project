@@ -36,6 +36,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.swipeDown
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -136,6 +139,32 @@ class TgChatsScreenTest {
         click("tg:archive")
         rule.onNodeWithText("Old friend").assertIsDisplayed()
         rule.onAllNodesWithText("Ada").assertCountEquals(0)
+    }
+
+    @Test
+    fun theArchiveCanBeHiddenAndComesBackWithAPullDownOfTheList() {
+        start()
+        chatsWith(chatOf(1, "Ada"), chatOf(2, "Old friend", list = TdApi.ChatListArchive(), unread = 2))
+        rule.onNodeWithTag("tg:archive").performTouchInput { longClick() }; rule.waitForIdle()
+        click("tg:archive:hide")
+        rule.onAllNodesWithTag("tg:archive").assertCountEquals(0)
+        // A pull down shows it again, for now: the setting stays.
+        rule.onNodeWithTag("tg:chats").performTouchInput { swipeDown() }; rule.waitForIdle()
+        rule.onNodeWithTag("tg:archive").assertIsDisplayed()
+        // Held again it offers to stop hiding it.
+        rule.onNodeWithTag("tg:archive").performTouchInput { longClick() }; rule.waitForIdle()
+        rule.onNodeWithText(str(R.string.tg_archive_show), ignoreCase = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun markAllReadOfTheArchiveMarksEveryUnreadChatOfIt() {
+        start()
+        chatsWith(chatOf(1, "Ada"), chatOf(2, "Old friend", list = TdApi.ChatListArchive(), unread = 2), chatOf(3, "Quiet", list = TdApi.ChatListArchive(), unread = 0))
+        rule.onNodeWithTag("tg:archive").performTouchInput { longClick() }; rule.waitForIdle()
+        click("tg:archive:read")
+        val marked = td.sent.filterIsInstance<TdApi.ToggleChatIsMarkedAsUnread>()
+        assertEquals(listOf(2L), marked.map { it.chatId })
+        assertFalse(marked.single().isMarkedAsUnread)
     }
 
     @Test
