@@ -119,6 +119,7 @@ internal fun errorText(e: TgError?): String? = when (e) {
     TgError.Privacy -> stringResource(R.string.tg_err_privacy)
     TgError.BadLink -> stringResource(R.string.tg_err_badlink)
     TgError.Other -> stringResource(R.string.tg_err_other)
+    is TgError.Rejected -> rejectedText(e)
 }
 
 /** "45 s", "12:05" (minutes and seconds), "2:03:09" (hours): a wait that Telegram asks for. */
@@ -224,4 +225,18 @@ internal fun QrCode(link: String, modifier: Modifier) {
             if (matrix.get(x, y)) drawRect(Color.Black, Offset(x * cell, y * cell), Size(cell + 0.6f, cell + 0.6f))
         }
     }
+}
+
+/** What a refusal of Telegram says: a plain line when the code is a known one, and always the code, what Telegram said and the call, so that it can be told what went wrong. */
+@Composable
+private fun rejectedText(e: TgError.Rejected): String {
+    val d = e.detail
+    val hint = when {
+        d.contains("MESSAGE_TOO_LONG", true) -> R.string.tg_err_toolong
+        d.contains("MESSAGE_ID_INVALID", true) || d.contains("MESSAGE_NOT_MODIFIED", true) || d.contains("EDIT_TIME", true) || d.contains("not found", true) -> R.string.tg_err_gone
+        e.code == 500 || d.contains("timeout", true) || d.contains("aborted", true) || d.contains("connection", true) || d.contains("network", true) -> R.string.tg_err_net
+        else -> null
+    }
+    val detail = listOf(e.where, "${e.code} $d".trim()).filter { it.isNotEmpty() }.joinToString(": ")
+    return (hint?.let { stringResource(it) + " " } ?: stringResource(R.string.tg_err_rejected_head) + " ") + stringResource(R.string.tg_err_rejected_code, detail)
 }

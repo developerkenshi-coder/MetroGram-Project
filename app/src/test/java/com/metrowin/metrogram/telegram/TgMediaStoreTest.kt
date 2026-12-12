@@ -85,6 +85,24 @@ class TgMediaStoreTest {
         assertEquals(listOf(21), all<TdApi.DownloadFile>().map { it.fileId })
     }
 
+    @Test fun theCommandSaveToThePhoneSavesAnyFileAVoiceTooAndADoneFileAtOnce() {
+        val saved = java.util.Collections.synchronizedList(mutableListOf<Pair<String, String>>())
+        store.saveDownload = { f, n -> saved += f.path to n }
+        open(media(7, 1, voiceContent(tdFile(51, 4000))), media(8, 1, docContent(tdFile(31, 5000), "report.pdf")))
+        // A file already on the phone is copied at once, without a download.
+        store.onUpdate(TdApi.UpdateFile(tdFile(31, 5000, "/data/r.pdf", done = true)))
+        val doc = store.conv.value!!.bubbles.first { it.kind == TgKind.Document }
+        assertTrue(store.saveToDevice(1, doc.media!!))
+        assertTrue(all<TdApi.DownloadFile>().isEmpty())
+        // A voice message that is not down yet is downloaded, then copied when whole.
+        val voice = store.conv.value!!.bubbles.first { it.kind == TgKind.Voice }
+        assertTrue(store.saveToDevice(1, voice.media!!))
+        assertEquals(51, all<TdApi.DownloadFile>().single().fileId)
+        store.onUpdate(TdApi.UpdateFile(tdFile(51, 4000, "/data/v.oga", done = true)))
+        for (i in 0 until 100) { if (saved.size >= 2) break; Thread.sleep(20) }
+        assertEquals(setOf("/data/r.pdf" to "report.pdf", "/data/v.oga" to "voice"), saved.toSet())
+    }
+
     @Test fun aTapDownloadsAndAStopCancels() {
         open()
         store.download(11)

@@ -132,7 +132,7 @@ class TgSessionTest {
         assertEquals(TgError.FloodWait(3600), TgErrors.of(err(429, "Too Many Requests: retry after 3600")))
         assertEquals(TgError.FloodWait(30), TgErrors.of(err(420, "FLOOD_WAIT_30")))
         assertEquals(TgError.FloodWait(0), TgErrors.of(err(429, "Too Many Requests")))
-        assertEquals(TgError.Other, TgErrors.of(err(500, "boom")))
+        assertEquals(TgError.Rejected(500, "boom"), TgErrors.of(err(500, "boom")))
         assertEquals("1:05", duration(65))
         assertEquals("45 s", duration(45))
         assertEquals("1:00:00", duration(3600))

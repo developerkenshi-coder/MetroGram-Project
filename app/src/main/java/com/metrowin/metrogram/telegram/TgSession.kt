@@ -24,6 +24,9 @@ sealed interface TgError {
     /** Telegram says the account may not do this here (the [code] it gave, e.g. CHAT_ADMIN_REQUIRED: no name or text of anyone in it). */
     data class Forbidden(val code: String) : TgError
 
+    /** Telegram refused with an error that has no words of its own here: its [code], what it said ([detail], letters only, no content of anyone) and the call that failed ([where], empty when not known). */
+    data class Rejected(val code: Int, val detail: String, val where: String = "") : TgError
+
     /** The person does not take part in what was asked (privacy of the other side, the group is full). */
     data object Privacy : TgError
 
@@ -275,7 +278,7 @@ class TgSession(
 object TgErrors {
     private val retryAfter = Regex("""(?:retry after|FLOOD_WAIT_)\s*(\d+)""", RegexOption.IGNORE_CASE)
 
-    fun of(e: TdApi.Error): TgError {
+    fun of(e: TdApi.Error, where: String = ""): TgError {
         val m = e.message.orEmpty()
         retryAfter.find(m)?.let { return TgError.FloodWait(it.groupValues[1].toInt()) }
         return when {
@@ -287,7 +290,7 @@ object TgErrors {
             m.contains("INVITE_HASH", true) || m.contains("USERNAME_OCCUPIED", true) || m.contains("USERNAME_INVALID", true) -> TgError.BadLink
             m.contains("USER_PRIVACY", true) || m.contains("USER_NOT_MUTUAL", true) || m.contains("USERS_TOO_MUCH", true) || m.contains("USER_CHANNELS_TOO_MUCH", true) -> TgError.Privacy
             code403(e, m) -> TgError.Forbidden(m.take(60).filter { it.isLetterOrDigit() || it == '_' || it == ' ' })
-            else -> TgError.Other
+            else -> TgError.Rejected(e.code, m.take(80).filter { it.isLetterOrDigit() || it == '_' || it == ' ' || it == '.' || it == ':' }.trim(), where)
         }
     }
 }

@@ -82,7 +82,7 @@ internal data class TgView(val folder: Int = 0, val label: Int = 0)
 
 /** The folders of the account and the labels of this phone, one line of words to touch; nothing shows when there are none. */
 @Composable
-internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView, onView: (TgView) -> Unit) {
+internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView, onFolderMenu: (Int) -> Unit = {}, onView: (TgView) -> Unit) {
     if (folders.items.isEmpty() && labels.isEmpty()) return
     val tabs = folders.items.toMutableList().also { it.add(folders.mainAt.coerceIn(0, it.size), TgFolder(0, "")) }
     val subtle = LocalMetroColors.current.subtle
@@ -91,7 +91,7 @@ internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView
             val on = view.label == 0 && view.folder == f.id
             MetroText(
                 if (f.id == 0) stringResource(R.string.tg_o_all) else f.name,
-                Modifier.metroPress(onClick = { onView(TgView(f.id, 0)) }).padding(vertical = 8.dp).semantics { selected = on }.testTag("tg:filter:f${f.id}"),
+                Modifier.metroPress(onClick = { onView(TgView(f.id, 0)) }, onLongClick = { if (folders.items.isNotEmpty()) onFolderMenu(f.id) }).padding(vertical = 8.dp).semantics { selected = on }.testTag("tg:filter:f${f.id}"),
                 size = 18.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Light, color = if (on) LocalAccent.current else subtle, maxLines = 1,
             )
         }
@@ -101,6 +101,30 @@ internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView
                 "#" + l.name, Modifier.metroPress(onClick = { onView(TgView(0, l.id)) }).padding(vertical = 8.dp).semantics { selected = on }.testTag("tg:filter:l${l.id}"),
                 size = 18.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Light, color = labelColor(l.color), maxLines = 1,
             )
+        }
+    }
+}
+
+/** Moves the folder [id] (0: the list of all chats) one place by [d] among the folders of the account. */
+internal fun moveFolder(store: TgStore, folders: TgFolders, id: Int, d: Int) {
+    val tabs = folders.items.toMutableList().also { it.add(folders.mainAt.coerceIn(0, it.size), TgFolder(0, "")) }
+    val i = tabs.indexOfFirst { it.id == id }
+    if (i < 0 || i + d !in tabs.indices) return
+    val next = tabs.toMutableList().also { val x = it.removeAt(i); it.add(i + d, x) }
+    store.reorderFolders(next.filter { it.id != 0 }.map { it.id }, next.indexOfFirst { it.id == 0 })
+}
+
+/** What a long touch on a folder of the list offers: move it one place, make it the one shown when the person comes back. */
+@Composable
+internal fun FolderMenu(id: Int, store: TgStore, folders: TgFolders, favorite: Int, onClose: () -> Unit) {
+    val name = if (id == 0) stringResource(R.string.tg_o_all) else folders.items.firstOrNull { it.id == id }?.name.orEmpty()
+    DialogFrame(onClose, title = name) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetroButton(stringResource(R.string.tg_fol_left), Modifier.fillMaxWidth().testTag("tg:folmenu:left")) { moveFolder(store, folders, id, -1); onClose() }
+            MetroButton(stringResource(R.string.tg_fol_right), Modifier.fillMaxWidth().testTag("tg:folmenu:right")) { moveFolder(store, folders, id, 1); onClose() }
+            MetroButton(stringResource(if (favorite == id) R.string.tg_fol_unfav else R.string.tg_fol_fav), Modifier.fillMaxWidth().testTag("tg:folmenu:fav"), ButtonRole.Primary) {
+                store.local.setFavoriteFolder(if (favorite == id) 0 else id); onClose()
+            }
         }
     }
 }
@@ -378,12 +402,7 @@ private fun SwipeChoices(now: TgSwipe, tag: String, onPick: (TgSwipe) -> Unit) {
 internal fun TgFoldersPage(s: TgSession) {
     val f by s.store.folders.collectAsState()
     val tabs = f.items.toMutableList().also { it.add(f.mainAt.coerceIn(0, it.size), TgFolder(0, "")) }
-    fun move(i: Int, d: Int) {
-        val j = i + d
-        if (j !in tabs.indices) return
-        val next = tabs.toMutableList().also { val x = it.removeAt(i); it.add(j, x) }
-        s.store.reorderFolders(next.filter { it.id != 0 }.map { it.id }, next.indexOfFirst { it.id == 0 })
-    }
+    fun move(i: Int, d: Int) = moveFolder(s.store, f, tabs[i].id, d)
     AccountPage(R.string.tg_o_folders, "tg:fol") {
         PageNote(stringResource(R.string.tg_o_folders_note))
         if (f.items.isEmpty()) PageNote(stringResource(R.string.tg_o_folders_none), Modifier.testTag("tg:fol:none"))

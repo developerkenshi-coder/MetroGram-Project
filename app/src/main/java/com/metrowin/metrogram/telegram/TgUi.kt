@@ -41,7 +41,7 @@ internal fun kindRes(k: TgKind): Int =
 @Composable
 internal fun lineOf(kind: TgKind, text: String): String {
     val one = text.replace('\n', ' ').trim()
-    return if (kind == TgKind.Text && one.isNotEmpty()) one else kindLabel(kind) + if (one.isEmpty()) "" else " · $one"
+    return if ((kind == TgKind.Text || kind == TgKind.Service) && one.isNotEmpty()) one else kindLabel(kind) + if (one.isEmpty()) "" else " · $one"
 }
 
 /** The microphone of the conversation: the real one, or a made-up one in a test. */

@@ -47,4 +47,6 @@
     <string name="tg_play_missing">Le fichier n’est plus sur le téléphone : il est téléchargé de nouveau.</string>
     <string name="tg_play_failed">Le lecteur ne peut pas lire ce fichier.</string>
     <string name="tg_saved_downloads">Enregistré dans Téléchargements/Media MetroGram</string>
+    <string name="tg_save_device">Enregistrer sur le téléphone</string>
+    <string name="tg_save_device_no">Rien à enregistrer ici</string>
 </resources>

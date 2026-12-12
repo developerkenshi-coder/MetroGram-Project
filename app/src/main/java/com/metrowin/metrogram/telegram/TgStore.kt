@@ -193,9 +193,9 @@ class TgStore(
     private val _conv = MutableStateFlow<TgConv?>(null)
     val conv: StateFlow<TgConv?> = _conv.asStateFlow()
 
-    private fun fail(r: TdApi.Object): Boolean {
+    private fun fail(r: TdApi.Object, where: String = ""): Boolean {
         if (r is TdApi.Error) {
-            val e = TgErrors.of(r)
+            val e = TgErrors.of(r, where)
             if (e is TgError.FloodWait && e.seconds > 0) floodUntil = now() + e.seconds * 1000L
             _notice.value = e
             return true
@@ -340,11 +340,50 @@ class TgStore(
         return if (c != null && kindOf(c).let { it == TgChatKind.Private || it == TgChatKind.Bot || it == TgChatKind.Secret }) "" else m.keys.mapNotNull { users[it]?.let(::userName)?.takeIf(String::isNotBlank) }.joinToString(", ")
     }
 
+    /**
+     * What the screens write for a service message (somebody joined, changed the name, pinned a message…): the code of what happened and the names, turned into a line by
+     * whoever sets this (the words are in the resources of the app). Until it is set the code and the names are shown as they are.
+     */
+    @Volatile var serviceText: (String, List<String>) -> String = { code, args -> (listOf(code) + args).joinToString(" ") }
+
+    private fun userNames(ids: LongArray?): String = (ids ?: LongArray(0)).joinToString(", ") { id -> senderName(TdApi.MessageSenderUser(id)).orEmpty() }.ifBlank { "…" }
+
+    /** The line of a service message, or null when [m] is not one that has a line. Called with the lock held. */
+    private fun serviceLine(m: TdApi.Message): String? {
+        val who = senderName(m.senderId).orEmpty().ifBlank { "…" }
+        fun line(code: String, vararg a: String) = serviceText(code, listOf(*a))
+        return when (val c = m.content) {
+            is TdApi.MessageContactRegistered -> line("registered", who)
+            is TdApi.MessageBasicGroupChatCreate -> line("created", who, c.title.orEmpty())
+            is TdApi.MessageSupergroupChatCreate -> line("created", who, c.title.orEmpty())
+            is TdApi.MessageChatChangeTitle -> line("title", who, c.title.orEmpty())
+            is TdApi.MessageChatAddMembers -> if ((c.memberUserIds ?: LongArray(0)).singleOrNull() == (m.senderId as? TdApi.MessageSenderUser)?.userId) line("joined", who) else line("added", who, userNames(c.memberUserIds))
+            is TdApi.MessageChatJoinByLink -> line("joined_link", who)
+            is TdApi.MessageChatJoinByRequest -> line("joined_request", who)
+            is TdApi.MessageChatDeleteMember -> if (c.userId == (m.senderId as? TdApi.MessageSenderUser)?.userId) line("left", who) else line("removed", who, userNames(longArrayOf(c.userId)))
+            is TdApi.MessagePinMessage -> line("pinned", who)
+            is TdApi.MessageChatChangePhoto -> line("photo", who)
+            is TdApi.MessageChatDeletePhoto -> line("photo_del", who)
+            is TdApi.MessageScreenshotTaken -> line("screenshot", who)
+            is TdApi.MessageChatSetMessageAutoDeleteTime -> line(if (c.messageAutoDeleteTime > 0) "autodel_on" else "autodel_off", who)
+            is TdApi.MessageVideoChatStarted -> line("vc_start")
+            is TdApi.MessageVideoChatEnded -> line("vc_end")
+            is TdApi.MessageChatUpgradeTo, is TdApi.MessageChatUpgradeFrom -> line("upgrade")
+            is TdApi.MessageCustomServiceAction -> c.text.orEmpty()
+            else -> null
+        }
+    }
+
+    private fun previewMsg(m: TdApi.Message?): TgPreview {
+        val p = previewOf(m?.content)
+        return if (m != null && p.kind == TgKind.Service) TgPreview(TgKind.Service, serviceLine(m).orEmpty()) else p
+    }
+
     private fun row(c: TdApi.Chat, list: TdApi.ChatList): TgChatRow {
         val n = c.notificationSettings
         val draft = (c.draftMessage?.content as? TdApi.DraftMessageContentText)?.text?.text?.takeIf { it.isNotBlank() }
         return TgChatRow(
-            c.id, c.title.orEmpty(), kindOf(c), previewOf(c.lastMessage?.content), c.lastMessage?.date ?: 0, c.unreadCount,
+            c.id, c.title.orEmpty(), kindOf(c), previewMsg(c.lastMessage), c.lastMessage?.date ?: 0, c.unreadCount,
             n != null && !n.useDefaultMuteFor && n.muteFor > 0, position(c, list)?.isPinned == true, draft, writingNames(c.id), face(c.photo), c.unreadMentionCount, isSaved(c), c.isMarkedAsUnread,
             requestOf(c),
         )
@@ -739,7 +778,7 @@ class TgStore(
     }
 
     private fun bubble(m: TdApi.Message, c: TdApi.Chat?): TgBubble {
-        val preview = previewOf(m.content)
+        val preview = previewMsg(m)
         val words = wordsOf(m.content)
         val kind = c?.let(::kindOf)
         val reply = (m.replyTo as? TdApi.MessageReplyToMessage)?.let { r ->
@@ -756,7 +795,7 @@ class TgStore(
             else -> TgSend.Sent
         }
         return TgBubble(
-            m.id, m.date, m.isOutgoing, if (!m.isOutgoing && (kind == TgChatKind.Group)) senderName(m.senderId) else null, preview.kind, words?.text.orEmpty(), spansOf(words),
+            m.id, m.date, m.isOutgoing, if (!m.isOutgoing && (kind == TgChatKind.Group)) senderName(m.senderId) else null, preview.kind, words?.text ?: preview.text.takeIf { preview.kind == TgKind.Service }.orEmpty(), spansOf(words),
             reply, origin(m.forwardInfo?.origin), m.editDate > 0, send, media, linkOf(m.content, ::latest), m.mediaAlbumId,
             views = m.interactionInfo?.viewCount ?: 0, signature = m.authorSignature?.takeIf { it.isNotBlank() },
             reactions = m.interactionInfo?.reactions?.reactions.orEmpty().mapNotNull { r -> (r.type as? TdApi.ReactionTypeEmoji)?.let { TgReaction(it.emoji, r.totalCount, r.isChosen) } },
@@ -768,7 +807,7 @@ class TgStore(
 
     // ---- what the person does
 
-    private fun fire(f: TdApi.Function<*>) { if (!waiting()) scope.launch { fail(call(f)) } }
+    private fun fire(f: TdApi.Function<*>) { if (!waiting()) scope.launch { fail(call(f), f.javaClass.simpleName) } }
 
     /** The words as Telegram takes them: the signs of the box ([TgMarks]) turned into styles. */
     private fun body(t: String, link: TdApi.LinkPreviewOptions? = null) = TdApi.InputMessageText(TgMarks.parse(t), link, true)
@@ -938,19 +977,42 @@ class TgStore(
      */
     @Volatile var saveDownload: ((java.io.File, String) -> Unit)? = null
     private val wanted = HashSet<Int>()
+    /** Files the person chose to save with the command of the message: kept even if they are voice messages. */
+    private val forced = HashSet<Int>()
 
     /** A file the person asked for is whole: it is copied to the folder of downloads, once. */
     private fun maybeKeep(f: TdApi.File) {
         val l = f.local ?: return
         if (!l.isDownloadingCompleted || l.path.isNullOrEmpty()) return
+        keepWhole(f.id, l.path)
+    }
+
+    private fun keepWhole(id: Int, path: String) {
         val save = saveDownload ?: return
         val info: FileInfo?
         synchronized(lock) {
-            if (!wanted.remove(f.id)) return
-            info = fileInfo[f.id]?.takeIf { it.keep && !protectedOf(chats[it.chatId]) }
+            if (!wanted.remove(id)) return
+            val force = forced.remove(id)
+            info = fileInfo[id]?.takeIf { (it.keep || force) && !protectedOf(chats[it.chatId]) }
         }
         if (info == null) return
-        scope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { save(java.io.File(l.path), info.name) } }
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { save(java.io.File(path), info.name) } }
+    }
+
+    /**
+     * The command "save to the phone" of a message: any file of it (a voice message too) goes to Downloads/Media MetroGram, downloaded first when it is not on the phone yet.
+     * False when the message has no file or the chat forbids saving.
+     */
+    fun saveToDevice(chatId: Long, m: TgMedia): Boolean {
+        val f = when (m) {
+            is TgMedia.Photo -> m.full()?.file; is TgMedia.Clip -> m.file; is TgMedia.Voice -> m.file; is TgMedia.Audio -> m.file; is TgMedia.Doc -> m.file; is TgMedia.Sticker -> m.file
+            else -> null
+        } ?: return false
+        if (synchronized(lock) { protectedOf(chats[chatId]) }) return false
+        synchronized(lock) { register(chatId, m); forced.add(f.id); wanted.add(f.id) }
+        val path = f.path
+        if (f.done && path != null) keepWhole(f.id, path) else if (!f.loading) download(f.id)
+        return true
     }
 
     /** Starts the download of [fileId] (a tap, or the policy of the user). The progress comes back as updates of the file. A big file goes through the queue (see [transfers]). */
@@ -959,6 +1021,14 @@ class TgStore(
         val info = synchronized(lock) { fileInfo[fileId] }
         if (info == null || info.size < QUEUE_MIN) { startDownload(fileId, priority); return }
         synchronized(lock) { queue.add(TgTransfer(fileId, info.chatId, info.name, info.size, priority, TgTState.Waiting)); pump() }
+    }
+
+    /** Downloads [fileId] again and waits for it: the path of the whole file, or null. For a file that TDLib counts as down but is gone from the disk. */
+    suspend fun fetchWhole(fileId: Int): String? {
+        val r = call(TdApi.DownloadFile(fileId, 32, 0, 0, true))
+        if (r !is TdApi.File) { synchronized(lock) { fail(r) }; return null }
+        synchronized(lock) { files[r.id] = r; if (openId != 0L) publishConv() }
+        return r.local?.takeIf { it.isDownloadingCompleted }?.path?.takeIf { it.isNotEmpty() }
     }
 
     private fun startDownload(fileId: Int, priority: Int) {
@@ -1002,7 +1072,7 @@ class TgStore(
     }
 
     fun cancelDownload(fileId: Int) {
-        synchronized(lock) { queue.remove(fileId); pump() }
+        synchronized(lock) { queue.remove(fileId); wanted.remove(fileId); forced.remove(fileId); pump() }
         scope.launch { call(TdApi.CancelDownloadFile(fileId, false)) }
     }
 

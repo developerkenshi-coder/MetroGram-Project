@@ -52,4 +52,9 @@
     <string name="tg_nokeystore">Der sichere Schlüsselspeicher dieses Handys kann den Schlüssel der Telegram-Datenbank nicht aufbewahren, darum startet Telegram nicht.</string>
     <string name="tg_failed">Telegram konnte seine Datenbank nicht öffnen. Schließe die App und versuche es erneut.</string>
     <string name="tg_unsupported">Dieser Schritt der Anmeldung wird noch nicht unterstützt. Melde dich einmal mit einer anderen Telegram-App an und versuche es dann erneut.</string>
+    <string name="tg_err_rejected_head">Telegram hat es nicht angenommen.</string>
+    <string name="tg_err_toolong">Die Nachricht ist zu lang.</string>
+    <string name="tg_err_gone">Die Nachricht gibt es nicht mehr, oder nichts hat sich geändert.</string>
+    <string name="tg_err_net">Telegram hat nicht rechtzeitig geantwortet: die Verbindung ist schwach oder fehlt.</string>
+    <string name="tg_err_rejected_code">(%1$s) Versuche es gleich noch einmal.</string>
 </resources>

@@ -52,4 +52,9 @@
     <string name="tg_nokeystore">The secure key store of this phone cannot keep the key of the Telegram database, so Telegram is not started.</string>
     <string name="tg_failed">Telegram could not open its database. Close the app and try again.</string>
     <string name="tg_unsupported">This step of the login is not supported yet. Sign in once with another Telegram app, then try again.</string>
+    <string name="tg_err_rejected_head">Telegram did not accept it.</string>
+    <string name="tg_err_toolong">The message is too long.</string>
+    <string name="tg_err_gone">The message is no longer there, or nothing changed.</string>
+    <string name="tg_err_net">Telegram did not answer in time: the connection is weak or down.</string>
+    <string name="tg_err_rejected_code">(%1$s) Try again in a moment.</string>
 </resources>

@@ -436,6 +436,7 @@ internal fun TgConversationPage(
             onQuote = { actions = null; quoting = b },
             onPrivate = { actions = null; scope.launch { store.replyInPrivate(b)?.let(onOpen) } },
             onSelect = { actions = null; selected = listOf(b.id) },
+            onDevice = { actions = null; if (b.media == null || !store.saveToDevice(chatId, b.media)) Toast.makeText(context, R.string.tg_save_device_no, Toast.LENGTH_SHORT).show() },
             onSave = { actions = null; scope.launch { if (store.saveToSaved(listOf(b.id))) Toast.makeText(context, R.string.tg_c_saved_done, Toast.LENGTH_SHORT).show() } },
             onCopy = { actions = null; TgClip.copy(context, b.text); codeCopied(context, b.text) },
             onForward = { actions = null; forwarding = listOf(b.id) },
@@ -733,7 +734,7 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
                 }
             }
             if (b.media != null || b.parts.isNotEmpty()) MediaBlock(b, ink, faint, onView) { onLong?.invoke(b) }
-            else if (b.kind != TgKind.Text) MetroText(kindLabel(b.kind), size = 14.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
+            else if (b.kind != TgKind.Text && !(b.kind == TgKind.Service && b.text.isNotEmpty())) MetroText(kindLabel(b.kind), size = 14.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
             if (b.text.isNotEmpty()) RichText(b.text, b.spans, ink, faint, onLink, textSize) { onLong?.invoke(b) }
             LocalTgTranslations.current[b.id]?.let { TranslatedLine(it, LocalTgContent.current?.language().orEmpty(), ink, faint) }
             b.link?.let { LinkCard(it, ink, faint, onLink) }
@@ -809,7 +810,7 @@ private class RichActions(val translated: Boolean, val onTranslate: () -> Unit, 
 
 @Composable
 private fun MessageActions(
-    b: TgBubble, c: TgConv?, store: TgStore, onReply: () -> Unit, onQuote: () -> Unit, onPrivate: () -> Unit, onSelect: () -> Unit, onSave: () -> Unit, onCopy: () -> Unit, onForward: () -> Unit,
+    b: TgBubble, c: TgConv?, store: TgStore, onReply: () -> Unit, onQuote: () -> Unit, onPrivate: () -> Unit, onSelect: () -> Unit, onDevice: () -> Unit, onSave: () -> Unit, onCopy: () -> Unit, onForward: () -> Unit,
     onRetry: () -> Unit, onEdit: () -> Unit, onReplace: () -> Unit, onDelete: () -> Unit, onThread: () -> Unit, onCopyLink: () -> Unit, onOpenLink: () -> Unit, onLater: () -> Unit, onReport: () -> Unit, rich: RichActions, onClose: () -> Unit,
 ) {
     val canReply = c?.canWrite == true
@@ -839,6 +840,7 @@ private fun MessageActions(
                 // A chat with protected content lets nothing out: no copy, no forward (Telegram says so as well).
                 if (b.text.isNotEmpty() && !locked) MetroButton(stringResource(R.string.tg_copy), Modifier.fillMaxWidth().testTag("tg:act:copy"), onClick = onCopy)
                 if (!locked) MetroButton(stringResource(R.string.tg_forward), Modifier.fillMaxWidth().testTag("tg:act:forward"), onClick = onForward)
+                if (!locked && b.id > 0 && hasFile(b.media)) MetroButton(stringResource(R.string.tg_save_device), Modifier.fillMaxWidth().testTag("tg:act:device"), onClick = onDevice)
                 if (!locked && c?.saved != true && b.id > 0) MetroButton(stringResource(R.string.tg_c_save), Modifier.fillMaxWidth().testTag("tg:act:save"), onClick = onSave)
                 if (b.id > 0) MetroButton(stringResource(R.string.tg_c_select), Modifier.fillMaxWidth().testTag("tg:act:select"), onClick = onSelect)
                 if (canLink) {

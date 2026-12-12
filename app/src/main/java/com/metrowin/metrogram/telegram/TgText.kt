@@ -27,7 +27,9 @@ fun previewOf(c: TdApi.MessageContent?): TgPreview = when (c) {
     is TdApi.MessageCall -> TgPreview(TgKind.Call, "")
     is TdApi.MessageBasicGroupChatCreate, is TdApi.MessageSupergroupChatCreate, is TdApi.MessageChatChangeTitle, is TdApi.MessageChatAddMembers,
     is TdApi.MessageChatJoinByLink, is TdApi.MessageChatDeleteMember, is TdApi.MessagePinMessage, is TdApi.MessageChatChangePhoto,
-    is TdApi.MessageChatDeletePhoto, is TdApi.MessageContactRegistered -> TgPreview(TgKind.Service, "")
+    is TdApi.MessageChatDeletePhoto, is TdApi.MessageContactRegistered, is TdApi.MessageChatJoinByRequest, is TdApi.MessageScreenshotTaken, is TdApi.MessageChatSetMessageAutoDeleteTime,
+    is TdApi.MessageVideoChatStarted, is TdApi.MessageVideoChatEnded, is TdApi.MessageChatUpgradeTo, is TdApi.MessageChatUpgradeFrom -> TgPreview(TgKind.Service, "")
+    is TdApi.MessageCustomServiceAction -> TgPreview(TgKind.Service, c.text.orEmpty())
     else -> TgPreview(TgKind.Other, "")
 }
 

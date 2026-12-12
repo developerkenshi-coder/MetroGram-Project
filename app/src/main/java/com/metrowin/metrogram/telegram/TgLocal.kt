@@ -48,6 +48,8 @@ data class TgLocalData(
     val archiveRule: Boolean = false,
     /** The line of the archive is not in the list until the person pulls the list down (it hides again when they scroll or leave the page). */
     val archiveHidden: Boolean = false,
+    /** The folder the list of chats shows when the person comes back to it or to the app (0: all the chats). */
+    val favoriteFolder: Int = 0,
     val swipeLeft: TgSwipe = TgSwipe.None,
     val swipeRight: TgSwipe = TgSwipe.Read,
     /** The up to six people of the grid of favorites (user ids, in the order shown). */
@@ -75,6 +77,7 @@ data class TgLocalData(
         put("pinOrder", JSONObject().also { o -> pinOrder.forEach { (k, v) -> o.put(k.toString(), JSONArray(v)) } })
         put("archiveRule", archiveRule)
         put("archiveHidden", archiveHidden)
+        put("favoriteFolder", favoriteFolder)
         put("swipeLeft", swipeLeft.name)
         put("swipeRight", swipeRight.name)
         put("favoritePeople", JSONArray(favoritePeople))
@@ -103,6 +106,7 @@ data class TgLocalData(
                 pinOrder = j.each("pinOrder") { k, v -> k.toLong() to (v as JSONArray).longs() }.toMap(),
                 archiveRule = j.optBoolean("archiveRule"),
                 archiveHidden = j.optBoolean("archiveHidden"),
+                favoriteFolder = j.optInt("favoriteFolder"),
                 swipeLeft = TgSwipe.entries.firstOrNull { it.name == j.optString("swipeLeft") } ?: TgSwipe.None,
                 swipeRight = TgSwipe.entries.firstOrNull { it.name == j.optString("swipeRight") } ?: TgSwipe.Read,
                 favoritePeople = j.optJSONArray("favoritePeople")?.longs().orEmpty(),
@@ -240,6 +244,8 @@ class TgLocal(private val file: File? = null, crypt: Crypt? = null) {
 
     fun setArchiveRule(on: Boolean) = update { it.copy(archiveRule = on) }
     fun setArchiveHidden(on: Boolean) = update { it.copy(archiveHidden = on) }
+
+    fun setFavoriteFolder(id: Int) = update { it.copy(favoriteFolder = id) }
     fun setSwipe(left: TgSwipe, right: TgSwipe) = update { it.copy(swipeLeft = left, swipeRight = right) }
 
     /** The person put [chat] back from the archive by hand: the rule leaves it alone from now on (and takes it again if the person archives it by hand). */

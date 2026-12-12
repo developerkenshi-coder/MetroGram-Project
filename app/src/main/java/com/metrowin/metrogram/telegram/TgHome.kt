@@ -30,6 +30,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -340,6 +341,17 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onD
     var folder by rememberSaveable { mutableIntStateOf(0) }
     var label by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(folder) { store.selectFolder(folder) }
+    // The favorite folder is the one shown when the person comes back to this list or to the app (the folders come after the start, so it waits for them).
+    var folderMenu by remember { mutableStateOf<Int?>(null) }
+    var needFav by remember { mutableStateOf(true) }
+    LaunchedEffect(folders, local.favoriteFolder, needFav) {
+        if (needFav && (local.favoriteFolder == 0 || folders.items.any { it.id == local.favoriteFolder })) { folder = local.favoriteFolder; label = 0; needFav = false }
+    }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val o = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) needFav = true }
+        lifecycle.addObserver(o); onDispose { lifecycle.removeObserver(o) }
+    }
     LaunchedEffect(folders, local.labels) {
         if (folder != 0 && folders.items.none { it.id == folder }) folder = 0
         if (label != 0 && local.labels.none { it.id == label }) label = 0
@@ -373,7 +385,7 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onD
         }
     }
     Column(Modifier.fillMaxSize()) {
-        if (!inArchive && q.isEmpty()) ChatFilters(folders, local.labels, TgView(folder, label)) { folder = it.folder; label = it.label }
+        if (!inArchive && q.isEmpty()) ChatFilters(folders, local.labels, TgView(folder, label), onFolderMenu = { folderMenu = it }) { folder = it.folder; label = it.label }
         if (shown.isEmpty() && q.isNotEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:empty"))
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).nestedScroll(pull).scrollIndicator(listState).testTag("tg:chats"), state = listState) {
             if (plain && q.isEmpty()) item(key = "saved") {
@@ -406,6 +418,7 @@ private fun ChatsPage(store: TgStore, query: String, onOpen: (Long) -> Unit, onD
             if (q.isEmpty()) item(key = "more") { LaunchedEffect(shown.size, loads, inArchive, folder) { if (!inArchive && folder != 0) store.loadFolder() else store.loadMore(inArchive) } }
         }
     }
+    folderMenu?.let { FolderMenu(it, store, folders, local.favoriteFolder) { folderMenu = null } }
     if (archiveMenu) DialogFrame({ archiveMenu = false }, title = stringResource(R.string.tg_archive)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroButton(stringResource(if (local.archiveHidden) R.string.tg_archive_show else R.string.tg_archive_hide), Modifier.fillMaxWidth().testTag("tg:archive:hide")) {

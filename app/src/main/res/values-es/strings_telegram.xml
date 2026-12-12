@@ -52,4 +52,9 @@
     <string name="tg_nokeystore">El almacén seguro de claves del teléfono no puede guardar la clave de la base de datos de Telegram, así que Telegram no arranca.</string>
     <string name="tg_failed">Telegram no ha podido abrir su base de datos. Cierra la app e inténtalo de nuevo.</string>
     <string name="tg_unsupported">Este paso del acceso aún no es compatible. Accede una vez con otra app de Telegram y vuelve a intentarlo.</string>
+    <string name="tg_err_rejected_head">Telegram no lo ha aceptado.</string>
+    <string name="tg_err_toolong">El mensaje es demasiado largo.</string>
+    <string name="tg_err_gone">El mensaje ya no existe, o no cambió nada.</string>
+    <string name="tg_err_net">Telegram no respondió a tiempo: la conexión es débil o no hay.</string>
+    <string name="tg_err_rejected_code">(%1$s) Inténtalo de nuevo en un momento.</string>
 </resources>

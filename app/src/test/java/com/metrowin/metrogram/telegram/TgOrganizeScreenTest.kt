@@ -89,6 +89,7 @@ class TgOrganizeScreenTest {
     private fun click(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
     private fun exists(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun long(title: String) { row(title).performSemanticsAction(SemanticsActions.OnLongClick); rule.waitForIdle() }
+    private fun longTag(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnLongClick); rule.waitForIdle() }
     private fun open(title: String) { rule.onNodeWithText(title).performClick(); rule.waitForIdle() }
     private fun settings() { rule.onNodeWithText(str(R.string.tg_tab_settings), ignoreCase = true).performClick(); rule.waitForIdle() }
     private inline fun <reified T : TdApi.Function<*>> last(): T? = td.last<T>()
@@ -114,6 +115,20 @@ class TgOrganizeScreenTest {
         rule.onAllNodesWithText("Bob").assertCountEquals(0)
         click("tg:filter:f0")
         rule.onNodeWithText("Bob").assertIsDisplayed()
+    }
+
+    @Test
+    fun aLongTouchOnAFolderMovesItAndMakesItTheOneShownOnReturn() {
+        start()
+        chat(chatOf(1, "Ada").apply { positions += TdApi.ChatPosition(TdApi.ChatListFolder(3), 1, false, null) }); chat(chatOf(2, "Bob"))
+        push(TdApi.UpdateChatFolders(arrayOf(folder(3, "Work"), folder(4, "Home")), 0, false))
+        // Moving "Work" one place to the right: the order sent to Telegram is Home, Work with the list of all chats first.
+        longTag("tg:filter:f3"); click("tg:folmenu:right")
+        val order = last<TdApi.ReorderChatFolders>()!!
+        assertEquals(listOf(4, 3), order.chatFolderIds.toList())
+        // Making it the favorite is kept on this phone and it is the one shown when the list is composed again.
+        longTag("tg:filter:f3"); click("tg:folmenu:fav")
+        assertEquals(3, local.data.value.favoriteFolder)
     }
 
     @Test

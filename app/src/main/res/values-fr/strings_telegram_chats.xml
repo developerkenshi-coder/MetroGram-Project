@@ -64,4 +64,26 @@
     <string name="tg_archive_show">Afficher les archives</string>
     <string name="tg_archive_read">Tout marquer comme lu</string>
     <string name="tg_archive_hidden_note">Archives masquées. Tirez la liste vers le bas pour les afficher.</string>
+    <string name="tg_fol_left">Déplacer à gauche</string>
+    <string name="tg_fol_right">Déplacer à droite</string>
+    <string name="tg_fol_fav">Afficher ce dossier au retour</string>
+    <string name="tg_fol_unfav">Ne plus afficher ce dossier au retour</string>
+    <string name="tg_sv_registered">%1$s est maintenant sur Telegram</string>
+    <string name="tg_sv_created">%1$s a créé le groupe « %2$s »</string>
+    <string name="tg_sv_title">%1$s a changé le nom en « %2$s »</string>
+    <string name="tg_sv_joined">%1$s a rejoint le groupe</string>
+    <string name="tg_sv_added">%1$s a ajouté %2$s</string>
+    <string name="tg_sv_joined_link">%1$s a rejoint le groupe avec un lien</string>
+    <string name="tg_sv_joined_request">%1$s a été accepté dans le groupe</string>
+    <string name="tg_sv_left">%1$s a quitté le groupe</string>
+    <string name="tg_sv_removed">%1$s a retiré %2$s</string>
+    <string name="tg_sv_pinned">%1$s a épinglé un message</string>
+    <string name="tg_sv_photo">%1$s a changé la photo</string>
+    <string name="tg_sv_photo_del">%1$s a retiré la photo</string>
+    <string name="tg_sv_screenshot">%1$s a fait une capture d’écran</string>
+    <string name="tg_sv_autodel_on">%1$s a activé la suppression automatique des messages</string>
+    <string name="tg_sv_autodel_off">%1$s a désactivé la suppression automatique des messages</string>
+    <string name="tg_sv_vc_start">Chat vidéo démarré</string>
+    <string name="tg_sv_vc_end">Chat vidéo terminé</string>
+    <string name="tg_sv_upgrade">Le groupe est devenu un supergroupe</string>
 </resources>

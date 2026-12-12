@@ -34,6 +34,7 @@ import kotlinx.coroutines.cancel
 import org.drinkless.tdlib.TdApi
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -279,17 +280,33 @@ class TgMediaScreenTest {
         assertFalse(TgPlayer.state.value.playing)
     }
 
-    @Test fun aVoiceWhoseFileWasDeletedIsAskedAgainWithALineInsteadOfNothing() {
+    @Test fun aVoiceWhoseFileWasDeletedIsFetchedAgainAndPlaysWithoutALine() {
         history = listOf(media(7, 5, voiceContent(tdFile(51, 4000), 7)))
         start()
         val file = File(context.cacheDir, "gone.ogg").apply { writeBytes(ByteArray(10)) }
         push(TdApi.UpdateFile(tdFile(51, 4000, file.path, done = true)))
         file.delete()
+        val back = File(context.cacheDir, "back.ogg").apply { writeBytes(ByteArray(10)) }
+        td.answer = { if (it is TdApi.DownloadFile) tdFile(51, 4000, back.path, done = true) else null }
         click("tg:play")
         rule.waitForIdle()
+        for (i in 0 until 50) { if (td.sent.any { it is TdApi.DownloadFile && it.synchronous }) break; Thread.sleep(20); rule.waitForIdle() }
+        assertEquals(1, td.sent.count { it is TdApi.DownloadFile && it.fileId == 51 && it.synchronous })
+        assertNotEquals(context.getString(com.metrowin.metrogram.R.string.tg_play_missing), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test fun aVoiceThatIsStillMissingAfterTheNewFetchTellsItInsteadOfLooping() {
+        history = listOf(media(7, 5, voiceContent(tdFile(51, 4000), 7)))
+        start()
+        val file = File(context.cacheDir, "gone2.ogg").apply { writeBytes(ByteArray(10)) }
+        push(TdApi.UpdateFile(tdFile(51, 4000, file.path, done = true)))
+        file.delete()
+        td.answer = { if (it is TdApi.DownloadFile) tdFile(51, 4000, File(context.cacheDir, "never.ogg").path, done = true) else null }
+        click("tg:play")
+        rule.waitForIdle()
+        for (i in 0 until 50) { Thread.sleep(20); rule.waitForIdle() }
         assertEquals(1, td.sent.count { it is TdApi.DownloadFile && it.fileId == 51 })
-        assertFalse(TgPlayer.state.value.playing)
-        assertEquals(org.robolectric.shadows.ShadowToast.getTextOfLatestToast(), context.getString(com.metrowin.metrogram.R.string.tg_play_missing))
+        assertEquals(context.getString(com.metrowin.metrogram.R.string.tg_play_missing), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
     }
 
     @Test fun musicShowsTitleAndArtist() {

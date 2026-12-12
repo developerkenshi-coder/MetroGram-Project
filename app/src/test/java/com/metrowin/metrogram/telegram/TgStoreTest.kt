@@ -363,6 +363,6 @@ class TgStoreTest {
         assertNotNull(store.main.value.firstOrNull { it.id == 77L })
         answer = { TdApi.Error(400, "USERNAME_NOT_OCCUPIED") }
         assertNull(runBlocking { store.publicChat("nobody") })
-        assertEquals(TgError.Other, store.notice.value)
+        assertEquals(TgError.Rejected(400, "USERNAME_NOT_OCCUPIED"), store.notice.value)
     }
 }

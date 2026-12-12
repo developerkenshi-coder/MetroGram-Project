@@ -104,6 +104,6 @@ class TgGroupsTest {
         assertEquals(TgError.Privacy, TgErrors.of(TdApi.Error(400, "USER_PRIVACY_RESTRICTED")))
         assertEquals(TgError.BadLink, TgErrors.of(TdApi.Error(400, "INVITE_HASH_EXPIRED")))
         assertEquals(TgError.FloodWait(30), TgErrors.of(TdApi.Error(429, "Too Many Requests: retry after 30")))
-        assertEquals(TgError.Other, TgErrors.of(TdApi.Error(500, "Something")))
+        assertTrue(TgErrors.of(TdApi.Error(500, "Something")) is TgError.Rejected)
     }
 }

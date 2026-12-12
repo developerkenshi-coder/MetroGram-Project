@@ -47,4 +47,6 @@
     <string name="tg_play_missing">Il file non è più sul telefono: lo scarico di nuovo.</string>
     <string name="tg_play_failed">Il lettore non riesce a riprodurre questo file.</string>
     <string name="tg_saved_downloads">Salvato in Download/Media MetroGram</string>
+    <string name="tg_save_device">Salva sul telefono</string>
+    <string name="tg_save_device_no">Qui non c’è nulla da salvare</string>
 </resources>

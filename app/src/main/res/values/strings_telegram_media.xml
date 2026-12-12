@@ -47,4 +47,6 @@
     <string name="tg_play_missing">This file is no longer on the phone: downloading it again.</string>
     <string name="tg_play_failed">The player cannot play this file.</string>
     <string name="tg_saved_downloads">Saved in Downloads/Media MetroGram</string>
+    <string name="tg_save_device">Save to phone</string>
+    <string name="tg_save_device_no">Nothing to save here</string>
 </resources>

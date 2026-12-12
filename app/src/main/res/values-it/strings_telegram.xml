@@ -52,4 +52,9 @@
     <string name="tg_nokeystore">Il deposito sicuro di chiavi del telefono non riesce a tenere la chiave del database di Telegram, quindi Telegram non parte.</string>
     <string name="tg_failed">Telegram non riesce ad aprire il suo database. Chiudi l’app e riprova.</string>
     <string name="tg_unsupported">Questo passaggio dell’accesso non è ancora supportato. Accedi una volta con un’altra app di Telegram, poi riprova.</string>
+    <string name="tg_err_rejected_head">Telegram non l’ha accettato.</string>
+    <string name="tg_err_toolong">Il messaggio è troppo lungo.</string>
+    <string name="tg_err_gone">Il messaggio non c’è più, oppure non è cambiato nulla.</string>
+    <string name="tg_err_net">Telegram non ha risposto in tempo: la connessione è debole o assente.</string>
+    <string name="tg_err_rejected_code">(%1$s) Riprova tra poco.</string>
 </resources>

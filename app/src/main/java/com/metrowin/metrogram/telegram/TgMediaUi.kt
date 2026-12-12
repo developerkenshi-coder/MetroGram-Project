@@ -25,6 +25,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +76,9 @@ internal fun Ring(file: TgFile?, upload: Boolean, size: Dp, tint: Color, onClick
         MetroText(if (busy) "✕" else "↓", size = (size.value * 0.42f).sp, weight = FontWeight.SemiBold, color = tint)
     }
 }
+
+/** Whether [m] has a file that can be saved to the phone. */
+internal fun hasFile(m: TgMedia?): Boolean = m is TgMedia.Photo || m is TgMedia.Clip || m is TgMedia.Voice || m is TgMedia.Audio || m is TgMedia.Doc || m is TgMedia.Sticker
 
 /** The file of a media for its transfer ring (the big picture for a photo: the one that is sent or fetched last). */
 private fun transferOf(m: TgMedia): TgFile? = when (m) {
@@ -201,15 +206,31 @@ private fun PlayDisc(playing: Boolean, file: TgFile, sending: Boolean, store: Tg
     }
 }
 
-/** Says with a line why the file [fileId] did not play (the player tells it, see [TgPlayer]); a file that is gone is asked again. */
+/**
+ * What happens when the file [fileId] did not play (the player tells it, see [TgPlayer]): a file that is gone from the phone is fetched again and plays by itself, with no line
+ * to the person (the first tap used to fail and the second one worked); only when it cannot be fetched, or the player cannot read it, a line says so.
+ */
 @Composable
 internal fun PlayErrorNotice(fileId: Int, play: TgPlay, store: TgStore?) {
     val context = LocalContext.current
+    // The work runs in the scope of the row, not of the effect: clearing the error removes the effect while the file is still being fetched.
+    val scope = rememberCoroutineScope()
+    // One new fetch per failure: if the file is still not there after it, the person is told (no loop of downloads).
+    var retried by remember(fileId) { mutableStateOf(false) }
     val e = play.error?.takeIf { play.fileId == fileId } ?: return
     LaunchedEffect(e, fileId) {
-        Toast.makeText(context, if (e == TgPlayError.Missing) R.string.tg_play_missing else R.string.tg_play_failed, Toast.LENGTH_LONG).show()
-        if (e == TgPlayError.Missing) store?.download(fileId)
         TgPlayer.clearError()
+        val again = e == TgPlayError.Missing && !retried
+        if (again) retried = true
+        val tell = { why: TgPlayError -> Toast.makeText(context, if (why == TgPlayError.Missing) R.string.tg_play_missing else R.string.tg_play_failed, Toast.LENGTH_LONG).show() }
+        scope.launch {
+            val path = if (again) store?.fetchWhole(fileId) else null
+            if (path == null) { tell(e); return@launch }
+            TgPlayer.toggle(fileId, path)
+            // A second failure is told here: the state would equal the first one, so the screen would not see it as a new error.
+            val second = TgPlayer.state.value.error
+            if (second == null) retried = false else { TgPlayer.clearError(); tell(second) }
+        }
     }
 }
 
