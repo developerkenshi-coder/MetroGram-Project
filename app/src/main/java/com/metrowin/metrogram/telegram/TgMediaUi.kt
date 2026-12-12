@@ -381,10 +381,22 @@ internal fun LinkCard(c: TgLinkCard, ink: Color, faint: Color, onLink: (TgTarget
 
 private fun start(context: Context, i: Intent): Boolean = runCatching { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
+private const val APK_MIME = "application/vnd.android.package-archive"
+
+/**
+ * The type to open a document with: an installer file is always the package type (senders often leave it as "octet-stream", and then the phone offers every app instead of the installer);
+ * a vague or missing type falls back to the one of the extension.
+ */
+internal fun docMime(name: String, mime: String): String {
+    val ext = name.substringAfterLast('.', "").lowercase()
+    if (ext == "apk") return APK_MIME
+    return mime.takeIf { it.isNotEmpty() && it != "application/octet-stream" } ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: mime.ifEmpty { "*/*" }
+}
+
 /** Opens a downloaded file in the app the phone chooses: a read-only `content://` copy in the private cache, never a `file://` address and no write right. */
 internal fun openFile(context: Context, m: TgMedia.Doc): Boolean {
     val path = m.file.path ?: return false
     val uri = TgOut.shareUri(context, File(path), m.name.ifEmpty { File(path).name }) ?: return false
-    val type = m.mime.ifEmpty { MimeTypeMap.getSingleton().getMimeTypeFromExtension(m.name.substringAfterLast('.', "").lowercase()) ?: "*/*" }
+    val type = docMime(m.name, m.mime)
     return start(context, Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
 }
