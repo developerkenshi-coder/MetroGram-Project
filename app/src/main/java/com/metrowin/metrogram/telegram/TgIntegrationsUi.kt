@@ -50,6 +50,7 @@ internal fun TgIntegrationsPage(s: TgSession) {
                 MetroButton(r.title.ifBlank { r.id.toString() }, Modifier.fillMaxWidth().testTag("tg:tile:chat:${r.id}")) { change(options.copy(chatId = r.id)); picking = false }
             }
         }
+        Toggle(stringResource(R.string.tg_l14_tile_muted), options.withMuted, "tg:tile:muted", Modifier.fillMaxWidth()) { change(options.copy(withMuted = !options.withMuted)) }
         MetroTextField(options.title, { change(options.copy(title = it.take(TilePrefs.MAX_TITLE))) }, stringResource(R.string.tg_l10_tile_name_hint), Modifier.testTag("tg:tile:name"))
         if (options.chatId != 0L && chosen != null && options.title != chosen.take(TilePrefs.MAX_TITLE)) {
             MetroButton(stringResource(R.string.tg_l10_tile_name_use), Modifier.fillMaxWidth().testTag("tg:tile:use")) { change(options.copy(title = chosen.take(TilePrefs.MAX_TITLE))) }

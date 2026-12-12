@@ -130,6 +130,9 @@ class TgStore(
 
     /** The reaction of a double tap that Telegram says is the person's quick one (null: the first one offered). */
     @Volatile var defaultReaction: String? = null
+
+    /** What Telegram says about who is told of reactions; null until it says it. */
+    @Volatile var reactionNotes: TdApi.ReactionNotificationSettings? = null
     private val pending = LinkedHashMap<Pair<Long, Long>, TdApi.Message>()
     private var keyboardMessage: TdApi.Message? = null
     private val liveExpected = HashMap<Pair<Long, Long>, Long>()
@@ -490,6 +493,7 @@ class TgStore(
             is TdApi.UpdateChatHasProtectedContent -> chat(u.chatId)?.let { it.hasProtectedContent = u.hasProtectedContent; publish() }
             is TdApi.UpdateChatUnreadMentionCount -> chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount; publish() }
             is TdApi.UpdateChatUnreadReactionCount -> chat(u.chatId)?.let { it.unreadReactionCount = u.unreadReactionCount; publish() }
+            is TdApi.UpdateReactionNotificationSettings -> reactionNotes = u.notificationSettings
             is TdApi.UpdateDefaultReactionType -> (u.reactionType as? TdApi.ReactionTypeEmoji)?.let { defaultReaction = it.emoji }
             is TdApi.UpdateChatReplyMarkup -> chat(u.chatId)?.let {
                 it.replyMarkupMessageId = u.replyMarkupMessage?.id ?: 0L

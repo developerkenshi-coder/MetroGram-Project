@@ -161,7 +161,8 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         is TgRoute.Members -> TgMembersPage(r.id, s, onOpen = ::jump)
                         is TgRoute.Topics -> TgTopicsPage(r.id, s, onPick = { t -> push(TgRoute.Chat(r.id, TgTopic.Forum(t))) }, onInfo = { push(TgRoute.Info(r.id)) })
                         TgRoute.New -> TgCreatePage(s, onDone = ::jump)
-                        TgRoute.Notify -> NotifyPage(onCalm = { push(TgRoute.Calm) })
+                        TgRoute.Notify -> NotifyPage(onCalm = { push(TgRoute.Calm) }, onMore = { push(TgRoute.NotifyMore) })
+                        TgRoute.NotifyMore -> Over { TgNotifyMorePage(s, onOpen = ::jump) }
                         TgRoute.Calm -> CalmPage(s.store.local, nameOf = { id -> s.store.chatOf(id)?.title ?: s.store.nameOf(id) })
                         TgRoute.Security -> SecurityPage(onOpen = ::push)
                         TgRoute.Sessions -> Over { TgSessionsPage(s, onLink = { push(TgRoute.LinkDevice) }, onCodes = { id -> scope.launch { s.store.privateChat(id)?.let(::jump) } }) }

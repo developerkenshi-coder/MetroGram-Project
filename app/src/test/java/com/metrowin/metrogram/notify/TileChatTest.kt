@@ -45,6 +45,17 @@ class TileChatTest {
     }
 
     @Test
+    fun silencedChatsCountOnlyWhenThePersonAsksForIt() {
+        td.push(TdApi.UpdateUnreadMessageCount(TdApi.ChatListMain(), 9, 4))
+        td.push(TdApi.UpdateUnreadChatCount(TdApi.ChatListMain(), 9, 9, 4, 2, 1))
+        assertEquals(5, count())
+        options.value = TileOptions(withMuted = true)
+        assertEquals(11, count())
+        options.value = TileOptions(withMuted = false)
+        assertEquals(5, count())
+    }
+
+    @Test
     fun aChosenChatGivesItsOwnNumberAndNotTheTotal() {
         chat(5, 7)
         td.push(TdApi.UpdateUnreadMessageCount(TdApi.ChatListMain(), 30, 30))

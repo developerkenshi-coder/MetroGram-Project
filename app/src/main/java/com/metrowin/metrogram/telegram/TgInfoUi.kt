@@ -199,6 +199,11 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
             }
         }
 
+        // The alert of a pinned message of this chat (the choice of the chat; without one, the one of its kind).
+        var pinned by remember(chatId, refresh) { mutableStateOf<Boolean?>(null) }
+        LaunchedEffect(chatId, refresh) { pinned = s.notify.pinnedAlerts(chatId) }
+        pinned?.let { on -> Toggle(stringResource(R.string.tg_l14_pinned), on, "tg:info:pinnedalerts", Modifier.fillMaxWidth()) { scope.launch { s.notify.setPinnedAlerts(chatId, !on); refresh++ } } }
+
         // What is kept on this phone only: a private note, labels, exceptions of notification, a time to read later; and the ways through the history.
         PageNote(stringResource(R.string.tg_o_section), Modifier.padding(top = 6.dp))
         local.notes[chatId]?.let { MetroText(it, Modifier.testTag("tg:info:note"), size = 16.sp, weight = FontWeight.Normal, maxLines = 6) }

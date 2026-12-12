@@ -16,6 +16,7 @@ sealed interface TgRoute {
 
     /** The page of the notifications. */
     data object Notify : TgRoute
+    data object NotifyMore : TgRoute
 
     /** Focus and alerts (L9): focus hours, VIP chats, calendar, watched words, quiet for busy chats, the summary of the morning, reading aloud, the mode by battery. */
     data object Calm : TgRoute
@@ -92,6 +93,7 @@ sealed interface TgRoute {
         is Topics -> "o:$id"
         New -> "n"
         Notify -> "y"
+        NotifyMore -> "nm"
         Calm -> "cal"
         Security -> "sec"
         Sessions -> "ses"
@@ -147,6 +149,7 @@ sealed interface TgRoute {
                 "o" -> id?.let(::Topics)
                 "n" -> New
                 "y" -> Notify
+                "nm" -> NotifyMore
                 "cal" -> Calm
                 "sec" -> Security
                 "ses" -> Sessions

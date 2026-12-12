@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * the number of that one chat (even a muted one: the person picked it). [title] is a name the person typed for the tile (empty: the launcher shows only the number). The launcher's contract
  * gives each app one tile, so this is "the tile of MetroGram, set to one chat", not one tile per chat (see docs/telegram.md for what the launcher would need).
  */
-data class TileOptions(val chatId: Long = 0, val title: String = "")
+data class TileOptions(val chatId: Long = 0, val title: String = "", /** With no chat chosen: count the silenced chats too (off: only those that make a sound, as before). */ val withMuted: Boolean = false)
 
 object TilePrefs {
     const val FILE = "tgtile"
@@ -20,7 +20,7 @@ object TilePrefs {
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    fun load(context: Context): TileOptions = prefs(context).let { TileOptions(it.getLong("chat", 0), it.getString("title", "").orEmpty().take(MAX_TITLE)) }
+    fun load(context: Context): TileOptions = prefs(context).let { TileOptions(it.getLong("chat", 0), it.getString("title", "").orEmpty().take(MAX_TITLE), it.getBoolean("muted", false)) }
 
     /** The options as a flow that starts from what was saved; a change in the page reaches [TileUnread] through it. */
     fun flow(context: Context): StateFlow<TileOptions> {
@@ -30,7 +30,7 @@ object TilePrefs {
 
     fun save(context: Context, o: TileOptions) {
         val clean = o.copy(title = o.title.filter { it >= ' ' }.trim().take(MAX_TITLE))
-        prefs(context).edit().putLong("chat", clean.chatId).putString("title", clean.title).apply()
+        prefs(context).edit().putLong("chat", clean.chatId).putString("title", clean.title).putBoolean("muted", clean.withMuted).apply()
         loaded = true
         state.value = clean
     }

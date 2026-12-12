@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l14_title">Mais notificações</string>
+    <string name="tg_l14_react">Reações às minhas mensagens: quem me avisa</string>
+    <string name="tg_l14_react_none">Ninguém</string>
+    <string name="tg_l14_react_contacts">Contactos</string>
+    <string name="tg_l14_react_all">Todos</string>
+    <string name="tg_l14_react_preview">Mostrar a reação na notificação</string>
+    <string name="tg_l14_kind_private">Conversas privadas</string>
+    <string name="tg_l14_kind_group">Grupos</string>
+    <string name="tg_l14_kind_channel">Canais</string>
+    <string name="tg_l14_mute_off">Som ativo</string>
+    <string name="tg_l14_mute_1h">Silenciar 1 hora</string>
+    <string name="tg_l14_mute_8h">Silenciar 8 horas</string>
+    <string name="tg_l14_mute_24h">Silenciar 1 dia</string>
+    <string name="tg_l14_mentions">As menções passam mesmo com a conversa silenciada</string>
+    <string name="tg_l14_pinned">As mensagens fixadas avisam</string>
+    <string name="tg_l14_mentions_note">Uma conversa silenciada avisa na mesma de uma menção quando isto está ligado. O Telegram guarda estas definições, por isso são iguais em cada dispositivo.</string>
+    <string name="tg_l14_exceptions">Conversas com definições próprias</string>
+    <string name="tg_l14_exceptions_none">Nenhuma conversa tem definições próprias.</string>
+    <string name="tg_l14_exc_muted">Silenciada</string>
+    <string name="tg_l14_exc_loud">Passa na mesma</string>
+    <string name="tg_l14_exc_custom">Som ou pré-visualização próprios</string>
+    <string name="tg_l14_exc_reset">Repor</string>
+    <string name="tg_l14_tile_muted">Contar também as conversas silenciadas no número do mosaico</string>
+</resources>

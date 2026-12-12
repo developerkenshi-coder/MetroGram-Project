@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l14_title">Altre notifiche</string>
+    <string name="tg_l14_react">Reazioni ai miei messaggi: chi me lo dice</string>
+    <string name="tg_l14_react_none">Nessuno</string>
+    <string name="tg_l14_react_contacts">Contatti</string>
+    <string name="tg_l14_react_all">Tutti</string>
+    <string name="tg_l14_react_preview">Mostra la reazione nella notifica</string>
+    <string name="tg_l14_kind_private">Chat private</string>
+    <string name="tg_l14_kind_group">Gruppi</string>
+    <string name="tg_l14_kind_channel">Canali</string>
+    <string name="tg_l14_mute_off">Suono attivo</string>
+    <string name="tg_l14_mute_1h">Silenzia 1 ora</string>
+    <string name="tg_l14_mute_8h">Silenzia 8 ore</string>
+    <string name="tg_l14_mute_24h">Silenzia 1 giorno</string>
+    <string name="tg_l14_mentions">Le menzioni arrivano anche se la chat è silenziata</string>
+    <string name="tg_l14_pinned">I messaggi fissati fanno un avviso</string>
+    <string name="tg_l14_mentions_note">Una chat silenziata avvisa lo stesso di una menzione quando è attivo. Telegram conserva queste impostazioni, quindi sono uguali su ogni dispositivo.</string>
+    <string name="tg_l14_exceptions">Chat con impostazioni proprie</string>
+    <string name="tg_l14_exceptions_none">Nessuna chat ha impostazioni proprie.</string>
+    <string name="tg_l14_exc_muted">Silenziata</string>
+    <string name="tg_l14_exc_loud">Arriva comunque</string>
+    <string name="tg_l14_exc_custom">Suono o anteprima propri</string>
+    <string name="tg_l14_exc_reset">Ripristina</string>
+    <string name="tg_l14_tile_muted">Conta anche le chat silenziate nel numero del riquadro</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l14_title">Weitere Benachrichtigungen</string>
+    <string name="tg_l14_react">Reaktionen auf meine Nachrichten: wer meldet sich</string>
+    <string name="tg_l14_react_none">Niemand</string>
+    <string name="tg_l14_react_contacts">Kontakte</string>
+    <string name="tg_l14_react_all">Alle</string>
+    <string name="tg_l14_react_preview">Reaktion in der Benachrichtigung zeigen</string>
+    <string name="tg_l14_kind_private">Private Chats</string>
+    <string name="tg_l14_kind_group">Gruppen</string>
+    <string name="tg_l14_kind_channel">Kanäle</string>
+    <string name="tg_l14_mute_off">Ton an</string>
+    <string name="tg_l14_mute_1h">1 Stunde stumm</string>
+    <string name="tg_l14_mute_8h">8 Stunden stumm</string>
+    <string name="tg_l14_mute_24h">1 Tag stumm</string>
+    <string name="tg_l14_mentions">Erwähnungen kommen auch bei stummem Chat durch</string>
+    <string name="tg_l14_pinned">Angeheftete Nachrichten melden sich</string>
+    <string name="tg_l14_mentions_note">Ein stummer Chat meldet eine Erwähnung trotzdem, wenn das an ist. Telegram speichert diese Einstellungen, sie gelten also auf jedem Gerät.</string>
+    <string name="tg_l14_exceptions">Chats mit eigenen Einstellungen</string>
+    <string name="tg_l14_exceptions_none">Kein Chat hat eigene Einstellungen.</string>
+    <string name="tg_l14_exc_muted">Stumm</string>
+    <string name="tg_l14_exc_loud">Kommt durch</string>
+    <string name="tg_l14_exc_custom">Eigener Ton oder Vorschau</string>
+    <string name="tg_l14_exc_reset">Zurücksetzen</string>
+    <string name="tg_l14_tile_muted">Stumme Chats in der Zahl der Kachel mitzählen</string>
+</resources>

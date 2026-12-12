@@ -33,6 +33,8 @@ class TileUnread(
     private val out = Channel<Value>(Channel.CONFLATED)
     private var unread = 0
     private var marked = 0
+    private var unreadAll = 0
+    private var markedAll = 0
     // The chosen chat, when there is one: its unread messages and whether the person marked it as unread.
     private var chatUnread = 0
     private var chatMarked = false
@@ -53,18 +55,18 @@ class TileUnread(
     private fun onUpdate(u: TdApi.Object) {
         val id = options.value.chatId
         when (u) {
-            is TdApi.UpdateUnreadMessageCount -> if (u.chatList is TdApi.ChatListMain) { unread = u.unreadUnmutedCount; push() }
-            is TdApi.UpdateUnreadChatCount -> if (u.chatList is TdApi.ChatListMain) { marked = u.markedAsUnreadUnmutedCount; push() }
+            is TdApi.UpdateUnreadMessageCount -> if (u.chatList is TdApi.ChatListMain) { unread = u.unreadUnmutedCount; unreadAll = u.unreadCount; push() }
+            is TdApi.UpdateUnreadChatCount -> if (u.chatList is TdApi.ChatListMain) { marked = u.markedAsUnreadUnmutedCount; markedAll = u.markedAsUnreadCount; push() }
             is TdApi.UpdateNewChat -> if (id != 0L && u.chat.id == id) { chatUnread = u.chat.unreadCount; chatMarked = u.chat.isMarkedAsUnread; push() }
             is TdApi.UpdateChatReadInbox -> if (id != 0L && u.chatId == id) { chatUnread = u.unreadCount; push() }
             is TdApi.UpdateChatIsMarkedAsUnread -> if (id != 0L && u.chatId == id) { chatMarked = u.isMarkedAsUnread; push() }
-            is TdApi.UpdateAuthorizationState -> if (u.authorizationState is TdApi.AuthorizationStateLoggingOut) { unread = 0; marked = 0; chatUnread = 0; chatMarked = false; push() }
+            is TdApi.UpdateAuthorizationState -> if (u.authorizationState is TdApi.AuthorizationStateLoggingOut) { unread = 0; marked = 0; unreadAll = 0; markedAll = 0; chatUnread = 0; chatMarked = false; push() }
         }
     }
 
     private fun push() {
         val o = options.value
-        val n = if (o.chatId != 0L) NotifyRules.tile(chatUnread, if (chatMarked) 1 else 0).count else NotifyRules.tile(unread, marked).count
+        val n = if (o.chatId != 0L) NotifyRules.tile(chatUnread, if (chatMarked) 1 else 0).count else if (o.withMuted) NotifyRules.tile(unreadAll, markedAll).count else NotifyRules.tile(unread, marked).count
         out.trySend(Value(n, o.title))
     }
 

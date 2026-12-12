@@ -127,7 +127,7 @@ private fun kindName(k: NKind) = when (k) { NKind.Private -> R.string.tg_n_ch_pr
 
 /** The notifications: how messages come when the app is closed, what a notification shows, sound and vibration for each kind of chat, silence for a time, and the state of the service. */
 @Composable
-fun NotifyPage(says: StateFlow<Map<NKind, TdApi.ScopeNotificationSettings>> = Telegram.notifier?.telegramSays ?: remember { MutableStateFlow(emptyMap()) }, onCalm: (() -> Unit)? = null) {
+fun NotifyPage(says: StateFlow<Map<NKind, TdApi.ScopeNotificationSettings>> = Telegram.notifier?.telegramSays ?: remember { MutableStateFlow(emptyMap()) }, onCalm: (() -> Unit)? = null, onMore: (() -> Unit)? = null) {
     val context = LocalContext.current
     var o by remember { mutableStateOf(NotifyPrefs.load(context)) }
     var tick by remember { mutableStateOf(0) }
@@ -153,6 +153,7 @@ fun NotifyPage(says: StateFlow<Map<NKind, TdApi.ScopeNotificationSettings>> = Te
         }
 
         if (onCalm != null) MetroButton(stringResource(R.string.tg_l9_title), Modifier.fillMaxWidth().testTag("tg:n:calm"), onClick = onCalm)
+        if (onMore != null) MetroButton(stringResource(R.string.tg_l14_title), Modifier.fillMaxWidth().testTag("tg:n:more"), onClick = onMore)
         PageNote(stringResource(R.string.tg_n_mode))
         Choice(listOf(RecvMode.OpenOnly to R.string.tg_n_mode_open, RecvMode.Periodic to R.string.tg_n_mode_periodic, RecvMode.Realtime to R.string.tg_n_mode_realtime), o.mode, "tg:n:mode") { change(o.copy(mode = it)) }
         PageNote(

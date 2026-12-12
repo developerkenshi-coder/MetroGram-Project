@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l14_title">More notifications</string>
+    <string name="tg_l14_react">Reactions to my messages: who tells me</string>
+    <string name="tg_l14_react_none">Nobody</string>
+    <string name="tg_l14_react_contacts">Contacts</string>
+    <string name="tg_l14_react_all">Everybody</string>
+    <string name="tg_l14_react_preview">Show the reaction in the notification</string>
+    <string name="tg_l14_kind_private">Private chats</string>
+    <string name="tg_l14_kind_group">Groups</string>
+    <string name="tg_l14_kind_channel">Channels</string>
+    <string name="tg_l14_mute_off">Sound on</string>
+    <string name="tg_l14_mute_1h">Silence 1 hour</string>
+    <string name="tg_l14_mute_8h">Silence 8 hours</string>
+    <string name="tg_l14_mute_24h">Silence 1 day</string>
+    <string name="tg_l14_mentions">Mentions come through even when the chat is silent</string>
+    <string name="tg_l14_pinned">Pinned messages make an alert</string>
+    <string name="tg_l14_mentions_note">A silent chat still tells you of a mention when this is on. Telegram keeps these settings, so they are the same on every device.</string>
+    <string name="tg_l14_exceptions">Chats with their own settings</string>
+    <string name="tg_l14_exceptions_none">No chat has its own settings.</string>
+    <string name="tg_l14_exc_muted">Silenced</string>
+    <string name="tg_l14_exc_loud">Comes through</string>
+    <string name="tg_l14_exc_custom">Own sound or preview</string>
+    <string name="tg_l14_exc_reset">Reset</string>
+    <string name="tg_l14_tile_muted">Count silenced chats too in the number of the tile</string>
+</resources>
