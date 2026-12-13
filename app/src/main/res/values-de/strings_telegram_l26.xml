@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l26_share_more">Weiteren Chat hinzufügen</string>
+    <string name="tg_l26_sounds">Töne im Chat (Senden, Empfangen)</string>
+    <string name="tg_l26_buzz">Vibration beim Senden und beim Gedrückthalten einer Nachricht</string>
+</resources>

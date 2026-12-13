@@ -63,6 +63,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The rich contents of the open account (see [TgContent]); null where there is none (a preview). */
+/** What a screen reader offers on a message besides its words (answer, forward, delete), built by the conversation. */
+internal val LocalTgA11y = compositionLocalOf<((TgBubble) -> List<androidx.compose.ui.semantics.CustomAccessibilityAction>)?> { null }
+
 /** While choosing messages: a long press takes every message from the last one chosen to the one pressed (null when not choosing). */
 internal val LocalTgRange = compositionLocalOf<((Long) -> Unit)?> { null }
 

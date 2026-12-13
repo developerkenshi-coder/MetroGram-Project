@@ -65,7 +65,7 @@ import kotlinx.coroutines.withContext
 private class Picked(val uris: List<Uri>, val shot: File?, val fixedFile: Boolean, val ready: TgOutgoing? = null)
 
 /** The attach button of the conversation: [open] shows the list of what can be sent, [dialogs] draws the lists and questions that follow. */
-internal class Attach(val open: () -> Unit, val dialogs: @Composable () -> Unit, val replace: (Long) -> Unit = {})
+internal class Attach(val open: () -> Unit, val dialogs: @Composable () -> Unit, val replace: (Long) -> Unit = {}, /** Files dropped on the conversation: they go to the same question as the ones of the gallery. */ val drop: (List<Uri>) -> Unit = {})
 
 /**
  * Sending things other than words: photos and videos from the gallery (the picker of the system, so no permission for the storage), a file (the document
@@ -314,7 +314,9 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
             }
         }
     }
-    return Attach({ menu = true }, dialogs, { id -> replacing = id; replacer.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) })
+    return Attach({ menu = true }, dialogs, { id -> replacing = id; replacer.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }) { uris ->
+        if (uris.isNotEmpty() && picked == null) { picked = Picked(uris, null, false); caption = ""; asFile = false; spoiler = false; once = false; above = false }
+    }
 }
 
 /** The camera app asked for a short video of the front camera (a minute at most): what a round video message is made of. */

@@ -138,6 +138,9 @@ class TgLookScreenTest {
         clickScroll("tg:look:motion:${Look.FLIP}"); assertEquals(Look.FLIP, Look.transition)
         clickScroll("tg:look:shake:on"); clickScroll("tg:look:double:on"); clickScroll("tg:look:volume:on"); clickScroll("tg:look:keys:off")
         assertTrue(TgLook.shake && TgLook.doubleTap && TgLook.volumeScroll); assertFalse(TgLook.keyboard)
+        assertFalse("the sounds and the buzz are off until chosen", TgLook.chatSounds || TgLook.touchBuzz)
+        clickScroll("tg:look:sounds:on"); clickScroll("tg:look:buzz:on")
+        assertTrue(TgLook.chatSounds && TgLook.touchBuzz)
         // What was chosen is in the preferences, so that the next start reads it back.
         TgLook.load(context); Look.load(context)
         assertEquals(140, TgLook.textScale); assertEquals(Look.FLIP, Look.transition); assertTrue(TgLook.shake)

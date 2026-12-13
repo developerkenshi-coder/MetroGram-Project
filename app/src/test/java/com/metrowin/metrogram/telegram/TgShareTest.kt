@@ -133,6 +133,32 @@ class TgShareTest {
     }
 
     @Test
+    fun aShareCanGoToSeveralChatsAndEachGetsItsOwnCopy() {
+        page(TgShareItem("hello all", emptyList()))
+        click("tg:share:chat:1")
+        click("tg:share:more")
+        assertFalse("the chat already chosen is not offered again", exists("tg:share:chat:1"))
+        click("tg:share:chat:2")
+        click("tg:share:ok")
+        rule.waitUntil(5_000) { td.sent.count { it is TdApi.SendMessage } == 2 }
+        assertEquals(setOf(1L, 2L), td.sent.filterIsInstance<TdApi.SendMessage>().map { it.chatId }.toSet())
+    }
+
+    @Test
+    fun theListOfChatsCanBeCutByFolder() {
+        td.push(TdApi.UpdateChatFolders(arrayOf(TdApi.ChatFolderInfo().apply { id = 5; name = TdApi.ChatFolderName(TdApi.FormattedText("Work", emptyArray()), true) }), 0, false))
+        td.push(TdApi.UpdateNewChat(chatOf(1, "Ada", last = textMsg(1, 1, "x"))))
+        td.push(TdApi.UpdateNewChat(chatOf(2, "Boss").apply { chatLists = arrayOf(TdApi.ChatListFolder(5)) }))
+        rule.setContent { TgSharePage(TgShareItem("hi", emptyList()), session) {} }
+        rule.waitForIdle()
+        assertTrue(exists("tg:share:chat:1") && exists("tg:share:chat:2"))
+        click("tg:share:tab:5")
+        assertFalse(exists("tg:share:chat:1")); assertTrue(exists("tg:share:chat:2"))
+        click("tg:share:tab:0")
+        assertTrue(exists("tg:share:chat:1"))
+    }
+
+    @Test
     fun theChatOfDirectShareIsAlreadyChosenButStillAsksForAYes() {
         page(TgShareItem("hi", emptyList(), chat = 2))
         rule.onNodeWithTag("tg:share:ask").assertIsDisplayed()

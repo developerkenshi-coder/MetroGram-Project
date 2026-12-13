@@ -212,6 +212,8 @@ internal fun TgLookPage() {
         Heading(stringResource(R.string.tg_l7_gestures))
         Switch(stringResource(R.string.tg_l7_g_shake), TgLook.shake, "tg:look:shake") { TgLook.chooseShake(context, it) }
         Switch(stringResource(R.string.tg_l7_g_double), TgLook.doubleTap, "tg:look:double") { TgLook.chooseDoubleTap(context, it) }
+        Switch(stringResource(R.string.tg_l26_sounds), TgLook.chatSounds, "tg:look:sounds") { TgLook.chooseChatSounds(context, it) }
+        Switch(stringResource(R.string.tg_l26_buzz), TgLook.touchBuzz, "tg:look:buzz") { TgLook.chooseTouchBuzz(context, it) }
         Switch(stringResource(R.string.tg_l7_g_volume), TgLook.volumeScroll, "tg:look:volume") { TgLook.chooseVolumeScroll(context, it) }
         PageNote(stringResource(R.string.tg_l7_g_note))
 

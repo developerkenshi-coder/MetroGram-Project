@@ -114,6 +114,12 @@ object TgLook {
         private set
     var volumeScroll by mutableStateOf(false)
         private set
+    /** A short sound when a message is sent and when one comes in the chat that is open (the sound of the touch of the system), off by default. */
+    var chatSounds by mutableStateOf(false)
+        private set
+    /** A short buzz when a message is sent or when a message is held down (follows the system's setting of touch feedback), off by default. */
+    var touchBuzz by mutableStateOf(false)
+        private set
     var keyboard by mutableStateOf(true)
         private set
     /** Counts the changes of the picture, so that a screen that shows it draws it again. */
@@ -132,6 +138,8 @@ object TgLook {
         shake = p.getBoolean("shake", false)
         doubleTap = p.getBoolean("double", false)
         volumeScroll = p.getBoolean("volume", false)
+        chatSounds = p.getBoolean("sounds", false)
+        touchBuzz = p.getBoolean("buzz", false)
         keyboard = p.getBoolean("keys", true)
     }
 
@@ -145,6 +153,8 @@ object TgLook {
     fun chooseShake(context: Context, on: Boolean) { shake = on; put(context) { putBoolean("shake", on) } }
     fun chooseDoubleTap(context: Context, on: Boolean) { doubleTap = on; put(context) { putBoolean("double", on) } }
     fun chooseVolumeScroll(context: Context, on: Boolean) { volumeScroll = on; put(context) { putBoolean("volume", on) } }
+    fun chooseChatSounds(context: Context, on: Boolean) { chatSounds = on; put(context) { putBoolean("sounds", on) } }
+    fun chooseTouchBuzz(context: Context, on: Boolean) { touchBuzz = on; put(context) { putBoolean("buzz", on) } }
     fun chooseKeyboard(context: Context, on: Boolean) { keyboard = on; put(context) { putBoolean("keys", on) } }
 
     // ---- the picture

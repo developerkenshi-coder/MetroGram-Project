@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l26_share_more">Aggiungi un’altra chat</string>
+    <string name="tg_l26_sounds">Suoni nella chat (invio, arrivo)</string>
+    <string name="tg_l26_buzz">Vibrazione quando invii e tieni premuto un messaggio</string>
+</resources>

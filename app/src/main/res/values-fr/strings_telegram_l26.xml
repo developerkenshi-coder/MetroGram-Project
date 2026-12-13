@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l26_share_more">Ajouter une autre discussion</string>
+    <string name="tg_l26_sounds">Sons dans la discussion (envoi, réception)</string>
+    <string name="tg_l26_buzz">Vibration à l’envoi et à l’appui long sur un message</string>
+</resources>

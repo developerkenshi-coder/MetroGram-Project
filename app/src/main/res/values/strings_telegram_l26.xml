@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l26_share_more">Add another chat</string>
+    <string name="tg_l26_sounds">Sounds in the chat (send, receive)</string>
+    <string name="tg_l26_buzz">Buzz when sending and holding a message</string>
+</resources>

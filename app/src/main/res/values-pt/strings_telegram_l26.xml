@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l26_share_more">Adicionar outra conversa</string>
+    <string name="tg_l26_sounds">Sons na conversa (envio, chegada)</string>
+    <string name="tg_l26_buzz">Vibração ao enviar e ao manter premida uma mensagem</string>
+</resources>

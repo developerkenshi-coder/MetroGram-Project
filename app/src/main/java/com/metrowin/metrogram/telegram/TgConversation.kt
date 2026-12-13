@@ -96,6 +96,7 @@ import com.metrowin.metrogram.ui.LocalAccent
 import com.metrowin.metrogram.ui.LocalMetroColors
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import com.metrowin.metrogram.ui.Mark
 import com.metrowin.metrogram.ui.MarkIcon
@@ -291,7 +292,17 @@ internal fun TgConversationPage(
         value = null
         if (inlineAsk != null) { delay(500); value = content.inlineResults(inlineAsk.first, inlineAsk.second) }
     }
+    // The small sound and buzz of the chat (both off unless chosen in the look settings).
+    val view = androidx.compose.ui.platform.LocalView.current
+    val cue: (Boolean) -> Unit = { out ->
+        if (TgLook.chatSounds) context.getSystemService(android.media.AudioManager::class.java)?.playSoundEffect(if (out) android.media.AudioManager.FX_KEYPRESS_RETURN else android.media.AudioManager.FX_KEYPRESS_STANDARD)
+        if (TgLook.touchBuzz && out) view.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+    }
+    val lastIn = c?.bubbles?.lastOrNull()?.takeIf { !it.outgoing && it.id > 0 }?.id ?: 0L
+    var seenIn by remember(chatId) { mutableLongStateOf(-1L) }
+    LaunchedEffect(lastIn) { if (seenIn >= 0 && lastIn > seenIn) cue(false); if (c != null) seenIn = lastIn }
     val doSend = { body: String ->
+        cue(true)
         val e = editing
         if (e != null) store.edit(e.id, body) else store.send(body, replyTo?.id ?: 0, silent, quote, 0, linkOpt, external)
         put(""); editing = null; replyTo = null; quote = null; external = null; linkOpt = TgLinkOpt.Normal
@@ -332,12 +343,23 @@ internal fun TgConversationPage(
         selected = selected?.let { cur -> if (from < 0 || to < 0) cur + id else (cur + ids.subList(minOf(from, to), maxOf(from, to) + 1).filter { it > 0 }).distinct() }
     }
 
+    // What a screen reader offers on a message besides its text: answer, forward, delete (the menu of the message stays behind a double tap).
+    val sayReply = stringResource(R.string.tg_reply)
+    val sayForward = stringResource(R.string.tg_forward)
+    val sayDelete = stringResource(R.string.tg_delete)
+    val a11y: (TgBubble) -> List<androidx.compose.ui.semantics.CustomAccessibilityAction> = { b ->
+        if (selecting || b.id <= 0) emptyList() else buildList {
+            if (c?.canWrite == true) add(androidx.compose.ui.semantics.CustomAccessibilityAction(sayReply) { editing = null; quote = null; replyTo = b; true })
+            if (!protectedContent) add(androidx.compose.ui.semantics.CustomAccessibilityAction(sayForward) { forwarding = listOf(b.id); true })
+            add(androidx.compose.ui.semantics.CustomAccessibilityAction(sayDelete) { deleting = listOf(b.id); true })
+        }
+    }
     // The dialogs sit over the page in a box of their own: in the frame (a column) they would be put under it.
     val fileGuard: (TgMedia.Doc, () -> Unit) -> Unit = { m, open -> if (TgSafe.fileWarn && TgFileCheck.check(m.name, m.mime).isNotEmpty()) fileAsk = m to open else open() }
     // The messages uncovered by the privacy screen are covered again when the chat is left.
     DisposableEffect(chatId) { onDispose { TgCover.hideAll() } }
     CompositionLocalProvider(
-        LocalTgRange provides (if (selecting) range else null), LocalTgButtons provides botButton, LocalTgTranslations provides translations, LocalTgPollCommand provides { b, cmd -> pollCmd = b to cmd }, LocalTgChatId provides chatId, LocalTgFileGuard provides fileGuard,
+        LocalTgA11y provides a11y, LocalTgRange provides (if (selecting) range else null), LocalTgButtons provides botButton, LocalTgTranslations provides translations, LocalTgPollCommand provides { b, cmd -> pollCmd = b to cmd }, LocalTgChatId provides chatId, LocalTgFileGuard provides fileGuard,
         LocalTgTimeTap provides { id, sec ->
             // A time in the words opens the video of that message (or of the one it answers) at that moment.
             val all = c?.bubbles.orEmpty().flatMap { it.parts.ifEmpty { listOf(it) } }
@@ -346,7 +368,7 @@ internal fun TgConversationPage(
             (target?.media as? TgMedia.Clip)?.let { clip -> store.box.setPosition(clip.file.id, sec * 1000, clip.duration * 1000); viewing = target.id }
         },
     ) {
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().acceptDrops(c?.canWrite == true) { d -> if (d.uris.isNotEmpty()) attach.drop(d.uris) else if (d.text.isNotEmpty()) put(box.text + d.text) }) {
     Column(Modifier.fillMaxSize()) {
         ThreadTitle(c?.title.orEmpty(), c?.kind == TgChatKind.Secret, c?.typing?.let { if (it.isBlank()) stringResource(R.string.tg_typing) else stringResource(R.string.tg_typing_names, it) }, c?.face, onInfo)
         ConnectionLine(offline, false, Modifier.padding(horizontal = 24.dp))
@@ -820,6 +842,8 @@ private fun DayHeader(millis: Long) {
 @Composable
 private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) -> Unit)?, onView: (Long) -> Unit, onReact: (TgBubble, TgReaction) -> Unit, onThread: (TgBubble) -> Unit, marked: Boolean = false, onDouble: ((TgBubble) -> Unit)? = null, scam: ((TgBubble) -> List<TgScamReason>)? = null) {
     val onRange = LocalTgRange.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    val a11y = LocalTgA11y.current
     val context = LocalContext.current
     val colors = LocalMetroColors.current
     // The privacy screen (idea 69): the content is covered until a touch uncovers it.
@@ -846,10 +870,10 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (b.outgoing) Arrangement.End else Arrangement.Start) {
         Column(
-            Modifier.widthIn(max = width).background(fill, shape).then(if (marked) Modifier.border(3.dp, if (b.outgoing) onAccent() else accent, shape) else Modifier).testTag("tg:bubble")
+            Modifier.widthIn(max = width).semantics { customActions = a11y?.invoke(b).orEmpty() }.background(fill, shape).then(if (marked) Modifier.border(3.dp, if (b.outgoing) onAccent() else accent, shape) else Modifier).testTag("tg:bubble")
                 .then(
                     if (covered) Modifier.metroPress(onClick = { TgCover.show(chat, b.id) }, onLongClick = { onLong?.invoke(b) })
-                    else if (onLong != null) Modifier.metroPress(onClick = { onLong(b) }, onLongClick = { onRange?.invoke(b.id) ?: onLong(b) }, onDoubleClick = onDouble?.let { d -> { d(b) } }) else Modifier,
+                    else if (onLong != null) Modifier.metroPress(onClick = { onLong(b) }, onLongClick = { if (TgLook.touchBuzz) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onRange?.invoke(b.id) ?: onLong(b) }, onDoubleClick = onDouble?.let { d -> { d(b) } }) else Modifier,
                 )
                 .covered(covered)
                 .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp + tail),

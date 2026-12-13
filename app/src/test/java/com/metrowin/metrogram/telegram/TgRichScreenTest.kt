@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.assertTextContains
@@ -310,6 +311,17 @@ class TgRichScreenTest {
         soon("tg:translated")
         rule.onNodeWithText("hello everyone").assertIsDisplayed()
         assertEquals(1, all<TdApi.TranslateMessageText>().size)
+    }
+
+    @Test
+    fun aScreenReaderCanAnswerForwardOrDeleteAMessageWithoutTheMenu() {
+        history = listOf(textMsg(7, 1, "hello there"))
+        openAda()
+        val actions = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions), useUnmergedTree = true).fetchSemanticsNodes().flatMap { it.config[SemanticsActions.CustomActions] }
+        assertEquals(listOf(str(R.string.tg_reply), str(R.string.tg_forward), str(R.string.tg_delete)), actions.map { it.label })
+        rule.runOnIdle { actions.first { it.label == str(R.string.tg_reply) }.action() }
+        rule.waitForIdle()
+        assertTrue(exists("tg:replybar"))
     }
 
     @Test
