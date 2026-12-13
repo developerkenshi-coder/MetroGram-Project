@@ -419,16 +419,26 @@ internal fun TgFoldersPage(s: TgSession) {
     val f by s.store.folders.collectAsState()
     val tabs = f.items.toMutableList().also { it.add(f.mainAt.coerceIn(0, it.size), TgFolder(0, "")) }
     fun move(i: Int, d: Int) = moveFolder(s.store, f, tabs[i].id, d)
+    // The folder being made (0) or changed; the suggested folders.
+    var editing by remember { mutableStateOf<Int?>(null) }
+    var ideas by remember { mutableStateOf(false) }
+    editing?.let { FolderEditor(it, s) { editing = null } }
+    if (ideas) FolderIdeasDialog(s) { ideas = false }
     AccountPage(R.string.tg_o_folders, "tg:fol") {
         PageNote(stringResource(R.string.tg_o_folders_note))
         if (f.items.isEmpty()) PageNote(stringResource(R.string.tg_o_folders_none), Modifier.testTag("tg:fol:none"))
         tabs.forEachIndexed { i, t ->
             if (f.items.isNotEmpty()) Row(Modifier.fillMaxWidth().testTag("tg:fol:row"), verticalAlignment = Alignment.CenterVertically) {
-                MetroText(if (t.id == 0) stringResource(R.string.tg_o_all) else t.name, Modifier.weight(1f), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
+                MetroText(
+                    if (t.id == 0) stringResource(R.string.tg_o_all) else t.name,
+                    Modifier.weight(1f).then(if (t.id == 0) Modifier else Modifier.metroPress(onClick = { editing = t.id }).testTag("tg:fol:edit")), size = 22.sp, weight = FontWeight.Light, maxLines = 1,
+                )
                 MetroButton("↑", Modifier.size(56.dp, 48.dp).testTag("tg:fol:up"), onClick = { move(i, -1) })
                 MetroButton("↓", Modifier.padding(start = 6.dp).size(56.dp, 48.dp).testTag("tg:fol:down"), onClick = { move(i, 1) })
             }
         }
+        MetroButton(stringResource(R.string.tg_l20_new), Modifier.fillMaxWidth().testTag("tg:fol:new"), ButtonRole.Primary) { editing = 0 }
+        MetroButton(stringResource(R.string.tg_l20_ideas), Modifier.fillMaxWidth().testTag("tg:fol:ideas")) { ideas = true }
     }
 }
 

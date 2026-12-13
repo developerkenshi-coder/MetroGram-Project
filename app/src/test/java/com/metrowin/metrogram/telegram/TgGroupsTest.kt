@@ -92,6 +92,9 @@ class TgGroupsTest {
         assertNull(tmeOf("http://t.me/durov")) // clear text
         assertNull(tmeOf("https://t.me.evil.example/durov"))
         assertNull(tmeOf("https://evil.example/https://t.me/durov"))
+        assertEquals(TgTme.Folder("https://t.me/addlist/AbCdEfGh12"), tmeOf("https://t.me/addlist/AbCdEfGh12"))
+        assertEquals(TgTme.Folder("https://t.me/addlist/AbCdEfGh12"), tmeOf("tg://addlist?slug=AbCdEfGh12"))
+        assertNull(tmeOf("https://t.me/addlist/x")) // too short
         assertNull(tmeOf("https://t.me/addstickers/Pack")) // not a chat
         assertNull(tmeOf("https://t.me/proxy?server=a&port=1"))
         assertNull(tmeOf("https://t.me/durov/123")) // a single message

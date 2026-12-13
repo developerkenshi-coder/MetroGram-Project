@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l20_new">Nuova cartella</string>
+    <string name="tg_l20_edit">Modifica cartella</string>
+    <string name="tg_l20_ideas">Cartelle consigliate</string>
+    <string name="tg_l20_ideas_none">Per ora nessun consiglio.</string>
+    <string name="tg_l20_add">Aggiungi</string>
+    <string name="tg_l20_loading">Caricamento…</string>
+    <string name="tg_l20_name">Nome</string>
+    <string name="tg_l20_include">Includi sempre</string>
+    <string name="tg_l20_contacts">Contatti</string>
+    <string name="tg_l20_noncontacts">Non contatti</string>
+    <string name="tg_l20_groups">Gruppi</string>
+    <string name="tg_l20_channels">Canali</string>
+    <string name="tg_l20_bots">Bot</string>
+    <string name="tg_l20_chats_n">Chat: %1$d</string>
+    <string name="tg_l20_leave_out">Escludi</string>
+    <string name="tg_l20_muted">Silenziate</string>
+    <string name="tg_l20_read">Lette</string>
+    <string name="tg_l20_archived">Archiviate</string>
+    <string name="tg_l20_out_n">Chat escluse: %1$d</string>
+    <string name="tg_l20_pick_in">Chat della cartella</string>
+    <string name="tg_l20_pick_out">Chat da escludere</string>
+    <string name="tg_l20_done">Fatto</string>
+    <string name="tg_l20_invalid">Una cartella ha bisogno di un nome e di almeno una chat o un tipo di chat.</string>
+    <string name="tg_l20_save">Salva</string>
+    <string name="tg_l20_share">Condividi la cartella</string>
+    <string name="tg_l20_cant_share">Un link può condividere solo una cartella di chat scelte: niente tipi di chat e niente esclusioni.</string>
+    <string name="tg_l20_delete_title">Elimina la cartella %1$s</string>
+    <string name="tg_l20_delete_text">La cartella sparisce. Le sue chat restano nell\'elenco.</string>
+    <string name="tg_l20_leave_text">Queste chat sono solo in questa cartella. Spunta quelle da lasciare anche:</string>
+    <string name="tg_l20_share_note">Chi apre il link riceve questa cartella con le chat spuntate. Telegram permette di condividere solo chat dove puoi invitare persone.</string>
+    <string name="tg_l20_share_none">Nessun gruppo o canale di questa cartella si può condividere.</string>
+    <string name="tg_l20_copy">Copia</string>
+    <string name="tg_l20_unshare">Togli</string>
+    <string name="tg_l20_link_new">Crea un link</string>
+    <string name="tg_l20_invite_title">Aggiungi la cartella %1$s</string>
+    <string name="tg_l20_invite_note">Spunta le chat a cui unirti. Non si aggiunge niente finché non premi il tasto.</string>
+    <string name="tg_l20_invite_none">Hai già tutte le chat di questa cartella.</string>
+    <string name="tg_l20_invite_add">Aggiungi la cartella</string>
+</resources>

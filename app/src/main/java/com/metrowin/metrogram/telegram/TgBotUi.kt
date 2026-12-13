@@ -57,7 +57,7 @@ internal fun AddBotDialog(botId: Long, param: String, s: TgSession, onOpenChat: 
     val groups = remember { s.bots.groupsToAdd() }
     val scope = rememberCoroutineScope()
     DialogFrame(onClose, title = stringResource(R.string.tg_l18_group_title)) {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (groups.isEmpty()) PageNote(stringResource(R.string.tg_l18_group_none), Modifier.testTag("tg:addbot:none"))
             groups.forEach { g ->
                 MetroText(
@@ -77,7 +77,7 @@ internal fun ShareToBotDialog(chatId: Long, messageId: Long, ask: TgAsk, s: TgSe
     val scope = rememberCoroutineScope()
     DialogFrame(onClose, title = stringResource(if (ask.chats) R.string.tg_l18_ask_chat else R.string.tg_l18_ask_users)) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (rows.isEmpty()) PageNote(stringResource(R.string.tg_l18_ask_none), Modifier.testTag("tg:askbot:none"))
                 rows.forEach { r ->
                     val on = r.id in picked

@@ -262,7 +262,12 @@ internal fun TgLinkDialog(link: TgTme, shown: String, s: TgSession, onOpenChat: 
     // `?startgroup`: the bot found by the name waits for the group to be chosen.
     var addBot by remember { mutableStateOf<Pair<Long, String>?>(null) }
     val adding = addBot
-    if (adding != null) {
+    // A link to a shared folder: what it adds is asked only after the first yes.
+    var folder by remember { mutableStateOf<TgFolderInvite?>(null) }
+    val inv = folder
+    if (inv != null && link is TgTme.Folder) {
+        FolderInviteDialog(link.link, inv, s, onClose)
+    } else if (adding != null) {
         AddBotDialog(adding.first, adding.second, s, onOpenChat, onClose)
     } else if (c == null) {
         DialogFrame(onClose, title = stringResource(R.string.tg_link_title)) {
@@ -293,6 +298,7 @@ internal fun TgLinkDialog(link: TgTme, shown: String, s: TgSession, onOpenChat: 
                                 }
                             }
                             is TgTme.Invite -> { card = s.info.check(link.link); working = false; if (card == null) onClose() }
+                            is TgTme.Folder -> { folder = s.folders.check(link.link); working = false; if (folder == null) onClose() }
                         }
                     }
                 }

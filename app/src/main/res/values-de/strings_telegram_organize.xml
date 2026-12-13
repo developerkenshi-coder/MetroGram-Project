@@ -14,7 +14,7 @@
     <string name="tg_o_archive_rule">Stumme Chats von Nichtkontakten selbst archivieren</string>
     <string name="tg_o_archive_rule_note">Nur private Chats mit Personen, die nicht in deinen Kontakten sind, stumm und nicht angeheftet. Ein aus dem Archiv geholter Chat bleibt in Ruhe. Die Regel läuft auf diesem Telefon.</string>
     <string name="tg_o_folders">Ordner</string>
-    <string name="tg_o_folders_note">Die Ordner deines Kontos, in der Reihenfolge, die Telegram für jedes Gerät hält. Erstelle oder ändere sie in der offiziellen App.</string>
+    <string name="tg_o_folders_note">Die Ordner deines Kontos, in der Reihenfolge, die Telegram für jedes Gerät hält. Tippe auf einen Namen zum Ändern; die Pfeile verschieben ihn.</string>
     <string name="tg_o_folders_none">Noch keine Ordner.</string>
     <string name="tg_o_labels">Labels</string>
     <string name="tg_o_labels_note">Eigene Farben und Namen zum Sortieren der Chats. Sie bleiben auf diesem Telefon: Telegram sieht sie nie.</string>

@@ -14,7 +14,7 @@
     <string name="tg_o_archive_rule">Arquivar sozinha as conversas silenciadas de não contactos</string>
     <string name="tg_o_archive_rule_note">Só conversas privadas com quem não está nos teus contactos, silenciadas e não afixadas. Uma conversa que tires do arquivo deixa de ser tocada. A regra corre neste telefone.</string>
     <string name="tg_o_folders">Pastas</string>
-    <string name="tg_o_folders_note">As pastas da tua conta, na ordem que o Telegram guarda para cada dispositivo. Cria-as ou altera-as na aplicação oficial.</string>
+    <string name="tg_o_folders_note">As pastas da tua conta, na ordem que o Telegram guarda para cada dispositivo. Toca num nome para a alterar; as setas movem-na.</string>
     <string name="tg_o_folders_none">Ainda não há pastas.</string>
     <string name="tg_o_labels">Etiquetas</string>
     <string name="tg_o_labels_note">Cores e nomes teus para ordenar as conversas. Ficam neste telefone: o Telegram nunca os vê.</string>

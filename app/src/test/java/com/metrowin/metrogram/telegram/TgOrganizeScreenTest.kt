@@ -241,6 +241,48 @@ class TgOrganizeScreenTest {
         assertEquals(1, r.mainChatListPosition)
     }
 
+    @Test
+    fun aNewFolderIsMadeFromTheFoldersPageAndOnlyOnceItHasSomething() {
+        start()
+        settings(); click("tg:organize"); click("tg:org:folders")
+        click("tg:fol:new")
+        type("tg:fed:name", "Fun")
+        click("tg:fed:save")
+        assertNull(last<TdApi.CreateChatFolder>()) // nothing in it yet: not sent
+        assertTrue(exists("tg:fed:invalid"))
+        click("tg:fed:bots")
+        click("tg:fed:save")
+        val f = last<TdApi.CreateChatFolder>()!!.folder
+        assertEquals("Fun", f.name.text.text)
+        assertTrue(f.includeBots && !f.includeGroups)
+    }
+
+    @Test
+    fun anOldFolderIsChangedAndTakenAwayLeavingTheChatsTheOnesPicked() {
+        start()
+        chat(chatOf(1, "Ada"))
+        push(TdApi.UpdateChatFolders(arrayOf(folder(3, "Work")), 0, false))
+        extra = { f ->
+            when (f) {
+                is TdApi.GetChatFolder -> TdApi.ChatFolder().apply { name = TdApi.ChatFolderName(ft("Work"), false); includedChatIds = longArrayOf(1) }
+                is TdApi.GetChatFolderChatsToLeave -> TdApi.Chats().apply { chatIds = longArrayOf(1) }
+                else -> null
+            }
+        }
+        settings(); click("tg:organize"); click("tg:org:folders")
+        click("tg:fol:edit")
+        rule.waitUntil(3000) { exists("tg:fed:save") }
+        click("tg:fed:save")
+        assertEquals(3, last<TdApi.EditChatFolder>()!!.chatFolderId)
+        click("tg:fol:edit")
+        rule.waitUntil(3000) { exists("tg:fed:delete") }
+        click("tg:fed:delete")
+        rule.waitUntil(3000) { exists("tg:fdel:row") }
+        click("tg:fdel:row"); click("tg:fdel:yes")
+        rule.waitUntil(3000) { last<TdApi.DeleteChatFolder>() != null }
+        assertEquals(listOf(1L), last<TdApi.DeleteChatFolder>()!!.leaveChatIds.toList())
+    }
+
     // ---- notes, exceptions, read later
 
     @Test

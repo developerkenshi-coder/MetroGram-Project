@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -264,6 +265,26 @@ class TgRichScreenTest {
         assertEquals("Start", ((all<TdApi.SendMessage>().last().inputMessageContent) as TdApi.InputMessageText).text.text)
         click("tg:botkeyboard:hide")
         assertFalse(exists("tg:botkeyboard"))
+    }
+
+    @Test
+    fun aKeyboardButtonThatAsksForPeopleOffersThemAndOnlyTheSendGivesThemToTheBot() {
+        val kb = textMsg(5, 77, "Menu").apply {
+            replyMarkup = TdApi.ReplyMarkupShowKeyboard(arrayOf(arrayOf(TdApi.KeyboardButton("Pick", 0, null, TdApi.KeyboardButtonTypeRequestUsers(1, false, false, false, false, 1, false, false, false)))), false, false, false, false, false, "")
+        }
+        history = listOf(kb)
+        start()
+        chat(botChat().apply { replyMarkupMessageId = 5 })
+        chat(chatOf(7, "Ada", last = textMsg(1, 7, "hi")))
+        open("Helper")
+        soon("tg:botkeyboard")
+        clickFirst("tg:botkey")
+        soon("tg:askbot:row")
+        rule.onNode(hasTestTag("tg:askbot:row") and hasText("Ada")).performClick(); rule.waitForIdle()
+        assertTrue(all<TdApi.ShareUsersWithBot>().isEmpty())
+        click("tg:askbot:send")
+        rule.waitUntil(3000) { all<TdApi.ShareUsersWithBot>().isNotEmpty() }
+        assertEquals(listOf(7L), all<TdApi.ShareUsersWithBot>().single().sharedUserIds.toList())
     }
 
     @Test

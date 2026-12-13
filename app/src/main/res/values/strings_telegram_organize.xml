@@ -14,7 +14,7 @@
     <string name="tg_o_archive_rule">Archive muted chats of non-contacts by itself</string>
     <string name="tg_o_archive_rule_note">Only private chats with someone who is not in your contacts, muted, not pinned. A chat you bring back from the archive is left alone. The rule runs on this phone.</string>
     <string name="tg_o_folders">Folders</string>
-    <string name="tg_o_folders_note">The folders of your account, in the order Telegram keeps for every device. Make or change them in the official app.</string>
+    <string name="tg_o_folders_note">The folders of your account, in the order Telegram keeps for every device. Touch a name to change it; arrows move it.</string>
     <string name="tg_o_folders_none">No folders yet.</string>
     <string name="tg_o_labels">Labels</string>
     <string name="tg_o_labels_note">Colours and names of your own to sort chats. They stay on this phone: Telegram never sees them.</string>

@@ -14,7 +14,7 @@
     <string name="tg_o_archive_rule">Archiver seule les discussions en sourdine des non-contacts</string>
     <string name="tg_o_archive_rule_note">Seulement les discussions privées avec quelqu\'un qui n\'est pas dans vos contacts, en sourdine, non épinglées. Une discussion sortie de l\'archive n\'est plus touchée. La règle s\'exécute sur ce téléphone.</string>
     <string name="tg_o_folders">Dossiers</string>
-    <string name="tg_o_folders_note">Les dossiers de votre compte, dans l\'ordre que Telegram garde pour chaque appareil. Créez-les ou modifiez-les avec l\'application officielle.</string>
+    <string name="tg_o_folders_note">Les dossiers de votre compte, dans l\'ordre que Telegram garde pour chaque appareil. Touchez un nom pour le modifier ; les flèches le déplacent.</string>
     <string name="tg_o_folders_none">Aucun dossier pour l\'instant.</string>
     <string name="tg_o_labels">Étiquettes</string>
     <string name="tg_o_labels_note">Des couleurs et des noms à vous pour trier les discussions. Ils restent sur ce téléphone : Telegram ne les voit jamais.</string>

@@ -14,7 +14,7 @@
     <string name="tg_o_archive_rule">Archivar sola los chats silenciados de no contactos</string>
     <string name="tg_o_archive_rule_note">Solo chats privados con quien no está en tus contactos, silenciados y no fijados. Un chat que saques del archivo no se vuelve a tocar. La regla se ejecuta en este teléfono.</string>
     <string name="tg_o_folders">Carpetas</string>
-    <string name="tg_o_folders_note">Las carpetas de tu cuenta, en el orden que Telegram guarda para cada dispositivo. Créalas o cámbialas con la app oficial.</string>
+    <string name="tg_o_folders_note">Las carpetas de tu cuenta, en el orden que Telegram guarda para cada dispositivo. Toca un nombre para cambiarla; las flechas la mueven.</string>
     <string name="tg_o_folders_none">Aún no hay carpetas.</string>
     <string name="tg_o_labels">Etiquetas</string>
     <string name="tg_o_labels_note">Colores y nombres propios para ordenar los chats. Se quedan en este teléfono: Telegram nunca los ve.</string>

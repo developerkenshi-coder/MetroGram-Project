@@ -136,6 +136,7 @@ class TgSession(
     val files = TgMediaTools(store)
     val groups = TgGroupTools(store)
     val bots = TgBotTools(store)
+    val folders = TgFolderTools(store)
 
     /** Information, members, links and the making of groups and channels. */
     val info = TgInfo(store)

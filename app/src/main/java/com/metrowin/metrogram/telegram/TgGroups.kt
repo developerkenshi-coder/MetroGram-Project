@@ -102,6 +102,9 @@ sealed interface TgTme {
      * of the person's choice (empty: without a parameter). Null: not asked.
      */
     data class Name(val name: String, val start: String? = null, val startGroup: String? = null) : TgTme
+
+    /** A link that adds a shared folder of chats, as `https://t.me/addlist/slug`. */
+    data class Folder(val link: String) : TgTme
 }
 
 private val reserved = setOf(
@@ -118,6 +121,7 @@ private val hash = Regex("[A-Za-z0-9_-]{8,64}")
 fun tmeOf(raw: String): TgTme? {
     val t = raw.trim()
     Regex("""^tg://join\?invite=([A-Za-z0-9_-]+)$""").find(t)?.let { return if (hash.matches(it.groupValues[1])) TgTme.Invite("https://t.me/+${it.groupValues[1]}") else null }
+    Regex("""^tg://addlist\?slug=([A-Za-z0-9_-]+)$""").find(t)?.let { return if (hash.matches(it.groupValues[1])) TgTme.Folder("https://t.me/addlist/${it.groupValues[1]}") else null }
     Regex("""^tg://resolve\?([^#]*)$""").find(t)?.let { m ->
         val q = queryOf(m.groupValues[1])
         val n = q["domain"] ?: return null
@@ -128,6 +132,7 @@ fun tmeOf(raw: String): TgTme? {
     val rest = m.groupValues[2]
     return when {
         first.startsWith("+") -> first.drop(1).takeIf(hash::matches)?.let { TgTme.Invite("https://t.me/+$it") }
+        first.equals("addlist", true) -> rest.takeIf(hash::matches)?.let { TgTme.Folder("https://t.me/addlist/$it") }
         first.equals("joinchat", true) -> rest.takeIf(hash::matches)?.let { TgTme.Invite("https://t.me/+$it") }
         first.lowercase() in reserved || !name.matches(first) -> null
         rest.isEmpty() -> nameLink(first, queryOf(m.groupValues[3]))

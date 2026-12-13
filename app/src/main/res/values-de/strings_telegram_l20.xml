@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l20_new">Neuer Ordner</string>
+    <string name="tg_l20_edit">Ordner bearbeiten</string>
+    <string name="tg_l20_ideas">Vorgeschlagene Ordner</string>
+    <string name="tg_l20_ideas_none">Im Moment keine Vorschläge.</string>
+    <string name="tg_l20_add">Hinzufügen</string>
+    <string name="tg_l20_loading">Wird geladen…</string>
+    <string name="tg_l20_name">Name</string>
+    <string name="tg_l20_include">Immer einschließen</string>
+    <string name="tg_l20_contacts">Kontakte</string>
+    <string name="tg_l20_noncontacts">Keine Kontakte</string>
+    <string name="tg_l20_groups">Gruppen</string>
+    <string name="tg_l20_channels">Kanäle</string>
+    <string name="tg_l20_bots">Bots</string>
+    <string name="tg_l20_chats_n">Chats: %1$d</string>
+    <string name="tg_l20_leave_out">Ausschließen</string>
+    <string name="tg_l20_muted">Stumm</string>
+    <string name="tg_l20_read">Gelesen</string>
+    <string name="tg_l20_archived">Archiviert</string>
+    <string name="tg_l20_out_n">Ausgeschlossene Chats: %1$d</string>
+    <string name="tg_l20_pick_in">Chats des Ordners</string>
+    <string name="tg_l20_pick_out">Auszuschließende Chats</string>
+    <string name="tg_l20_done">Fertig</string>
+    <string name="tg_l20_invalid">Ein Ordner braucht einen Namen und mindestens einen Chat oder eine Chat-Art.</string>
+    <string name="tg_l20_save">Speichern</string>
+    <string name="tg_l20_share">Ordner teilen</string>
+    <string name="tg_l20_cant_share">Ein Link kann nur einen Ordner mit ausgewählten Chats teilen: keine Chat-Arten und keine Ausschlüsse.</string>
+    <string name="tg_l20_delete_title">Ordner %1$s löschen</string>
+    <string name="tg_l20_delete_text">Der Ordner verschwindet. Seine Chats bleiben in deiner Liste.</string>
+    <string name="tg_l20_leave_text">Diese Chats sind nur in diesem Ordner. Hake die an, die du auch verlassen willst:</string>
+    <string name="tg_l20_share_note">Wer den Link öffnet, erhält diesen Ordner mit den angehakten Chats. Telegram erlaubt nur das Teilen von Chats, in denen du Personen einladen darfst.</string>
+    <string name="tg_l20_share_none">Keine Gruppe und kein Kanal dieses Ordners lässt sich teilen.</string>
+    <string name="tg_l20_copy">Kopieren</string>
+    <string name="tg_l20_unshare">Entfernen</string>
+    <string name="tg_l20_link_new">Link erstellen</string>
+    <string name="tg_l20_invite_title">Ordner %1$s hinzufügen</string>
+    <string name="tg_l20_invite_note">Hake die Chats an, denen du beitreten willst. Es wird nichts hinzugefügt, bevor du die Taste drückst.</string>
+    <string name="tg_l20_invite_none">Du hast schon alle Chats dieses Ordners.</string>
+    <string name="tg_l20_invite_add">Ordner hinzufügen</string>
+</resources>

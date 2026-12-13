@@ -387,6 +387,39 @@ class TgGroupsScreenTest {
     }
 
     @Test
+    fun aLinkToASharedFolderIsAskedThenLookedAtThenAskedAgainBeforeAnythingIsAdded() {
+        start(); chat(chatOf(5, "Ada", last = textMsg(1, 5, "hi")))
+        extra = { f ->
+            when (f) {
+                is TdApi.CheckChatFolderInviteLink -> TdApi.ChatFolderInviteLinkInfo(TdApi.ChatFolderInfo().apply { name = TdApi.ChatFolderName(ft("Shared"), false) }, longArrayOf(5), longArrayOf())
+                else -> null
+            }
+        }
+        rule.runOnUiThread { TgIncoming.offer("https://t.me/addlist/AbCdEfGh12") }
+        rule.waitForIdle()
+        rule.onNodeWithTag("tg:tme:url").assertIsDisplayed()
+        assertTrue(all<TdApi.CheckChatFolderInviteLink>().isEmpty())
+        click("tg:tme:ok"); soon("tg:finv:add")
+        assertTrue(all<TdApi.AddChatFolderByInviteLink>().isEmpty())
+        click("tg:finv:add")
+        rule.waitUntil(3000) { all<TdApi.AddChatFolderByInviteLink>().isNotEmpty() }
+        assertEquals(listOf(5L), all<TdApi.AddChatFolderByInviteLink>().single().chatIds.toList())
+    }
+
+    @Test
+    fun aStartGroupLinkOffersTheGroupsWhereTheBotCanBeAdded() {
+        users[60] = userOf(60, "Helper").apply { type = TdApi.UserTypeBot() }
+        extra = { f -> if (f is TdApi.SearchPublicChat) chatOf(60, "Helper", type = TdApi.ChatTypePrivate(60)).also { chatsById[60] = it } else null }
+        start(); chat(group(5)); status(5, admin())
+        rule.runOnUiThread { TgIncoming.offer("https://t.me/helper_bot?startgroup") }
+        rule.waitForIdle()
+        click("tg:tme:ok"); soon("tg:addbot:row")
+        click("tg:addbot:row")
+        rule.waitUntil(3000) { all<TdApi.AddChatMember>().isNotEmpty() }
+        assertEquals(5L to 60L, all<TdApi.AddChatMember>().single().let { it.chatId to it.userId })
+    }
+
+    @Test
     fun anAddressThatIsNotAChatLinkIsNeverKept() {
         TgIncoming.offer("https://evil.example/https://t.me/durov")
         TgIncoming.offer("https://t.me/addstickers/x")

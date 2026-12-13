@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l20_new">Nouveau dossier</string>
+    <string name="tg_l20_edit">Modifier le dossier</string>
+    <string name="tg_l20_ideas">Dossiers suggérés</string>
+    <string name="tg_l20_ideas_none">Aucune suggestion pour l\'instant.</string>
+    <string name="tg_l20_add">Ajouter</string>
+    <string name="tg_l20_loading">Chargement…</string>
+    <string name="tg_l20_name">Nom</string>
+    <string name="tg_l20_include">Toujours inclure</string>
+    <string name="tg_l20_contacts">Contacts</string>
+    <string name="tg_l20_noncontacts">Hors contacts</string>
+    <string name="tg_l20_groups">Groupes</string>
+    <string name="tg_l20_channels">Canaux</string>
+    <string name="tg_l20_bots">Bots</string>
+    <string name="tg_l20_chats_n">Discussions : %1$d</string>
+    <string name="tg_l20_leave_out">Exclure</string>
+    <string name="tg_l20_muted">En sourdine</string>
+    <string name="tg_l20_read">Lues</string>
+    <string name="tg_l20_archived">Archivées</string>
+    <string name="tg_l20_out_n">Discussions exclues : %1$d</string>
+    <string name="tg_l20_pick_in">Discussions du dossier</string>
+    <string name="tg_l20_pick_out">Discussions à exclure</string>
+    <string name="tg_l20_done">Terminé</string>
+    <string name="tg_l20_invalid">Un dossier a besoin d\'un nom et d\'au moins une discussion ou un type de discussion.</string>
+    <string name="tg_l20_save">Enregistrer</string>
+    <string name="tg_l20_share">Partager le dossier</string>
+    <string name="tg_l20_cant_share">Un lien ne peut partager qu\'un dossier de discussions choisies : pas de types de discussion et aucune exclusion.</string>
+    <string name="tg_l20_delete_title">Supprimer le dossier %1$s</string>
+    <string name="tg_l20_delete_text">Le dossier disparaît. Ses discussions restent dans votre liste.</string>
+    <string name="tg_l20_leave_text">Ces discussions ne sont que dans ce dossier. Cochez celles à quitter aussi :</string>
+    <string name="tg_l20_share_note">Qui ouvre le lien reçoit ce dossier avec les discussions cochées. Telegram ne permet de partager que les discussions où vous pouvez inviter des personnes.</string>
+    <string name="tg_l20_share_none">Aucun groupe ni canal de ce dossier ne peut être partagé.</string>
+    <string name="tg_l20_copy">Copier</string>
+    <string name="tg_l20_unshare">Retirer</string>
+    <string name="tg_l20_link_new">Créer un lien</string>
+    <string name="tg_l20_invite_title">Ajouter le dossier %1$s</string>
+    <string name="tg_l20_invite_note">Cochez les discussions à rejoindre. Rien n\'est ajouté avant que vous appuyiez sur le bouton.</string>
+    <string name="tg_l20_invite_none">Vous avez déjà toutes les discussions de ce dossier.</string>
+    <string name="tg_l20_invite_add">Ajouter le dossier</string>
+</resources>

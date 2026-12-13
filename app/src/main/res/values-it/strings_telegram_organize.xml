@@ -14,7 +14,7 @@
     <string name="tg_o_archive_rule">Archivia da sola le chat silenziate di non contatti</string>
     <string name="tg_o_archive_rule_note">Solo chat private con chi non è tra i tuoi contatti, silenziate, non fissate. Una chat che riporti fuori dall\'archivio non viene più toccata. La regola gira su questo telefono.</string>
     <string name="tg_o_folders">Cartelle</string>
-    <string name="tg_o_folders_note">Le cartelle del tuo account, nell\'ordine che Telegram tiene per ogni dispositivo. Creale o cambiale con l\'app ufficiale.</string>
+    <string name="tg_o_folders_note">Le cartelle del tuo account, nell\'ordine che Telegram tiene per ogni dispositivo. Tocca un nome per cambiarla; le frecce la spostano.</string>
     <string name="tg_o_folders_none">Ancora nessuna cartella.</string>
     <string name="tg_o_labels">Etichette</string>
     <string name="tg_o_labels_note">Colori e nomi tuoi per ordinare le chat. Restano su questo telefono: Telegram non li vede mai.</string>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l20_new">Nova pasta</string>
+    <string name="tg_l20_edit">Editar pasta</string>
+    <string name="tg_l20_ideas">Pastas sugeridas</string>
+    <string name="tg_l20_ideas_none">Por agora não há sugestões.</string>
+    <string name="tg_l20_add">Adicionar</string>
+    <string name="tg_l20_loading">A carregar…</string>
+    <string name="tg_l20_name">Nome</string>
+    <string name="tg_l20_include">Incluir sempre</string>
+    <string name="tg_l20_contacts">Contactos</string>
+    <string name="tg_l20_noncontacts">Não contactos</string>
+    <string name="tg_l20_groups">Grupos</string>
+    <string name="tg_l20_channels">Canais</string>
+    <string name="tg_l20_bots">Bots</string>
+    <string name="tg_l20_chats_n">Conversas: %1$d</string>
+    <string name="tg_l20_leave_out">Excluir</string>
+    <string name="tg_l20_muted">Silenciadas</string>
+    <string name="tg_l20_read">Lidas</string>
+    <string name="tg_l20_archived">Arquivadas</string>
+    <string name="tg_l20_out_n">Conversas excluídas: %1$d</string>
+    <string name="tg_l20_pick_in">Conversas da pasta</string>
+    <string name="tg_l20_pick_out">Conversas a excluir</string>
+    <string name="tg_l20_done">Feito</string>
+    <string name="tg_l20_invalid">Uma pasta precisa de um nome e de pelo menos uma conversa ou um tipo de conversa.</string>
+    <string name="tg_l20_save">Guardar</string>
+    <string name="tg_l20_share">Partilhar a pasta</string>
+    <string name="tg_l20_cant_share">Uma ligação só pode partilhar uma pasta de conversas escolhidas: sem tipos de conversa e sem exclusões.</string>
+    <string name="tg_l20_delete_title">Eliminar a pasta %1$s</string>
+    <string name="tg_l20_delete_text">A pasta desaparece. As suas conversas ficam na lista.</string>
+    <string name="tg_l20_leave_text">Estas conversas só estão nesta pasta. Marca as que queres deixar também:</string>
+    <string name="tg_l20_share_note">Quem abrir a ligação recebe esta pasta com as conversas marcadas. O Telegram só deixa partilhar conversas onde podes convidar pessoas.</string>
+    <string name="tg_l20_share_none">Nenhum grupo nem canal desta pasta se pode partilhar.</string>
+    <string name="tg_l20_copy">Copiar</string>
+    <string name="tg_l20_unshare">Remover</string>
+    <string name="tg_l20_link_new">Criar uma ligação</string>
+    <string name="tg_l20_invite_title">Adicionar a pasta %1$s</string>
+    <string name="tg_l20_invite_note">Marca as conversas a que te queres juntar. Nada é adicionado até carregares no botão.</string>
+    <string name="tg_l20_invite_none">Já tens todas as conversas desta pasta.</string>
+    <string name="tg_l20_invite_add">Adicionar pasta</string>
+</resources>

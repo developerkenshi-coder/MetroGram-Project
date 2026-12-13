@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l20_new">Nueva carpeta</string>
+    <string name="tg_l20_edit">Editar carpeta</string>
+    <string name="tg_l20_ideas">Carpetas sugeridas</string>
+    <string name="tg_l20_ideas_none">Por ahora no hay sugerencias.</string>
+    <string name="tg_l20_add">Añadir</string>
+    <string name="tg_l20_loading">Cargando…</string>
+    <string name="tg_l20_name">Nombre</string>
+    <string name="tg_l20_include">Incluir siempre</string>
+    <string name="tg_l20_contacts">Contactos</string>
+    <string name="tg_l20_noncontacts">No contactos</string>
+    <string name="tg_l20_groups">Grupos</string>
+    <string name="tg_l20_channels">Canales</string>
+    <string name="tg_l20_bots">Bots</string>
+    <string name="tg_l20_chats_n">Chats: %1$d</string>
+    <string name="tg_l20_leave_out">Excluir</string>
+    <string name="tg_l20_muted">Silenciados</string>
+    <string name="tg_l20_read">Leídos</string>
+    <string name="tg_l20_archived">Archivados</string>
+    <string name="tg_l20_out_n">Chats excluidos: %1$d</string>
+    <string name="tg_l20_pick_in">Chats de la carpeta</string>
+    <string name="tg_l20_pick_out">Chats que excluir</string>
+    <string name="tg_l20_done">Hecho</string>
+    <string name="tg_l20_invalid">Una carpeta necesita un nombre y al menos un chat o un tipo de chat.</string>
+    <string name="tg_l20_save">Guardar</string>
+    <string name="tg_l20_share">Compartir la carpeta</string>
+    <string name="tg_l20_cant_share">Un enlace solo puede compartir una carpeta de chats elegidos: sin tipos de chat y sin exclusiones.</string>
+    <string name="tg_l20_delete_title">Eliminar la carpeta %1$s</string>
+    <string name="tg_l20_delete_text">La carpeta desaparece. Sus chats siguen en tu lista.</string>
+    <string name="tg_l20_leave_text">Estos chats solo están en esta carpeta. Marca los que quieras abandonar también:</string>
+    <string name="tg_l20_share_note">Quien abra el enlace recibe esta carpeta con los chats marcados. Telegram solo permite compartir chats donde puedes invitar a personas.</string>
+    <string name="tg_l20_share_none">Ningún grupo ni canal de esta carpeta se puede compartir.</string>
+    <string name="tg_l20_copy">Copiar</string>
+    <string name="tg_l20_unshare">Quitar</string>
+    <string name="tg_l20_link_new">Crear un enlace</string>
+    <string name="tg_l20_invite_title">Añadir la carpeta %1$s</string>
+    <string name="tg_l20_invite_note">Marca los chats a los que unirte. No se añade nada hasta que pulses el botón.</string>
+    <string name="tg_l20_invite_none">Ya tienes todos los chats de esta carpeta.</string>
+    <string name="tg_l20_invite_add">Añadir carpeta</string>
+</resources>
