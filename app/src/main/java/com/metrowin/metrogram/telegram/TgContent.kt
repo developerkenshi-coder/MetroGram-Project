@@ -5,13 +5,13 @@ import org.drinkless.tdlib.TdApi
 
 // ---- bots: the buttons of a message
 
-enum class TgBtnKind { Callback, Url, WebApp, Login, Text, Other }
+enum class TgBtnKind { Callback, Url, WebApp, Login, Text, Ask, Other }
 
 /** One button of a bot: [payload] is the data of a callback button (hex) or the address of a link or mini app. A kind this app cannot do ([Other]) is shown but does nothing. */
-data class TgButton(val text: String, val kind: TgBtnKind, val payload: String = "")
+data class TgButton(val text: String, val kind: TgBtnKind, val payload: String = "", /** For [TgBtnKind.Ask]: what the bot asks to be shared. */ val ask: TgAsk? = null)
 
 /** The buttons a bot put under a message ([inline]) or in place of the keyboard of the phone; [oneTime] hides the keyboard after one touch. */
-data class TgMarkup(val inline: Boolean, val rows: List<List<TgButton>>, val oneTime: Boolean = false, val placeholder: String = "")
+data class TgMarkup(val inline: Boolean, val rows: List<List<TgButton>>, val oneTime: Boolean = false, val placeholder: String = "", /** The message that holds the keyboard (what a share with the bot names). */ val source: Long = 0)
 
 fun hex(b: ByteArray): String = b.joinToString("") { "%02x".format(it) }
 fun unhex(s: String): ByteArray = ByteArray(s.length / 2) { s.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
@@ -21,11 +21,21 @@ fun markupOf(m: TdApi.ReplyMarkup?): TgMarkup? = when (m) {
     is TdApi.ReplyMarkupInlineKeyboard -> TgMarkup(true, m.rows.orEmpty().map { row -> row.orEmpty().mapNotNull { b -> b?.let(::inlineButton) } }.filter { it.isNotEmpty() })
     is TdApi.ReplyMarkupShowKeyboard -> TgMarkup(
         false,
-        m.rows.orEmpty().map { row -> row.orEmpty().mapNotNull { b -> b?.let { TgButton(it.text.orEmpty(), if (it.type is TdApi.KeyboardButtonTypeText) TgBtnKind.Text else TgBtnKind.Other) } } }.filter { it.isNotEmpty() },
+        m.rows.orEmpty().map { row -> row.orEmpty().mapNotNull { b -> b?.let(::keyButton) } }.filter { it.isNotEmpty() },
         m.oneTime, m.inputFieldPlaceholder.orEmpty(),
     )
     else -> null
 }?.takeIf { it.rows.isNotEmpty() }
+
+private fun keyButton(b: TdApi.KeyboardButton): TgButton {
+    val text = b.text.orEmpty()
+    return when (val t = b.type) {
+        is TdApi.KeyboardButtonTypeText -> TgButton(text, TgBtnKind.Text)
+        is TdApi.KeyboardButtonTypeRequestUsers -> TgButton(text, TgBtnKind.Ask, ask = TgAsk(t.id, false, t.maxQuantity.coerceAtLeast(1), if (t.restrictUserIsBot) t.userIsBot else null))
+        is TdApi.KeyboardButtonTypeRequestChat -> TgButton(text, TgBtnKind.Ask, ask = TgAsk(t.id, true, 1, null, t.chatIsChannel, t.chatIsCreated))
+        else -> TgButton(text, TgBtnKind.Other)
+    }
+}
 
 private fun inlineButton(b: TdApi.InlineKeyboardButton): TgButton {
     val text = b.text.orEmpty()

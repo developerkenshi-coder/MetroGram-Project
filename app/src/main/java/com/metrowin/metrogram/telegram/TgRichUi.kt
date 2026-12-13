@@ -301,14 +301,14 @@ internal fun BotButtons(b: TgBubble, markup: TgMarkup, ink: Color) {
 
 /** The keyboard a bot asked for, in place of the one of the phone: a touch on a text button sends its words as a message; one of another kind (a phone number, a place) is dim. */
 @Composable
-internal fun BotKeyboard(markup: TgMarkup, onText: (String) -> Unit, onHide: () -> Unit) {
+internal fun BotKeyboard(markup: TgMarkup, onText: (String) -> Unit, onHide: () -> Unit, onAsk: (TgButton) -> Unit = {}) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).background(LocalMetroColors.current.surface).padding(6.dp).testTag("tg:botkeyboard"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         markup.rows.forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { btn ->
-                    val live = btn.kind == TgBtnKind.Text
+                    val live = btn.kind == TgBtnKind.Text || btn.kind == TgBtnKind.Ask
                     MetroText(
-                        btn.text, Modifier.weight(1f).border(2.dp, LocalMetroColors.current.foreground.copy(alpha = if (live) 1f else 0.35f)).metroPress(enabled = live, onClick = { onText(btn.text); if (markup.oneTime) onHide() }).padding(vertical = 10.dp).testTag("tg:botkey"),
+                        btn.text, Modifier.weight(1f).border(2.dp, LocalMetroColors.current.foreground.copy(alpha = if (live) 1f else 0.35f)).metroPress(enabled = live, onClick = { if (btn.kind == TgBtnKind.Ask) onAsk(btn) else { onText(btn.text); if (markup.oneTime) onHide() } }).padding(vertical = 10.dp).testTag("tg:botkey"),
                         size = 15.sp, weight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2,
                     )
                 }

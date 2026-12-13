@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l18_drafts_clear">Descartar todos os rascunhos</string>
+    <string name="tg_l18_drafts_clear_text">Cada texto não enviado de cada conversa é jogado fora, aqui e nos seus outros dispositivos. Não dá para desfazer.</string>
+    <string name="tg_l18_start_note">Depois de abrir, /start %1$s é enviado ao bot.</string>
+    <string name="tg_l18_group_note">Depois você escolhe o grupo onde adicionar o bot.</string>
+    <string name="tg_l18_group_title">Adicionar o bot a…</string>
+    <string name="tg_l18_group_none">Nenhuma conversa onde você possa adicionar pessoas.</string>
+    <string name="tg_l18_bot_what">O que este bot pode fazer?</string>
+    <string name="tg_l18_bot_start">Iniciar</string>
+    <string name="tg_l18_ask_users">Compartilhar pessoas com o bot</string>
+    <string name="tg_l18_ask_chat">Compartilhar uma conversa com o bot</string>
+    <string name="tg_l18_ask_none">Não há nada para escolher.</string>
+    <string name="tg_l18_ask_send">Compartilhar</string>
+</resources>

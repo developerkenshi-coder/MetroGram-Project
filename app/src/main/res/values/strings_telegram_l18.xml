@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l18_drafts_clear">Discard all drafts</string>
+    <string name="tg_l18_drafts_clear_text">Every unsent text of every chat is thrown away, here and on your other devices. This cannot be undone.</string>
+    <string name="tg_l18_start_note">After you open it, /start %1$s is sent to the bot.</string>
+    <string name="tg_l18_group_note">Next you choose the group to add the bot to.</string>
+    <string name="tg_l18_group_title">Add the bot to…</string>
+    <string name="tg_l18_group_none">No chat where you may add people.</string>
+    <string name="tg_l18_bot_what">What can this bot do?</string>
+    <string name="tg_l18_bot_start">Start</string>
+    <string name="tg_l18_ask_users">Share people with the bot</string>
+    <string name="tg_l18_ask_chat">Share a chat with the bot</string>
+    <string name="tg_l18_ask_none">Nothing to choose from.</string>
+    <string name="tg_l18_ask_send">Share</string>
+</resources>

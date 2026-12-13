@@ -81,7 +81,12 @@ class TgGroupsTest {
         assertEquals(TgTme.Invite("https://t.me/+AbCdEfGh12"), tmeOf("https://t.me/joinchat/AbCdEfGh12"))
         assertEquals(TgTme.Invite("https://t.me/+AbCdEfGh12"), tmeOf("tg://join?invite=AbCdEfGh12"))
         assertEquals(TgTme.Name("durov"), tmeOf("https://t.me/durov"))
-        assertEquals(TgTme.Name("durov"), tmeOf("https://telegram.me/durov?start=x"))
+        assertEquals(TgTme.Name("durov", start = "x"), tmeOf("https://telegram.me/durov?start=x"))
+        assertEquals(TgTme.Name("durov", startGroup = ""), tmeOf("https://t.me/durov?startgroup"))
+        assertEquals(TgTme.Name("durov", startGroup = "g_1"), tmeOf("https://t.me/durov?startgroup=g_1&admin=x"))
+        assertEquals(TgTme.Name("durov", start = "abc"), tmeOf("tg://resolve?domain=durov&start=abc"))
+        assertEquals(TgTme.Name("durov"), tmeOf("https://t.me/durov?other=1"))
+        assertNull(tmeOf("https://t.me/durov?start=a b%20c")) // a parameter Telegram does not accept
         assertEquals(TgTme.Name("some_channel"), tmeOf("tg://resolve?domain=some_channel"))
         assertEquals(TgTme.Name("durov"), tmeOf("  https://t.me/durov  "))
         assertNull(tmeOf("http://t.me/durov")) // clear text

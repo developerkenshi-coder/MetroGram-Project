@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l18_drafts_clear">Alle Entwürfe verwerfen</string>
+    <string name="tg_l18_drafts_clear_text">Jeder ungesendete Text jedes Chats wird weggeworfen, hier und auf deinen anderen Geräten. Das lässt sich nicht rückgängig machen.</string>
+    <string name="tg_l18_start_note">Nach dem Öffnen wird /start %1$s an den Bot gesendet.</string>
+    <string name="tg_l18_group_note">Danach wählst du die Gruppe, zu der der Bot hinzugefügt wird.</string>
+    <string name="tg_l18_group_title">Bot hinzufügen zu …</string>
+    <string name="tg_l18_group_none">Kein Chat, in dem du Personen hinzufügen darfst.</string>
+    <string name="tg_l18_bot_what">Was kann dieser Bot?</string>
+    <string name="tg_l18_bot_start">Start</string>
+    <string name="tg_l18_ask_users">Personen mit dem Bot teilen</string>
+    <string name="tg_l18_ask_chat">Einen Chat mit dem Bot teilen</string>
+    <string name="tg_l18_ask_none">Es gibt nichts zur Auswahl.</string>
+    <string name="tg_l18_ask_send">Teilen</string>
+</resources>

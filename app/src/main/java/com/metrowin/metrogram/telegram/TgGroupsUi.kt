@@ -259,17 +259,39 @@ internal fun TgLinkDialog(link: TgTme, shown: String, s: TgSession, onOpenChat: 
     var card by remember { mutableStateOf<TdApi.ChatInviteLinkInfo?>(null) }
     var working by remember { mutableStateOf(false) }
     val c = card
-    if (c == null) {
+    // `?startgroup`: the bot found by the name waits for the group to be chosen.
+    var addBot by remember { mutableStateOf<Pair<Long, String>?>(null) }
+    val adding = addBot
+    if (adding != null) {
+        AddBotDialog(adding.first, adding.second, s, onOpenChat, onClose)
+    } else if (c == null) {
         DialogFrame(onClose, title = stringResource(R.string.tg_link_title)) {
             MetroText(shown, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.padding(bottom = 4.dp).testTag("tg:tme:url"))
             PageNote(stringResource(R.string.tg_g_link_note))
+            (link as? TgTme.Name)?.let { n ->
+                if (n.startGroup != null) PageNote(stringResource(R.string.tg_l18_group_note), Modifier.testTag("tg:tme:groupnote"))
+                else if (n.start != null) PageNote(stringResource(R.string.tg_l18_start_note, n.start), Modifier.testTag("tg:tme:startnote"))
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MetroButton(stringResource(R.string.tg_link_open), Modifier.weight(1f).testTag("tg:tme:ok"), ButtonRole.Primary) {
                     if (working) return@MetroButton
                     working = true
                     scope.launch {
                         when (link) {
-                            is TgTme.Name -> { val id = s.store.publicChat(link.name); working = false; if (id != null) { onClose(); onOpenChat(id) } else onClose() }
+                            is TgTme.Name -> {
+                                val id = s.store.publicChat(link.name)
+                                working = false
+                                val bot = id?.let(s.bots::botOf) ?: 0L
+                                when {
+                                    id == null -> onClose()
+                                    bot != 0L && link.startGroup != null -> addBot = bot to link.startGroup
+                                    else -> {
+                                        // The words of the link are the only thing sent, and only after the yes of this dialog.
+                                        if (bot != 0L && link.start != null) s.bots.start(bot, id, link.start)
+                                        onClose(); onOpenChat(id)
+                                    }
+                                }
+                            }
                             is TgTme.Invite -> { card = s.info.check(link.link); working = false; if (card == null) onClose() }
                         }
                     }

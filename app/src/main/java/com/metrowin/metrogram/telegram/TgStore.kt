@@ -795,7 +795,7 @@ class TgStore(
             rights.canWrite && secret != TgSecretState.Closed, draftOpened, face(c?.photo), rights, protectedOf(c), pinnedMessage?.let { bubble(it, c) }, c?.unreadMentionCount ?: 0,
             sponsored.map(::sponsoredOf), openTopic, isForum(c), if (c?.type is TdApi.ChatTypeSecret) secret ?: TgSecretState.Pending else null, c?.messageAutoDeleteTime ?: 0,
             isSaved(c), c?.hasScheduledMessages == true,
-            c?.replyMarkupMessageId?.takeIf { it != 0L }?.let { msgs[it] ?: keyboardMessage?.takeIf { k -> k.id == it } }?.let { markupOf(it.replyMarkup) }?.takeIf { !it.inline },
+            c?.replyMarkupMessageId?.takeIf { it != 0L }?.let { msgs[it] ?: keyboardMessage?.takeIf { k -> k.id == it } }?.let { m -> markupOf(m.replyMarkup)?.copy(source = m.id) }?.takeIf { !it.inline },
             ((c?.type as? TdApi.ChatTypePrivate)?.userId ?: 0L).takeIf { it != 0L && users[it]?.type is TdApi.UserTypeBot } ?: 0L,
             c?.messageSenderId != null, (c?.messageSenderId as? TdApi.MessageSenderChat)?.let { chats[it.chatId]?.title.orEmpty() },
             reactions = c?.unreadReactionCount ?: 0,

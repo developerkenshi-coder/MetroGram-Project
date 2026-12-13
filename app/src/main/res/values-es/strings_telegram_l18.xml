@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l18_drafts_clear">Descartar todos los borradores</string>
+    <string name="tg_l18_drafts_clear_text">Cada texto sin enviar de cada chat se tira, aquí y en tus otros dispositivos. No se puede deshacer.</string>
+    <string name="tg_l18_start_note">Al abrirlo, se envía /start %1$s al bot.</string>
+    <string name="tg_l18_group_note">Luego eliges el grupo al que añadir el bot.</string>
+    <string name="tg_l18_group_title">Añadir el bot a…</string>
+    <string name="tg_l18_group_none">Ningún chat donde puedas añadir personas.</string>
+    <string name="tg_l18_bot_what">¿Qué puede hacer este bot?</string>
+    <string name="tg_l18_bot_start">Iniciar</string>
+    <string name="tg_l18_ask_users">Compartir personas con el bot</string>
+    <string name="tg_l18_ask_chat">Compartir un chat con el bot</string>
+    <string name="tg_l18_ask_none">No hay nada que elegir.</string>
+    <string name="tg_l18_ask_send">Compartir</string>
+</resources>

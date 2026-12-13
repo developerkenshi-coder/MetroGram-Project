@@ -97,8 +97,11 @@ sealed interface TgTme {
     /** A link of invitation to a private group or channel, as `https://t.me/+hash`. */
     data class Invite(val link: String) : TgTme
 
-    /** The public name of a user, a bot, a group or a channel (without the @). */
-    data class Name(val name: String) : TgTme
+    /**
+     * The public name of a user, a bot, a group or a channel (without the @). [start]: the link asks to send `/start start` to the bot; [startGroup]: it asks to add the bot to a group
+     * of the person's choice (empty: without a parameter). Null: not asked.
+     */
+    data class Name(val name: String, val start: String? = null, val startGroup: String? = null) : TgTme
 }
 
 private val reserved = setOf(
@@ -115,17 +118,33 @@ private val hash = Regex("[A-Za-z0-9_-]{8,64}")
 fun tmeOf(raw: String): TgTme? {
     val t = raw.trim()
     Regex("""^tg://join\?invite=([A-Za-z0-9_-]+)$""").find(t)?.let { return if (hash.matches(it.groupValues[1])) TgTme.Invite("https://t.me/+${it.groupValues[1]}") else null }
-    Regex("""^tg://resolve\?domain=([A-Za-z0-9_]+)$""").find(t)?.let { return if (name.matches(it.groupValues[1])) TgTme.Name(it.groupValues[1]) else null }
-    val m = Regex("""^https://(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)/([^/?#]+)(?:/([^/?#]*))?(?:[?#].*)?$""", RegexOption.IGNORE_CASE).find(t) ?: return null
+    Regex("""^tg://resolve\?([^#]*)$""").find(t)?.let { m ->
+        val q = queryOf(m.groupValues[1])
+        val n = q["domain"] ?: return null
+        return if (name.matches(n) && q.keys.all { it in RESOLVE_KEYS }) nameLink(n, q) else null
+    }
+    val m = Regex("""^https://(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)/([^/?#]+)(?:/([^/?#]*))?(?:\?([^#]*))?(?:#.*)?$""", RegexOption.IGNORE_CASE).find(t) ?: return null
     val first = m.groupValues[1]
     val rest = m.groupValues[2]
     return when {
         first.startsWith("+") -> first.drop(1).takeIf(hash::matches)?.let { TgTme.Invite("https://t.me/+$it") }
         first.equals("joinchat", true) -> rest.takeIf(hash::matches)?.let { TgTme.Invite("https://t.me/+$it") }
         first.lowercase() in reserved || !name.matches(first) -> null
-        rest.isEmpty() -> TgTme.Name(first)
+        rest.isEmpty() -> nameLink(first, queryOf(m.groupValues[3]))
         else -> null
     }
+}
+
+private val RESOLVE_KEYS = setOf("domain", "start", "startgroup")
+
+private fun queryOf(q: String): Map<String, String> = q.split('&').filter { it.isNotEmpty() }.associate { it.substringBefore('=') to it.substringAfter('=', "") }
+
+/** The name with what `start` and `startgroup` ask; null when a parameter is not one that Telegram accepts (the link is then left to the browser). */
+private fun nameLink(n: String, q: Map<String, String>): TgTme? {
+    val start = q["start"]?.takeIf { it.isNotEmpty() }
+    val group = q["startgroup"]
+    if (listOfNotNull(start, group?.takeIf { it.isNotEmpty() }).any { !START_PARAM.matches(it) }) return null
+    return TgTme.Name(n, start, group)
 }
 
 /** A reaction under a message: the emoji, how many people chose it, and whether this account did. */

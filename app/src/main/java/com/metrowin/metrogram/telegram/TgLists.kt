@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -29,9 +32,13 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun TgDraftsPage(s: TgSession, onOpen: (Long) -> Unit) {
     val drafts by s.store.drafts.collectAsState()
+    val scope = rememberCoroutineScope()
+    var ask by remember { mutableStateOf(false) }
     AccountPage(R.string.tg_c_drafts, "tg:drafts") {
         PageNote(stringResource(R.string.tg_c_drafts_note))
         if (drafts.isEmpty()) PageNote(stringResource(R.string.tg_g_nothing), Modifier.testTag("tg:drafts:none"))
+        else MetroButton(stringResource(R.string.tg_l18_drafts_clear), Modifier.fillMaxWidth().testTag("tg:drafts:clear"), ButtonRole.Danger) { ask = true }
+        if (ask) ConfirmDialog(stringResource(R.string.tg_l18_drafts_clear), stringResource(R.string.tg_l18_drafts_clear_text), stringResource(R.string.tg_l18_drafts_clear), "tg:drafts:clearask", { ask = false; scope.launch { s.bots.clearDrafts() } }, { ask = false })
         drafts.forEach { r ->
             Column(Modifier.fillMaxWidth().testTag("tg:drafts:row"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Column(Modifier.fillMaxWidth().metroPress(onClick = { onOpen(r.id) }).testTag("tg:drafts:open")) {

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l18_drafts_clear">Scarta tutte le bozze</string>
+    <string name="tg_l18_drafts_clear_text">Ogni testo non inviato di ogni chat viene buttato, qui e sugli altri tuoi dispositivi. Non si può annullare.</string>
+    <string name="tg_l18_start_note">Dopo l’apertura, al bot viene mandato /start %1$s.</string>
+    <string name="tg_l18_group_note">Poi scegli il gruppo in cui aggiungere il bot.</string>
+    <string name="tg_l18_group_title">Aggiungi il bot a…</string>
+    <string name="tg_l18_group_none">Nessuna chat dove puoi aggiungere persone.</string>
+    <string name="tg_l18_bot_what">Cosa può fare questo bot?</string>
+    <string name="tg_l18_bot_start">Avvia</string>
+    <string name="tg_l18_ask_users">Condividi persone con il bot</string>
+    <string name="tg_l18_ask_chat">Condividi una chat con il bot</string>
+    <string name="tg_l18_ask_none">Non c’è niente da scegliere.</string>
+    <string name="tg_l18_ask_send">Condividi</string>
+</resources>

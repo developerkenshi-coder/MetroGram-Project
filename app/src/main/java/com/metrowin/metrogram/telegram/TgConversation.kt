@@ -182,6 +182,8 @@ internal fun TgConversationPage(
     var botAnswer by remember(chatId) { mutableStateOf<TgCallbackAnswer?>(null) }
     var commands by remember(chatId) { mutableStateOf(false) }
     var kbHidden by remember(chatId) { mutableStateOf(false) }
+    // A button of the keyboard of a bot asks for people or a chat: the button and the message that holds the keyboard.
+    var askBtn by remember(chatId) { mutableStateOf<Pair<TgAsk, Long>?>(null) }
     var pollCmd by remember(chatId) { mutableStateOf<Pair<TgBubble, PollCmd>?>(null) }
     // The small tools of the conversation (who reacted, who saw, a phone or card number, a tag, the link of a moment, cleaning a group).
     var reactorsOf by remember(chatId) { mutableStateOf<TgBubble?>(null) }
@@ -341,6 +343,8 @@ internal fun TgConversationPage(
                     itemsIndexed(results, key = { _, b -> b.id }) { _, b -> Bubble(b, tapLink, null, {}, { _, _, _ -> }, {}) }
                 }
             } else if (c != null) {
+                // A chat with a bot where nobody wrote yet: what the bot says, and Start.
+                if (c.botId != 0L && c.bubbles.isEmpty() && c.atStart && !c.loading) BotIntro(c.botId, chatId, s)
                 Bubbles(
                     c, store, tapLink, onLong = { if (selecting) toggle(it.id) else actions = it }, onView = { id -> if (selecting) toggle(id) else c.bubbles.firstOrNull { it.id == id }?.takeIf { it.oneView }?.let { onceAsk = it } ?: run { viewing = id } },
                     onReact = { b, e, mine -> store.react(b.id, e, mine) }, onThread = openThread, onAd = { a, w -> adDialog = a to w }, marked = selected.orEmpty(),
@@ -381,7 +385,7 @@ internal fun TgConversationPage(
                     if (c.keyboard != null && kbHidden) Toggle("⌨", false, "tg:bot:keyboard") { kbHidden = false }
                 }
             }
-            c.keyboard?.takeIf { !kbHidden }?.let { kb -> BotKeyboard(kb, onText = { t -> store.send(t) }, onHide = { kbHidden = true }) }
+            c.keyboard?.takeIf { !kbHidden }?.let { kb -> BotKeyboard(kb, onText = { t -> store.send(t) }, onHide = { kbHidden = true }, onAsk = { b -> b.ask?.let { askBtn = it to kb.source } }) }
             inlineList?.let { l -> InlineResults(l) { h -> store.sendInline(l.queryId, h.id, 0); put("") } }
             if (panel && editing == null && !recording) TgPanel(
                 content,
@@ -607,6 +611,7 @@ internal fun TgConversationPage(
             }
         }
     }
+    askBtn?.let { (ask, msg) -> ShareToBotDialog(chatId, msg, ask, s, onClose = { askBtn = null }) }
     webAsk?.let { (name, bot, url) ->
         WebAskDialog(name, url, onOpen = {
             webAsk = null

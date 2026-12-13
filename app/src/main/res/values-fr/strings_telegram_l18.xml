@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l18_drafts_clear">Abandonner tous les brouillons</string>
+    <string name="tg_l18_drafts_clear_text">Chaque texte non envoyé de chaque discussion est jeté, ici et sur vos autres appareils. Impossible de l’annuler.</string>
+    <string name="tg_l18_start_note">Après l’ouverture, /start %1$s est envoyé au bot.</string>
+    <string name="tg_l18_group_note">Ensuite vous choisissez le groupe où ajouter le bot.</string>
+    <string name="tg_l18_group_title">Ajouter le bot à…</string>
+    <string name="tg_l18_group_none">Aucune discussion où vous pouvez ajouter des personnes.</string>
+    <string name="tg_l18_bot_what">Que peut faire ce bot ?</string>
+    <string name="tg_l18_bot_start">Démarrer</string>
+    <string name="tg_l18_ask_users">Partager des personnes avec le bot</string>
+    <string name="tg_l18_ask_chat">Partager une discussion avec le bot</string>
+    <string name="tg_l18_ask_none">Rien à choisir.</string>
+    <string name="tg_l18_ask_send">Partager</string>
+</resources>
