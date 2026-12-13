@@ -81,6 +81,8 @@ internal fun TelegramPage(state: TgAuth, offline: Boolean, s: TgSession, connect
         is TgAuth.Code -> CodePage(state, offline, s)
         is TgAuth.Password -> PasswordPage(state, offline, s)
         is TgAuth.Register -> RegisterPage(state, offline, s)
+        is TgAuth.Email -> EmailPage(state, offline, s)
+        is TgAuth.EmailCode -> EmailCodePage(state, offline, s)
         is TgAuth.Qr -> QrPage(state, offline, s)
         is TgAuth.Ready -> TgHome(state, offline, connecting, s)
     }
@@ -186,6 +188,29 @@ private fun PasswordPage(state: TgAuth.Password, offline: Boolean, s: TgSession)
         MetroTextField(password, { password = it.take(256) }, stringResource(R.string.tg_password_hint), Modifier.testTag("tg:password"), password = true, onSearch = { s.submitPassword(password) })
         errorText(state.error)?.let { ErrorText(it) }
         MetroButton(stringResource(R.string.tg_next), Modifier.fillMaxWidth().testTag("tg:next"), ButtonRole.Primary) { s.submitPassword(password) }
+    }
+}
+
+@Composable
+private fun EmailPage(state: TgAuth.Email, offline: Boolean, s: TgSession) {
+    var address by rememberSaveable { mutableStateOf("") }
+    Page(R.string.tg_l22_email_title, offline) {
+        PageNote(stringResource(R.string.tg_l22_email_note))
+        MetroTextField(address, { address = it.take(128) }, stringResource(R.string.tg_l22_email_hint), Modifier.testTag("tg:email"), keyboardType = KeyboardType.Email, onSearch = { if (address.contains('@')) s.submitEmail(address) })
+        errorText(state.error)?.let { ErrorText(it) }
+        MetroButton(stringResource(R.string.tg_next), Modifier.fillMaxWidth().testTag("tg:next"), ButtonRole.Primary) { if (address.contains('@')) s.submitEmail(address) }
+    }
+}
+
+@Composable
+private fun EmailCodePage(state: TgAuth.EmailCode, offline: Boolean, s: TgSession) {
+    var code by rememberSaveable { mutableStateOf("") }
+    Page(R.string.tg_l22_emailcode_title, offline) {
+        PageNote(stringResource(R.string.tg_l22_emailcode_note, state.pattern), Modifier.testTag("tg:emailvia"))
+        MetroTextField(code, { code = it.filter(Char::isDigit).take(12) }, stringResource(R.string.tg_code_hint), Modifier.testTag("tg:code"), keyboardType = KeyboardType.Number, onSearch = { s.submitEmailCode(code) })
+        errorText(state.error)?.let { ErrorText(it) }
+        MetroButton(stringResource(R.string.tg_next), Modifier.fillMaxWidth().testTag("tg:next"), ButtonRole.Primary) { s.submitEmailCode(code) }
+        MetroButton(stringResource(R.string.tg_resend), Modifier.fillMaxWidth().testTag("tg:resend")) { s.resendEmailCode() }
     }
 }
 

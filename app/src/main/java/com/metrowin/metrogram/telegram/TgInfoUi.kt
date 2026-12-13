@@ -147,6 +147,8 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
     var whoLink by remember { mutableStateOf<String?>(null) }
     var reportOpen by remember { mutableStateOf(false) }
     var purge by remember { mutableStateOf(false) }
+    var soundOpen by remember { mutableStateOf(false) }
+    var privateOpen by remember { mutableStateOf(false) }
     var sharedItems by remember(chatId) { mutableStateOf<List<TgBubble>>(emptyList()) }
     var sharedNext by remember(chatId) { mutableStateOf(0L) }
     LaunchedEffect(tab) {
@@ -205,6 +207,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
         var pinned by remember(chatId, refresh) { mutableStateOf<Boolean?>(null) }
         LaunchedEffect(chatId, refresh) { pinned = s.notify.pinnedAlerts(chatId) }
         pinned?.let { on -> Toggle(stringResource(R.string.tg_l14_pinned), on, "tg:info:pinnedalerts", Modifier.fillMaxWidth()) { scope.launch { s.notify.setPinnedAlerts(chatId, !on); refresh++ } } }
+        MetroButton(stringResource(R.string.tg_l22_sound), Modifier.fillMaxWidth().testTag("tg:info:sound")) { soundOpen = true }
 
         // What is kept on this phone only: a private note, labels, exceptions of notification, a time to read later; and the ways through the history.
         PageNote(stringResource(R.string.tg_o_section), Modifier.padding(top = 6.dp))
@@ -296,6 +299,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
         // The commands that change something: each asks first.
         Box(Modifier.size(6.dp))
         // A secret chat is made with a person (not a bot, not a group): it asks first, since it stays on this phone only.
+        if (d.kind == TgChatKind.Private && d.userId != 0L && !d.bot && d.userId != s.store.meId()) MetroButton(stringResource(R.string.tg_l22_private), Modifier.fillMaxWidth().testTag("tg:info:private")) { privateOpen = true }
         if (d.kind == TgChatKind.Private && d.userId != 0L && !d.bot) MetroButton(stringResource(R.string.tg_sc_start), Modifier.fillMaxWidth().testTag("tg:info:secret")) { ask = Ask.Secret }
         if (d.userId != 0L) MetroButton(
             stringResource(if (d.blocked) R.string.tg_g_unblock else R.string.tg_g_block), Modifier.fillMaxWidth().testTag("tg:info:block"), if (d.blocked) ButtonRole.Normal else ButtonRole.Danger,
@@ -315,6 +319,8 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
 
     OrgDialogs(org, s.store.local) { org = null }
     if (reportOpen) ReportDialog(chatId, emptyList(), s) { reportOpen = false }
+    if (soundOpen) SoundDialog(chatId, s) { soundOpen = false }
+    if (privateOpen && d != null) ContactPrivateDialog(d.userId, s) { privateOpen = false }
     if (purge) PurgeDialog(chatId, s) { purge = false }
     if (newLink) NewLinkDialog(chatId, s, { newLink = false }) { newLink = false; scope.launch { invites = s.info.invites(chatId) } }
     editLink?.let { l -> NewLinkDialog(chatId, s, { editLink = null }, edit = l) { editLink = null; scope.launch { invites = s.info.invites(chatId) } } }

@@ -84,6 +84,8 @@ internal fun TgRulesPage(s: TgSession) {
     val data by box.data.collectAsState()
     val off = stringResource(R.string.tg_m_off)
     val auto = stringResource(R.string.tg_m_auto)
+    var gallery by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (gallery) AutosaveDialog(s) { gallery = false }
     AccountPage(R.string.tg_m_rules, "tg:rules") {
         PageNote(stringResource(R.string.tg_m_rules_note))
         TgNet.entries.forEach { net ->
@@ -104,6 +106,7 @@ internal fun TgRulesPage(s: TgSession) {
                 }
             }
         }
+        MetroButton(stringResource(R.string.tg_l22_auto), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:rules:gallery")) { gallery = true }
         MetroButton(stringResource(R.string.tg_m_reset), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:rules:reset")) { box.update { it.copy(rules = emptyMap()) } }
         MetroText(stringResource(R.string.tg_m_smart), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 12.dp))
         PageNote(stringResource(R.string.tg_m_smart_note))

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l22_email_title">E-Mail</string>
+    <string name="tg_l22_email_note">Telegram braucht eine E-Mail-Adresse für den Anmeldecode. Gib eine ein, die du jetzt öffnen kannst.</string>
+    <string name="tg_l22_email_hint">E-Mail-Adresse</string>
+    <string name="tg_l22_emailcode_title">E-Mail-Code</string>
+    <string name="tg_l22_emailcode_note">Ein Code wurde an %s gesendet. Gib ihn hier ein.</string>
+    <string name="tg_l22_exc">Ausnahmen</string>
+    <string name="tg_l22_exc_allow">Immer erlauben</string>
+    <string name="tg_l22_exc_deny">Nie erlauben</string>
+    <string name="tg_l22_exc_note">Ein Name hier geht der Auswahl oben vor. Eine Gruppe gilt für alle Mitglieder.</string>
+    <string name="tg_l22_exc_add">Namen hinzufügen oder entfernen</string>
+    <string name="tg_l22_exc_none">Niemand.</string>
+    <string name="tg_l22_phone">Telefonnummer ändern</string>
+    <string name="tg_l22_phone_note">Gib die neue Nummer mit Landesvorwahl ein. Telegram schickt einen Code dorthin. Chats und Kontakte bleiben, wie sie sind.</string>
+    <string name="tg_l22_phone_code">Ein Code wurde an %s gesendet. Gib ihn hier ein.</string>
+    <string name="tg_l22_phone_done">Die Nummer des Kontos ist geändert.</string>
+    <string name="tg_l22_auto">In der Galerie speichern</string>
+    <string name="tg_l22_auto_note">Eingehende Bilder und Videos werden je nach Chat-Art von selbst in der Galerie gespeichert. Telegram merkt sich die Wahl für das Konto. Chats mit Speicherverbot bleiben außen vor.</string>
+    <string name="tg_l22_sound">Ton dieses Chats</string>
+    <string name="tg_l22_sound_default">Standardton</string>
+    <string name="tg_l22_sound_none">Im Konto ist kein Ton gespeichert. Füge einen in einer anderen Telegram-App hinzu, dann erscheint er hier.</string>
+    <string name="tg_l22_private">Notiz und Foto nur für mich</string>
+    <string name="tg_l22_private_note">Eine Notiz und ein Foto dieses Kontakts, die nur du siehst. Der Kontakt erfährt nichts davon.</string>
+    <string name="tg_l22_note_hint">Notiz</string>
+    <string name="tg_l22_saved">Gespeichert.</string>
+    <string name="tg_l22_note_save">Notiz speichern</string>
+    <string name="tg_l22_photo_pick">Foto nur für mich wählen</string>
+    <string name="tg_l22_photo_remove">Mein Foto dieses Kontakts entfernen</string>
+    <string name="tg_l22_sg_h">Telegram schlägt vor</string>
+    <string name="tg_l22_sg_check_password">Erinnerst du dich noch an das Passwort der Zwei-Schritt-Bestätigung? Prüfe es auf der Seite dafür.</string>
+    <string name="tg_l22_sg_check_phone">Gehört die Nummer des Kontos noch dir? Du kannst sie auf der Datenschutzseite ändern.</string>
+    <string name="tg_l22_sg_set_password">Richte ein Zwei-Schritt-Passwort ein, um das Konto zu schützen.</string>
+    <string name="tg_l22_sg_archive">Chats von Unbekannten archivieren und stummschalten.</string>
+    <string name="tg_l22_sg_birthdate">Füge deinen Geburtstag hinzu.</string>
+    <string name="tg_l22_sg_photo">Lege ein Profilfoto fest.</string>
+    <string name="tg_l22_sg_email">Füge eine E-Mail-Adresse für die Anmeldung hinzu.</string>
+</resources>

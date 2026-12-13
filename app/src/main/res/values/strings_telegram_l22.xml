@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l22_email_title">E-mail</string>
+    <string name="tg_l22_email_note">Telegram wants an e-mail address to send the login code to. Type one you can open now.</string>
+    <string name="tg_l22_email_hint">E-mail address</string>
+    <string name="tg_l22_emailcode_title">E-mail code</string>
+    <string name="tg_l22_emailcode_note">A code was sent to %s. Type it here.</string>
+    <string name="tg_l22_exc">Exceptions</string>
+    <string name="tg_l22_exc_allow">Always let through</string>
+    <string name="tg_l22_exc_deny">Never let through</string>
+    <string name="tg_l22_exc_note">A name here wins over the choice above. A group means all its members.</string>
+    <string name="tg_l22_exc_add">Add or remove names</string>
+    <string name="tg_l22_exc_none">Nobody.</string>
+    <string name="tg_l22_phone">Change the phone number</string>
+    <string name="tg_l22_phone_note">Type the new number with its country code. Telegram sends a code to it. Your chats and contacts stay as they are.</string>
+    <string name="tg_l22_phone_code">A code was sent to %s. Type it here.</string>
+    <string name="tg_l22_phone_done">The number of the account is changed.</string>
+    <string name="tg_l22_auto">Save to the gallery</string>
+    <string name="tg_l22_auto_note">Pictures and videos that come in are written to the gallery by themselves, by kind of chat. Telegram keeps this choice for the account. Chats that forbid saving are left out.</string>
+    <string name="tg_l22_sound">Sound of this chat</string>
+    <string name="tg_l22_sound_default">Default sound</string>
+    <string name="tg_l22_sound_none">No sound is kept in the account. Add one from another Telegram app and it shows here.</string>
+    <string name="tg_l22_private">Note and photo only for me</string>
+    <string name="tg_l22_private_note">A note and a photo of this contact that only you see. Nothing goes to the contact.</string>
+    <string name="tg_l22_note_hint">Note</string>
+    <string name="tg_l22_saved">Saved.</string>
+    <string name="tg_l22_note_save">Save the note</string>
+    <string name="tg_l22_photo_pick">Choose a photo for me only</string>
+    <string name="tg_l22_photo_remove">Remove my photo of this contact</string>
+    <string name="tg_l22_sg_h">Telegram suggests</string>
+    <string name="tg_l22_sg_check_password">Do you still remember the password of the two steps? Check it in the two-step page.</string>
+    <string name="tg_l22_sg_check_phone">Is the number of the account still yours? You can change it in the privacy page.</string>
+    <string name="tg_l22_sg_set_password">Add a password of two steps to protect the account.</string>
+    <string name="tg_l22_sg_archive">Archive and silence the chats of strangers.</string>
+    <string name="tg_l22_sg_birthdate">Add your birthday.</string>
+    <string name="tg_l22_sg_photo">Set a profile photo.</string>
+    <string name="tg_l22_sg_email">Add an e-mail address for logging in.</string>
+</resources>

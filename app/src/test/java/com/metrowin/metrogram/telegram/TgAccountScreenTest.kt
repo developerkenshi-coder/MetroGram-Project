@@ -130,6 +130,60 @@ class TgAccountScreenTest {
     }
 
     @Test
+    fun exceptionsOfAPrivacyChoiceAreListedAddedAndTakenOut() {
+        td.answer = { f -> when (f) {
+            is TdApi.GetUserPrivacySettingRules -> TdApi.UserPrivacySettingRules(arrayOf(TdApi.UserPrivacySettingRuleAllowUsers(longArrayOf(7)), TdApi.UserPrivacySettingRuleAllowAll()))
+            is TdApi.GetAccountTtl -> TdApi.AccountTtl(180)
+            else -> null
+        } }
+        session.store.onUpdate(TdApi.UpdateNewChat(chatOf(7, "Ada")))
+        session.store.onUpdate(TdApi.UpdateNewChat(chatOf(8, "Bob")))
+        page { TgPrivacyPage(it) }
+        click("tg:pri:Phone:exc")
+        rule.onNodeWithTag("tg:pex").assertExists()
+        assertEquals(1, rule.onAllNodesWithTag("tg:pex:allow:row").fetchSemanticsNodes().size)
+        // Adding Bob to the kept out: he is written as a restriction, and the old exception stays.
+        click("tg:pex:add:deny")
+        rule.onAllNodesWithTag("tg:pex:out:row").fetchSemanticsNodes().let { assertEquals(1, it.size) }
+        click("tg:pex:out:row"); click("tg:pex:out:done")
+        val set = sent<TdApi.SetUserPrivacySettingRules>().last()
+        assertEquals(listOf("RestrictUsers", "AllowUsers", "AllowAll"), set.rules.rules.map { it.javaClass.simpleName.removePrefix("UserPrivacySettingRule") })
+        assertEquals(listOf(8L), (set.rules.rules[0] as TdApi.UserPrivacySettingRuleRestrictUsers).userIds.toList())
+        // Taking the first out leaves the restriction and the base.
+        click("tg:pex:allow:remove")
+        assertEquals(listOf("RestrictUsers", "AllowAll"), sent<TdApi.SetUserPrivacySettingRules>().last().rules.rules.map { it.javaClass.simpleName.removePrefix("UserPrivacySettingRule") })
+    }
+
+    @Test
+    fun theNumberIsChangedWithACodeSentToTheNewOne() {
+        td.answer = { f -> when (f) {
+            is TdApi.GetUserPrivacySettingRules -> TdApi.UserPrivacySettingRules(arrayOf(TdApi.UserPrivacySettingRuleAllowAll()))
+            is TdApi.GetAccountTtl -> TdApi.AccountTtl(180)
+            is TdApi.SendPhoneNumberCode -> TdApi.AuthenticationCodeInfo("+39111", TdApi.AuthenticationCodeTypeSms(5), null, 60)
+            else -> null
+        } }
+        page { TgPrivacyPage(it) }
+        click("tg:pri:phone")
+        rule.typeIn("tg:phone:new", "+39111")
+        click("tg:phone:send")
+        assertEquals("+39111", sent<TdApi.SendPhoneNumberCode>().single().phoneNumber)
+        rule.typeIn("tg:phone:code", "12345")
+        click("tg:phone:check")
+        assertEquals("12345", sent<TdApi.CheckPhoneNumberCode>().single().code)
+        rule.onNodeWithTag("tg:phone:done").assertExists()
+    }
+
+    @Test
+    fun whatTelegramSuggestsShowsOnThePrivacyPageAndCanBePutAway() {
+        td.answer = { f -> when (f) { is TdApi.GetUserPrivacySettingRules -> TdApi.UserPrivacySettingRules(arrayOf(TdApi.UserPrivacySettingRuleAllowAll())); is TdApi.GetAccountTtl -> TdApi.AccountTtl(180); else -> null } }
+        session.store.onUpdate(TdApi.UpdateSuggestedActions(arrayOf(TdApi.SuggestedActionSetBirthdate(), TdApi.SuggestedActionUpgradePremium()), emptyArray()))
+        page { TgPrivacyPage(it) }
+        assertEquals(1, rule.onAllNodesWithTag("tg:sg:text").fetchSemanticsNodes().size)
+        click("tg:sg:hide")
+        assertTrue(sent<TdApi.HideSuggestedAction>().single().action is TdApi.SuggestedActionSetBirthdate)
+    }
+
+    @Test
     fun privacyChoicesAreSentAsTheyAreMade() {
         td.answer = { f -> when (f) { is TdApi.GetUserPrivacySettingRules -> TdApi.UserPrivacySettingRules(arrayOf(TdApi.UserPrivacySettingRuleAllowAll())); is TdApi.GetAccountTtl -> TdApi.AccountTtl(180); else -> null } }
         page { TgPrivacyPage(it) }

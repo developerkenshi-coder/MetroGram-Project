@@ -75,6 +75,33 @@ class TelegramScreenTest {
     }
 
     @Test
+    fun anEmailLoginAsksForTheAddressThenForTheCodeThatCameThere() {
+        val td = FakeTd()
+        start(td)
+        auth(td, TdApi.AuthorizationStateWaitEmailAddress(false, false))
+        type(0, "me@example.org")
+        click("tg:next")
+        assertEquals("me@example.org", td.last<TdApi.SetAuthenticationEmailAddress>()!!.emailAddress)
+        auth(td, TdApi.AuthorizationStateWaitEmailCode(false, false, TdApi.EmailAddressAuthenticationCodeInfo("m*@e*.org", 6), null))
+        rule.onNodeWithText(str(R.string.tg_l22_emailcode_note, "m*@e*.org")).assertExists()
+        type(0, "123 456")
+        click("tg:next")
+        assertEquals("123456", (td.last<TdApi.CheckAuthenticationEmailCode>()!!.code as TdApi.EmailAddressAuthenticationCode).code)
+        click("tg:resend")
+        assertNotNull(td.last<TdApi.ResendAuthenticationCode>())
+    }
+
+    @Test
+    fun anAddressWithoutAnAtIsNotSent() {
+        val td = FakeTd()
+        start(td)
+        auth(td, TdApi.AuthorizationStateWaitEmailAddress(false, false))
+        type(0, "nobody")
+        click("tg:next")
+        assertTrue(td.last<TdApi.SetAuthenticationEmailAddress>() == null)
+    }
+
+    @Test
     fun numberThenCodeThenPasswordThenReady() {
         val td = FakeTd()
         start(td)

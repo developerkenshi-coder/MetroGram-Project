@@ -224,7 +224,12 @@ fun TgPrivacyPage(s: TgSession) {
     var error by remember { mutableStateOf<TgError?>(null) }
     var resetAsk by remember { mutableStateOf(false) }
     var delStep by remember { mutableStateOf(0) }
+    var exceptionsOf by remember { mutableStateOf<TgPrivacy?>(null) }
+    var phoneOpen by remember { mutableStateOf(false) }
+    exceptionsOf?.let { PrivacyExceptionsDialog(it, s) { exceptionsOf = null } }
+    if (phoneOpen) ChangePhoneDialog(s) { phoneOpen = false }
     AccountPage(R.string.tg_sec_privacy, "tg:pri") {
+        SuggestionsBlock(s)
         PageNote(stringResource(R.string.tg_acc_pri_note))
         Failure(error, "tg:pri:error")
         TgPrivacy.entries.forEach { k ->
@@ -234,6 +239,7 @@ fun TgPrivacyPage(s: TgSession) {
             else Choice(
                 listOf(TgWho.Everybody to R.string.tg_acc_who_all, TgWho.Contacts to R.string.tg_acc_who_contacts, TgWho.Nobody to R.string.tg_acc_who_nobody).filter { k != TgPrivacy.FindByPhone || it.first != TgWho.Nobody }, load.reply?.value, "tg:pri:${k.name}",
             ) { who -> scope.launch { error = s.account.setPrivacy(k, who); load.reload() } }
+            MetroButton(stringResource(R.string.tg_l22_exc), Modifier.fillMaxWidth().testTag("tg:pri:${k.name}:exc")) { exceptionsOf = k }
         }
         PageNote(stringResource(R.string.tg_acc_pri_exceptions))
         PageNote(stringResource(R.string.tg_sec_ttl), Modifier.padding(top = 8.dp))
@@ -241,6 +247,7 @@ fun TgPrivacyPage(s: TgSession) {
             scope.launch { error = s.account.setTtlDays(d); ttl.reload() }
         }
         PageNote(stringResource(R.string.tg_acc_ttl_note))
+        MetroButton(stringResource(R.string.tg_l22_phone), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:pri:phone")) { phoneOpen = true }
         MetroButton(stringResource(R.string.tg_l13_reset), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:pri:reset")) { resetAsk = true }
         MetroButton(stringResource(R.string.tg_l13_del_btn), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:pri:delete"), ButtonRole.Danger) { delStep = 1 }
     }

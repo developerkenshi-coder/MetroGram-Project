@@ -152,6 +152,45 @@ class TgSecretScreenTest {
     }
 
     @Test
+    fun theInfoPageOffersASoundForTheChatAndAPrivateNoteForTheContact() {
+        users[7] = userOf(7, "Ada")
+        extra = { f -> when (f) {
+            is TdApi.GetSavedNotificationSounds -> TdApi.NotificationSounds(arrayOf(TdApi.NotificationSound().apply { id = 4; title = "Ping"; duration = 2 }))
+            is TdApi.GetUserFullInfo -> TdApi.UserFullInfo().apply { note = TdApi.FormattedText("met at the fair", emptyArray()) }
+            else -> null
+        } }
+        start()
+        chat(chatOf(7, "Ada", last = textMsg(2, 7, "hi")))
+        rule.onNodeWithText("Ada").performClick(); rule.waitForIdle()
+        click("tg:titlebar")
+        soon("tg:info:sound")
+        click("tg:info:sound")
+        soon("tg:sound:item")
+        click("tg:sound:item")
+        assertEquals(4L, all<TdApi.SetChatNotificationSettings>().last().notificationSettings.soundId)
+        click("tg:sound:default")
+        assertTrue(all<TdApi.SetChatNotificationSettings>().last().notificationSettings.useDefaultSound)
+    }
+
+    @Test
+    fun aPrivateNoteForAContactIsReadAndSaved() {
+        users[7] = userOf(7, "Ada")
+        extra = { f -> if (f is TdApi.GetUserFullInfo) TdApi.UserFullInfo().apply { note = TdApi.FormattedText("met at the fair", emptyArray()) } else null }
+        start()
+        chat(chatOf(7, "Ada", last = textMsg(2, 7, "hi")))
+        rule.onNodeWithText("Ada").performClick(); rule.waitForIdle()
+        click("tg:titlebar")
+        soon("tg:info:private")
+        click("tg:info:private")
+        soon("tg:private:note")
+        rule.onNodeWithText("met at the fair").assertExists()
+        click("tg:private:save")
+        assertEquals(7L, all<TdApi.SetUserNote>().single().userId)
+        assertEquals("met at the fair", all<TdApi.SetUserNote>().single().note.text)
+        soon("tg:private:saved")
+    }
+
+    @Test
     fun aSecretChatNeverOffersToStartAnotherOne() {
         openEve()
         soon("tg:lock")

@@ -58,7 +58,11 @@ sealed interface TgAuth {
     data class Register(val terms: String, val error: TgError? = null) : TgAuth
     data class Qr(val link: String) : TgAuth
 
-    /** A step this app does not do yet (an e-mail login, a purchase): the account must be opened with another Telegram app first. */
+    /** Telegram asks for an e-mail address to send the login code to, and then for the code that came there ([pattern] is the address with its middle hidden). */
+    data class Email(val error: TgError? = null) : TgAuth
+    data class EmailCode(val pattern: String, val length: Int, val error: TgError? = null) : TgAuth
+
+    /** A step this app does not do yet (a purchase, an Apple or Google sign-in): the account must be opened with another Telegram app first. */
     data object Unsupported : TgAuth
     data class Ready(val name: String?) : TgAuth
     data object LoggingOut : TgAuth
@@ -69,6 +73,8 @@ sealed interface TgAuth {
         is Code -> copy(error = e)
         is Password -> copy(error = e)
         is Register -> copy(error = e)
+        is Email -> copy(error = e)
+        is EmailCode -> copy(error = e)
         else -> this
     }
 }
@@ -137,6 +143,7 @@ class TgSession(
     val groups = TgGroupTools(store)
     val bots = TgBotTools(store)
     val folders = TgFolderTools(store)
+    val plus = TgAccountPlus(store)
 
     /** Information, members, links and the making of groups and channels. */
     val info = TgInfo(store)
@@ -221,6 +228,8 @@ class TgSession(
             is TdApi.AuthorizationStateWaitPassword -> _state.value = TgAuth.Password(s.passwordHint.orEmpty())
             is TdApi.AuthorizationStateWaitRegistration -> _state.value = TgAuth.Register(s.termsOfService?.text?.text.orEmpty())
             is TdApi.AuthorizationStateWaitOtherDeviceConfirmation -> _state.value = TgAuth.Qr(s.link)
+            is TdApi.AuthorizationStateWaitEmailAddress -> _state.value = TgAuth.Email()
+            is TdApi.AuthorizationStateWaitEmailCode -> _state.value = TgAuth.EmailCode(s.codeInfo?.emailAddressPattern.orEmpty(), s.codeInfo?.length ?: 0)
             is TdApi.AuthorizationStateReady -> {
                 _state.value = TgAuth.Ready(null)
                 store.start()
@@ -267,6 +276,9 @@ class TgSession(
     fun submitPassword(password: String) = request(TdApi.CheckAuthenticationPassword(password))
     fun register(first: String, last: String) = request(TdApi.RegisterUser(first.trim(), last.trim(), false))
     fun resendCode() = request(TdApi.ResendAuthenticationCode(TdApi.ResendCodeReasonUserRequest()))
+    fun submitEmail(address: String) = request(TdApi.SetAuthenticationEmailAddress(address.trim()))
+    fun submitEmailCode(code: String) = request(TdApi.CheckAuthenticationEmailCode(TdApi.EmailAddressAuthenticationCode(code.filter { it.isDigit() })))
+    fun resendEmailCode() = request(TdApi.ResendAuthenticationCode(TdApi.ResendCodeReasonUserRequest()))
     fun requestQr() = request(TdApi.RequestQrCodeAuthentication(LongArray(0)))
 
     /** The step "number", from the QR or the code that did not come: TDLib takes a new number in every step that waits for the person. */

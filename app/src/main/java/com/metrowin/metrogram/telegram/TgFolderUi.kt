@@ -50,7 +50,7 @@ private fun List<Long>.toggle(id: Long) = if (id in this) this - id else this + 
 
 /** Chooses chats among [rows]; only the yes of "done" gives the choice back. */
 @Composable
-private fun ChatPicker(title: String, rows: List<TgChatRow>, start: List<Long>, tag: String, onDone: (List<Long>) -> Unit, onClose: () -> Unit) {
+internal fun ChatPicker(title: String, rows: List<TgChatRow>, start: List<Long>, tag: String, onDone: (List<Long>) -> Unit, onClose: () -> Unit) {
     var picked by remember { mutableStateOf(start) }
     DialogFrame(onClose, title = title) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

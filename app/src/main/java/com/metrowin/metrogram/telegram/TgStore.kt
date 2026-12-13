@@ -133,6 +133,17 @@ class TgStore(
 
     /** What Telegram says about who is told of reactions; null until it says it. */
     @Volatile var reactionNotes: TdApi.ReactionNotificationSettings? = null
+
+    /** What Telegram suggests the person does with the account (a password, a number to check, a photo), as it says it; the ones about a paid plan are left out. */
+    private val _suggested = MutableStateFlow<List<TdApi.SuggestedAction>>(emptyList())
+    val suggested: StateFlow<List<TdApi.SuggestedAction>> = _suggested.asStateFlow()
+
+    /** The choices of the account about saving pictures and videos to the gallery by themselves (kept by Telegram on the server). Null until it says. */
+    @Volatile var autosave: TdApi.AutosaveSettings? = null
+
+    /** Writes a picture or video to the gallery: the file, its name, whether it is a video. Set by whoever builds the store; null: nothing is written. */
+    @Volatile var saveGallery: ((java.io.File, String, Boolean) -> Unit)? = null
+    private val autosaving = HashMap<Int, Boolean>()
     private val pending = LinkedHashMap<Pair<Long, Long>, TdApi.Message>()
     private var keyboardMessage: TdApi.Message? = null
     private val liveExpected = HashMap<Pair<Long, Long>, Long>()
@@ -298,7 +309,11 @@ class TgStore(
     fun start() {
         loadMore(false); loadMore(true)
         scope.launch { (call(TdApi.GetMe()) as? TdApi.User)?.let { u -> synchronized(lock) { meId = u.id; users[u.id] = u; publish() } } }
+        scope.launch { (call(TdApi.GetAutosaveSettings()) as? TdApi.AutosaveSettings)?.let { autosave = it } }
     }
+
+    private fun suggestible(a: TdApi.SuggestedAction) = a is TdApi.SuggestedActionCheckPassword || a is TdApi.SuggestedActionCheckPhoneNumber || a is TdApi.SuggestedActionSetPassword ||
+        a is TdApi.SuggestedActionEnableArchiveAndMuteNewChats || a is TdApi.SuggestedActionSetBirthdate || a is TdApi.SuggestedActionSetProfilePhoto || a is TdApi.SuggestedActionSetLoginEmailAddress
 
     private fun isSaved(c: TdApi.Chat?) = meId != 0L && (c?.type as? TdApi.ChatTypePrivate)?.userId == meId
 
@@ -518,6 +533,14 @@ class TgStore(
             is TdApi.UpdateMessageMentionRead -> { chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount }; if (u.chatId == openId) msgs[u.messageId]?.containsUnreadMention = false; publish() }
             is TdApi.UpdateChatUnreadReactionCount -> chat(u.chatId)?.let { it.unreadReactionCount = u.unreadReactionCount; publish() }
             is TdApi.UpdateReactionNotificationSettings -> reactionNotes = u.notificationSettings
+            is TdApi.UpdateSuggestedActions -> _suggested.value = (_suggested.value.filter { a -> u.removedActions.orEmpty().none { r -> r.javaClass == a.javaClass && (r as? TdApi.SuggestedActionCustom)?.name == (a as? TdApi.SuggestedActionCustom)?.name } } + u.addedActions.orEmpty()).filter(::suggestible)
+            is TdApi.UpdateAutosaveSettings -> autosave?.let { a -> when (val sc = u.scope) {
+                is TdApi.AutosaveSettingsScopePrivateChats -> a.privateChatSettings = u.settings
+                is TdApi.AutosaveSettingsScopeGroupChats -> a.groupSettings = u.settings
+                is TdApi.AutosaveSettingsScopeChannelChats -> a.channelSettings = u.settings
+                is TdApi.AutosaveSettingsScopeChat -> a.exceptions = a.exceptions.orEmpty().filter { it.chatId != sc.chatId }.plus(TdApi.AutosaveSettingsException(sc.chatId, u.settings)).toTypedArray()
+                else -> Unit
+            } }
             is TdApi.UpdateDefaultReactionType -> (u.reactionType as? TdApi.ReactionTypeEmoji)?.let { defaultReaction = it.emoji }
             is TdApi.UpdateChatReplyMarkup -> chat(u.chatId)?.let {
                 it.replyMarkupMessageId = u.replyMarkupMessage?.id ?: 0L
@@ -1066,6 +1089,7 @@ class TgStore(
     private fun maybeKeep(f: TdApi.File) {
         val l = f.local ?: return
         if (!l.isDownloadingCompleted || l.path.isNullOrEmpty()) return
+        if (f.id in autosaving) autosaved(f.id, l.path)
         keepWhole(f.id, l.path)
     }
 
@@ -1212,6 +1236,7 @@ class TgStore(
         val limit = autoLimitFor(data, auto(), net(), chatClassOf(kind), media)
         register(m.chatId, media)
         autoFilesFor(media, limit).forEach { download(it.id, 1, manual = false) }
+        autosaveOf(m, media, kind)
         // A favorite chat with the smart download on: big files wait in the queue and start when the phone is on Wi-Fi and charging.
         if (data.smart && m.chatId in data.favorites && (media is TgMedia.Clip || media is TgMedia.Doc || media is TgMedia.Audio)) {
             val f = when (media) { is TgMedia.Clip -> media.file; is TgMedia.Doc -> media.file; is TgMedia.Audio -> media.file; else -> null }
@@ -1221,6 +1246,33 @@ class TgStore(
                 pump()
             }
         }
+    }
+
+    /** The rule of the account for this chat: the exception of the chat, else the one of its kind. */
+    private fun autosaveRule(chatId: Long, kind: TgChatKind): TdApi.ScopeAutosaveSettings? {
+        val a = autosave ?: return null
+        return a.exceptions.orEmpty().firstOrNull { it.chatId == chatId }?.settings ?: when (kind) { TgChatKind.Group -> a.groupSettings; TgChatKind.Channel -> a.channelSettings; else -> a.privateChatSettings }
+    }
+
+    /** A picture or video that came in and the account wants in the gallery: its big file comes down (a video only up to the size chosen) and is written when whole. */
+    private fun autosaveOf(m: TdApi.Message, media: TgMedia, kind: TgChatKind) {
+        val rule = autosaveRule(m.chatId, kind) ?: return
+        if (protectedOf(chats[m.chatId])) return
+        val (f, video) = when {
+            media is TgMedia.Photo && rule.autosavePhotos -> media.full()?.file to false
+            media is TgMedia.Clip && rule.autosaveVideos && media.kind == ClipKind.Video && (rule.maxVideoFileSize <= 0 || media.file.size <= rule.maxVideoFileSize) -> media.file to true
+            else -> return
+        }
+        if (f == null) return
+        autosaving[f.id] = video
+        if (f.done && f.path != null) autosaved(f.id, f.path) else if (!f.loading) download(f.id, 1, manual = false)
+    }
+
+    private fun autosaved(id: Int, path: String) {
+        val video = autosaving.remove(id) ?: return
+        val save = saveGallery ?: return
+        val name = fileInfo[id]?.name ?: if (video) "video" else "photo"
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { save(java.io.File(path), name, video) } }
     }
 
     // ---- gallery

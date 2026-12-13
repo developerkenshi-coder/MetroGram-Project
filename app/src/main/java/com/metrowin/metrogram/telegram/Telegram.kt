@@ -173,6 +173,8 @@ object Telegram {
             current = sess
             sess.store.serviceText = { code, args -> TgServiceText.of(app, code, args) }
             sess.store.ghost = { TgSafe.ghost }
+            // The pictures and videos the account wants in the gallery (its choice is kept by Telegram; off until the person turns it on).
+            sess.store.saveGallery = { file, name, video -> TgOut.saveToGallery(app, file, name, if (video) "video/mp4" else "image/jpeg") }
             // What the person downloads is also copied into Downloads/Media MetroGram, with a line to say so.
             sess.store.saveDownload = { file, name ->
                 if (TgOut.saveToDownloads(app, file, name, "")) android.os.Handler(android.os.Looper.getMainLooper()).post { android.widget.Toast.makeText(app, app.getString(R.string.tg_saved_downloads), android.widget.Toast.LENGTH_SHORT).show() }
