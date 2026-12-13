@@ -111,4 +111,83 @@ class TgGroupToolsTest {
         assertEquals(listOf("🔥"), reactionsOf(chatOf(1, "A").apply { availableReactions = reactionsToTd(listOf("🔥"), 2) }))
         assertEquals(emptyList<String>(), reactionsOf(chatOf(1, "A").apply { availableReactions = reactionsToTd(emptyList(), 1) }))
     }
+
+    // ---- lot L17: forum, upgrade, idle and public chats, links, topics
+
+    private fun row(id: Int, pinned: Boolean) = TgTopicRow(id, "T$id", 0, false, pinned, null, 0)
+
+    @Test
+    fun theOwnerOfAGroupMayTurnTopicsOnAndOffAndNobodyElse() = runBlocking {
+        supergroup(5, owner(), channel = false) { hasForumTabs = true }
+        assertEquals(false, tools.load(5)!!.forum)
+        assertTrue(tools.setForum(5, true))
+        val f = all<TdApi.ToggleSupergroupIsForum>().single()
+        assertTrue(f.isForum); assertTrue(f.hasForumTabs)
+        supergroup(6, admin(), channel = false); assertNull(tools.load(6)!!.forum)
+        supergroup(7, owner(), channel = true); assertNull(tools.load(7)!!.forum)
+    }
+
+    @Test
+    fun onlyTheOwnerOfASmallGroupMakesItASupergroup() = runBlocking {
+        store.onUpdate(TdApi.UpdateBasicGroup(TdApi.BasicGroup().apply { id = 3; status = owner() }))
+        store.onUpdate(TdApi.UpdateNewChat(chatOf(3, "Small", type = TdApi.ChatTypeBasicGroup(3))))
+        answer = { f -> if (f is TdApi.UpgradeBasicGroupChatToSupergroupChat) chatOf(30, "Small", type = TdApi.ChatTypeSupergroup(30, false)) else TdApi.Ok() }
+        assertEquals(30L, tools.upgrade(3))
+        assertEquals(1, all<TdApi.UpgradeBasicGroupChatToSupergroupChat>().size)
+        store.onUpdate(TdApi.UpdateBasicGroup(TdApi.BasicGroup().apply { id = 4; status = admin() }))
+        store.onUpdate(TdApi.UpdateNewChat(chatOf(4, "Other", type = TdApi.ChatTypeBasicGroup(4))))
+        assertNull(tools.upgrade(4))
+        assertEquals(1, all<TdApi.UpgradeBasicGroupChatToSupergroupChat>().size) // no second call
+    }
+
+    @Test
+    fun idleAndPublicChatsAreListedWithTheirTitles() = runBlocking {
+        store.onUpdate(TdApi.UpdateNewChat(chatOf(8, "Idle one")))
+        store.onUpdate(TdApi.UpdateNewChat(chatOf(9, "Public one")))
+        answer = { f ->
+            when (f) {
+                is TdApi.GetInactiveSupergroupChats -> TdApi.Chats(1, longArrayOf(8))
+                is TdApi.GetCreatedPublicChats -> TdApi.Chats(1, longArrayOf(9))
+                else -> TdApi.Ok()
+            }
+        }
+        assertEquals(listOf(8L to "Idle one"), tools.inactive())
+        assertEquals(listOf(9L to "Public one"), tools.publicOnes())
+        assertTrue(all<TdApi.GetCreatedPublicChats>().single().type is TdApi.PublicChatTypeHasUsername)
+    }
+
+    @Test
+    fun aPinnedTopicMovesOneStepAmongThePinnedOnes() {
+        val t = listOf(row(1, true), row(2, true), row(3, true), row(4, false))
+        assertEquals(listOf(2, 1, 3), pinnedMoved(t, 1, up = false))
+        assertEquals(listOf(1, 3, 2), pinnedMoved(t, 3, up = true))
+        assertNull(pinnedMoved(t, 1, up = true)); assertNull(pinnedMoved(t, 3, up = false))
+        assertNull(pinnedMoved(t, 4, up = true)) // not pinned
+    }
+
+    @Test
+    fun topicsArePinnedMovedAndDeletedWithTheirOwnCalls() = runBlocking {
+        val org = TgOrganize(store)
+        assertTrue(org.pinTopic(5, 2, true)); assertTrue(all<TdApi.ToggleForumTopicIsPinned>().single().isPinned)
+        assertTrue(org.movePinned(5, listOf(row(1, true), row(2, true)), 2, up = true))
+        assertEquals(listOf(2, 1), all<TdApi.SetPinnedForumTopics>().single().forumTopicIds.toList())
+        assertFalse(org.movePinned(5, listOf(row(1, true)), 1, up = true)); assertEquals(1, all<TdApi.SetPinnedForumTopics>().size)
+        assertTrue(org.deleteTopic(5, 2)); assertEquals(2, all<TdApi.DeleteForumTopic>().single().forumTopicId)
+    }
+
+    @Test
+    fun aLinkIsEditedWhoJoinedIsListedAndRevokedOnesGoForGood() = runBlocking {
+        supergroup(5, owner(), channel = false)
+        val admin = TgAdmin(store) { 1_000_000L }
+        assertTrue(admin.editInvite(5, "https://t.me/+x", " Name ", 3600, 10, false))
+        val e = all<TdApi.EditChatInviteLink>().single()
+        assertEquals("Name", e.name); assertEquals(1000 + 3600, e.expirationDate); assertEquals(10, e.memberLimit); assertFalse(e.createsJoinRequest)
+        assertTrue(admin.editInvite(5, "https://t.me/+x", "", 0, 10, true)); assertEquals(0, all<TdApi.EditChatInviteLink>().last().memberLimit) // a request has no limit
+        store.onUpdate(TdApi.UpdateUser(TdApi.User().apply { id = 11; firstName = "Ada"; lastName = "L" }))
+        answer = { f -> if (f is TdApi.GetChatInviteLinkMembers) TdApi.ChatInviteLinkMembers(1, arrayOf(TdApi.ChatInviteLinkMember(11, 500, false, 0))) else TdApi.Ok() }
+        assertEquals(listOf("Ada L" to 500), admin.linkMembers(5, "https://t.me/+x"))
+        assertTrue(admin.deleteRevoked(5)); assertEquals(1, all<TdApi.DeleteAllRevokedChatInviteLinks>().size)
+        supergroup(6, TdApi.ChatMemberStatusMember(0), channel = false)
+        assertFalse(admin.editInvite(6, "l", "", 0, 0, false)); assertFalse(admin.deleteRevoked(6)); assertTrue(admin.linkMembers(6, "l").isEmpty())
+    }
 }

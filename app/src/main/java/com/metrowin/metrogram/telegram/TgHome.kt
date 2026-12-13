@@ -160,7 +160,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         is TgRoute.Info -> Over { TgInfoPage(r.id, s, onBack = { set(stack.dropLast(1)) }, onMembers = { push(TgRoute.Members(r.id)) }, onOpen = ::jump, onGone = { set(emptyList()) }, onTimeline = { push(TgRoute.Timeline(r.id)) }, onFind = { push(TgRoute.Find(r.id)) }, onRoute = ::push) }
                         is TgRoute.Members -> TgMembersPage(r.id, s, onOpen = ::jump)
                         is TgRoute.Topics -> TgTopicsPage(r.id, s, onPick = { t -> push(TgRoute.Chat(r.id, TgTopic.Forum(t))) }, onInfo = { push(TgRoute.Info(r.id)) })
-                        TgRoute.New -> TgCreatePage(s, onDone = ::jump)
+                        TgRoute.New -> TgCreatePage(s, onDone = ::jump, onMine = { push(TgRoute.GroupsMine) })
                         TgRoute.Notify -> NotifyPage(onCalm = { push(TgRoute.Calm) }, onMore = { push(TgRoute.NotifyMore) })
                         TgRoute.NotifyMore -> Over { TgNotifyMorePage(s, onOpen = ::jump) }
                         TgRoute.Calm -> CalmPage(s.store.local, nameOf = { id -> s.store.chatOf(id)?.title ?: s.store.nameOf(id) })
@@ -204,6 +204,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         is TgRoute.Requests -> TgRequestsPage(r.id, s)
                         is TgRoute.EventLog -> TgEventLogPage(r.id, s)
                         is TgRoute.GroupEdit -> TgGroupEditPage(r.id, s)
+                        TgRoute.GroupsMine -> TgGroupsMinePage(s, onOpen = ::jump)
                         is TgRoute.Stats -> Over { TgStatsPage(r.id, s) }
                         is TgRoute.Find -> TgFindPage(r.id, s, onDay = { d -> push(TgRoute.Timeline(r.id, d.toEpochDay())) })
                     }

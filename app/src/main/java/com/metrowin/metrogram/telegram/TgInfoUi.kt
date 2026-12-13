@@ -122,7 +122,7 @@ internal fun Choice(text: String, on: Boolean, tag: String, modifier: Modifier =
     ) { MetroText(text, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
 }
 
-private enum class Ask { Clear, ClearBoth, Leave, Block, Revoke, Secret }
+private enum class Ask { Clear, ClearBoth, Leave, Block, Revoke, Secret, DropRevoked, Upgrade }
 
 /**
  * The page of information of a chat (a tap on its title): the photo, name, description, link, the number of members, the notifications, what is shared,
@@ -143,6 +143,8 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
     var invites by remember { mutableStateOf<List<TgInvite>?>(null) }
     var revoking by remember { mutableStateOf<String?>(null) }
     var newLink by remember { mutableStateOf(false) }
+    var editLink by remember { mutableStateOf<TgInvite?>(null) }
+    var whoLink by remember { mutableStateOf<String?>(null) }
     var reportOpen by remember { mutableStateOf(false) }
     var purge by remember { mutableStateOf(false) }
     var sharedItems by remember(chatId) { mutableStateOf<List<TgBubble>>(emptyList()) }
@@ -272,6 +274,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
             }
             MetroButton(stringResource(R.string.tg_a_link_new), Modifier.fillMaxWidth().testTag("tg:invite:newlimits")) { newLink = true }
             MetroButton(stringResource(R.string.tg_g_invite_list), Modifier.fillMaxWidth().testTag("tg:invite:list")) { scope.launch { invites = s.info.invites(chatId) } }
+            MetroButton(stringResource(R.string.tg_l17_drop_revoked), Modifier.fillMaxWidth().testTag("tg:invite:droprevoked"), ButtonRole.Danger) { ask = Ask.DropRevoked }
             invites?.forEach { i ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("tg:invite:item")) {
                     MetroText(i.link, size = 14.sp, weight = FontWeight.Normal, maxLines = 1)
@@ -280,6 +283,10 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
                     if (!i.revoked) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MetroButton(stringResource(R.string.tg_g_copy), Modifier.weight(1f)) { copy(context, i.link, sensitive = true) }
                         MetroButton(stringResource(R.string.tg_g_revoke), Modifier.weight(1f).testTag("tg:invite:revoke"), ButtonRole.Danger) { revoking = i.link; ask = Ask.Revoke }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!i.revoked) MetroButton(stringResource(R.string.tg_l17_link_edit), Modifier.weight(1f).testTag("tg:invite:edit")) { editLink = i }
+                        if (i.members > 0) MetroButton(stringResource(R.string.tg_l17_who), Modifier.weight(1f).testTag("tg:invite:who")) { whoLink = i.link }
                     }
                 }
             }
@@ -296,6 +303,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
         MetroButton(stringResource(R.string.tg_g_clear), Modifier.fillMaxWidth().testTag("tg:info:clear"), ButtonRole.Danger) { ask = Ask.Clear }
         // In a private chat Telegram lets the history go from both phones; in a group an administrator may delete what was written in a period.
         if (d.kind == TgChatKind.Private && s.store.chatOf(chatId)?.canBeDeletedForAllUsers == true) MetroButton(stringResource(R.string.tg_l11_clear_both), Modifier.fillMaxWidth().testTag("tg:info:clearboth"), ButtonRole.Danger) { ask = Ask.ClearBoth }
+        if (d.kind == TgChatKind.Group && !d.supergroup && d.rights.role == TgRole.Owner) MetroButton(stringResource(R.string.tg_l17_upgrade), Modifier.fillMaxWidth().testTag("tg:info:upgrade")) { ask = Ask.Upgrade }
         if (d.kind == TgChatKind.Group && d.rights.canDelete) MetroButton(stringResource(R.string.tg_l11_purge), Modifier.fillMaxWidth().testTag("tg:info:purge"), ButtonRole.Danger) { purge = true }
         if (d.rights.member || d.kind == TgChatKind.Private || d.kind == TgChatKind.Secret) {
             MetroButton(
@@ -309,6 +317,8 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
     if (reportOpen) ReportDialog(chatId, emptyList(), s) { reportOpen = false }
     if (purge) PurgeDialog(chatId, s) { purge = false }
     if (newLink) NewLinkDialog(chatId, s, { newLink = false }) { newLink = false; scope.launch { invites = s.info.invites(chatId) } }
+    editLink?.let { l -> NewLinkDialog(chatId, s, { editLink = null }, edit = l) { editLink = null; scope.launch { invites = s.info.invites(chatId) } } }
+    whoLink?.let { l -> LinkMembersDialog(chatId, l, s) { whoLink = null } }
     val shownAsk = ask
     if (shownAsk != null && d != null) {
         val close = { ask = null }
@@ -324,6 +334,8 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
                 stringResource(R.string.tg_sc_start_title), stringResource(R.string.tg_sc_start_text), stringResource(R.string.tg_sc_start_go), "tg:ask",
                 { close(); scope.launch { s.secret.start(d.userId)?.let(onOpen) } }, close,
             )
+            Ask.DropRevoked -> ConfirmDialog(stringResource(R.string.tg_l17_drop_revoked), stringResource(R.string.tg_l17_drop_revoked_text), stringResource(R.string.tg_l17_drop_revoked), "tg:ask", { close(); scope.launch { s.admin.deleteRevoked(chatId) } }, close)
+            Ask.Upgrade -> ConfirmDialog(stringResource(R.string.tg_l17_upgrade), stringResource(R.string.tg_l17_upgrade_text), stringResource(R.string.tg_l17_upgrade), "tg:ask", { close(); scope.launch { s.groups.upgrade(chatId)?.let(onOpen) } }, close)
             Ask.Revoke -> ConfirmDialog(
                 stringResource(R.string.tg_g_revoke), stringResource(R.string.tg_g_revoke_text), stringResource(R.string.tg_g_revoke), "tg:ask",
                 { val l = revoking; close(); scope.launch { if (l != null && s.info.revokeInvite(chatId, l)) invites = s.info.invites(chatId) } }, close,

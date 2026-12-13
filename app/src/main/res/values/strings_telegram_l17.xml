@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l17_forum">Topics: split the group into topics</string>
+    <string name="tg_l17_who">Who joined</string>
+    <string name="tg_l17_who_none">Nobody joined with this link yet.</string>
+    <string name="tg_l17_mine_title">My public chats</string>
+    <string name="tg_l17_mine_btn">Public and idle chats</string>
+    <string name="tg_l17_public">Public chats that you created</string>
+    <string name="tg_l17_idle">Idle chats</string>
+    <string name="tg_l17_idle_note">The groups and channels where you have been idle the longest. Leave some to make room when Telegram says you reached the limit.</string>
+    <string name="tg_l17_none">None.</string>
+    <string name="tg_l17_pin">Pin the topic</string>
+    <string name="tg_l17_unpin">Unpin the topic</string>
+    <string name="tg_l17_up">Move up</string>
+    <string name="tg_l17_down">Move down</string>
+    <string name="tg_l17_topic_delete">Delete the topic</string>
+    <string name="tg_l17_topic_delete_text">Delete the topic \"%s\" and every message in it? This cannot be undone.</string>
+    <string name="tg_l17_link_edit">Edit</string>
+    <string name="tg_l17_link_save">Save the link</string>
+    <string name="tg_l17_drop_revoked">Delete revoked links</string>
+    <string name="tg_l17_drop_revoked_text">Every link of yours that was revoked is deleted for good. This cannot be undone.</string>
+    <string name="tg_l17_upgrade">Make a supergroup</string>
+    <string name="tg_l17_upgrade_text">The group becomes a supergroup, which holds more members and has more tools. This cannot be undone.</string>
+</resources>

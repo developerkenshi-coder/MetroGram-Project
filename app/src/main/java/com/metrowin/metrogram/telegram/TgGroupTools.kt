@@ -12,6 +12,8 @@ data class TgGroupEdit(
     val joinToSend: Boolean? = null, val locked: Boolean? = null, val history: Boolean? = null, val reactions: List<String>? = null,
     /** The group that holds the comments of a channel (0 none); null when the chat is not a channel the person may change. */
     val discussion: Long? = null,
+    /** Topics (a forum) on or off: only for the owner of a group. */
+    val forum: Boolean? = null,
 )
 
 /** The reactions a chat may allow from this page: the common ones, as Telegram's own clients list first. */
@@ -70,6 +72,7 @@ class TgGroupTools(private val store: TgStore) {
                     history = (full?.isAllHistoryAvailable == true).takeIf { r.canChangeInfo && !sg.isChannel && !isPublic },
                     reactions = reactionsOf(c).takeIf { r.canChangeInfo },
                     discussion = (full?.linkedChatId ?: 0L).takeIf { sg.isChannel && r.canChangeInfo },
+                    forum = sg.isForum.takeIf { owner && !sg.isChannel },
                 )
             }
             else -> null
@@ -110,11 +113,30 @@ class TgGroupTools(private val store: TgStore) {
         return ok(TdApi.SetChatAvailableReactions(chatId, reactionsToTd(emojis, max.coerceAtLeast(1))))
     }
 
-    /** The groups the channel may take for its comments: (chat, title). */
-    suspend fun discussionChoices(): List<Pair<Long, String>> {
-        val r = call(TdApi.GetSuitableDiscussionChats()).also(store::failed) as? TdApi.Chats ?: return emptyList()
-        return r.chatIds.map { id -> id to ((store.chatOf(id) ?: (call(TdApi.GetChat(id)) as? TdApi.Chat)?.also(store::knowChat))?.title.orEmpty()) }
+    /** Topics on or off (idea 94); the tabs and the side list of a forum stay as the group has them. */
+    suspend fun setForum(chatId: Long, on: Boolean): Boolean {
+        val id = supergroupId(chatId).takeIf { it != 0L } ?: return false
+        val sg = store.supergroupOf(id)
+        return ok(TdApi.ToggleSupergroupIsForum(id, on, sg?.hasForumTabs == true, sg?.hasForumSidebar == true))
     }
+
+    /** A small group becomes a supergroup (idea 91): its owner only, and it cannot be undone. The new chat, or null. */
+    suspend fun upgrade(chatId: Long): Long? {
+        if (store.chatOf(chatId)?.type !is TdApi.ChatTypeBasicGroup || store.rightsIn(chatId).role != TgRole.Owner) return null
+        return (call(TdApi.UpgradeBasicGroupChatToSupergroupChat(chatId)).also(store::failed) as? TdApi.Chat)?.also(store::knowChat)?.id
+    }
+
+    private suspend fun titled(r: TdApi.Object): List<Pair<Long, String>> =
+        (r as? TdApi.Chats)?.chatIds?.toList().orEmpty().map { id -> id to ((store.chatOf(id) ?: (call(TdApi.GetChat(id)) as? TdApi.Chat)?.also(store::knowChat))?.title.orEmpty()) }
+
+    /** The groups and channels where this account has been idle the longest (idea 92): the ones to leave when Telegram says the limit is reached. */
+    suspend fun inactive(): List<Pair<Long, String>> = titled(call(TdApi.GetInactiveSupergroupChats()).also(store::failed))
+
+    /** The public chats of this account (idea 93): each holds a public name that Telegram counts against a limit. */
+    suspend fun publicOnes(): List<Pair<Long, String>> = titled(call(TdApi.GetCreatedPublicChats(TdApi.PublicChatTypeHasUsername())).also(store::failed))
+
+    /** The groups the channel may take for its comments: (chat, title). */
+    suspend fun discussionChoices(): List<Pair<Long, String>> = titled(call(TdApi.GetSuitableDiscussionChats()).also(store::failed))
 
     /** Links the group [groupId] to the channel for its comments; 0 takes the link away. */
     suspend fun setDiscussion(chatId: Long, groupId: Long): Boolean = ok(TdApi.SetChatDiscussionGroup(chatId, groupId))

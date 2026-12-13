@@ -4,6 +4,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.metrowin.metrogram.ui.ButtonRole
+import com.metrowin.metrogram.ui.DialogFrame
+import com.metrowin.metrogram.ui.LocalMetroColors
+import com.metrowin.metrogram.ui.MetroText
+import com.metrowin.metrogram.ui.metroPress
+import com.metrowin.metrogram.ui.whenText
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -70,7 +82,7 @@ internal fun TgGroupEditPage(chatId: Long, s: TgSession) {
                 PermRow(R.string.tg_a_p_pin, p.pin, "pin") { set(p.copy(pin = it)) }
                 PermRow(R.string.tg_a_p_info, p.info, "info") { set(p.copy(info = it)) }
             }
-            val any = listOf(x.sign, x.hidden, x.antispam, x.byRequest, x.joinToSend, x.history, x.locked).any { it != null }
+            val any = listOf(x.sign, x.hidden, x.antispam, x.byRequest, x.joinToSend, x.history, x.locked, x.forum).any { it != null }
             if (any) PageNote(stringResource(R.string.tg_l16_switches), Modifier.padding(top = 6.dp))
             Flip(R.string.tg_l16_sign, x.sign, "sign") { v -> change { s.groups.setSign(chatId, v) } }
             Flip(R.string.tg_l16_hidden, x.hidden, "hidden") { v -> change { s.groups.setHidden(chatId, v) } }
@@ -79,6 +91,7 @@ internal fun TgGroupEditPage(chatId: Long, s: TgSession) {
             Flip(R.string.tg_l16_jointosend, x.joinToSend, "jointosend") { v -> change { s.groups.setJoinToSend(chatId, v) } }
             Flip(R.string.tg_l16_history, x.history, "history") { v -> change { s.groups.setHistory(chatId, v) } }
             Flip(R.string.tg_l16_locked, x.locked, "locked") { v -> change { s.groups.setLocked(chatId, v) } }
+            Flip(R.string.tg_l17_forum, x.forum, "forum") { v -> change { s.groups.setForum(chatId, v) } }
             if (x.canInfo) {
                 PageNote(stringResource(R.string.tg_l16_reactions), Modifier.padding(top = 6.dp))
                 val r = x.reactions
@@ -107,4 +120,54 @@ internal fun TgGroupEditPage(chatId: Long, s: TgSession) {
 @Composable
 private fun ColumnScope.Flip(label: Int, on: Boolean?, tag: String, set: (Boolean) -> Unit) {
     if (on != null) PermRow(label, on, "ge:$tag") { set(it) }
+}
+
+/** Who came in through a link of invitation and when (idea 89). */
+@Composable
+internal fun LinkMembersDialog(chatId: Long, link: String, s: TgSession, onClose: () -> Unit) {
+    var list by remember { mutableStateOf<List<Pair<String, Int>>?>(null) }
+    LaunchedEffect(link) { list = s.admin.linkMembers(chatId, link) }
+    DialogFrame(onClose, title = stringResource(R.string.tg_l17_who)) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val l = list
+            if (l == null) PageNote(stringResource(R.string.tg_g_loading))
+            else if (l.isEmpty()) PageNote(stringResource(R.string.tg_l17_who_none), Modifier.testTag("tg:linkwho:empty"))
+            else l.forEach { (name, date) ->
+                Column(Modifier.fillMaxWidth().testTag("tg:linkwho:item")) {
+                    MetroText(name, size = 16.sp, weight = FontWeight.Normal, maxLines = 1)
+                    MetroText(whenText(date * 1000L), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
+                }
+            }
+        }
+    }
+}
+
+/** The public chats of this account and the idle ones, which can be left to make room (ideas 92 and 93). A touch on a line opens the chat. */
+@Composable
+internal fun TgGroupsMinePage(s: TgSession, onOpen: (Long) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var open by remember { mutableStateOf<List<Pair<Long, String>>?>(null) }
+    var idle by remember { mutableStateOf<List<Pair<Long, String>>?>(null) }
+    var leaving by remember { mutableStateOf<Pair<Long, String>?>(null) }
+    LaunchedEffect(Unit) { open = s.groups.publicOnes(); idle = s.groups.inactive() }
+    AccountPage(R.string.tg_l17_mine_title, "tg:mine") {
+        NoticeLine(s.store)
+        PageNote(stringResource(R.string.tg_l17_public))
+        open.let { l -> if (l == null) PageNote(stringResource(R.string.tg_g_loading)) else if (l.isEmpty()) PageNote(stringResource(R.string.tg_l17_none), Modifier.testTag("tg:mine:public:none")) else l.forEach { (id, name) ->
+            MetroText(name, Modifier.fillMaxWidth().metroPress(onClick = { onOpen(id) }).padding(vertical = 6.dp).testTag("tg:mine:public"), size = 18.sp, weight = FontWeight.Normal, maxLines = 1)
+        } }
+        PageNote(stringResource(R.string.tg_l17_idle), Modifier.padding(top = 6.dp))
+        PageNote(stringResource(R.string.tg_l17_idle_note))
+        idle.let { l -> if (l == null) PageNote(stringResource(R.string.tg_g_loading)) else if (l.isEmpty()) PageNote(stringResource(R.string.tg_l17_none), Modifier.testTag("tg:mine:idle:none")) else l.forEach { c ->
+            Row(Modifier.fillMaxWidth().testTag("tg:mine:idle"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetroText(c.second, Modifier.weight(1f).metroPress(onClick = { onOpen(c.first) }).padding(vertical = 6.dp), size = 18.sp, weight = FontWeight.Normal, maxLines = 1)
+                MetroButton(stringResource(R.string.tg_g_leave), Modifier.testTag("tg:mine:leave"), ButtonRole.Danger) { leaving = c }
+            }
+        } }
+    }
+    leaving?.let { c ->
+        val close = { leaving = null }
+        ConfirmDialog(stringResource(R.string.tg_g_leave_title), stringResource(R.string.tg_g_leave_text), stringResource(R.string.tg_g_leave_yes), "tg:ask",
+            { close(); scope.launch { if (s.info.leave(c.first)) idle = idle?.filter { it.first != c.first } } }, close)
+    }
 }

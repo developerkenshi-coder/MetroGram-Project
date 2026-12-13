@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l17_forum">Argomenti: dividi il gruppo in argomenti</string>
+    <string name="tg_l17_who">Chi è entrato</string>
+    <string name="tg_l17_who_none">Con questo link non è ancora entrato nessuno.</string>
+    <string name="tg_l17_mine_title">Le mie chat pubbliche</string>
+    <string name="tg_l17_mine_btn">Chat pubbliche e inattive</string>
+    <string name="tg_l17_public">Chat pubbliche che hai creato</string>
+    <string name="tg_l17_idle">Chat inattive</string>
+    <string name="tg_l17_idle_note">I gruppi e i canali dove sei inattivo da più tempo. Lasciane qualcuno per far posto quando Telegram dice che hai raggiunto il limite.</string>
+    <string name="tg_l17_none">Nessuna.</string>
+    <string name="tg_l17_pin">Fissa l\'argomento</string>
+    <string name="tg_l17_unpin">Stacca l\'argomento</string>
+    <string name="tg_l17_up">Sposta su</string>
+    <string name="tg_l17_down">Sposta giù</string>
+    <string name="tg_l17_topic_delete">Elimina l\'argomento</string>
+    <string name="tg_l17_topic_delete_text">Eliminare l\'argomento \"%s\" e tutti i suoi messaggi? Non si può annullare.</string>
+    <string name="tg_l17_link_edit">Modifica</string>
+    <string name="tg_l17_link_save">Salva il link</string>
+    <string name="tg_l17_drop_revoked">Elimina i link revocati</string>
+    <string name="tg_l17_drop_revoked_text">Tutti i tuoi link revocati vengono eliminati per sempre. Non si può annullare.</string>
+    <string name="tg_l17_upgrade">Trasforma in supergruppo</string>
+    <string name="tg_l17_upgrade_text">Il gruppo diventa un supergruppo, che tiene più membri e ha più strumenti. Non si può annullare.</string>
+</resources>

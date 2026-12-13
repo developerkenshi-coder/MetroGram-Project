@@ -161,30 +161,35 @@ internal fun SendAsDialog(chatId: Long, s: TgSession, onClose: () -> Unit) {
 
 /** A new link of invitation with a time and a limit, or one that asks for approval. The link goes to the clipboard, marked sensitive, as the others do. */
 @Composable
-internal fun NewLinkDialog(chatId: Long, s: TgSession, onClose: () -> Unit, onMade: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var expire by remember { mutableIntStateOf(0) }
-    var limit by remember { mutableIntStateOf(0) }
-    var approve by remember { mutableStateOf(false) }
+internal fun NewLinkDialog(chatId: Long, s: TgSession, onClose: () -> Unit, edit: TgInvite? = null, onMade: () -> Unit) {
+    // Editing: the time left counts from now, so the link keeps what it had unless a choice is touched.
+    val left = edit?.expires?.let { it - (System.currentTimeMillis() / 1000).toInt() }?.takeIf { it > 0 } ?: 0
+    var name by remember { mutableStateOf(edit?.name.orEmpty()) }
+    var expire by remember { mutableIntStateOf(left) }
+    var limit by remember { mutableIntStateOf(edit?.limit ?: 0) }
+    var approve by remember { mutableStateOf(edit?.request == true) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    DialogFrame(onClose, title = stringResource(R.string.tg_a_link_title)) {
+    DialogFrame(onClose, title = stringResource(if (edit == null) R.string.tg_a_link_title else R.string.tg_l17_link_edit)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NoticeLine(s.store)
             MetroTextField(name, { name = it.take(TgAdmin.MAX_LINK_NAME) }, stringResource(R.string.tg_a_link_name), Modifier.testTag("tg:newlink:name"))
             PageNote(stringResource(R.string.tg_a_link_expire))
-            ChoiceRows(TgAdminChoices.linkExpire, expire, "tg:newlink:expire", R.string.tg_a_t_never, perRow = 4) { expire = it }
+            ChoiceRows(TgAdminChoices.linkExpire + listOfNotNull(left.takeIf { it > 0 }), expire, "tg:newlink:expire", R.string.tg_a_t_never, perRow = 4) { expire = it }
             Choice(stringResource(R.string.tg_a_link_approve), approve, "tg:newlink:approve", Modifier.fillMaxWidth()) { approve = !approve }
             if (!approve) {
                 PageNote(stringResource(R.string.tg_a_link_limit))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TgAdminChoices.linkLimit.forEach { v ->
+                    (TgAdminChoices.linkLimit + listOfNotNull(limit.takeIf { it > 0 && it !in TgAdminChoices.linkLimit })).forEach { v ->
                         Choice(if (v == 0) stringResource(R.string.tg_a_t_never) else stringResource(R.string.tg_a_limit_n, v), v == limit, "tg:newlink:limit:$v", Modifier.weight(1f)) { limit = v }
                     }
                 }
             }
-            MetroButton(stringResource(R.string.tg_a_link_make), Modifier.fillMaxWidth().testTag("tg:newlink:make"), ButtonRole.Primary) {
-                scope.launch { s.admin.createInvite(chatId, name, expire, limit, approve)?.let { copy(context, it, sensitive = true); onMade() } }
+            MetroButton(stringResource(if (edit == null) R.string.tg_a_link_make else R.string.tg_l17_link_save), Modifier.fillMaxWidth().testTag("tg:newlink:make"), ButtonRole.Primary) {
+                scope.launch {
+                    if (edit != null) { if (s.admin.editInvite(chatId, edit.link, name, expire, limit, approve)) onMade() }
+                    else s.admin.createInvite(chatId, name, expire, limit, approve)?.let { copy(context, it, sensitive = true); onMade() }
+                }
             }
         }
     }

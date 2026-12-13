@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l17_forum">Tópicos: dividir o grupo em tópicos</string>
+    <string name="tg_l17_who">Quem entrou</string>
+    <string name="tg_l17_who_none">Ninguém entrou ainda com esta ligação.</string>
+    <string name="tg_l17_mine_title">Os meus chats públicos</string>
+    <string name="tg_l17_mine_btn">Chats públicos e inativos</string>
+    <string name="tg_l17_public">Chats públicos que criou</string>
+    <string name="tg_l17_idle">Chats inativos</string>
+    <string name="tg_l17_idle_note">Os grupos e canais onde está inativo há mais tempo. Saia de alguns para abrir espaço quando o Telegram disser que atingiu o limite.</string>
+    <string name="tg_l17_none">Nenhum.</string>
+    <string name="tg_l17_pin">Fixar o tópico</string>
+    <string name="tg_l17_unpin">Desafixar o tópico</string>
+    <string name="tg_l17_up">Subir</string>
+    <string name="tg_l17_down">Descer</string>
+    <string name="tg_l17_topic_delete">Eliminar o tópico</string>
+    <string name="tg_l17_topic_delete_text">Eliminar o tópico \"%s\" e todas as suas mensagens? Não se pode anular.</string>
+    <string name="tg_l17_link_edit">Editar</string>
+    <string name="tg_l17_link_save">Guardar a ligação</string>
+    <string name="tg_l17_drop_revoked">Eliminar ligações revogadas</string>
+    <string name="tg_l17_drop_revoked_text">Todas as suas ligações revogadas são eliminadas para sempre. Não se pode anular.</string>
+    <string name="tg_l17_upgrade">Converter em supergrupo</string>
+    <string name="tg_l17_upgrade_text">O grupo passa a supergrupo, que comporta mais membros e tem mais ferramentas. Não se pode anular.</string>
+</resources>

@@ -89,6 +89,9 @@ sealed interface TgRoute {
     /** The page that edits a group or a channel (L16). */
     data class GroupEdit(val id: Long) : TgRoute
 
+    /** Public and idle chats of this account (L17). */
+    data object GroupsMine : TgRoute
+
     fun encode(): String = when (this) {
         is Chat -> "c:$id:" + when (topic) { null -> "n:0"; is TgTopic.Thread -> "t:${topic.id}"; is TgTopic.Forum -> "f:${topic.id}" }
         is Info -> "i:$id"
@@ -140,6 +143,7 @@ sealed interface TgRoute {
         is EventLog -> "lg:$id"
         is Stats -> "st:$id"
         is GroupEdit -> "ge:$id"
+        GroupsMine -> "gm"
     }
 
     companion object {
@@ -183,6 +187,7 @@ sealed interface TgRoute {
                 "lok" -> Look
                 "gua" -> Guard
                 "mrq" -> MsgRequests
+                "gm" -> GroupsMine
                 "tls" -> Tools
                 "bak" -> Backup
                 "xp" -> id?.let(::Export)

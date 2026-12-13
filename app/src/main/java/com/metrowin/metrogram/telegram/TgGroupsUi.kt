@@ -190,7 +190,7 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
 
 /** The page that makes a group (with the contacts picked) or a channel (private, or public with a name that Telegram says is free). */
 @Composable
-internal fun TgCreatePage(s: TgSession, onDone: (Long) -> Unit) {
+internal fun TgCreatePage(s: TgSession, onDone: (Long) -> Unit, onMine: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     var channel by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
@@ -223,6 +223,7 @@ internal fun TgCreatePage(s: TgSession, onDone: (Long) -> Unit) {
             PersonRow(c.name, c.face, null, Modifier.metroPress(onClick = { picked = if (c.id in picked) picked - c.id else picked + c.id }).testTag("tg:create:contact"), mark = c.id in picked)
         }
         item {
+            MetroButton(stringResource(R.string.tg_l17_mine_btn), Modifier.fillMaxWidth().padding(top = 16.dp).testTag("tg:create:mine"), onClick = onMine)
             MetroButton(stringResource(R.string.tg_g_create), Modifier.fillMaxWidth().padding(vertical = 16.dp).testTag("tg:create:go"), ButtonRole.Primary) {
                 if (title.isBlank() || working) return@MetroButton
                 working = true
@@ -318,6 +319,7 @@ internal fun TgTopicsPage(chatId: Long, s: TgSession, onPick: (Long) -> Unit, on
     var menu by remember { mutableStateOf<TgTopicRow?>(null) }
     // The name of a topic being made (id 0) or changed.
     var naming by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    var deleting by remember { mutableStateOf<TgTopicRow?>(null) }
     val scope = rememberCoroutineScope()
     val title = s.store.chatOf(chatId)?.title.orEmpty()
     val manage = s.store.rightsIn(chatId).canTopics
@@ -356,12 +358,24 @@ internal fun TgTopicsPage(chatId: Long, s: TgSession, onPick: (Long) -> Unit, on
                     MetroButton(stringResource(if (t.closed) R.string.tg_o_topic_reopen else R.string.tg_o_topic_close), Modifier.fillMaxWidth().testTag("tg:topic:close")) {
                         menu = null; scope.launch { if (s.organize.closeTopic(chatId, t.id, !t.closed)) reload++ }
                     }
+                    MetroButton(stringResource(if (t.pinned) R.string.tg_l17_unpin else R.string.tg_l17_pin), Modifier.fillMaxWidth().testTag("tg:topic:pin")) {
+                        menu = null; scope.launch { if (s.organize.pinTopic(chatId, t.id, !t.pinned)) reload++ }
+                    }
+                    if (t.pinned) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MetroButton(stringResource(R.string.tg_l17_up), Modifier.weight(1f).testTag("tg:topic:up")) { menu = null; scope.launch { if (s.organize.movePinned(chatId, topics.orEmpty(), t.id, true)) reload++ } }
+                        MetroButton(stringResource(R.string.tg_l17_down), Modifier.weight(1f).testTag("tg:topic:down")) { menu = null; scope.launch { if (s.organize.movePinned(chatId, topics.orEmpty(), t.id, false)) reload++ } }
+                    }
+                    MetroButton(stringResource(R.string.tg_l17_topic_delete), Modifier.fillMaxWidth().testTag("tg:topic:delete"), ButtonRole.Danger) { menu = null; deleting = t }
                 }
                 MetroButton(stringResource(if (t.muted) R.string.tg_g_mute_off else R.string.tg_o_topic_mute), Modifier.fillMaxWidth().testTag("tg:topic:mute")) {
                     menu = null; scope.launch { if (s.organize.muteTopic(chatId, t.id, !t.muted)) reload++ }
                 }
             }
         }
+    }
+    deleting?.let { t ->
+        val close = { deleting = null }
+        ConfirmDialog(stringResource(R.string.tg_l17_topic_delete), stringResource(R.string.tg_l17_topic_delete_text, t.name), stringResource(R.string.tg_l17_topic_delete), "tg:ask", { close(); scope.launch { if (s.organize.deleteTopic(chatId, t.id)) reload++ } }, close)
     }
     naming?.let { (id, start) ->
         var name by remember { mutableStateOf(start) }

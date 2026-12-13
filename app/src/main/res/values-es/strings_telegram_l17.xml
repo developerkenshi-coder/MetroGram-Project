@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l17_forum">Temas: dividir el grupo en temas</string>
+    <string name="tg_l17_who">Quién se unió</string>
+    <string name="tg_l17_who_none">Nadie se ha unido todavía con este enlace.</string>
+    <string name="tg_l17_mine_title">Mis chats públicos</string>
+    <string name="tg_l17_mine_btn">Chats públicos e inactivos</string>
+    <string name="tg_l17_public">Chats públicos que creaste</string>
+    <string name="tg_l17_idle">Chats inactivos</string>
+    <string name="tg_l17_idle_note">Los grupos y canales donde llevas más tiempo inactivo. Abandona alguno para hacer sitio cuando Telegram diga que llegaste al límite.</string>
+    <string name="tg_l17_none">Ninguno.</string>
+    <string name="tg_l17_pin">Fijar el tema</string>
+    <string name="tg_l17_unpin">Desfijar el tema</string>
+    <string name="tg_l17_up">Subir</string>
+    <string name="tg_l17_down">Bajar</string>
+    <string name="tg_l17_topic_delete">Eliminar el tema</string>
+    <string name="tg_l17_topic_delete_text">¿Eliminar el tema \"%s\" y todos sus mensajes? No se puede deshacer.</string>
+    <string name="tg_l17_link_edit">Editar</string>
+    <string name="tg_l17_link_save">Guardar el enlace</string>
+    <string name="tg_l17_drop_revoked">Eliminar enlaces revocados</string>
+    <string name="tg_l17_drop_revoked_text">Todos tus enlaces revocados se eliminan para siempre. No se puede deshacer.</string>
+    <string name="tg_l17_upgrade">Convertir en supergrupo</string>
+    <string name="tg_l17_upgrade_text">El grupo pasa a ser un supergrupo, que admite más miembros y tiene más herramientas. No se puede deshacer.</string>
+</resources>

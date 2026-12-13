@@ -179,6 +179,23 @@ class TgAdmin(private val store: TgStore, private val now: () -> Long = System::
         return (call(TdApi.CreateChatInviteLink(chatId, name.trim().take(MAX_LINK_NAME), until(expiresIn.coerceAtLeast(0)), n, approve)).also(store::failed) as? TdApi.ChatInviteLink)?.inviteLink
     }
 
+    /** Changes a link made before (idea 88): its name, its time counted from now, its limit and the approval; the link itself stays. */
+    suspend fun editInvite(chatId: Long, link: String, name: String, expiresIn: Int, limit: Int, approve: Boolean): Boolean {
+        if (!store.rightsIn(chatId).canLinks) return false
+        val n = if (approve) 0 else limit.coerceIn(0, MAX_LIMIT)
+        return ok(TdApi.EditChatInviteLink(chatId, link, name.trim().take(MAX_LINK_NAME), until(expiresIn.coerceAtLeast(0)), n, approve))
+    }
+
+    /** Who came in through [link] and when (idea 89): the first page, as Telegram gives it. shortcut: no second page, a link rarely brings more than a page and the count is on the link. */
+    suspend fun linkMembers(chatId: Long, link: String): List<Pair<String, Int>> {
+        if (!store.rightsIn(chatId).canLinks) return emptyList()
+        val r = call(TdApi.GetChatInviteLinkMembers(chatId, link, false, null, TgInfo.PAGE)).also(store::failed) as? TdApi.ChatInviteLinkMembers ?: return emptyList()
+        return r.members.orEmpty().filterNotNull().map { nameOf(person(it.userId)) to it.joinedChatDate }
+    }
+
+    /** Takes away for good the links of this account that were revoked (idea 90). */
+    suspend fun deleteRevoked(chatId: Long): Boolean = store.rightsIn(chatId).canLinks && ok(TdApi.DeleteAllRevokedChatInviteLinks(chatId, store.meId()))
+
     // ---- idea 31: the log of actions
 
     /**

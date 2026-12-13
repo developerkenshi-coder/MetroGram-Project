@@ -145,6 +145,18 @@ class TgOrganize(private val store: TgStore) {
 
     suspend fun closeTopic(chatId: Long, topic: Int, closed: Boolean): Boolean = !store.failed(call(TdApi.ToggleForumTopicIsClosed(chatId, topic, closed)))
 
+    /** Deletes a topic with all its messages (idea 86); it cannot be undone. */
+    suspend fun deleteTopic(chatId: Long, topic: Int): Boolean = !store.failed(call(TdApi.DeleteForumTopic(chatId, topic)))
+
+    /** Pins a topic at the top of the list, or lets it go (idea 87). */
+    suspend fun pinTopic(chatId: Long, topic: Int, on: Boolean): Boolean = !store.failed(call(TdApi.ToggleForumTopicIsPinned(chatId, topic, on)))
+
+    /** Moves a pinned topic one place up or down among the pinned ones (idea 87). */
+    suspend fun movePinned(chatId: Long, topics: List<TgTopicRow>, topic: Int, up: Boolean): Boolean {
+        val ids = pinnedMoved(topics, topic, up) ?: return false
+        return !store.failed(call(TdApi.SetPinnedForumTopics(chatId, ids.toIntArray())))
+    }
+
     /** Silences one topic (for good) or lets it sound again; the other topics keep their own choice. */
     suspend fun muteTopic(chatId: Long, topic: Int, on: Boolean): Boolean =
         !store.failed(call(TdApi.SetForumTopicNotificationSettings(chatId, topic, muted(defaults(), if (on) TgMute.FOREVER else 0))))
@@ -158,4 +170,13 @@ class TgOrganize(private val store: TgStore) {
         /** One of the six colours Telegram allows for the round mark of a topic. */
         const val TOPIC_COLOR = 0x6FB9F0
     }
+}
+
+/** The pinned topics of [topics] (in the order shown) with [id] one place up or down; null when it is not pinned or already at that end. */
+fun pinnedMoved(topics: List<TgTopicRow>, id: Int, up: Boolean): List<Int>? {
+    val pins = topics.filter { it.pinned }.map { it.id }
+    val i = pins.indexOf(id)
+    val j = if (up) i - 1 else i + 1
+    if (i < 0 || j !in pins.indices) return null
+    return pins.toMutableList().also { it[i] = pins[j]; it[j] = pins[i] }
 }

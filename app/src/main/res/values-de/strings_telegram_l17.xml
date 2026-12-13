@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l17_forum">Themen: die Gruppe in Themen teilen</string>
+    <string name="tg_l17_who">Wer beigetreten ist</string>
+    <string name="tg_l17_who_none">Mit diesem Link ist noch niemand beigetreten.</string>
+    <string name="tg_l17_mine_title">Meine öffentlichen Chats</string>
+    <string name="tg_l17_mine_btn">Öffentliche und inaktive Chats</string>
+    <string name="tg_l17_public">Öffentliche Chats, die du erstellt hast</string>
+    <string name="tg_l17_idle">Inaktive Chats</string>
+    <string name="tg_l17_idle_note">Die Gruppen und Kanäle, in denen du am längsten inaktiv bist. Verlasse einige, um Platz zu schaffen, wenn Telegram sagt, dass das Limit erreicht ist.</string>
+    <string name="tg_l17_none">Keine.</string>
+    <string name="tg_l17_pin">Thema anheften</string>
+    <string name="tg_l17_unpin">Thema lösen</string>
+    <string name="tg_l17_up">Nach oben</string>
+    <string name="tg_l17_down">Nach unten</string>
+    <string name="tg_l17_topic_delete">Thema löschen</string>
+    <string name="tg_l17_topic_delete_text">Das Thema \"%s\" und alle seine Nachrichten löschen? Das lässt sich nicht rückgängig machen.</string>
+    <string name="tg_l17_link_edit">Bearbeiten</string>
+    <string name="tg_l17_link_save">Link speichern</string>
+    <string name="tg_l17_drop_revoked">Widerrufene Links löschen</string>
+    <string name="tg_l17_drop_revoked_text">Alle deine widerrufenen Links werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.</string>
+    <string name="tg_l17_upgrade">In Supergruppe umwandeln</string>
+    <string name="tg_l17_upgrade_text">Die Gruppe wird eine Supergruppe, die mehr Mitglieder fasst und mehr Werkzeuge hat. Das lässt sich nicht rückgängig machen.</string>
+</resources>
