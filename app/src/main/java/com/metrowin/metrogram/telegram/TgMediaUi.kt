@@ -257,6 +257,7 @@ private fun VoiceRow(b: TgBubble, m: TgMedia.Voice, store: TgStore?, ink: Color,
                 size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:voice:time"),
             )
         }
+        if (mine && m.duration >= SKIP_FROM) { Skip(-SKIP_MS, ink); Skip(SKIP_MS, ink) }
         if (mine) MetroText(
             "%.1f×".format(play.speed).replace(".0×", "×"), Modifier.padding(start = 8.dp).metroPress(onClick = TgPlayer::faster).padding(4.dp).testTag("tg:voice:speed"),
             size = 14.sp, weight = FontWeight.SemiBold, color = ink,
@@ -271,12 +272,26 @@ private fun AudioRow(b: TgBubble, m: TgMedia.Audio, store: TgStore?, ink: Color,
     PlayErrorNotice(m.file.id, play, store)
     Row(Modifier.width(MEDIA_WIDTH).testTag("tg:audio"), verticalAlignment = Alignment.CenterVertically) {
         PlayDisc(mine && play.playing, m.file, b.send == TgSend.Sending, store, { m.file.path?.let { TgPlayer.toggle(m.file.id, it) } }, ink)
+        if (mine && m.duration >= SKIP_FROM) Skip(-SKIP_MS, ink)
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             MetroText(m.title.ifEmpty { m.name }, size = 16.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1, modifier = Modifier.testTag("tg:audio:title"))
             if (m.performer.isNotEmpty()) MetroText(m.performer, size = 13.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:audio:artist"))
             MetroText(durationText(if (mine && play.playing) play.pos / 1000 else m.duration) + " · " + sizeText(m.file.size), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1)
         }
+        if (mine && m.duration >= SKIP_FROM) Skip(SKIP_MS, ink)
     }
+}
+
+/** A long file (two minutes or more) jumps by 15 seconds each way. */
+private const val SKIP_FROM = 120
+private const val SKIP_MS = 15_000
+
+@Composable
+private fun Skip(ms: Int, ink: Color) {
+    MetroText(
+        if (ms < 0) "−15" else "+15", Modifier.metroPress(onClick = { TgPlayer.skip(ms) }).padding(6.dp).testTag(if (ms < 0) "tg:audio:back" else "tg:audio:fwd"),
+        size = 14.sp, weight = FontWeight.SemiBold, color = ink,
+    )
 }
 
 @Composable

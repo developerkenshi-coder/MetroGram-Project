@@ -231,12 +231,14 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
                 Choice(stringResource(label), tab == k, "tg:shared:${k.name}", Modifier.weight(1f)) { tab = if (tab == k) null else k }
             }
         }
+        var bySize by remember { mutableStateOf(false) }
+        if (tab == TgShared.Files) Choice(stringResource(R.string.tg_l15_by_size), bySize, "tg:shared:bysize", Modifier.fillMaxWidth()) { bySize = !bySize }
         if (tab != null) {
             if (sharedItems.isEmpty()) PageNote(stringResource(R.string.tg_g_nothing), Modifier.testTag("tg:shared:empty"))
-            sharedItems.forEach { b ->
+            (if (bySize && tab == TgShared.Files) bySizeDesc(sharedItems, s.files::sizeOf) else sharedItems).forEach { b ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 3.dp).testTag("tg:shared:item")) {
                     MetroText(lineOf(b.kind, b.text), size = 16.sp, weight = FontWeight.Normal, maxLines = 2)
-                    MetroText(whenText(b.date * 1000L), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
+                    MetroText(whenText(b.date * 1000L) + s.files.sizeOf(b.media).takeIf { it > 0 }?.let { " · " + sizeText(it) }.orEmpty(), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
                 }
             }
             if (sharedNext != 0L && sharedItems.isNotEmpty()) MetroButton(stringResource(R.string.tg_g_more), Modifier.fillMaxWidth().testTag("tg:shared:more")) {

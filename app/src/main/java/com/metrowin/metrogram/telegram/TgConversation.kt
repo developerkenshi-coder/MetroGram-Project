@@ -504,6 +504,10 @@ internal fun TgConversationPage(
                 onDeleteBy = { actions = null; delBy = b },
                 onSpam = { actions = null; scope.launch { if (s.conv.reportSpam(chatId, listOf(b.id))) Toast.makeText(context, R.string.tg_l11_spam_done, Toast.LENGTH_SHORT).show() } },
                 onLinkAt = { actions = null; linkAtOf = b.id },
+                onHeard = { actions = null; store.openContent(chatId, b.id) },
+                onAlbum = { actions = null; val n = s.files.fetchAlbum(b); Toast.makeText(context, context.getString(R.string.tg_l15_album_started, n), Toast.LENGTH_SHORT).show() },
+                onRemoveFile = { actions = null; scope.launch { if (!s.files.removeLocal(b)) Toast.makeText(context, R.string.tg_l15_remove_fail, Toast.LENGTH_SHORT).show() } },
+                onCopyPhoto = { actions = null; Toast.makeText(context, if (copyPicture(context, s.files.fileOf(b.media)?.path)) R.string.tg_l15_photo_copied else R.string.tg_l15_photo_copy_fail, Toast.LENGTH_SHORT).show() },
             ),
             onClose = { actions = null },
         )
@@ -910,6 +914,7 @@ private fun MessageActions(
 ) {
     val canReply = c?.canWrite == true
     val locked = c?.protectedContent == true
+    val files = TgMediaTools(store)
     val reactions by produceState(emptyList<String>(), b.id) { value = if (b.send == TgSend.Sent || b.send == TgSend.Read) store.availableReactions(b.id) else emptyList() }
     // Whether Telegram lets this message be answered from another chat (a group message answered in private).
     val inPrivate by produceState(false, b.id) { value = c?.kind == TgChatKind.Group && !b.outgoing && b.senderId != 0L && b.id > 0 && store.properties(b.id)?.canBeRepliedInAnotherChat == true }
@@ -947,6 +952,10 @@ private fun MessageActions(
                 if (b.reactions.isNotEmpty() && b.id > 0) MetroButton(stringResource(R.string.tg_l11_who_reacted), Modifier.fillMaxWidth().testTag("tg:act:reactors"), onClick = tools.onReactors)
                 if (seen) MetroButton(stringResource(R.string.tg_l11_who_saw), Modifier.fillMaxWidth().testTag("tg:act:viewers"), onClick = tools.onViewers)
                 if (canLink && (b.media is TgMedia.Clip || b.media is TgMedia.Audio || b.media is TgMedia.Voice)) MetroButton(stringResource(R.string.tg_l11_link_at), Modifier.fillMaxWidth().testTag("tg:act:linkat"), onClick = tools.onLinkAt)
+                if (b.id > 0 && !b.outgoing && (b.media as? TgMedia.Voice)?.listened == false) MetroButton(stringResource(R.string.tg_l15_heard), Modifier.fillMaxWidth().testTag("tg:act:heard"), onClick = tools.onHeard)
+                if (b.id > 0 && b.parts.size > 1 && files.pending(b).isNotEmpty()) MetroButton(stringResource(R.string.tg_l15_album), Modifier.fillMaxWidth().testTag("tg:act:album"), onClick = tools.onAlbum)
+                if (!locked && b.media is TgMedia.Photo && files.fileOf(b.media)?.done == true) MetroButton(stringResource(R.string.tg_l15_photo_copy), Modifier.fillMaxWidth().testTag("tg:act:copyphoto"), onClick = tools.onCopyPhoto)
+                if (b.id > 0 && files.local(b).isNotEmpty()) MetroButton(stringResource(R.string.tg_l15_remove), Modifier.fillMaxWidth().testTag("tg:act:removefile"), onClick = tools.onRemoveFile)
                 if (b.id > 0) MetroButton(stringResource(R.string.tg_o_later_add), Modifier.fillMaxWidth().testTag("tg:act:later"), onClick = onLater)
                 // The translation is made by Telegram: never for a secret chat, whose words must not leave the two phones.
                 if (b.text.isNotBlank() && b.id > 0 && c?.kind != TgChatKind.Secret) MetroButton(stringResource(if (rich.translated) R.string.tg_r_tr_hide else R.string.tg_r_translate), Modifier.fillMaxWidth().testTag("tg:act:translate"), onClick = rich.onTranslate)

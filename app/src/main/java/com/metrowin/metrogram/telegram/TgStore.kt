@@ -523,6 +523,7 @@ class TgStore(
                 // A chat that is not open gets its files by the rules of the person too (as the real Telegram does), not only when it is opened.
                 else if (u.message.chatId != openId && u.message.schedulingState == null) autoFetch(u.message)
             }
+            is TdApi.UpdateMessageContentOpened -> if (u.chatId == openId) msgs[u.messageId]?.let { (it.content as? TdApi.MessageVoiceNote)?.isListened = true; publishConv() }
             is TdApi.UpdateMessageContent -> if (u.chatId == openId) msgs[u.messageId]?.let { it.content = u.newContent; publishConv() }
             is TdApi.UpdateMessageEdited -> if (u.chatId == openId) msgs[u.messageId]?.let { it.editDate = u.editDate; publishConv() }
             is TdApi.UpdateDeleteMessages -> {

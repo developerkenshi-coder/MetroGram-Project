@@ -39,13 +39,23 @@ import com.metrowin.metrogram.ui.MetroText
 import com.metrowin.metrogram.ui.MetroTextField
 import com.metrowin.metrogram.ui.PageNote
 import com.metrowin.metrogram.ui.metroPress
+import java.io.File
 import kotlinx.coroutines.launch
 
 /** What the commands of a message do with the small tools: who reacted, who saw it, the quick reaction, deleting or reporting what a person wrote, the link of a moment. */
 internal class ToolActions(
     val canSeeViewers: suspend (Long) -> Boolean, val onReactors: () -> Unit, val onViewers: () -> Unit, val onQuick: (String) -> Unit,
     val onDeleteBy: () -> Unit, val onSpam: () -> Unit, val onLinkAt: () -> Unit,
+    val onHeard: () -> Unit, val onAlbum: () -> Unit, val onRemoveFile: () -> Unit, val onCopyPhoto: () -> Unit,
 )
+
+/** The picture at [path] on the clipboard, as an address of this app that the app pasting it may read once; false when the file could not be made ready. */
+internal fun copyPicture(context: android.content.Context, path: String?): Boolean {
+    val f = path?.let(::File)?.takeIf { it.isFile } ?: return false
+    val uri = TgOut.shareUri(context, f, f.name) ?: return false
+    val clip = android.content.ClipData.newUri(context.contentResolver, "photo", uri)
+    return runCatching { context.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(clip) }.isSuccess
+}
 
 /** Tells that a time of the words ("1:23") was touched: the message and the second. The conversation opens that video there. */
 internal val LocalTgTimeTap = androidx.compose.runtime.compositionLocalOf<(Long, Int) -> Unit> { { _, _ -> } }

@@ -133,6 +133,7 @@ class TgSession(
     val conv = TgConvTools(store)
     val lists = TgListTools(store)
     val notify = TgNotifyTools(store)
+    val files = TgMediaTools(store)
 
     /** Information, members, links and the making of groups and channels. */
     val info = TgInfo(store)

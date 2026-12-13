@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l15_heard">Marcar como ouvido</string>
+    <string name="tg_l15_album">Transferir o álbum todo</string>
+    <string name="tg_l15_album_started">Transferência iniciada para %d ficheiros</string>
+    <string name="tg_l15_photo_copy">Copiar a imagem</string>
+    <string name="tg_l15_photo_copied">Imagem copiada</string>
+    <string name="tg_l15_photo_copy_fail">Não foi possível copiar a imagem</string>
+    <string name="tg_l15_remove">Tirar o ficheiro deste telefone</string>
+    <string name="tg_l15_remove_fail">Não foi possível tirar o ficheiro</string>
+    <string name="tg_l15_by_size">Ordenar por tamanho</string>
+</resources>

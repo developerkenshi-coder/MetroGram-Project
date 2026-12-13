@@ -77,6 +77,9 @@ object TgPlayer {
     /** Jumps to [fraction] (0..1) of the file. */
     fun seek(fraction: Float) { mp?.let { it.seekTo((it.duration * fraction.coerceIn(0f, 1f)).toInt()); _state.value = _state.value.copy(pos = it.currentPosition) } }
 
+    /** Jumps [ms] forward (negative: back) in the file that plays, never past its ends. */
+    fun skip(ms: Int) { mp?.let { it.seekTo((it.currentPosition + ms).coerceIn(0, it.duration)); _state.value = _state.value.copy(pos = it.currentPosition) } }
+
     fun faster() {
         val s = nextSpeed(_state.value.speed)
         _state.value = _state.value.copy(speed = s)
