@@ -19,6 +19,8 @@ fun previewOf(c: TdApi.MessageContent?): TgPreview = when (c) {
     is TdApi.MessageVideoNote -> TgPreview(TgKind.VideoNote, "")
     is TdApi.MessageAudio -> TgPreview(TgKind.Audio, c.caption.words())
     is TdApi.MessageSticker -> TgPreview(TgKind.Sticker, c.sticker?.emoji.orEmpty())
+    // A lone emoji that Telegram animates, and a die: shown as the emoji itself (big, by the bubble), since this app has no player for the animation.
+    is TdApi.MessageAnimatedEmoji, is TdApi.MessageDice -> TgPreview(TgKind.Text, wordsOf(c)?.text.orEmpty())
     is TdApi.MessageDocument -> TgPreview(TgKind.Document, c.caption.words())
     is TdApi.MessageAnimation -> TgPreview(TgKind.Animation, c.caption.words())
     is TdApi.MessageLocation, is TdApi.MessageLiveLocation -> TgPreview(TgKind.Location, "")
@@ -36,6 +38,8 @@ fun previewOf(c: TdApi.MessageContent?): TgPreview = when (c) {
 /** The words of a message that has words (a text, or the caption of a media). */
 fun wordsOf(c: TdApi.MessageContent?): TdApi.FormattedText? = when (c) {
     is TdApi.MessageText -> c.text
+    is TdApi.MessageAnimatedEmoji -> TdApi.FormattedText(c.emoji.orEmpty(), emptyArray())
+    is TdApi.MessageDice -> TdApi.FormattedText(c.emoji.orEmpty() + if (c.value > 0) " ${c.value}" else "", emptyArray())
     is TdApi.MessagePhoto -> c.caption
     is TdApi.MessageVideo -> c.caption
     is TdApi.MessageVoiceNote -> c.caption

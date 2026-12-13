@@ -21,6 +21,12 @@ class TgTextTest {
         assertEquals(TgKind.Voice, previewOf(TdApi.MessageVoiceNote().apply { caption = ft("") }).kind)
         assertEquals(TgKind.Sticker, previewOf(TdApi.MessageSticker().apply { sticker = TdApi.Sticker().apply { emoji = "😀" } }).kind)
         assertEquals(TgKind.Document, previewOf(TdApi.MessageDocument().apply { caption = ft("") }).kind)
+        // A lone emoji that Telegram animates, and a die, are text with the emoji, never the "Message" of an unknown kind.
+        val lone = TdApi.MessageAnimatedEmoji().apply { emoji = "😀" }
+        assertEquals(TgKind.Text, previewOf(lone).kind)
+        assertEquals("😀", previewOf(lone).text)
+        assertEquals("😀", wordsOf(lone)?.text)
+        assertEquals("🎲 4", wordsOf(TdApi.MessageDice().apply { emoji = "🎲"; value = 4 })?.text)
         assertEquals(TgKind.Service, previewOf(TdApi.MessagePinMessage()).kind)
         assertEquals(TgKind.Other, previewOf(null).kind)
     }
