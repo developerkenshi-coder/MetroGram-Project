@@ -34,6 +34,12 @@ data class TgInvite(
 enum class TgShared { Media, Files, Links }
 
 /** What can be done to a member (by an administrator who may). */
+/** Which members a list of a supergroup or channel shows. */
+enum class TgMemberFilter { Recent, Admins, Bots, Contacts, Restricted, Banned }
+
+/** Whether the ownership may pass now, and if not why (Telegram asks for a password set a while ago and a session that is not new). */
+enum class TgOwnerCheck { Ok, NoPassword, PasswordFresh, SessionFresh, Failed }
+
 enum class TgMemberAction { Ban, Unban, Restrict, Unrestrict, Promote, Demote }
 
 /**
@@ -113,12 +119,20 @@ class TgInfo(private val store: TgStore) {
     // ---- members
 
     /** A page of the members of [chatId] from [offset] (50 at most); [query] searches by name. A basic group comes whole in the first page. */
-    suspend fun members(chatId: Long, query: String, offset: Int): List<TgMember> {
+    suspend fun members(chatId: Long, query: String, offset: Int, which: TgMemberFilter = TgMemberFilter.Recent): List<TgMember> {
         val c = chat(chatId) ?: return emptyList()
         val q = query.trim()
         val list: List<TdApi.ChatMember> = when (val t = c.type) {
             is TdApi.ChatTypeSupergroup -> {
-                val filter: TdApi.SupergroupMembersFilter = if (q.isEmpty()) TdApi.SupergroupMembersFilterRecent() else TdApi.SupergroupMembersFilterSearch(q)
+                val filter: TdApi.SupergroupMembersFilter = when {
+                    which == TgMemberFilter.Admins -> TdApi.SupergroupMembersFilterAdministrators()
+                    which == TgMemberFilter.Bots -> TdApi.SupergroupMembersFilterBots()
+                    which == TgMemberFilter.Contacts -> TdApi.SupergroupMembersFilterContacts(q)
+                    which == TgMemberFilter.Restricted -> TdApi.SupergroupMembersFilterRestricted(q)
+                    which == TgMemberFilter.Banned -> TdApi.SupergroupMembersFilterBanned(q)
+                    q.isEmpty() -> TdApi.SupergroupMembersFilterRecent()
+                    else -> TdApi.SupergroupMembersFilterSearch(q)
+                }
                 (call(TdApi.GetSupergroupMembers(t.supergroupId, filter, offset, PAGE)).also(store::failed) as? TdApi.ChatMembers)?.members.orEmpty().filterNotNull()
             }
             is TdApi.ChatTypeBasicGroup -> if (offset > 0) emptyList() else (call(TdApi.GetBasicGroupFullInfo(t.basicGroupId)).also(store::failed) as? TdApi.BasicGroupFullInfo)?.members.orEmpty().filterNotNull()
@@ -148,6 +162,18 @@ class TgInfo(private val store: TgStore) {
         }
         return ok(TdApi.SetChatMemberStatus(chatId, TdApi.MessageSenderUser(userId), status))
     }
+
+    /** Asks Telegram whether the ownership of a chat may pass to someone now. */
+    suspend fun canTransfer(): TgOwnerCheck = when (call(TdApi.CanTransferOwnership())) {
+        is TdApi.CanTransferOwnershipResultOk -> TgOwnerCheck.Ok
+        is TdApi.CanTransferOwnershipResultPasswordNeeded -> TgOwnerCheck.NoPassword
+        is TdApi.CanTransferOwnershipResultPasswordTooFresh -> TgOwnerCheck.PasswordFresh
+        is TdApi.CanTransferOwnershipResultSessionTooFresh -> TgOwnerCheck.SessionFresh
+        else -> TgOwnerCheck.Failed
+    }
+
+    /** Gives the ownership of [chatId] to [userId]; the owner stays an administrator. The password of the account is asked by Telegram and checked there. */
+    suspend fun transfer(chatId: Long, userId: Long, password: String): Boolean = store.rightsIn(chatId).role == TgRole.Owner && password.isNotEmpty() && ok(TdApi.TransferChatOwnership(chatId, userId, password))
 
     suspend fun addMembers(chatId: Long, userIds: List<Long>): Boolean = userIds.isNotEmpty() && ok(TdApi.AddChatMembers(chatId, userIds.toLongArray()))
 
@@ -183,6 +209,9 @@ class TgInfo(private val store: TgStore) {
     suspend fun mute(chatId: Long, seconds: Int): Boolean = ok(TdApi.SetChatNotificationSettings(chatId, muted(store.chatOf(chatId)?.notificationSettings, seconds)))
 
     suspend fun block(userId: Long, on: Boolean): Boolean = ok(TdApi.SetMessageSenderBlockList(TdApi.MessageSenderUser(userId), if (on) TdApi.BlockListMain() else null))
+
+    /** Blocks a stranger and takes the chat with them off the list with its history (for this account only); false when the block failed, and then nothing is deleted. */
+    suspend fun deleteAndBlock(chatId: Long, userId: Long): Boolean = block(userId, true) && ok(TdApi.DeleteChatHistory(chatId, true, false))
 
     /** Empties the chat for this account, or for everybody when [forAll] (only where Telegram allows it). */
     suspend fun clear(chatId: Long, forAll: Boolean): Boolean = ok(TdApi.DeleteChatHistory(chatId, false, forAll))

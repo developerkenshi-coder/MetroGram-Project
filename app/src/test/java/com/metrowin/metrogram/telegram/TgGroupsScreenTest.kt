@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -278,6 +280,80 @@ class TgGroupsScreenTest {
         rule.onNodeWithText(str(R.string.tg_g_role_admin)).assertIsDisplayed()
         typeInBox("bo")
         rule.waitUntil(3000) { all<TdApi.GetSupergroupMembers>().any { (it.filter as? TdApi.SupergroupMembersFilterSearch)?.query == "bo" } }
+    }
+
+    @Test
+    fun anAdminOfAChannelSeesWhereAPostWasShared() {
+        supergroupAnswers()
+        history = listOf(textMsg(7, 5, "big news").apply { interactionInfo = TdApi.MessageInteractionInfo(10, 0, null, null) })
+        val prev = extra
+        extra = { f -> if (f is TdApi.GetMessagePublicForwards) TdApi.PublicForwards(1, arrayOf(TdApi.PublicForwardMessage(textMsg(30, 8, "look at this"))), "") else prev(f) }
+        start(); chat(group(5, "News", channel = true)); chat(group(8, "Fans")); status(5, admin(), channel = true)
+        open("News")
+        rule.onNodeWithText("big news").performClick(); rule.waitForIdle()
+        click("tg:act:forwards")
+        rule.waitUntil(3000) { exists("tg:fwds:hit") }
+        rule.onNodeWithText("look at this").assertExists()
+    }
+
+    @Test
+    fun theMembersCanBeListedByKindAndTheBannedOnlyForWhoMayRestrict() {
+        supergroupAnswers()
+        members(Triple(2, "Bob", TdApi.ChatMemberStatusMember(0)))
+        start(); chat(group(5)); status(5, TdApi.ChatMemberStatusMember(0))
+        openMembers()
+        assertFalse("a plain member does not see who is banned", exists("tg:members:f:Banned"))
+        click("tg:members:f:Admins")
+        rule.waitUntil(3000) { all<TdApi.GetSupergroupMembers>().any { it.filter is TdApi.SupergroupMembersFilterAdministrators } }
+        click("tg:members:f:Bots")
+        rule.waitUntil(3000) { all<TdApi.GetSupergroupMembers>().any { it.filter is TdApi.SupergroupMembersFilterBots } }
+    }
+
+    @Test
+    fun anAdminSeesTheBannedList() {
+        supergroupAnswers()
+        members(Triple(2, "Bob", TdApi.ChatMemberStatusBanned(0)))
+        start(); chat(group(5)); status(5, admin())
+        openMembers()
+        click("tg:members:f:Banned")
+        rule.waitUntil(3000) { all<TdApi.GetSupergroupMembers>().any { it.filter is TdApi.SupergroupMembersFilterBanned } }
+    }
+
+    @Test
+    fun theOwnerHandsTheChatOverAfterTheQuestionAndThePassword() {
+        supergroupAnswers()
+        members(Triple(2, "Bob", TdApi.ChatMemberStatusMember(0)))
+        val prev = extra
+        extra = { f -> if (f is TdApi.CanTransferOwnership) TdApi.CanTransferOwnershipResultOk() else prev(f) }
+        start(); chat(group(5)); status(5, TdApi.ChatMemberStatusCreator(false, true))
+        openMembers()
+        open("Bob"); click("tg:member:owner")
+        rule.waitUntil(3000) { exists("tg:owner:yes") }
+        click("tg:owner:no")
+        assertTrue(all<TdApi.TransferChatOwnership>().isEmpty())
+        open("Bob"); click("tg:member:owner")
+        rule.waitUntil(3000) { exists("tg:owner:password") }
+        click("tg:owner:yes")
+        assertTrue("no password, no call", all<TdApi.TransferChatOwnership>().isEmpty())
+        rule.onNode(hasSetTextAction() and (hasTestTag("tg:owner:password") or hasAnyAncestor(hasTestTag("tg:owner:password")))).performTextReplacement("secret"); rule.waitForIdle()
+        click("tg:owner:yes")
+        val t = all<TdApi.TransferChatOwnership>().single()
+        assertEquals(2L, t.userId); assertEquals("secret", t.password)
+    }
+
+    @Test
+    fun anAdminCannotHandTheChatOverAndATooFreshSessionSaysWhy() {
+        supergroupAnswers()
+        members(Triple(2, "Bob", TdApi.ChatMemberStatusMember(0)))
+        val prev = extra
+        extra = { f -> if (f is TdApi.CanTransferOwnership) TdApi.CanTransferOwnershipResultSessionTooFresh(0) else prev(f) }
+        start(); chat(group(5)); status(5, TdApi.ChatMemberStatusCreator(false, true))
+        openMembers()
+        open("Bob"); click("tg:member:owner")
+        rule.waitUntil(3000) { exists("tg:owner:why") }
+        assertFalse(exists("tg:owner:yes"))
+        click("tg:owner:ok")
+        assertTrue(all<TdApi.TransferChatOwnership>().isEmpty())
     }
 
     @Test

@@ -297,6 +297,7 @@ internal fun TgRequestsPage(s: TgSession, onOpen: (Long) -> Unit) {
     val scope = rememberCoroutineScope()
     val requests = rows.filter { it.request != 0L }
     var peeking by remember { mutableStateOf<TgChatRow?>(null) }
+    var dropping by remember { mutableStateOf<TgChatRow?>(null) }
     AccountPage(R.string.tg_l8_req_h, "tg:req") {
         if (requests.isEmpty()) PageNote(stringResource(R.string.tg_l8_req_empty), Modifier.testTag("tg:req:empty"))
         requests.forEach { r ->
@@ -313,9 +314,11 @@ internal fun TgRequestsPage(s: TgSession, onOpen: (Long) -> Unit) {
                     MetroButton(stringResource(R.string.tg_l8_req_peek), Modifier.weight(1f).testTag("tg:req:peek")) { peeking = r }
                     MetroButton(stringResource(R.string.tg_l8_req_block), Modifier.weight(1f).testTag("tg:req:block"), ButtonRole.Danger) { scope.launch { s.info.block(r.request, true) } }
                 }
+                MetroButton(stringResource(R.string.tg_l25_drop), Modifier.fillMaxWidth().testTag("tg:req:drop"), ButtonRole.Danger) { dropping = r }
             }
         }
     }
+    dropping?.let { r -> ConfirmDialog(r.title, stringResource(R.string.tg_l25_drop_text, r.title), stringResource(R.string.tg_l25_drop), "tg:req:drop:ask", { dropping = null; scope.launch { s.info.deleteAndBlock(r.id, r.request) } }, { dropping = null }) }
     peeking?.let { r -> PeekDialog(r.id, r.title, s.store, onOpen = { peeking = null; onOpen(r.id) }, onClose = { peeking = null }) }
 }
 

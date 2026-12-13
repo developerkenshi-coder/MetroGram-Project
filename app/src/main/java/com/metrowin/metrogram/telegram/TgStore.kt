@@ -1566,7 +1566,7 @@ class TgStore(
     suspend fun topics(chatId: Long, query: String = ""): List<TgTopicRow> {
         val r = call(TdApi.GetForumTopics(chatId, query, 0, false, false, 0, 0, 0, 50)).also(::fail) as? TdApi.ForumTopics ?: return emptyList()
         return r.topics.orEmpty().filterNotNull().map { t ->
-            TgTopicRow(t.info.forumTopicId, t.info.name.orEmpty(), t.unreadCount, t.info.isClosed, t.isPinned, t.lastMessage?.let { previewOf(it.content) }, t.lastMessage?.date ?: 0, t.notificationSettings?.let { n -> !n.useDefaultMuteFor && n.muteFor > 0 } == true)
+            TgTopicRow(t.info.forumTopicId, t.info.name.orEmpty(), t.unreadCount, t.info.isClosed, t.isPinned, t.lastMessage?.let { previewOf(it.content) }, t.lastMessage?.date ?: 0, t.notificationSettings?.let { n -> !n.useDefaultMuteFor && n.muteFor > 0 } == true, t.info.isGeneral, t.info.isHidden)
         }
     }
 

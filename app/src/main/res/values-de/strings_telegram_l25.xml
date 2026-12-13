@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l25_f_recent">Neueste</string>
+    <string name="tg_l25_f_admins">Admins</string>
+    <string name="tg_l25_f_bots">Bots</string>
+    <string name="tg_l25_f_contacts">Kontakte</string>
+    <string name="tg_l25_f_restricted">Eingeschränkt</string>
+    <string name="tg_l25_f_banned">Gesperrt</string>
+    <string name="tg_l25_owner">Zum Eigentümer machen</string>
+    <string name="tg_l25_owner_text">%s wird Eigentümer dieses Chats. Du bleibst Administrator, kannst ihn aber nicht zurückholen: nur der neue Eigentümer kann ihn weitergeben. Telegram verlangt dafür das Passwort des Kontos.</string>
+    <string name="tg_l25_owner_nopass">Zum Übergeben eines Chats braucht das Konto ein Passwort für die Bestätigung in zwei Schritten. Lege zuerst eines in den Kontoeinstellungen fest.</string>
+    <string name="tg_l25_owner_freshpass">Das Passwort ist zu neu. Telegram verlangt etwa eine Woche Wartezeit nach dem Festlegen.</string>
+    <string name="tg_l25_owner_freshsession">Diese Sitzung ist zu neu. Telegram verlangt etwa einen Tag Wartezeit nach der Anmeldung.</string>
+    <string name="tg_l25_owner_failed">Telegram lässt die Übergabe dieses Chats jetzt nicht zu.</string>
+    <string name="tg_l25_general_hide">Allgemein ausblenden</string>
+    <string name="tg_l25_general_show">Allgemein anzeigen</string>
+    <string name="tg_l25_drop">Löschen und blockieren</string>
+    <string name="tg_l25_drop_text">%s wird blockiert und der Chat verschwindet samt Nachrichten aus deiner Liste. Die andere Person behält ihre Kopie.</string>
+    <string name="tg_l25_forwards">Wo es geteilt wurde</string>
+    <string name="tg_l25_forwards_none">Niemand hat es in einem öffentlichen Chat geteilt.</string>
+</resources>

@@ -3,6 +3,7 @@ package com.metrowin.metrogram.telegram
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -76,6 +79,9 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
     var atEnd by remember { mutableStateOf(false) }
     var loaded by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
+    var which by remember { mutableStateOf(TgMemberFilter.Recent) }
+    var handOver by remember { mutableStateOf<TgMember?>(null) }
+    val big = remember(chatId) { s.store.chatOf(chatId)?.type is TdApi.ChatTypeSupergroup }
     var busy by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf(setOf<Long>()) }
@@ -87,10 +93,10 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
     var reporting by remember { mutableStateOf<Long?>(null) }
     val contacts by s.store.contacts.collectAsState()
 
-    LaunchedEffect(query, reload) {
+    LaunchedEffect(query, reload, which) {
         loaded = false; atEnd = false; members = emptyList()
         if (query.isNotBlank()) delay(300)
-        members = s.info.members(chatId, query, 0)
+        members = s.info.members(chatId, query, 0, which)
         atEnd = members.size < TgInfo.PAGE
         loaded = true
     }
@@ -99,7 +105,7 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
         if (busy || atEnd || !loaded) return
         busy = true
         scope.launch {
-            val next = s.info.members(chatId, query, members.size)
+            val next = s.info.members(chatId, query, members.size, which)
             members = members + next.filter { n -> members.none { it.userId == n.userId } }
             if (next.size < TgInfo.PAGE) atEnd = true
             busy = false
@@ -114,6 +120,12 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
                 MetroText(stringResource(if (adding) R.string.tg_g_add_members else R.string.tg_g_members).lowercase(), size = 36.sp, modifier = Modifier.testTag("tg:members:title"))
                 NoticeLine(s.store)
                 if (!adding) MetroTextField(query, { query = it }, stringResource(R.string.tg_g_search_members), Modifier.padding(vertical = 6.dp).testTag("tg:members:search"))
+                // Who to list: only a supergroup or channel can be asked by kind (a small group comes whole); the banned and the restricted are for who may restrict.
+                if (!adding && big) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TgMemberFilter.entries.filter { (it != TgMemberFilter.Restricted && it != TgMemberFilter.Banned) || rights.canRestrict }.forEach { k ->
+                        Choice(stringResource(memberFilterLabel(k)), which == k, "tg:members:f:${k.name}") { which = k }
+                    }
+                }
             }
             if (adding) {
                 LazyColumn(Modifier.weight(1f).padding(horizontal = 24.dp).testTag("tg:add:list")) {
@@ -161,6 +173,7 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
                             if (m.role == TgRole.Admin) MetroButton(stringResource(R.string.tg_g_demote), Modifier.fillMaxWidth().testTag("tg:member:demote"), ButtonRole.Danger) { menu = null; confirm = m to MemberAsk.Demote }
                             else if (m.role == TgRole.Member) MetroButton(stringResource(R.string.tg_g_promote), Modifier.fillMaxWidth().testTag("tg:member:promote"), ButtonRole.Danger) { menu = null; confirm = m to MemberAsk.Promote }
                         }
+                        if (rights.role == TgRole.Owner && m.userId != s.store.meId() && m.role != TgRole.Banned && m.role != TgRole.Left) MetroButton(stringResource(R.string.tg_l25_owner), Modifier.fillMaxWidth().testTag("tg:member:owner"), ButtonRole.Danger) { menu = null; handOver = m }
                     }
                 }
             }
@@ -172,6 +185,7 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
                 { banConfirm = null; scope.launch { if (s.admin.banFor(chatId, m.userId, secs)) reload++ } }, { banConfirm = null },
             )
         }
+        handOver?.let { m -> OwnerDialog(chatId, m, s) { done -> handOver = null; if (done) reload++ } }
         permsOf?.let { m -> PermsDialog(chatId, m, s, { permsOf = null; reload++ }, { permsOf = null }) }
         reporting?.let { id -> ReportDialog(id, emptyList(), s) { reporting = null } }
         confirm?.let { (m, what) ->
@@ -184,6 +198,46 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
             val label = when (what) { MemberAsk.Ban -> R.string.tg_g_ban; MemberAsk.Restrict -> R.string.tg_g_restrict; MemberAsk.Promote -> R.string.tg_g_promote; MemberAsk.Demote -> R.string.tg_g_demote }
             val action = when (what) { MemberAsk.Ban -> TgMemberAction.Ban; MemberAsk.Restrict -> TgMemberAction.Restrict; MemberAsk.Promote -> TgMemberAction.Promote; MemberAsk.Demote -> TgMemberAction.Demote }
             ConfirmDialog(m.name, stringResource(text), stringResource(label), "tg:member:ask", { confirm = null; scope.launch { if (s.info.setMember(chatId, m.userId, action)) reload++ } }, { confirm = null })
+        }
+    }
+}
+
+private fun memberFilterLabel(k: TgMemberFilter) = when (k) {
+    TgMemberFilter.Recent -> R.string.tg_l25_f_recent
+    TgMemberFilter.Admins -> R.string.tg_l25_f_admins
+    TgMemberFilter.Bots -> R.string.tg_l25_f_bots
+    TgMemberFilter.Contacts -> R.string.tg_l25_f_contacts
+    TgMemberFilter.Restricted -> R.string.tg_l25_f_restricted
+    TgMemberFilter.Banned -> R.string.tg_l25_f_banned
+}
+
+/**
+ * Hands the chat to another person. It cannot be undone by this account: the new owner may take it away. Telegram asks for the password of the account (checked there, never kept here) and
+ * says no to an account whose password or session is too new.
+ */
+@Composable
+private fun OwnerDialog(chatId: Long, m: TgMember, s: TgSession, onDone: (Boolean) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var can by remember { mutableStateOf<TgOwnerCheck?>(null) }
+    var password by remember { mutableStateOf("") }
+    LaunchedEffect(chatId) { can = s.info.canTransfer() }
+    DialogFrame({ onDone(false) }, title = m.name) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            when (can) {
+                null -> PageNote(stringResource(R.string.tg_l10_working))
+                TgOwnerCheck.Ok -> {
+                    PageNote(stringResource(R.string.tg_l25_owner_text, m.name), Modifier.testTag("tg:owner:text"))
+                    MetroTextField(password, { password = it.take(256) }, stringResource(R.string.tg_password_hint), Modifier.testTag("tg:owner:password"), password = true)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        MetroButton(stringResource(R.string.tg_l25_owner), Modifier.weight(1f).testTag("tg:owner:yes"), ButtonRole.Danger) { if (password.isNotEmpty()) scope.launch { onDone(s.info.transfer(chatId, m.userId, password)) } }
+                        MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:owner:no")) { onDone(false) }
+                    }
+                }
+                else -> {
+                    PageNote(stringResource(when (can) { TgOwnerCheck.NoPassword -> R.string.tg_l25_owner_nopass; TgOwnerCheck.PasswordFresh -> R.string.tg_l25_owner_freshpass; TgOwnerCheck.SessionFresh -> R.string.tg_l25_owner_freshsession; else -> R.string.tg_l25_owner_failed }), Modifier.testTag("tg:owner:why"))
+                    MetroButton(stringResource(android.R.string.ok), Modifier.fillMaxWidth().testTag("tg:owner:ok")) { onDone(false) }
+                }
+            }
         }
     }
 }
@@ -398,7 +452,8 @@ internal fun TgTopicsPage(chatId: Long, s: TgSession, onPick: (Long) -> Unit, on
                         MetroButton(stringResource(R.string.tg_l17_up), Modifier.weight(1f).testTag("tg:topic:up")) { menu = null; scope.launch { if (s.organize.movePinned(chatId, topics.orEmpty(), t.id, true)) reload++ } }
                         MetroButton(stringResource(R.string.tg_l17_down), Modifier.weight(1f).testTag("tg:topic:down")) { menu = null; scope.launch { if (s.organize.movePinned(chatId, topics.orEmpty(), t.id, false)) reload++ } }
                     }
-                    MetroButton(stringResource(R.string.tg_l17_topic_delete), Modifier.fillMaxWidth().testTag("tg:topic:delete"), ButtonRole.Danger) { menu = null; deleting = t }
+                    if (t.general) MetroButton(stringResource(if (t.hidden) R.string.tg_l25_general_show else R.string.tg_l25_general_hide), Modifier.fillMaxWidth().testTag("tg:topic:hide")) { menu = null; scope.launch { if (s.organize.hideGeneral(chatId, !t.hidden)) reload++ } }
+                    else MetroButton(stringResource(R.string.tg_l17_topic_delete), Modifier.fillMaxWidth().testTag("tg:topic:delete"), ButtonRole.Danger) { menu = null; deleting = t }
                 }
                 MetroButton(stringResource(if (t.muted) R.string.tg_g_mute_off else R.string.tg_o_topic_mute), Modifier.fillMaxWidth().testTag("tg:topic:mute")) {
                     menu = null; scope.launch { if (s.organize.muteTopic(chatId, t.id, !t.muted)) reload++ }
@@ -412,13 +467,18 @@ internal fun TgTopicsPage(chatId: Long, s: TgSession, onPick: (Long) -> Unit, on
     }
     naming?.let { (id, start) ->
         var name by remember { mutableStateOf(start) }
+        var color by remember { mutableIntStateOf(TgOrganize.TOPIC_COLOR) }
         DialogFrame({ naming = null }, title = stringResource(if (id == 0) R.string.tg_o_topic_new else R.string.tg_o_topic_rename)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 MetroTextField(name, { name = it.take(128) }, stringResource(R.string.tg_o_topic_name), Modifier.testTag("tg:topic:name"))
+                // The colour is for a new topic only (Telegram does not change it afterwards).
+                if (id == 0) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TgOrganize.TOPIC_COLORS.forEach { c -> Box(Modifier.weight(1f).height(36.dp).background(Color(0xFF000000.toInt() or c)).border(if (c == color) 3.dp else 0.dp, LocalMetroColors.current.foreground).metroPress(onClick = { color = c }).testTag("tg:topic:color:${c.toString(16)}")) }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MetroButton(stringResource(R.string.tg_o_save), Modifier.weight(1f).testTag("tg:topic:save"), ButtonRole.Primary) {
                         naming = null
-                        scope.launch { if (if (id == 0) s.organize.createTopic(chatId, name) else s.organize.renameTopic(chatId, id, name)) reload++ }
+                        scope.launch { if (if (id == 0) s.organize.createTopic(chatId, name, color) else s.organize.renameTopic(chatId, id, name)) reload++ }
                     }
                     MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:topic:no")) { naming = null }
                 }

@@ -186,4 +186,4 @@ sealed interface TgTopic {
 }
 
 /** A topic of a forum as a line of the list. */
-data class TgTopicRow(val id: Int, val name: String, val unread: Int, val closed: Boolean, val pinned: Boolean, val preview: TgPreview?, val date: Int, val muted: Boolean = false)
+data class TgTopicRow(val id: Int, val name: String, val unread: Int, val closed: Boolean, val pinned: Boolean, val preview: TgPreview?, val date: Int, val muted: Boolean = false, val general: Boolean = false, val hidden: Boolean = false)

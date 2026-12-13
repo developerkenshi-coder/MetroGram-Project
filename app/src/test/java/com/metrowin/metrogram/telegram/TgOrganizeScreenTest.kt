@@ -521,9 +521,10 @@ class TgOrganizeScreenTest {
         open("Hub")
         rule.waitUntil(3000) { exists("tg:topic") }
         rule.onAllNodesWithContentDescription(str(R.string.tg_o_topic_new)).onFirst().performClick(); rule.waitForIdle()
-        type("tg:topic:name", "News"); click("tg:topic:save")
+        type("tg:topic:name", "News"); click("tg:topic:color:ffd67e"); click("tg:topic:save")
         rule.waitUntil(3000) { td.sent.any { it is TdApi.CreateForumTopic } }
         assertEquals("News", last<TdApi.CreateForumTopic>()!!.name)
+        assertEquals(0xFFD67E, last<TdApi.CreateForumTopic>()!!.icon.color)
         rule.onNodeWithTag("tg:topic").performSemanticsAction(SemanticsActions.OnLongClick); rule.waitForIdle()
         click("tg:topic:rename")
         type("tg:topic:name", "Laws"); click("tg:topic:save")
@@ -537,6 +538,25 @@ class TgOrganizeScreenTest {
         click("tg:topic:mute")
         rule.waitUntil(3000) { td.sent.any { it is TdApi.SetForumTopicNotificationSettings } }
         assertEquals(12, last<TdApi.SetForumTopicNotificationSettings>()!!.forumTopicId)
+    }
+
+    @Test
+    fun theGeneralTopicCanBeHiddenButNotDeleted() {
+        extra = { f ->
+            when (f) {
+                is TdApi.GetForumTopics -> TdApi.ForumTopics(1, arrayOf(TdApi.ForumTopic().apply { info = TdApi.ForumTopicInfo().apply { forumTopicId = 1; name = "General"; isGeneral = true } }), 0, 0, 0)
+                is TdApi.SearchChatMessages -> TdApi.FoundChatMessages(0, emptyArray(), 0)
+                else -> null
+            }
+        }
+        start(); chat(group(5, "Hub")); status(5, admin(), forum = true)
+        open("Hub")
+        rule.waitUntil(3000) { exists("tg:topic") }
+        rule.onNodeWithTag("tg:topic").performSemanticsAction(SemanticsActions.OnLongClick); rule.waitForIdle()
+        assertFalse(exists("tg:topic:delete"))
+        click("tg:topic:hide")
+        rule.waitUntil(3000) { td.sent.any { it is TdApi.ToggleGeneralForumTopicIsHidden } }
+        assertTrue(last<TdApi.ToggleGeneralForumTopicIsHidden>()!!.isHidden)
     }
 
     @Test

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l25_f_recent">Recientes</string>
+    <string name="tg_l25_f_admins">Admins</string>
+    <string name="tg_l25_f_bots">Bots</string>
+    <string name="tg_l25_f_contacts">Contactos</string>
+    <string name="tg_l25_f_restricted">Limitados</string>
+    <string name="tg_l25_f_banned">Bloqueados</string>
+    <string name="tg_l25_owner">Hacer propietario</string>
+    <string name="tg_l25_owner_text">%s será el propietario de este chat. Sigues como administrador, pero no puedes recuperarlo: solo el nuevo propietario puede dárselo a otra persona. Telegram pide la contraseña de la cuenta para hacerlo.</string>
+    <string name="tg_l25_owner_nopass">Para ceder un chat hace falta una contraseña en dos pasos. Pon una antes en los ajustes de la cuenta.</string>
+    <string name="tg_l25_owner_freshpass">La contraseña en dos pasos es demasiado reciente. Telegram pide esperar una semana tras ponerla.</string>
+    <string name="tg_l25_owner_freshsession">Esta sesión es demasiado reciente. Telegram pide esperar un día tras iniciar sesión.</string>
+    <string name="tg_l25_owner_failed">Telegram no permite ceder este chat ahora.</string>
+    <string name="tg_l25_general_hide">Ocultar General</string>
+    <string name="tg_l25_general_show">Mostrar General</string>
+    <string name="tg_l25_drop">Eliminar y bloquear</string>
+    <string name="tg_l25_drop_text">%s queda bloqueado y el chat sale de tu lista con sus mensajes. La otra persona conserva su copia.</string>
+    <string name="tg_l25_forwards">Dónde se compartió</string>
+    <string name="tg_l25_forwards_none">Nadie lo compartió en un chat público.</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l25_f_recent">Recent</string>
+    <string name="tg_l25_f_admins">Admins</string>
+    <string name="tg_l25_f_bots">Bots</string>
+    <string name="tg_l25_f_contacts">Contacts</string>
+    <string name="tg_l25_f_restricted">Limited</string>
+    <string name="tg_l25_f_banned">Banned</string>
+    <string name="tg_l25_owner">Make owner</string>
+    <string name="tg_l25_owner_text">%s will own this chat. You stay an administrator, but you cannot take it back: only the new owner can give it to someone else. Telegram asks for your account password to do this.</string>
+    <string name="tg_l25_owner_nopass">To hand over a chat the account needs a two-step password. Set one in the account settings first.</string>
+    <string name="tg_l25_owner_freshpass">The two-step password is too new. Telegram asks to wait about a week after setting it.</string>
+    <string name="tg_l25_owner_freshsession">This session is too new. Telegram asks to wait about a day after signing in.</string>
+    <string name="tg_l25_owner_failed">Telegram does not let this chat be handed over now.</string>
+    <string name="tg_l25_general_hide">Hide General</string>
+    <string name="tg_l25_general_show">Show General</string>
+    <string name="tg_l25_drop">Delete and block</string>
+    <string name="tg_l25_drop_text">%s is blocked and the chat leaves your list with its messages. The other person keeps their own copy.</string>
+    <string name="tg_l25_forwards">Where it was shared</string>
+    <string name="tg_l25_forwards_none">Nobody shared it in a public chat.</string>
+</resources>

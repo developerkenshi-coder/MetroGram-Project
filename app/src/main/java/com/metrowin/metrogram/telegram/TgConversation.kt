@@ -199,6 +199,7 @@ internal fun TgConversationPage(
     // The small tools of the conversation (who reacted, who saw, a phone or card number, a tag, the link of a moment, cleaning a group).
     var reactorsOf by remember(chatId) { mutableStateOf<TgBubble?>(null) }
     var seenOf by remember(chatId) { mutableStateOf<Long?>(null) }
+    var forwardsOf by remember(chatId) { mutableStateOf<Long?>(null) }
     var phoneAsk by remember(chatId) { mutableStateOf<String?>(null) }
     var dateAsk by remember(chatId) { mutableStateOf<Int?>(null) }
     var cardAsk by remember(chatId) { mutableStateOf<String?>(null) }
@@ -536,6 +537,7 @@ internal fun TgConversationPage(
                 onHeard = { actions = null; store.openContent(chatId, b.id) },
                 onAlbum = { actions = null; val n = s.files.fetchAlbum(b); Toast.makeText(context, context.getString(R.string.tg_l15_album_started, n), Toast.LENGTH_SHORT).show() },
                 onRemoveFile = { actions = null; scope.launch { if (!s.files.removeLocal(b)) Toast.makeText(context, R.string.tg_l15_remove_fail, Toast.LENGTH_SHORT).show() } },
+                onForwards = { actions = null; forwardsOf = b.id },
                 onCopyPhoto = { actions = null; Toast.makeText(context, if (copyPicture(context, s.files.fileOf(b.media)?.path)) R.string.tg_l15_photo_copied else R.string.tg_l15_photo_copy_fail, Toast.LENGTH_SHORT).show() },
             ),
             onClose = { actions = null },
@@ -543,6 +545,7 @@ internal fun TgConversationPage(
     }
     reactorsOf?.let { b -> ReactorsDialog(chatId, b, s, store.chatOf(chatId)?.canBeReported == true) { reactorsOf = null } }
     seenOf?.let { id -> ViewersDialog(chatId, id, s) { seenOf = null } }
+    forwardsOf?.let { id -> ForwardsDialog(chatId, id, s, onOpen) { forwardsOf = null } }
     phoneAsk?.let { n -> PhoneDialog(n, s, onOpen) { phoneAsk = null } }
     dateAsk?.let { at ->
         ConfirmDialog(
@@ -998,6 +1001,7 @@ private fun MessageActions(
                     MetroButton(stringResource(R.string.tg_o_link_open), Modifier.fillMaxWidth().testTag("tg:act:openlink"), onClick = onOpenLink)
                 }
                 if (b.reactions.isNotEmpty() && b.id > 0) MetroButton(stringResource(R.string.tg_l11_who_reacted), Modifier.fillMaxWidth().testTag("tg:act:reactors"), onClick = tools.onReactors)
+                if (c?.kind == TgChatKind.Channel && b.id > 0 && b.views > 0 && (c.rights.role == TgRole.Admin || c.rights.role == TgRole.Owner)) MetroButton(stringResource(R.string.tg_l25_forwards), Modifier.fillMaxWidth().testTag("tg:act:forwards"), onClick = tools.onForwards)
                 if (seen) MetroButton(stringResource(R.string.tg_l11_who_saw), Modifier.fillMaxWidth().testTag("tg:act:viewers"), onClick = tools.onViewers)
                 if (canLink && (b.media is TgMedia.Clip || b.media is TgMedia.Audio || b.media is TgMedia.Voice)) MetroButton(stringResource(R.string.tg_l11_link_at), Modifier.fillMaxWidth().testTag("tg:act:linkat"), onClick = tools.onLinkAt)
                 if (b.id > 0 && !b.outgoing && (b.media as? TgMedia.Voice)?.listened == false) MetroButton(stringResource(R.string.tg_l15_heard), Modifier.fillMaxWidth().testTag("tg:act:heard"), onClick = tools.onHeard)

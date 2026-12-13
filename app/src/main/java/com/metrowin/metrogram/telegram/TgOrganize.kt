@@ -133,10 +133,13 @@ class TgOrganize(private val store: TgStore) {
     // ---- the topics of a forum
 
     /** Makes a topic; false when Telegram refuses (the notice says why). */
-    suspend fun createTopic(chatId: Long, name: String): Boolean {
+    suspend fun createTopic(chatId: Long, name: String, color: Int = TOPIC_COLOR): Boolean {
         val n = name.trim().take(128)
-        return n.isNotEmpty() && call(TdApi.CreateForumTopic(chatId, n, false, TdApi.ForumTopicIcon(TOPIC_COLOR, 0))).let { !store.failed(it) }
+        return n.isNotEmpty() && call(TdApi.CreateForumTopic(chatId, n, false, TdApi.ForumTopicIcon(color.takeIf { it in TOPIC_COLORS } ?: TOPIC_COLOR, 0))).let { !store.failed(it) }
     }
+
+    /** Shows or hides the General topic of a forum (the one every forum has). */
+    suspend fun hideGeneral(chatId: Long, hidden: Boolean): Boolean = !store.failed(call(TdApi.ToggleGeneralForumTopicIsHidden(chatId, hidden)))
 
     suspend fun renameTopic(chatId: Long, topic: Int, name: String): Boolean {
         val n = name.trim().take(128)
@@ -169,6 +172,9 @@ class TgOrganize(private val store: TgStore) {
     companion object {
         /** One of the six colours Telegram allows for the round mark of a topic. */
         const val TOPIC_COLOR = 0x6FB9F0
+
+        /** The six colours Telegram lets a topic have. */
+        val TOPIC_COLORS = listOf(0x6FB9F0, 0xFFD67E, 0xCB86DB, 0x8EEE98, 0xFF93B2, 0xFB6F5F)
     }
 }
 

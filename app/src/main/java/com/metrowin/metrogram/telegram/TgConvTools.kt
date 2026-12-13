@@ -108,6 +108,16 @@ class TgConvTools(private val store: TgStore) {
         }
     }
 
+    /** Where a post of a channel was shared in public chats (for who administers the channel; Telegram says no to anyone else): the chat and the first words of each. */
+    suspend fun forwards(chatId: Long, messageId: Long): List<TgPublicHit> {
+        val r = call(TdApi.GetMessagePublicForwards(chatId, messageId, "", 50)).also(store::failed) as? TdApi.PublicForwards ?: return emptyList()
+        return r.forwards.orEmpty().filterIsInstance<TdApi.PublicForwardMessage>().mapNotNull { f ->
+            val m = f.message ?: return@mapNotNull null
+            val title = store.chatOf(m.chatId)?.title ?: (call(TdApi.GetChat(m.chatId)) as? TdApi.Chat)?.also(store::knowChat)?.title.orEmpty()
+            TgPublicHit(m.chatId, title, m.id, wordsOf(m.content)?.text?.takeIf { it.isNotBlank() } ?: previewOf(m.content).text, m.date)
+        }
+    }
+
     /** The link of [messageId] that opens its video or audio at [seconds]. */
     suspend fun linkAt(chatId: Long, messageId: Long, seconds: Int, inThread: Boolean = false): String? = store.messageLink(chatId, messageId, inThread, seconds.coerceAtLeast(0))
 

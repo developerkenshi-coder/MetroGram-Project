@@ -392,6 +392,21 @@ class TgGuardScreenTest {
     }
 
     @Test
+    fun deletingAStrangerBlocksThemAndTakesTheChatOffTheListAfterTheQuestion() {
+        TgSafe.chooseRequests(context, true)
+        start(); stranger()
+        click("tg:reqrow"); click("tg:req:drop")
+        assertTrue("it asks first", all<TdApi.DeleteChatHistory>().isEmpty())
+        click("tg:req:drop:ask:no")
+        assertTrue(all<TdApi.SetMessageSenderBlockList>().isEmpty())
+        click("tg:req:drop"); click("tg:req:drop:ask:yes")
+        rule.waitUntil(3000) { all<TdApi.DeleteChatHistory>().isNotEmpty() }
+        val d = all<TdApi.DeleteChatHistory>().single()
+        assertTrue(d.removeFromChatList); assertFalse(d.revoke)
+        assertEquals(20L, (all<TdApi.SetMessageSenderBlockList>().single().senderId as TdApi.MessageSenderUser).userId)
+    }
+
+    @Test
     fun theSettingsPageOpensTheBoxOfRequests() {
         TgSafe.chooseRequests(context, true)
         page(); stranger()

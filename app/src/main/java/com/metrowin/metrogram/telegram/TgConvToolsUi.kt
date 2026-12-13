@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
 internal class ToolActions(
     val canSeeViewers: suspend (Long) -> Boolean, val onReactors: () -> Unit, val onViewers: () -> Unit, val onQuick: (String) -> Unit,
     val onDeleteBy: () -> Unit, val onSpam: () -> Unit, val onLinkAt: () -> Unit,
-    val onHeard: () -> Unit, val onAlbum: () -> Unit, val onRemoveFile: () -> Unit, val onCopyPhoto: () -> Unit,
+    val onHeard: () -> Unit, val onAlbum: () -> Unit, val onRemoveFile: () -> Unit, val onCopyPhoto: () -> Unit, val onForwards: () -> Unit,
 )
 
 /** The picture at [path] on the clipboard, as an address of this app that the app pasting it may read once; false when the file could not be made ready. */
@@ -181,6 +181,25 @@ internal fun TagDialog(tag: String, s: TgSession, onHere: () -> Unit, onOpen: (L
                             MetroText(h.text, size = 15.sp, weight = FontWeight.Normal, maxLines = 4)
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/** Where a post of the channel was shared in public chats: the chat and the first words of each; a touch opens the chat. */
+@Composable
+internal fun ForwardsDialog(chatId: Long, messageId: Long, s: TgSession, onOpen: (Long) -> Unit, onClose: () -> Unit) {
+    val hits by produceState<List<TgPublicHit>?>(null, messageId) { value = s.conv.forwards(chatId, messageId) }
+    DialogFrame(onClose, title = stringResource(R.string.tg_l25_forwards)) {
+        val l = hits
+        if (l == null) PageNote(stringResource(R.string.tg_l10_working), Modifier.testTag("tg:fwds:wait"))
+        else if (l.isEmpty()) PageNote(stringResource(R.string.tg_l25_forwards_none), Modifier.testTag("tg:fwds:none"))
+        Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()).testTag("tg:fwds"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            l.orEmpty().forEach { h ->
+                Column(Modifier.fillMaxWidth().metroPress(onClick = { onClose(); onOpen(h.chatId) }).testTag("tg:fwds:hit")) {
+                    MetroText(h.chat, size = 12.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+                    MetroText(h.text, size = 15.sp, weight = FontWeight.Normal, maxLines = 3)
                 }
             }
         }

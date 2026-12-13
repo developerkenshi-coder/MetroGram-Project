@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l25_f_recent">Recentes</string>
+    <string name="tg_l25_f_admins">Admins</string>
+    <string name="tg_l25_f_bots">Bots</string>
+    <string name="tg_l25_f_contacts">Contactos</string>
+    <string name="tg_l25_f_restricted">Limitados</string>
+    <string name="tg_l25_f_banned">Banidos</string>
+    <string name="tg_l25_owner">Tornar proprietário</string>
+    <string name="tg_l25_owner_text">%s será o proprietário desta conversa. Continua como administrador, mas não a pode recuperar: só o novo proprietário a pode dar a outra pessoa. O Telegram pede a palavra-passe da conta para isso.</string>
+    <string name="tg_l25_owner_nopass">Para ceder uma conversa é preciso uma palavra-passe em dois passos. Defina uma primeiro nas definições da conta.</string>
+    <string name="tg_l25_owner_freshpass">A palavra-passe em dois passos é demasiado recente. O Telegram pede que espere cerca de uma semana depois de a definir.</string>
+    <string name="tg_l25_owner_freshsession">Esta sessão é demasiado recente. O Telegram pede que espere cerca de um dia depois de entrar.</string>
+    <string name="tg_l25_owner_failed">O Telegram não permite ceder esta conversa agora.</string>
+    <string name="tg_l25_general_hide">Ocultar Geral</string>
+    <string name="tg_l25_general_show">Mostrar Geral</string>
+    <string name="tg_l25_drop">Eliminar e bloquear</string>
+    <string name="tg_l25_drop_text">%s fica bloqueado e a conversa sai da sua lista com as mensagens. A outra pessoa guarda a sua cópia.</string>
+    <string name="tg_l25_forwards">Onde foi partilhado</string>
+    <string name="tg_l25_forwards_none">Ninguém o partilhou numa conversa pública.</string>
+</resources>
