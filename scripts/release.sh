@@ -14,14 +14,15 @@ export ANDROID_HOME=$SDK
 ABIS="arm64-v8a armeabi-v7a x86_64"
 
 # The values are tested, never printed.
+KP=keystore.properties; [ -f "$KP" ] || KP="$HOME/.metrogram/keystore.properties"
 prop() { sed -n "s/^$2[[:space:]]*=[[:space:]]*//p" "$1" | tail -n 1 | tr -d '\r'; }
 [ -f local.properties ] || { echo "missing local.properties (telegram.api_id, telegram.api_hash)"; exit 1; }
 [ -n "$(prop local.properties telegram.api_id)" ] && [ -n "$(prop local.properties telegram.api_hash)" ] || { echo "local.properties lacks telegram.api_id or telegram.api_hash"; exit 1; }
-[ -f keystore.properties ] || { echo "missing keystore.properties: see docs/rilascio.md (an unsigned release is of no use)"; exit 1; }
+[ -f "$KP" ] || { echo "missing keystore.properties: see docs/rilascio.md (an unsigned release is of no use)"; exit 1; }
 for k in storeFile storePassword keyAlias keyPassword; do
-  [ -n "$(prop keystore.properties $k)" ] || { echo "keystore.properties lacks $k"; exit 1; }
+  [ -n "$(prop "$KP" $k)" ] || { echo "$KP lacks $k"; exit 1; }
 done
-[ -f "$(prop keystore.properties storeFile)" ] || [ -f "$ROOT/$(prop keystore.properties storeFile)" ] || { echo "the keystore file named in keystore.properties does not exist"; exit 1; }
+[ -f "$(prop "$KP" storeFile)" ] || [ -f "$ROOT/$(prop "$KP" storeFile)" ] || { echo "the keystore file named in keystore.properties does not exist"; exit 1; }
 
 BT=$(ls "$SDK/build-tools" | sort -V | tail -n 1)
 APKSIGNER=$SDK/build-tools/$BT/apksigner

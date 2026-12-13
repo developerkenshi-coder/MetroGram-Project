@@ -85,3 +85,7 @@ L'impronta SHA-256 del certificato stampata da `apksigner` deve essere uguale a 
 - Il workflow su GitHub (vedi sopra).
 - Una release firmata con la chiave ufficiale: la prova è stata fatta con la chiave di debug di Android e chiavi Telegram finte, solo per vedere che lo script funziona e che l'APK con R8 arriva alla schermata del numero.
 - Compilazione di TDLib sul runner Linux (lo script è provato solo su macOS).
+
+## La chiave unica (debug e release)
+
+Una sola chiave firma ogni APK, debug e release: `~/.metrogram/metrogram.jks` con `~/.metrogram/keystore.properties` (fuori dal repository, permessi 600). Gradle la cerca prima in `keystore.properties` nella radice, poi lì; `scripts/release.sh` uguale. Così ogni checkout, worktree e sessione usa la stessa chiave e un APK si installa sopra l'altro. Mai committarla, mai cambiarla, copia di sicurezza in due posti. Impronta SHA-256 del certificato: `2dd31d49786c875b3387f3d132494a57ff42ced6c47ec8622726f8d202d809ee`.

@@ -24,9 +24,10 @@ android {
         buildConfigField("String", "TELEGRAM_API_HASH", "\"" + local.getProperty("telegram.api_hash").orEmpty().trim().filter { it.isLetterOrDigit() } + "\"")
     }
 
-    // The key of the official release comes from keystore.properties in the root of the project (never committed: it is in
-    // .gitignore): storeFile, storePassword, keyAlias and keyPassword. Without that file the release build stays unsigned.
-    val keystoreFile = rootProject.file("keystore.properties")
+    // The one key of the app, for debug and release alike (an APK of either installs over the other): keystore.properties in the root of the project, or else
+    // ~/.metrogram/keystore.properties (shared by every checkout and worktree). Never committed (.gitignore): storeFile, storePassword, keyAlias and keyPassword.
+    // Without that file the release build stays unsigned and debug falls back to the debug key of Android.
+    val keystoreFile = rootProject.file("keystore.properties").takeIf { it.exists() } ?: File(System.getProperty("user.home"), ".metrogram/keystore.properties")
     val official = keystoreFile.takeIf { it.exists() }?.let { file ->
         val keys = Properties().apply { file.inputStream().use { load(it) } }
         signingConfigs.create("official") {
@@ -38,6 +39,7 @@ android {
     }
 
     buildTypes {
+        debug { if (official != null) signingConfig = official }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
