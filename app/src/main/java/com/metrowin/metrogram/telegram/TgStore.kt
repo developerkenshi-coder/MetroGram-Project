@@ -59,6 +59,8 @@ data class TgBubble(
     val markup: TgMarkup? = null,
     /** The caption is shown over the picture or video (the sender chose so). */
     val captionAbove: Boolean = false,
+    /** Where the forwarded original came from, to open (a person's chat or a channel); null when unknown or hidden. */
+    val fromTarget: TgTarget? = null,
 )
 
 /** The open conversation: [bubbles] oldest first; [atStart] when the whole history is here; [draft] the text kept for this chat when it was opened. */
@@ -862,6 +864,13 @@ class TgStore(
         else -> null
     }
 
+    private fun originTarget(o: TdApi.MessageOrigin?): TgTarget? = when (o) {
+        is TdApi.MessageOriginUser -> TgTarget.User(o.senderUserId)
+        is TdApi.MessageOriginChat -> TgTarget.Chat(o.senderChatId)
+        is TdApi.MessageOriginChannel -> TgTarget.Chat(o.chatId)
+        else -> null
+    }
+
     private fun bubble(m: TdApi.Message, c: TdApi.Chat?): TgBubble {
         val preview = previewMsg(m)
         val words = wordsOf(m.content)
@@ -893,7 +902,7 @@ class TgStore(
             },
             replies = m.interactionInfo?.replyInfo?.replyCount ?: 0, pinned = m.isPinned, mentioned = m.containsUnreadMention,
             senderId = (m.senderId as? TdApi.MessageSenderUser)?.userId ?: 0, spoiler = spoilerOf(m.content), scheduled = scheduledOf(m), oneView = oneViewOf(m.content),
-            markup = markupOf(m.replyMarkup)?.takeIf { it.inline }, captionAbove = captionAboveOf(m.content),
+            markup = markupOf(m.replyMarkup)?.takeIf { it.inline }, captionAbove = captionAboveOf(m.content), fromTarget = originTarget(m.forwardInfo?.origin),
         )
     }
 

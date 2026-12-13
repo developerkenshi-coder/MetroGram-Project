@@ -9,7 +9,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -113,6 +115,36 @@ class TgGroupsScreenTest {
         rule.onNodeWithText("@hikers_club").assertIsDisplayed()
         rule.onNodeWithText(str(R.string.tg_g_members_n, 41)).assertIsDisplayed()
         rule.onNodeWithTag("tg:info:members").assertExists()
+    }
+
+    @Test
+    fun theInfoOfAChannelCountsWhatIsSharedAndListsSimilarChannels() {
+        supergroupAnswers()
+        val prev = extra
+        extra = { f -> when (f) {
+            is TdApi.GetChatMessageCount -> TdApi.Count(if (f.filter is TdApi.SearchMessagesFilterDocument) 12 else 0)
+            is TdApi.GetChatSimilarChats -> TdApi.Chats(1, longArrayOf(6))
+            else -> prev(f)
+        } }
+        start(); chat(group(5, "News", channel = true)); chat(group(6, "Other news", channel = true)); status(5, TdApi.ChatMemberStatusMember(0))
+        open("News"); click("tg:titlebar")
+        rule.waitUntil(3000) { rule.onAllNodesWithText(str(R.string.tg_g_files) + " (12)").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("tg:info:similar").performScrollTo(); click("tg:info:similar")
+        rule.waitUntil(3000) { rule.onAllNodesWithTag("tg:similar").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Other news").assertExists()
+    }
+
+    @Test
+    fun theInfoOfABotShowsItsDescriptionItsCommandsAndItsPrivacyPolicy() {
+        users[7] = userOf(7, "Helper").apply { type = TdApi.UserTypeBot() }
+        extra = { f -> if (f is TdApi.GetUserFullInfo) TdApi.UserFullInfo().apply {
+            botInfo = TdApi.BotInfo().apply { description = "Does things"; commands = arrayOf(TdApi.BotCommand("start", "Begin", false)); privacyPolicyUrl = "https://bot.example/privacy" }
+        } else null }
+        start(); chat(chatOf(7, "Helper", last = textMsg(1, 7, "hi")))
+        open("Helper"); click("tg:titlebar")
+        rule.onNodeWithText("Does things").assertExists()
+        rule.onNodeWithText("/start: Begin").assertExists()
+        rule.onNodeWithTag("tg:info:botprivacy").assertExists()
     }
 
     @Test

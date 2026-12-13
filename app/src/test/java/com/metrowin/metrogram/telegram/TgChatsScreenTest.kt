@@ -168,6 +168,20 @@ class TgChatsScreenTest {
     }
 
     @Test
+    fun theNameOnAForwardedMessageOpensWhereItCameFromExceptWhenItIsHidden() {
+        history = listOf(
+            textMsg(2, 5, "from a channel", from = 20).apply { forwardInfo = TdApi.MessageForwardInfo(TdApi.MessageOriginChannel(8, 4, ""), 0, null, "") },
+            textMsg(1, 5, "from nobody", from = 20).apply { forwardInfo = TdApi.MessageForwardInfo(TdApi.MessageOriginHiddenUser("Hidden Hal"), 0, null, "") },
+        )
+        start()
+        chat(chatOf(8, "News", type = TdApi.ChatTypeSupergroup(8, true)))
+        chat(chatOf(5, "Team", type = TdApi.ChatTypeSupergroup(5, false)))
+        open("Team")
+        rule.onNodeWithText(str(R.string.tg_forwarded, "News")).performClick(); rule.waitForIdle()
+        assertEquals(8L, last<TdApi.OpenChat>()!!.chatId)
+    }
+
+    @Test
     fun aChatOpensWithItsHistoryDaysSendersRepliesForwardsAndEdits() {
         history = listOf(
             textMsg(3, 5, "second day", date = 1_700_100_000, from = 20).apply {

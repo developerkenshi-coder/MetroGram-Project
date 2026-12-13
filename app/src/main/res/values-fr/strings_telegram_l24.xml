@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l24_similar">Chaînes similaires</string>
+    <string name="tg_l24_where">Où chercher</string>
+    <string name="tg_l24_where_all">Toutes les discussions</string>
+    <string name="tg_l24_where_archive">Archives</string>
+    <string name="tg_l24_discover">Chaînes pour vous</string>
+    <string name="tg_l24_commands">Commandes</string>
+</resources>

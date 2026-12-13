@@ -14,7 +14,12 @@ data class TgInfoData(
     val autoDelete: Int = 0, val slowMode: Int = 0, val pendingRequests: Int = 0, val canStats: Boolean = false, val canReport: Boolean = false, val supergroup: Boolean = false,
     /** The card of risk of a person who is not a contact (idea 75); null for contacts, bots, groups and oneself. */
     val risk: TgRisk? = null,
+    /** What a bot says of itself (its page of information); null for anything that is not a bot. */
+    val about: TgBotAbout? = null,
 )
+
+/** A bot's description, the commands it lists ("/start: begin") and the address of its privacy policy. */
+data class TgBotAbout(val description: String, val commands: List<String>, val privacyUrl: String)
 
 /** A member of a group, with the role Telegram gives. */
 data class TgMember(val userId: Long, val name: String, val role: TgRole, val tag: String, val face: TgFace?)
@@ -88,6 +93,7 @@ class TgInfo(private val store: TgStore) {
         return base.copy(
             userId = userId, description = full?.bio?.text.orEmpty(), username = u?.usernames?.editableUsername?.takeIf { it.isNotBlank() }, presence = if (bot) null else presenceOf(u?.status),
             phone = u?.phoneNumber.orEmpty(), blocked = full?.blockList != null, inCommon = full?.groupInCommonCount ?: 0, bot = bot, face = store.faceOf(u), risk = risk,
+            about = full?.botInfo?.takeIf { bot }?.let { b -> TgBotAbout(b.description.orEmpty().ifBlank { b.shortDescription.orEmpty() }, b.commands.orEmpty().filterNotNull().map { "/${it.command}: ${it.description}" }, b.privacyPolicyUrl.orEmpty()) },
         )
     }
 
@@ -158,6 +164,17 @@ class TgInfo(private val store: TgStore) {
         val r = call(TdApi.SearchChatMessages(chatId, null, "", null, from, 0, PAGE, filterOf(kind))).also(store::failed) as? TdApi.FoundChatMessages ?: return emptyList<TgBubble>() to 0L
         return store.bubblesOf(r.messages.orEmpty().filterNotNull(), chatId) to r.nextFromMessageId
     }
+
+    /** How many photos and videos, files and links [chatId] holds (what Telegram counts; a kind it cannot count is left out). */
+    suspend fun counts(chatId: Long): Map<TgShared, Int> = TgShared.entries.mapNotNull { k ->
+        (call(TdApi.GetChatMessageCount(chatId, null, filterOf(k), false)) as? TdApi.Count)?.let { k to it.count }
+    }.toMap()
+
+    /** The channels that readers of this channel also read. */
+    suspend fun similar(chatId: Long): List<TgChatRow> = store.chatRows((call(TdApi.GetChatSimilarChats(chatId)).also(store::failed) as? TdApi.Chats)?.chatIds)
+
+    /** Channels Telegram suggests to this account. */
+    suspend fun recommended(): List<TgChatRow> = store.chatRows((call(TdApi.GetRecommendedChats()).also(store::failed) as? TdApi.Chats)?.chatIds)
 
     suspend fun inCommon(userId: Long): List<TgChatRow> = store.chatRows((call(TdApi.GetGroupsInCommon(userId, 0, 50)).also(store::failed) as? TdApi.Chats)?.chatIds)
 

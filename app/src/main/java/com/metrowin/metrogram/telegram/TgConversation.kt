@@ -252,6 +252,7 @@ internal fun TgConversationPage(
             is TgTarget.Card -> cardAsk = target.number
             is TgTarget.Time -> Unit
             is TgTarget.When -> dateAsk = target.at
+            is TgTarget.Chat -> onOpen(target.id)
             is TgTarget.User -> scope.launch { store.privateChat(target.id)?.let(onOpen) }
         }
     }
@@ -852,7 +853,7 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
         ) {
             if (marked) MetroText("✓", size = 14.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:sel:mark"))
             b.sender?.let { MetroText(it, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1) }
-            b.forwardedFrom?.let { MetroText(stringResource(R.string.tg_forwarded, it), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:forwarded")) }
+            b.forwardedFrom?.let { MetroText(stringResource(R.string.tg_forwarded, it), (b.fromTarget?.let { t -> Modifier.metroPress(onClick = { onLink(t) }) } ?: Modifier).testTag("tg:forwarded"), size = 12.sp, weight = if (b.fromTarget != null) FontWeight.SemiBold else FontWeight.Normal, color = faint, maxLines = 1) }
             b.reply?.let { r ->
                 Row(Modifier.padding(vertical = 3.dp).testTag("tg:quote"), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(3.dp).heightIn(min = 28.dp).background(faint))

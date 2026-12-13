@@ -74,6 +74,9 @@ sealed interface TgTarget {
     /** A time of the video or audio of this message ("1:23"): [seconds] from its start. */
     data class Time(val seconds: Int) : TgTarget
 
+    /** A chat to open (the channel or group a message was forwarded from). */
+    data class Chat(val id: Long) : TgTarget
+
     /** A date and time in the words: the calendar of the phone can take it. [at] is seconds since 1970. */
     data class When(val at: Int) : TgTarget
 }

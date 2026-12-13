@@ -56,6 +56,30 @@ class TgSearchAllScreenTest {
     private fun type(tag: String, text: String) { rule.onAllNodes(hasSetTextAction() and (hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag)))).onFirst().performTextReplacement(text); rule.waitForIdle() }
 
     @Test
+    fun theSearchCanBeLimitedToTheArchiveAndToAFolder() {
+        td.push(TdApi.UpdateChatFolders(arrayOf(TdApi.ChatFolderInfo().apply { id = 5; name = TdApi.ChatFolderName(TdApi.FormattedText("Work", emptyArray()), true) }), 0, false))
+        page()
+        type("tg:sa:field", "invoice")
+        click("tg:sa:where:-1"); click("tg:sa:go")
+        rule.waitUntil(5_000) { td.sent.any { it is TdApi.SearchMessages } }
+        assertTrue(td.sent.filterIsInstance<TdApi.SearchMessages>().last().chatList is TdApi.ChatListArchive)
+        click("tg:sa:where:5"); click("tg:sa:go")
+        rule.waitUntil(5_000) { td.sent.filterIsInstance<TdApi.SearchMessages>().size > 1 }
+        assertEquals(5, (td.sent.filterIsInstance<TdApi.SearchMessages>().last().chatList as TdApi.ChatListFolder).chatFolderId)
+    }
+
+    @Test
+    fun channelsForYouAreAskedFromTelegramAndOpenWithATouch() {
+        var opened = 0L
+        td.answer = { f -> if (f is TdApi.GetRecommendedChats) TdApi.Chats(1, longArrayOf(2)) else null }
+        page(open = { opened = it })
+        click("tg:sa:discover")
+        rule.waitUntil(5_000) { exists("tg:sa:rec") }
+        rule.onNodeWithTag("tg:sa:rec").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(2L, opened)
+    }
+
+    @Test
     fun withNothingTypedNothingIsAsked() {
         page()
         click("tg:sa:go")

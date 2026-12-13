@@ -48,6 +48,18 @@ import com.metrowin.metrogram.ui.onAccent
 import com.metrowin.metrogram.ui.whenText
 import kotlinx.coroutines.launch
 
+/** Chats found for a person to open: a round picture and the name, one per line. */
+@Composable
+internal fun RowsOf(rows: List<TgChatRow>, tag: String, onOpen: (Long) -> Unit) {
+    rows.forEach { r ->
+        Row(Modifier.fillMaxWidth().metroPress(onClick = { onOpen(r.id) }).padding(vertical = 6.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+            TgAvatar(r.title, 36.dp, face = r.face)
+            Box(Modifier.size(10.dp))
+            MetroText(r.title, size = 18.sp, maxLines = 1)
+        }
+    }
+}
+
 /** The question before something that cannot be taken back: the words say what happens, and "no" is the first thing the finger finds. */
 @Composable
 internal fun ConfirmDialog(title: String, text: String, yes: String, tag: String, onYes: () -> Unit, onNo: () -> Unit) {
@@ -179,6 +191,14 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
             }
         }
         if (d.description.isNotBlank()) MetroText(d.description, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:info:description"))
+        d.about?.let { a ->
+            if (a.description.isNotBlank()) MetroText(a.description, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:info:botabout"))
+            if (a.commands.isNotEmpty()) {
+                PageNote(stringResource(R.string.tg_l24_commands))
+                a.commands.forEach { MetroText(it, size = 14.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:info:botcmd")) }
+            }
+            if (a.privacyUrl.isNotBlank()) MetroText(a.privacyUrl, size = 13.sp, weight = FontWeight.Normal, color = LocalAccent.current, modifier = Modifier.testTag("tg:info:botprivacy"))
+        }
         d.username?.let { u ->
             MetroText("@$u", size = 16.sp, weight = FontWeight.SemiBold, modifier = Modifier.testTag("tg:info:username"))
             MetroButton(stringResource(R.string.tg_g_copy_link), Modifier.fillMaxWidth().testTag("tg:info:copylink")) { copy(context, "https://t.me/$u") }
@@ -232,9 +252,10 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
 
         // What is shared: photos and videos, files, links.
         PageNote(stringResource(R.string.tg_g_shared), Modifier.padding(top = 6.dp))
+        val counts by produceState<Map<TgShared, Int>>(emptyMap(), chatId) { value = s.info.counts(chatId) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(TgShared.Media to R.string.tg_g_media, TgShared.Files to R.string.tg_g_files, TgShared.Links to R.string.tg_g_links).forEach { (k, label) ->
-                Choice(stringResource(label), tab == k, "tg:shared:${k.name}", Modifier.weight(1f)) { tab = if (tab == k) null else k }
+                Choice(stringResource(label) + counts[k]?.takeIf { it > 0 }?.let { " ($it)" }.orEmpty(), tab == k, "tg:shared:${k.name}", Modifier.weight(1f)) { tab = if (tab == k) null else k }
             }
         }
         var bySize by remember { mutableStateOf(false) }
@@ -253,6 +274,11 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
         }
 
         d.risk?.let { RiskCard(it) }
+        if (d.kind == TgChatKind.Channel) {
+            var similar by remember(chatId) { mutableStateOf<List<TgChatRow>?>(null) }
+            MetroButton(stringResource(R.string.tg_l24_similar), Modifier.fillMaxWidth().testTag("tg:info:similar")) { scope.launch { similar = if (similar == null) s.info.similar(chatId) else null } }
+            similar?.let { RowsOf(it, "tg:similar", onOpen) }
+        }
         if (d.userId != 0L && d.inCommon > 0) {
             MetroButton(stringResource(R.string.tg_g_commons, d.inCommon), Modifier.fillMaxWidth().testTag("tg:info:commons")) {
                 scope.launch { commons = if (commons == null) s.info.inCommon(d.userId) else null }

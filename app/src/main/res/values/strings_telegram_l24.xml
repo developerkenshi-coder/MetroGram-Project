@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l24_similar">Similar channels</string>
+    <string name="tg_l24_where">Where to look</string>
+    <string name="tg_l24_where_all">All chats</string>
+    <string name="tg_l24_where_archive">Archive</string>
+    <string name="tg_l24_discover">Channels for you</string>
+    <string name="tg_l24_commands">Commands</string>
+</resources>

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +69,18 @@ internal fun TgSearchAllPage(s: TgSession, offline: Boolean, onOpen: (Long) -> U
         }
         PageNote(stringResource(R.string.tg_o_from))
         MetroTextField(f.person, { f = f.copy(person = it.take(40)) }, stringResource(R.string.tg_l10_sa_person), Modifier.testTag("tg:sa:person"), onSearch = { run(false) })
+        PageNote(stringResource(R.string.tg_l24_where))
+        val folders by s.store.folders.collectAsState()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Choice(stringResource(R.string.tg_l24_where_all), f.where == 0, "tg:sa:where:0", Modifier.weight(1f)) { f = f.copy(where = 0) }
+            Choice(stringResource(R.string.tg_l24_where_archive), f.where == -1, "tg:sa:where:-1", Modifier.weight(1f)) { f = f.copy(where = -1) }
+        }
+        folders.items.chunked(3).forEach { r ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                r.forEach { fo -> Choice(fo.name, f.where == fo.id, "tg:sa:where:${fo.id}", Modifier.weight(1f)) { f = f.copy(where = fo.id) } }
+                repeat(3 - r.size) { Box(Modifier.weight(1f)) }
+            }
+        }
         PageNote(stringResource(R.string.tg_l10_sa_date))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TgSince.entries.forEach { d -> Choice(stringResource(sinceLabel(d)), f.since == d, "tg:sa:since:${d.name}", Modifier.weight(1f)) { f = f.copy(since = d) } }
@@ -85,5 +98,11 @@ internal fun TgSearchAllPage(s: TgSession, offline: Boolean, onOpen: (Long) -> U
             }
         }
         if (next.isNotEmpty() && r != null) MetroButton(stringResource(R.string.tg_o_more), Modifier.fillMaxWidth().testTag("tg:sa:more")) { run(true) }
+        // Channels Telegram suggests for this account.
+        if (!offline) {
+            var found by remember { mutableStateOf<List<TgChatRow>?>(null) }
+            MetroButton(stringResource(R.string.tg_l24_discover), Modifier.fillMaxWidth().testTag("tg:sa:discover")) { scope.launch { found = if (found == null) s.info.recommended() else null } }
+            found?.let { if (it.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.testTag("tg:sa:discover:none")) else RowsOf(it, "tg:sa:rec", onOpen) }
+        }
     }
 }
