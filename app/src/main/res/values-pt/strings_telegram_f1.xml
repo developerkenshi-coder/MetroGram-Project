@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_f1_audio">Áudio em reprodução</string>
+    <string name="tg_f1_ghost_h">Modo fantasma</string>
+    <string name="tg_f1_ghost">Modo fantasma</string>
+    <string name="tg_f1_ghost_note">Leia mensagens e ouça áudios sem que a outra pessoa veja a marca de leitura ou de escuta. As conversas ficam por ler aqui e as menções ficam abertas até desligar o modo. Enviar uma mensagem ou marcar uma conversa como lida à mão avisa a outra pessoa na mesma.</string>
+</resources>

@@ -193,6 +193,21 @@ class TgChatsScreenTest {
     }
 
     @Test
+    fun aReplyToAPhotoShowsWhichPhotoItAnswersInTheQuote() {
+        history = listOf(
+            textMsg(8, 5, "nice one", from = 20).apply { replyTo = TdApi.MessageReplyToMessage(5, 7, null, 0, null, null, 0, photoContent(photo(size("m", tdFile(11, 20_000), 320, 240)), "")) },
+            photoMsg(7, 5),
+        )
+        start()
+        push(TdApi.UpdateUser(userOf(20, "Bob", "Stone")))
+        chat(chatOf(5, "Ada"))
+        open("Ada")
+        // The quote says "Photo" and carries the small picture of that photo (the bar of an answer being written uses the same piece).
+        rule.onNodeWithTag("tg:quote", useUnmergedTree = true).assertExists()
+        rule.onAllNodesWithTag("tg:replythumb", useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
     fun theHistoryIsReadInPagesWhenTheTopIsReached() {
         history = (1L..40L).map { textMsg(it, 5, "m$it") }.reversed()
         start()

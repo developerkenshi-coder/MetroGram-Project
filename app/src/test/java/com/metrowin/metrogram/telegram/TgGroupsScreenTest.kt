@@ -668,6 +668,18 @@ class TgGroupsScreenTest {
         assertTrue(all<TdApi.SearchChatMessages>().last().filter is TdApi.SearchMessagesFilterUnreadMention)
     }
 
+    @Test
+    fun aMentionThatCountsButIsNotThereIsClearedWhenTheListComesUpEmpty() {
+        extra = { f -> if (f is TdApi.SearchChatMessages) TdApi.FoundChatMessages(0, emptyArray(), 0) else null }
+        start(); chat(group(5).apply { unreadMentionCount = 1 }); status(5, TdApi.ChatMemberStatusMember(0))
+        soon("tg:mention")
+        open("Hikers")
+        click("tg:mentions")
+        rule.onAllNodesWithTag("tg:list:item").assertCountEquals(0)
+        // The counter had no message behind it: Telegram is asked to read all the mentions of the chat, which drops it.
+        assertEquals(5L, all<TdApi.ReadAllChatMentions>().single().chatId)
+    }
+
     // ---- forum, silent sending
 
     @Test

@@ -43,7 +43,7 @@ class TgFace(val file: TgFile, val mini: ByteArray?)
 enum class TgSend { Sending, Sent, Read, Failed }
 
 /** The message that a message answers: [who] wrote it (null when it is not at hand), and what it said. */
-data class TgReply(val id: Long, val who: String?, val kind: TgKind, val text: String)
+data class TgReply(val id: Long, val who: String?, val kind: TgKind, val text: String, /** The picture or video it answers (to show which one). */ val media: TgMedia? = null)
 
 data class TgBubble(
     val id: Long, val date: Int, val outgoing: Boolean, val sender: String?, val kind: TgKind, val text: String, val spans: List<TgSpan>,
@@ -515,6 +515,7 @@ class TgStore(
             is TdApi.UpdateChatMessageSender -> chat(u.chatId)?.let { it.messageSenderId = u.messageSenderId; publish() }
             is TdApi.UpdateChatHasProtectedContent -> chat(u.chatId)?.let { it.hasProtectedContent = u.hasProtectedContent; publish() }
             is TdApi.UpdateChatUnreadMentionCount -> chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount; publish() }
+            is TdApi.UpdateMessageMentionRead -> { chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount }; if (u.chatId == openId) msgs[u.messageId]?.containsUnreadMention = false; publish() }
             is TdApi.UpdateChatUnreadReactionCount -> chat(u.chatId)?.let { it.unreadReactionCount = u.unreadReactionCount; publish() }
             is TdApi.UpdateReactionNotificationSettings -> reactionNotes = u.notificationSettings
             is TdApi.UpdateDefaultReactionType -> (u.reactionType as? TdApi.ReactionTypeEmoji)?.let { defaultReaction = it.emoji }
@@ -847,7 +848,7 @@ class TgStore(
             val target = msgs[r.messageId]
             val quoted = r.quote?.text?.text?.takeIf { it.isNotBlank() }
             val p = previewOf(r.content ?: target?.content)
-            TgReply(r.messageId, target?.let { senderName(it.senderId) } ?: origin(r.origin), p.kind, quoted ?: p.text)
+            TgReply(r.messageId, target?.let { senderName(it.senderId) } ?: origin(r.origin), p.kind, quoted ?: p.text, mediaOf(r.content ?: target?.content, ::latest)?.takeIf { it is TgMedia.Photo || it is TgMedia.Clip })
         }
         val media = mediaOf(m.content, ::latest)?.also { register(m.chatId, it) }
         val send = when {
@@ -957,6 +958,15 @@ class TgStore(
     /** The person looked at a one view picture or video: Telegram starts its self-destruction. */
     fun openContent(chatId: Long, messageId: Long) { fire(TdApi.OpenMessageContent(chatId, messageId)) }
 
+    /** A voice message started to play: the sender sees it as heard, and a mention in it is read. Not in ghost mode. */
+    fun heard(chatId: Long, messageId: Long) { if (!ghost()) openContent(chatId, messageId) }
+
+    /** The chat that is open now (0 for none). */
+    val openChatId: Long get() = synchronized(lock) { openId }
+
+    /** Ghost mode (set by whoever builds the store): true while nothing may tell the other side that a message was read or a voice message heard. */
+    @Volatile var ghost: () -> Boolean = { false }
+
     fun delete(messageId: Long, forAll: Boolean) = delete(listOf(messageId), forAll)
 
     /** Removes [ids] of the open chat: for the person only, or for everybody when [forAll] (the screen asks Telegram first whether it may). */
@@ -1014,13 +1024,16 @@ class TgStore(
      * each once. Nothing else marks a message as read.
      */
     fun view(ids: List<Long>) {
+        // Ghost mode: the messages are shown and nothing is said to the other side.
+        if (ghost()) return
         val id: Long
         val fresh: List<Long>
         synchronized(lock) {
             if (openId == 0L) return
             id = openId
             val last = chats[id]?.lastReadInboxMessageId ?: 0
-            fresh = ids.filter { it > last && msgs[it]?.isOutgoing == false && viewed.add(it) }
+            // A message that still holds a mention is told about too when it is older than what was read (read on another phone, or its mention left open): that is what clears the mention.
+            fresh = ids.filter { (it > last || msgs[it]?.containsUnreadMention == true) && msgs[it]?.isOutgoing == false && viewed.add(it) }
         }
         if (fresh.isNotEmpty()) fire(TdApi.ViewMessages(id, fresh.toLongArray(), when (synchronized(lock) { openTopic }) { is TgTopic.Thread -> TdApi.MessageSourceMessageThreadHistory(); is TgTopic.Forum -> TdApi.MessageSourceForumTopicHistory(); null -> TdApi.MessageSourceChatHistory() }, false))
     }

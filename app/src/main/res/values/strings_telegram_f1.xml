@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_f1_audio">Audio playing</string>
+    <string name="tg_f1_ghost_h">Ghost mode</string>
+    <string name="tg_f1_ghost">Ghost mode</string>
+    <string name="tg_f1_ghost_note">Read messages and listen to voice messages without the other side seeing a read mark or a “heard” mark. Chats stay unread here, and mentions stay open, until you turn the mode off. Sending a message, or marking a chat as read by hand, still tells the other side.</string>
+</resources>

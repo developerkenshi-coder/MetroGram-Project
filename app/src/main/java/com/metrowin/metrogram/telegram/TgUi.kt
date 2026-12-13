@@ -3,6 +3,7 @@ package com.metrowin.metrogram.telegram
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +37,14 @@ internal fun kindRes(k: TgKind): Int =
         TgKind.Call -> R.string.tg_k_call
         TgKind.Service -> R.string.tg_k_service
     }
+
+/** A small picture of what a reply answers: the tiny preview that comes with the message, and the smallest size once it is on the phone. Nothing is downloaded for it. */
+@androidx.compose.runtime.Composable
+internal fun ReplyThumb(m: TgMedia?, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
+    val file = when (m) { is TgMedia.Photo -> m.sizes.firstOrNull { it.file.done }?.file; is TgMedia.Clip -> m.thumb?.file?.takeIf { it.done }; else -> null }
+    if (m == null || (file == null && m.mini == null)) return
+    TgPicture(file, m.mini, modifier.testTag("tg:replythumb"), 160)
+}
 
 /** "Photo · the caption": a message as a line of text. */
 @Composable

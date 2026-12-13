@@ -90,7 +90,7 @@ class TgVoiceQueue(private val player: VqPlayer, private val heard: (VqItem) -> 
             shared ?: run {
                 val app = context.applicationContext
                 TgVoiceQueue(
-                    TgQueuePlayer, { Telegram.session(app).store.openContent(it.chatId, it.messageId) },
+                    TgQueuePlayer, { Telegram.session(app).store.heard(it.chatId, it.messageId) },
                     { ContextCompat.startForegroundService(app, Intent(app, TgVoiceService::class.java)) },
                     { app.stopService(Intent(app, TgVoiceService::class.java)) },
                 ).also { q -> shared = q; TgPlayer.onEnd = { q.onTrackEnd() } }

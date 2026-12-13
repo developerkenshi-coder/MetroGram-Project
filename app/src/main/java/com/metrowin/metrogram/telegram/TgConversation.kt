@@ -375,7 +375,7 @@ internal fun TgConversationPage(
         } else if (c != null && !c.canWrite) PageNote(stringResource(R.string.tg_cannot_write), Modifier.padding(horizontal = 24.dp, vertical = 8.dp).testTag("tg:readonly"))
         else if (c != null) {
             external?.let { x -> Context(stringResource(R.string.tg_c_reply_private, x.who ?: ""), lineOf(x.kind, x.text), "tg:extbar") { external = null } }
-            replyTo?.let { r -> Context((r.sender ?: r.reply?.who)?.let { stringResource(R.string.tg_replying, it) } ?: stringResource(R.string.tg_reply), quote?.text ?: lineOf(r.kind, r.text), "tg:replybar") { replyTo = null; quote = null } }
+            replyTo?.let { r -> Context((r.sender ?: r.reply?.who)?.let { stringResource(R.string.tg_replying, it) } ?: stringResource(R.string.tg_reply), quote?.text ?: lineOf(r.kind, r.text), "tg:replybar", r.media ?: r.parts.firstOrNull()?.media) { replyTo = null; quote = null } }
             editing?.let { e -> Context(stringResource(R.string.tg_editing), lineOf(e.kind, e.text), "tg:editbar") { editing = null; put("") } }
             if (c.botId != 0L || c.keyboard != null) {
                 val menu by produceState<Pair<String, String>?>(null, c.botId) { value = if (c.botId != 0L) content.menuApp(c.botId) else null }
@@ -559,7 +559,7 @@ internal fun TgConversationPage(
     list?.let { which ->
         val title = when (which) { LIST_PINNED -> R.string.tg_g_pinned; LIST_REACTIONS -> R.string.tg_l11_reactions_list; LIST_FIRST -> R.string.tg_l11_first; else -> R.string.tg_g_mentions }
         val items by produceState(emptyList<TgBubble>(), which, listTick) {
-            value = when (which) { LIST_PINNED -> store.pinnedList(); LIST_REACTIONS -> s.conv.unreadReactions(chatId); LIST_FIRST -> s.conv.firstMessages(chatId); else -> store.unreadMentions() }
+            value = when (which) { LIST_PINNED -> store.pinnedList(); LIST_REACTIONS -> s.conv.unreadReactions(chatId); LIST_FIRST -> s.conv.firstMessages(chatId); else -> store.unreadMentions().also { if (it.isEmpty() && (c?.mentions ?: 0) > 0) s.conv.readAllMentions(chatId) } }
         }
         DialogFrame({ list = null }, title = stringResource(title)) {
             if (items.isEmpty()) PageNote(stringResource(R.string.tg_g_nothing), Modifier.testTag("tg:list:empty"))
@@ -677,9 +677,10 @@ private fun ThreadTitle(title: String, secret: Boolean, typing: String?, face: T
 }
 
 @Composable
-private fun Context(title: String, body: String, tag: String, onClose: () -> Unit) {
+private fun Context(title: String, body: String, tag: String, media: TgMedia? = null, onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(3.dp).heightIn(min = 32.dp).background(LocalAccent.current))
+        ReplyThumb(media, Modifier.padding(start = 8.dp).size(40.dp))
         Column(Modifier.weight(1f).padding(start = 8.dp)) {
             MetroText(title, size = 12.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
             MetroText(body, size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
@@ -817,8 +818,9 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
             b.sender?.let { MetroText(it, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1) }
             b.forwardedFrom?.let { MetroText(stringResource(R.string.tg_forwarded, it), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:forwarded")) }
             b.reply?.let { r ->
-                Row(Modifier.padding(vertical = 3.dp).testTag("tg:quote")) {
+                Row(Modifier.padding(vertical = 3.dp).testTag("tg:quote"), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(3.dp).heightIn(min = 28.dp).background(faint))
+                    ReplyThumb(r.media, Modifier.padding(start = 6.dp).size(36.dp))
                     Column(Modifier.padding(start = 6.dp)) {
                         r.who?.let { MetroText(it, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1) }
                         MetroText(lineOf(r.kind, r.text), size = 13.sp, weight = FontWeight.Normal, color = faint, maxLines = 2)

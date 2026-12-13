@@ -290,6 +290,42 @@ class TgStoreTest {
     }
 
     @Test
+    fun ghostModeReadsNothingAndHearsNothingUntilItIsOff() {
+        var ghost = true
+        store.ghost = { ghost }
+        openWith(textMsg(5, 1, "d"))
+        store.view(listOf(5))
+        store.heard(1, 5)
+        assertTrue(all<TdApi.ViewMessages>().isEmpty())
+        assertTrue(all<TdApi.OpenMessageContent>().isEmpty())
+        // Off again: what was left is read now (nothing was marked as seen on the way), and a voice message that starts is heard.
+        ghost = false
+        store.view(listOf(5))
+        store.heard(1, 5)
+        assertEquals(listOf(5L), all<TdApi.ViewMessages>().single().messageIds.toList())
+        assertEquals(5L, all<TdApi.OpenMessageContent>().single().messageId)
+    }
+
+    @Test
+    fun aMessageThatStillHoldsAMentionIsViewedEvenWhenItIsOlderThanWhatWasRead() {
+        val c = chatOf(1, "Ada").apply { lastReadInboxMessageId = 9 }
+        openWith(textMsg(3, 1, "old @me").apply { containsUnreadMention = true }, textMsg(4, 1, "old"), chat = c)
+        store.view(listOf(3, 4))
+        assertEquals(listOf(3L), all<TdApi.ViewMessages>().single().messageIds.toList())
+    }
+
+    @Test
+    fun aMentionReadElsewhereLowersTheCountAndClearsTheMessage() {
+        val c = chatOf(1, "Ada").apply { unreadMentionCount = 2 }
+        openWith(textMsg(3, 1, "@me").apply { containsUnreadMention = true }, chat = c)
+        assertEquals(2, store.main.value.single().mentions)
+        store.onUpdate(TdApi.UpdateMessageMentionRead(1, 3, 1))
+        assertEquals(1, store.main.value.single().mentions)
+        assertFalse(store.conv.value!!.bubbles.single().mentioned)
+        assertEquals(1, store.conv.value!!.mentions)
+    }
+
+    @Test
     fun nothingIsReadWhileNoConversationIsOpen() {
         chats(chatOf(1, "Ada"))
         store.view(listOf(3))

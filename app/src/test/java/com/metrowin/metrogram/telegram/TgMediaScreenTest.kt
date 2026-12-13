@@ -280,6 +280,20 @@ class TgMediaScreenTest {
         assertFalse(TgPlayer.state.value.playing)
     }
 
+    @Test fun aVoiceThatStartsIsHeardOnce() {
+        history = listOf(media(7, 5, voiceContent(tdFile(51, 4000), 7)))
+        start()
+        val path = File(context.cacheDir, "v2.ogg").apply { writeBytes(ByteArray(10)) }.path
+        org.robolectric.shadows.ShadowMediaPlayer.addMediaInfo(org.robolectric.shadows.util.DataSource.toDataSource(path), org.robolectric.shadows.ShadowMediaPlayer.MediaInfo(7000, 0))
+        push(TdApi.UpdateFile(tdFile(51, 4000, path, done = true)))
+        click("tg:play")
+        assertEquals(7L, last<TdApi.OpenMessageContent>()?.messageId)
+        // Paused and played again: it was told once.
+        click("tg:play"); click("tg:play")
+        assertEquals(1, count<TdApi.OpenMessageContent>())
+        TgPlayer.stop()
+    }
+
     @Test fun aVoiceWhoseFileWasDeletedIsFetchedAgainAndPlaysWithoutALine() {
         history = listOf(media(7, 5, voiceContent(tdFile(51, 4000), 7)))
         start()

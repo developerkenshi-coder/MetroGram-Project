@@ -8,6 +8,8 @@ import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.lifecycleScope
 import com.metrowin.metrogram.lock.AppLock
@@ -109,8 +111,9 @@ class TelegramActivity : MetroActivity() {
         AppLock.leave(this)
         TgCover.hideAll()
         Telegram.foreground = false
-        // The queue of voice messages goes on with the screen off (its notification has the buttons); one voice message or a song stops, as before.
-        if (!TgVoiceQueue.active) TgPlayer.stop()
+        // A sound that plays (the queue, one voice message or a song) goes on with the screen off or the app behind: its notification has the buttons. A sound that is not playing, and the preview of a draft, stop.
+        val p = TgPlayer.state.value
+        if (!TgVoiceQueue.active && !(p.playing && p.fileId != DRAFT_PLAY)) TgPlayer.stop()
         TgPip.setActive(false)
     }
 
@@ -122,6 +125,11 @@ class TelegramActivity : MetroActivity() {
     @Composable
     override fun Content() {
         val context = LocalContext.current
+        // A voice message or a song that starts (not a draft's preview): the service takes it, so that it goes on when the app is left. It starts here because the app is in front.
+        val play by TgPlayer.state.collectAsState()
+        androidx.compose.runtime.LaunchedEffect(play.playing, play.fileId) {
+            if (play.playing && play.fileId != DRAFT_PLAY && !TgVoiceService.on) runCatching { androidx.core.content.ContextCompat.startForegroundService(context, android.content.Intent(context, TgVoiceService::class.java)) }
+        }
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
             LockGate(onForgot = { LocalData.wipe(it) }) {
                 CompositionLocalProvider(LocalAskNotifications provides true) { TelegramScreen { Telegram.session(context) } }

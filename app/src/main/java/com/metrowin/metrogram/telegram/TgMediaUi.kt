@@ -247,7 +247,7 @@ private fun VoiceRow(b: TgBubble, m: TgMedia.Voice, store: TgStore?, ink: Color,
     val mine = play.fileId == m.file.id
     PlayErrorNotice(m.file.id, play, store)
     Row(Modifier.width(MEDIA_WIDTH).testTag("tg:voice"), verticalAlignment = Alignment.CenterVertically) {
-        PlayDisc(mine && play.playing, m.file, b.send == TgSend.Sending, store, { m.file.path?.let { TgPlayer.toggle(m.file.id, it) } }, ink)
+        PlayDisc(mine && play.playing, m.file, b.send == TgSend.Sending, store, { m.file.path?.let { TgPlayer.toggle(m.file.id, it); if (!mine && !b.outgoing && !m.listened && b.id > 0) store?.heard(store.openChatId, b.id) } }, ink)
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             // The bar: tap it to jump. It fills as the message plays.
             var width by remember { mutableStateOf(1) }

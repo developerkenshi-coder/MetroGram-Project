@@ -172,6 +172,7 @@ object Telegram {
         return TgSession(scope, params, key, { root.deleteRecursively() }, { gateway() }, current?.closed, { TgPrefs.auto(app) }, { TgPrefs.onWifi(app) }, attach(app, slot), TgLocalBook.of(app), TgMediaBoxBook.of(app), { TgPrefs.net(app) }, { TgPrefs.charging(app) }, TgRichBook.of(app)).also { sess ->
             current = sess
             sess.store.serviceText = { code, args -> TgServiceText.of(app, code, args) }
+            sess.store.ghost = { TgSafe.ghost }
             // What the person downloads is also copied into Downloads/Media MetroGram, with a line to say so.
             sess.store.saveDownload = { file, name ->
                 if (TgOut.saveToDownloads(app, file, name, "")) android.os.Handler(android.os.Looper.getMainLooper()).post { android.widget.Toast.makeText(app, app.getString(R.string.tg_saved_downloads), android.widget.Toast.LENGTH_SHORT).show() }

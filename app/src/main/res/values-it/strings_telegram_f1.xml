@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_f1_audio">Audio in riproduzione</string>
+    <string name="tg_f1_ghost_h">Modalità fantasma</string>
+    <string name="tg_f1_ghost">Modalità fantasma</string>
+    <string name="tg_f1_ghost_note">Leggi i messaggi e ascolta i vocali senza che l’altra persona veda la spunta di lettura o il segno di ascolto. Le chat restano da leggere qui e le menzioni restano aperte finché non spegni la modalità. Mandare un messaggio, o segnare una chat come letta a mano, lo comunica comunque.</string>
+</resources>
