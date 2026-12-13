@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l16_title">Edit</string>
+    <string name="tg_l16_btn">Edit name, picture and rules</string>
+    <string name="tg_l16_name">Name</string>
+    <string name="tg_l16_name_save">Save the name</string>
+    <string name="tg_l16_about">Description</string>
+    <string name="tg_l16_about_save">Save the description</string>
+    <string name="tg_l16_photo">Choose a new picture</string>
+    <string name="tg_l16_perms">What every member may do</string>
+    <string name="tg_l16_switches">Settings</string>
+    <string name="tg_l16_sign">Sign each post with the name of its author</string>
+    <string name="tg_l16_hidden">Hide the list of members</string>
+    <string name="tg_l16_antispam">Stricter anti-spam</string>
+    <string name="tg_l16_request">New members wait for an administrator</string>
+    <string name="tg_l16_jointosend">Write only after joining</string>
+    <string name="tg_l16_history">New members see the earlier messages</string>
+    <string name="tg_l16_locked">Protected content: no forwarding, copying or saving</string>
+    <string name="tg_l16_reactions">Reactions allowed</string>
+    <string name="tg_l16_r_all">All</string>
+    <string name="tg_l16_r_none">None</string>
+    <string name="tg_l16_discussion">Group for comments</string>
+    <string name="tg_l16_discussion_note">The group where people answer the posts of this channel.</string>
+</resources>

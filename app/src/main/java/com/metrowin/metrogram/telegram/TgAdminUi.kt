@@ -95,7 +95,9 @@ internal fun AdminTools(d: TgInfoData, chatId: Long, s: TgSession, onRoute: (TgR
     val admin = d.rights.role == TgRole.Admin || d.rights.role == TgRole.Owner
     val requests = d.rights.canLinks && (d.kind == TgChatKind.Group || d.kind == TgChatKind.Channel)
     val log = d.supergroup && admin
-    if (requests || log || d.canStats) PageNote(stringResource(R.string.tg_a_tools), Modifier.padding(top = 6.dp))
+    val edit = (d.kind == TgChatKind.Group || d.kind == TgChatKind.Channel) && (d.rights.canChangeInfo || d.rights.canRestrict)
+    if (requests || log || d.canStats || edit) PageNote(stringResource(R.string.tg_a_tools), Modifier.padding(top = 6.dp))
+    if (edit) MetroButton(stringResource(R.string.tg_l16_btn), Modifier.fillMaxWidth().testTag("tg:admin:edit")) { onRoute(TgRoute.GroupEdit(chatId)) }
     if (requests) MetroButton(stringResource(R.string.tg_a_req_btn, d.pendingRequests), Modifier.fillMaxWidth().testTag("tg:admin:requests")) { onRoute(TgRoute.Requests(chatId)) }
     if (log) MetroButton(stringResource(R.string.tg_a_log_btn), Modifier.fillMaxWidth().testTag("tg:admin:log")) { onRoute(TgRoute.EventLog(chatId)) }
     if (d.canStats) MetroButton(stringResource(R.string.tg_a_stats_btn), Modifier.fillMaxWidth().testTag("tg:admin:stats")) { onRoute(TgRoute.Stats(chatId)) }
@@ -421,7 +423,7 @@ internal fun BanForDialog(name: String, onPick: (Int) -> Unit, onClose: () -> Un
 }
 
 @Composable
-private fun PermRow(label: Int, on: Boolean, tag: String, set: (Boolean) -> Unit) = Choice(stringResource(label), on, "tg:perm:$tag", Modifier.fillMaxWidth()) { set(!on) }
+internal fun PermRow(label: Int, on: Boolean, tag: String, set: (Boolean) -> Unit) = Choice(stringResource(label), on, "tg:perm:$tag", Modifier.fillMaxWidth()) { set(!on) }
 
 /** The permissions of one member: eight switches and how long they last. All on lifts the restriction. */
 @Composable

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l16_title">Modifica</string>
+    <string name="tg_l16_btn">Modifica nome, immagine e regole</string>
+    <string name="tg_l16_name">Nome</string>
+    <string name="tg_l16_name_save">Salva il nome</string>
+    <string name="tg_l16_about">Descrizione</string>
+    <string name="tg_l16_about_save">Salva la descrizione</string>
+    <string name="tg_l16_photo">Scegli una nuova immagine</string>
+    <string name="tg_l16_perms">Cosa può fare ogni membro</string>
+    <string name="tg_l16_switches">Impostazioni</string>
+    <string name="tg_l16_sign">Firma ogni post con il nome di chi lo scrive</string>
+    <string name="tg_l16_hidden">Nascondi l\'elenco dei membri</string>
+    <string name="tg_l16_antispam">Anti-spam più severo</string>
+    <string name="tg_l16_request">I nuovi membri aspettano un amministratore</string>
+    <string name="tg_l16_jointosend">Si scrive solo dopo essere entrati</string>
+    <string name="tg_l16_history">I nuovi membri vedono i messaggi precedenti</string>
+    <string name="tg_l16_locked">Contenuto protetto: niente inoltro, copia o salvataggio</string>
+    <string name="tg_l16_reactions">Reazioni consentite</string>
+    <string name="tg_l16_r_all">Tutte</string>
+    <string name="tg_l16_r_none">Nessuna</string>
+    <string name="tg_l16_discussion">Gruppo dei commenti</string>
+    <string name="tg_l16_discussion_note">Il gruppo dove si risponde ai post di questo canale.</string>
+</resources>

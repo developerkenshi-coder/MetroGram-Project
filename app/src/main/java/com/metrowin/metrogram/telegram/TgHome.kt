@@ -203,6 +203,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         is TgRoute.Timeline -> TgTimelinePage(r.id, r.day, s, onFind = { push(TgRoute.Find(r.id)) })
                         is TgRoute.Requests -> TgRequestsPage(r.id, s)
                         is TgRoute.EventLog -> TgEventLogPage(r.id, s)
+                        is TgRoute.GroupEdit -> TgGroupEditPage(r.id, s)
                         is TgRoute.Stats -> Over { TgStatsPage(r.id, s) }
                         is TgRoute.Find -> TgFindPage(r.id, s, onDay = { d -> push(TgRoute.Timeline(r.id, d.toEpochDay())) })
                     }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l16_title">Bearbeiten</string>
+    <string name="tg_l16_btn">Name, Bild und Regeln bearbeiten</string>
+    <string name="tg_l16_name">Name</string>
+    <string name="tg_l16_name_save">Name speichern</string>
+    <string name="tg_l16_about">Beschreibung</string>
+    <string name="tg_l16_about_save">Beschreibung speichern</string>
+    <string name="tg_l16_photo">Neues Bild wählen</string>
+    <string name="tg_l16_perms">Was jedes Mitglied darf</string>
+    <string name="tg_l16_switches">Einstellungen</string>
+    <string name="tg_l16_sign">Jeden Beitrag mit dem Namen des Autors signieren</string>
+    <string name="tg_l16_hidden">Mitgliederliste verbergen</string>
+    <string name="tg_l16_antispam">Strengerer Spam-Schutz</string>
+    <string name="tg_l16_request">Neue Mitglieder warten auf einen Administrator</string>
+    <string name="tg_l16_jointosend">Schreiben erst nach dem Beitritt</string>
+    <string name="tg_l16_history">Neue Mitglieder sehen frühere Nachrichten</string>
+    <string name="tg_l16_locked">Geschützter Inhalt: kein Weiterleiten, Kopieren oder Speichern</string>
+    <string name="tg_l16_reactions">Erlaubte Reaktionen</string>
+    <string name="tg_l16_r_all">Alle</string>
+    <string name="tg_l16_r_none">Keine</string>
+    <string name="tg_l16_discussion">Gruppe für Kommentare</string>
+    <string name="tg_l16_discussion_note">Die Gruppe, in der die Beiträge dieses Kanals beantwortet werden.</string>
+</resources>
