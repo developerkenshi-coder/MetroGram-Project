@@ -99,11 +99,11 @@ private fun transferOf(m: TgMedia): TgFile? = when (m) {
 }
 
 /** Start or stop the download of [f], or open it when it is whole. */
-private fun tapFile(store: TgStore?, f: TgFile?, open: () -> Unit) {
+private fun tapFile(store: TgStore?, f: TgFile?, manual: Boolean = false, open: () -> Unit) {
     when (tapOf(f)) {
         TgTap.Open -> open()
         TgTap.Cancel -> f?.let { store?.cancelDownload(it.id) }
-        TgTap.Download -> f?.let { store?.download(it.id) }
+        TgTap.Download -> f?.let { store?.download(it.id, manual = manual) }
     }
 }
 
@@ -191,7 +191,7 @@ private fun Thumb(b: TgBubble, store: TgStore?, onView: (Long) -> Unit, onLong: 
         }
         TgPicture(shown, m.mini, Modifier.matchParentSize())
         if (sending) Ring(up, true, 44.dp, Color.White, { store?.delete(b.id, false) })
-        else if (gate != null && !gate.done) Ring(gate, false, 44.dp, Color.White, { if (streamTap) tap() else tapFile(store, gate) {} })
+        else if (gate != null && !gate.done) Ring(gate, false, 44.dp, Color.White, { if (streamTap) tap() else tapFile(store, gate, true) {} })
         else if (m is TgMedia.Clip) MetroText("▶", size = if (m.kind == ClipKind.Round) 24.sp else 28.sp, weight = FontWeight.SemiBold, color = Color.White)
         if (thumb != null) {
             val label = when (thumb.kind) {
@@ -206,7 +206,7 @@ private fun Thumb(b: TgBubble, store: TgStore?, onView: (Long) -> Unit, onLong: 
 @Composable
 private fun PlayDisc(playing: Boolean, file: TgFile, sending: Boolean, store: TgStore?, onPlay: () -> Unit, tint: Color) {
     if (sending) { Ring(file, true, 40.dp, tint, { }); return }
-    if (!file.done) { Ring(file, false, 40.dp, tint, { tapFile(store, file) {} }); return }
+    if (!file.done) { Ring(file, false, 40.dp, tint, { tapFile(store, file, true) {} }); return }
     val label = stringResource(if (playing) R.string.tg_pause else R.string.tg_play)
     Box(Modifier.size(48.dp).clip(CircleShape).border(2.dp, tint, CircleShape).metroPress(onClick = onPlay).semantics { contentDescription = label }.testTag("tg:play"), contentAlignment = Alignment.Center) {
         MetroText(if (playing) "❚❚" else "▶", size = 14.sp, weight = FontWeight.SemiBold, color = tint)
@@ -308,7 +308,7 @@ private fun DocRow(b: TgBubble, m: TgMedia.Doc, store: TgStore?, context: Contex
     val guard = LocalTgFileGuard.current
     val open = { if (!openFile(context, m)) Toast.makeText(context, R.string.tg_no_app, Toast.LENGTH_SHORT).show() }
     Row(
-        Modifier.width(MEDIA_WIDTH).metroPress(onClick = { tapFile(store, if (b.send == TgSend.Sending) null else m.file) { if (guard != null) guard(m, open) else open() } }, onLongClick = onLong).testTag("tg:doc"),
+        Modifier.width(MEDIA_WIDTH).metroPress(onClick = { tapFile(store, if (b.send == TgSend.Sending) null else m.file, true) { if (guard != null) guard(m, open) else open() } }, onLongClick = onLong).testTag("tg:doc"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(44.dp).border(2.dp, ink), contentAlignment = Alignment.Center) { MetroText(ext, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1) }
@@ -317,7 +317,7 @@ private fun DocRow(b: TgBubble, m: TgMedia.Doc, store: TgStore?, context: Contex
             MetroText(sizeText(m.file.size), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:doc:size"))
         }
         if (b.send == TgSend.Sending) Ring(m.file, true, 36.dp, ink, { store?.delete(b.id, false) })
-        else if (!m.file.done) Ring(m.file, false, 36.dp, ink, { tapFile(store, m.file) {} })
+        else if (!m.file.done) Ring(m.file, false, 36.dp, ink, { tapFile(store, m.file, true) {} })
     }
 }
 

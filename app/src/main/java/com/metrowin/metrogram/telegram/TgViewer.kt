@@ -201,6 +201,6 @@ private fun PhotoPage(m: TgMedia.Photo, active: Boolean, store: TgStore, onZoome
             image, null,
             Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y + drag }, contentScale = ContentScale.Fit,
         )
-        if (full != null && !full.done) Ring(full, false, 56.dp, Color.White, { if (full.loading) store.cancelDownload(full.id) else store.download(full.id, 32) })
+        if (full != null && !full.done) Ring(full, false, 56.dp, Color.White, { if (full.loading) store.cancelDownload(full.id) else store.download(full.id, 32, manual = true) })
     }
 }

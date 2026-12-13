@@ -132,7 +132,13 @@ fun pickPic(sizes: List<TgPic>, want: Int): TgPic? = sizes.firstOrNull { maxOf(i
 fun TgMedia.Photo.full(): TgPic? = sizes.lastOrNull()
 
 /** The picture of a bubble: about 320 pixels wide, so a download of the preview is small. */
-fun TgMedia.Photo.shown(): TgPic? = pickPic(sizes, 320)
+fun TgMedia.Photo.shown(): TgPic? {
+    val want = pickPic(sizes, 320)
+    if (want == null || want.file.done) return want
+    // A picture that is already on the phone (one just sent: only the sizes made here are) is drawn at once, whatever its size, and is not "to download".
+    val here = sizes.filter { it.file.done }
+    return here.firstOrNull { maxOf(it.w, it.h) >= 320 } ?: here.lastOrNull() ?: want
+}
 
 /** What a tap on a file does: start the download, stop it, or open it. */
 enum class TgTap { Download, Cancel, Open }

@@ -71,7 +71,8 @@ interface VoiceRecorder {
  * Nothing here logs a name, a path or a coordinate.
  */
 object TgOut {
-    const val MAX_SIDE = 2560
+    /** What Telegram itself keeps for a photo sent as a photo: more pixels only make the upload slower. */
+    const val MAX_SIDE = 1280
     const val MAX_BYTES = 2000L shl 20
 
     /** Telegram takes a video message up to a minute. */
@@ -223,6 +224,7 @@ object TgOut {
         val scale = MAX_SIDE.toFloat() / maxOf(raw.width, raw.height)
         val m = Matrix().apply { if (scale < 1f) postScale(scale, scale); if (degrees != 0f) postRotate(degrees); if (flip) postScale(-1f, 1f) }
         val bmp = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true)
+        if (bmp !== raw) raw.recycle()
         out.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
         bmp.width to bmp.height
     }.getOrNull()

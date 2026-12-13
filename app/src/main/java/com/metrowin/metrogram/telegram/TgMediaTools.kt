@@ -25,7 +25,7 @@ class TgMediaTools(private val store: TgStore) {
     fun pending(b: TgBubble): List<Int> = partsOf(b).mapNotNull { fileOf(it.media) }.filter { !it.done && !it.loading }.map { it.id }
 
     /** Starts the download of every missing file of an album; how many were started. */
-    fun fetchAlbum(b: TgBubble): Int = pending(b).onEach { store.download(it) }.size
+    fun fetchAlbum(b: TgBubble): Int = pending(b).onEach { store.download(it, manual = true) }.size
 
     /** Files of this message (or album) that are on this phone and may be taken off. */
     fun local(b: TgBubble): List<Int> = partsOf(b).filter { it.send != TgSend.Sending }.mapNotNull { fileOf(it.media) }.filter { it.done }.map { it.id }

@@ -4,6 +4,7 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.drinkless.tdlib.TdApi
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -58,7 +59,7 @@ class TgMediaStoreTest {
         store.onUpdate(TdApi.UpdateFile(tdFile(11, 20_000, "/data/p.jpg", done = true)))
         assertTrue(saved.isEmpty())
         // The document was asked for with a tap: finished, it is copied once, with its name.
-        store.download(31)
+        store.download(31, manual = true)
         store.onUpdate(TdApi.UpdateFile(tdFile(31, 5000, "/data/r.pdf", done = true)))
         store.onUpdate(TdApi.UpdateFile(tdFile(31, 5000, "/data/r.pdf", done = true)))
         // The copy runs off the main thread.
@@ -67,11 +68,35 @@ class TgMediaStoreTest {
         assertEquals(listOf("/data/r.pdf" to "report.pdf"), saved.toList())
     }
 
+    @Test fun aFileJustLookedAtIsNeverCopiedToTheFolderOfDownloads() {
+        val saved = java.util.Collections.synchronizedList(mutableListOf<String>())
+        store.saveDownload = { f, _ -> saved += f.path }
+        open(media(8, 1, docContent(tdFile(31, 5000), "report.pdf")))
+        // The viewer, the sticker panel and the like fetch without the button of download.
+        store.download(31, 4)
+        store.onUpdate(TdApi.UpdateFile(tdFile(31, 5000, "/data/r.pdf", done = true)))
+        Thread.sleep(200)
+        assertTrue(saved.isEmpty())
+    }
+
+    @Test fun aChatIsNotDrawnAgainForEveryStepOfAMovingFile() {
+        open(photoMsg(5, 1))
+        var drawn = 0
+        val job = scope.launch(kotlinx.coroutines.Dispatchers.Unconfined) { store.conv.collect { drawn++ } }
+        val before = drawn
+        for (i in 1..20) store.onUpdate(TdApi.UpdateFile(tdFile(11, 20_000, loading = true, got = i * 100L)))
+        // The clock does not move: only the first step is drawn.
+        assertEquals(1, drawn - before)
+        store.onUpdate(TdApi.UpdateFile(tdFile(11, 20_000, "/data/p.jpg", done = true)))
+        assertEquals(2, drawn - before)
+        job.cancel()
+    }
+
     @Test fun aVoiceMessageOrAChatThatForbidsSavingIsNeverCopied() {
         val saved = java.util.Collections.synchronizedList(mutableListOf<String>())
         store.saveDownload = { f, _ -> saved += f.path }
         open(media(7, 1, voiceContent(tdFile(51, 4000))), media(8, 1, docContent(tdFile(31, 5000))), chat = chatOf(1, "Ada").apply { hasProtectedContent = true })
-        store.download(51); store.download(31)
+        store.download(51, manual = true); store.download(31, manual = true)
         store.onUpdate(TdApi.UpdateFile(tdFile(51, 4000, "/data/v.oga", done = true)))
         store.onUpdate(TdApi.UpdateFile(tdFile(31, 5000, "/data/r.pdf", done = true)))
         Thread.sleep(200)

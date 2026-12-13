@@ -41,6 +41,14 @@ class TgMediaTest {
         assertEquals(4, p.full()?.file?.id)
     }
 
+    @Test fun aPictureAlreadyOnThePhoneIsShownEvenWhenItIsNotTheSizeOfTheBubble() {
+        // A photo just sent: only the size made here is on the phone, the 320 one is not (it must not read as "to download").
+        val sizes = listOf(TgPic(f(1), 90, 90), TgPic(f(2), 320, 240), TgPic(f(4, done = true), 1280, 960))
+        assertEquals(4, TgMedia.Photo(sizes, null, 1280, 960).shown()?.file?.id)
+        // The size of the bubble wins when it is there too.
+        assertEquals(2, TgMedia.Photo(listOf(TgPic(f(2, done = true), 320, 240), TgPic(f(4, done = true), 1280, 960)), null, 1280, 960).shown()?.file?.id)
+    }
+
     @Test fun aTapStartsStopsOrOpens() {
         assertEquals(TgTap.Download, tapOf(f(1)))
         assertEquals(TgTap.Download, tapOf(null))

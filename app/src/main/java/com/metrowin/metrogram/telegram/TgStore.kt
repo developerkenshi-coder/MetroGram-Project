@@ -527,7 +527,7 @@ class TgStore(
             is TdApi.UpdateChatAvailableReactions -> chat(u.chatId)?.let { it.availableReactions = u.availableReactions }
             is TdApi.UpdateMessageInteractionInfo -> if (u.chatId == openId) msgs[u.messageId]?.let { it.interactionInfo = u.interactionInfo; publishConv() }
             is TdApi.UpdateMessageIsPinned -> if (u.chatId == openId) { msgs[u.messageId]?.isPinned = u.isPinned; scope.launch { loadPinned() }; publishConv() }
-            is TdApi.UpdateFile -> { files[u.file.id] = u.file; maybeKeep(u.file); countFile(u.file); fileDone(u.file); if (u.file.id in galleryFiles) _galleryTick.value++; if (u.file.id in faceIds) publish() else if (openId != 0L) publishConv() }
+            is TdApi.UpdateFile -> { files[u.file.id] = u.file; maybeKeep(u.file); countFile(u.file); fileDone(u.file); if (u.file.id in galleryFiles) _galleryTick.value++; if (u.file.id in faceIds) publish() else if (openId != 0L && progressWorthDrawing(u.file)) publishConv() }
             is TdApi.UpdatePoll -> msgs.values.firstOrNull { (it.content as? TdApi.MessagePoll)?.poll?.id == u.poll.id }?.let { (it.content as TdApi.MessagePoll).poll = u.poll; publishConv() }
             is TdApi.UpdateChatAction -> {
                 val who = when (val s = u.senderId) { is TdApi.MessageSenderUser -> s.userId; is TdApi.MessageSenderChat -> s.chatId; else -> 0L }
@@ -1080,12 +1080,12 @@ class TgStore(
         if (synchronized(lock) { protectedOf(chats[chatId]) }) return false
         synchronized(lock) { register(chatId, m); forced.add(f.id); wanted.add(f.id) }
         val path = f.path
-        if (f.done && path != null) keepWhole(f.id, path) else if (!f.loading) download(f.id)
+        if (f.done && path != null) keepWhole(f.id, path) else if (!f.loading) download(f.id, manual = true)
         return true
     }
 
-    /** Starts the download of [fileId] (a tap, or the policy of the user). The progress comes back as updates of the file. A big file goes through the queue (see [transfers]). */
-    fun download(fileId: Int, priority: Int = 16, manual: Boolean = true) {
+    /** Starts the download of [fileId] (a tap, or the policy of the user). Only a [manual] one (the button of download) is also copied into the folder of downloads; what is just looked at stays in the private folder of TDLib. The progress comes back as updates of the file. A big file goes through the queue (see [transfers]). */
+    fun download(fileId: Int, priority: Int = 16, manual: Boolean = false) {
         if (manual) synchronized(lock) { wanted.add(fileId) }
         val info = synchronized(lock) { fileInfo[fileId] }
         if (info == null || info.size < QUEUE_MIN) { startDownload(fileId, priority); return }
@@ -1150,6 +1150,18 @@ class TgStore(
         val t = queue.get(f.id) ?: return
         queue.progress(f.id, l.downloadedSize)
         if (l.isDownloadingCompleted && t.state == TgTState.Running) { queue.finish(f.id); pump() } else _transfers.value = queue.list()
+    }
+
+    private var progressAt = 0L
+
+    /** A file that is moving updates many times a second; the chat is drawn again for it at most every 150 ms, and always when the transfer starts or ends. */
+    private fun progressWorthDrawing(f: TdApi.File): Boolean {
+        val moving = f.local?.isDownloadingActive == true || f.remote?.isUploadingActive == true
+        if (!moving) return true
+        val t = now()
+        if (t - progressAt < 150) return false
+        progressAt = t
+        return true
     }
 
     /** Adds to the counter of a chat what a file moved since the last update (down and up), by the network of the moment. The counter is written every ten seconds, not at each update. */

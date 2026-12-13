@@ -139,7 +139,7 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
             }
         } else {
             TgPicture(m.thumb?.file, m.mini, Modifier.fillMaxSize(), 1200, androidx.compose.ui.layout.ContentScale.Fit)
-            Ring(file, false, 56.dp, Color.White, { if (file.loading) store.cancelDownload(file.id) else store.download(file.id, 32) })
+            Ring(file, false, 56.dp, Color.White, { if (file.loading) store.cancelDownload(file.id) else store.download(file.id, 32, manual = true) })
             if (file.loading && m.streams) MetroText(stringResource(R.string.tg_m_buffering), Modifier.align(Alignment.BottomCenter).padding(bottom = 140.dp).testTag("tg:viewer:buffering"), size = 14.sp, weight = FontWeight.SemiBold, color = Color.White)
         }
     }
