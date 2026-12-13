@@ -117,6 +117,20 @@ class TgGroupToolsTest {
     private fun row(id: Int, pinned: Boolean) = TgTopicRow(id, "T$id", 0, false, pinned, null, 0)
 
     @Test
+    fun theStickerSetOfAGroupIsShownOnlyWhereTelegramLetsItBeSetAndGoesBackToTelegram() = runBlocking {
+        supergroup(5, owner(), channel = false)
+        val before = answer
+        answer = { f -> if (f is TdApi.GetSupergroupFullInfo) TdApi.SupergroupFullInfo().apply { canSetStickerSet = true; stickerSetId = 7 } else before(f) }
+        assertEquals(7L, tools.load(5)!!.stickers)
+        assertTrue(tools.setStickers(5, 0))
+        assertEquals(0L, all<TdApi.SetSupergroupStickerSet>().single().stickerSetId)
+        answer = before
+        assertNull(tools.load(5)!!.stickers) // this group may not set one
+        supergroup(6, owner(), channel = true)
+        assertNull(tools.load(6)!!.stickers)
+    }
+
+    @Test
     fun theOwnerOfAGroupMayTurnTopicsOnAndOffAndNobodyElse() = runBlocking {
         supergroup(5, owner(), channel = false) { hasForumTabs = true }
         assertEquals(false, tools.load(5)!!.forum)

@@ -461,4 +461,45 @@ class TgRichScreenTest {
         clickFirst("tg:sg:remove")
         assertFalse(all<TdApi.ChangeStickerSet>().single().isInstalled)
     }
+
+    @Test
+    fun theStickersPageMovesASetAndShowsTheTrendingOnesWhichAreAddedByAButton() {
+        extra = {
+            when (it) {
+                is TdApi.GetInstalledStickerSets -> TdApi.StickerSets(2, arrayOf(TdApi.StickerSetInfo().apply { id = 7; title = "Cats"; size = 2; isInstalled = true }, TdApi.StickerSetInfo().apply { id = 8; title = "Dogs"; size = 3; isInstalled = true }))
+                is TdApi.GetTrendingStickerSets -> TdApi.TrendingStickerSets(1, arrayOf(TdApi.StickerSetInfo().apply { id = 9; title = "Birds"; size = 5 }), false)
+                else -> null
+            }
+        }
+        richPage()
+        rule.onNodeWithTag("tg:rich:stickers").performScrollTo().performClick(); rule.waitForIdle()
+        soon("tg:sg:set")
+        rule.onAllNodesWithTag("tg:sg:down")[0].performClick(); rule.waitForIdle()
+        assertEquals(listOf(8L, 7L), all<TdApi.ReorderInstalledStickerSets>().single().stickerSetIds.toList())
+        rule.onNodeWithTag("tg:sg:trending").performScrollTo().performClick(); rule.waitForIdle()
+        soon("tg:trend:row")
+        click("tg:trend:install")
+        rule.waitUntil(3000) { all<TdApi.ChangeStickerSet>().isNotEmpty() }
+        assertEquals(9L to true, all<TdApi.ChangeStickerSet>().single().let { it.setId to it.isInstalled })
+    }
+
+    @Test
+    fun anEmojiAloneInTheBoxBringsTheSuggestedStickersAndATouchSendsOne() {
+        extra = { if (it is TdApi.GetStickers) TdApi.Stickers(arrayOf(sticker(5))) else null }
+        openAda()
+        typeInBox("😀")
+        soon("tg:suggest:item")
+        assertEquals("😀", all<TdApi.GetStickers>().last().query)
+        clickFirst("tg:suggest:item")
+        assertTrue(all<TdApi.SendMessage>().last().inputMessageContent is TdApi.InputMessageSticker)
+    }
+
+    @Test
+    fun aWordInTheBoxBringsNoSuggestedStickers() {
+        extra = { if (it is TdApi.GetStickers) TdApi.Stickers(arrayOf(sticker(5))) else null }
+        openAda()
+        typeInBox("hello")
+        rule.waitForIdle()
+        assertTrue(all<TdApi.GetStickers>().isEmpty())
+    }
 }

@@ -387,6 +387,10 @@ internal fun TgConversationPage(
             }
             c.keyboard?.takeIf { !kbHidden }?.let { kb -> BotKeyboard(kb, onText = { t -> store.send(t) }, onHide = { kbHidden = true }, onAsk = { b -> b.ask?.let { askBtn = it to kb.source } }) }
             inlineList?.let { l -> InlineResults(l) { h -> store.sendInline(l.queryId, h.id, 0); put("") } }
+            // Alone in the box, an emoji brings the stickers Telegram suggests for it.
+            if (editing == null && c.rights.canMedia && text.trim().length in 1..8 && TgContentText.isEmoji(text.trim())) {
+                StickerSuggest(content, text.trim(), chatId) { st -> content.sendSticker(st, replyTo?.id ?: 0); replyTo = null; quote = null; put("") }
+            }
             if (panel && editing == null && !recording) TgPanel(
                 content,
                 onEmoji = { e -> val a = box.selection.min; val z = box.selection.max; val joined = box.text.substring(0, a) + e + box.text.substring(z); box = TextFieldValue(joined, TextRange(a + e.length)) },

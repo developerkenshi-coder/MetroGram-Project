@@ -14,6 +14,8 @@ data class TgGroupEdit(
     val discussion: Long? = null,
     /** Topics (a forum) on or off: only for the owner of a group. */
     val forum: Boolean? = null,
+    /** The set of stickers the members of the group see first (0 none); null when the chat is no group or the person may not set it. */
+    val stickers: Long? = null,
 )
 
 /** The reactions a chat may allow from this page: the common ones, as Telegram's own clients list first. */
@@ -73,6 +75,7 @@ class TgGroupTools(private val store: TgStore) {
                     reactions = reactionsOf(c).takeIf { r.canChangeInfo },
                     discussion = (full?.linkedChatId ?: 0L).takeIf { sg.isChannel && r.canChangeInfo },
                     forum = sg.isForum.takeIf { owner && !sg.isChannel },
+                    stickers = (full?.stickerSetId ?: 0L).takeIf { full?.canSetStickerSet == true && !sg.isChannel },
                 )
             }
             else -> null
@@ -95,6 +98,9 @@ class TgGroupTools(private val store: TgStore) {
         val id = supergroupId(chatId).takeIf { it != 0L } ?: return false
         return ok(TdApi.ToggleSupergroupSignMessages(id, on, store.supergroupOf(id)?.showMessageSender == true))
     }
+
+    /** The set of stickers [setId] (0: none) is the one of the group. */
+    suspend fun setStickers(chatId: Long, setId: Long): Boolean = supergroupId(chatId).let { it != 0L && ok(TdApi.SetSupergroupStickerSet(it, setId)) }
 
     suspend fun setHidden(chatId: Long, on: Boolean): Boolean = supergroupId(chatId).let { it != 0L && ok(TdApi.ToggleSupergroupHasHiddenMembers(it, on)) }
     suspend fun setAntispam(chatId: Long, on: Boolean): Boolean = supergroupId(chatId).let { it != 0L && ok(TdApi.ToggleSupergroupHasAggressiveAntiSpamEnabled(it, on)) }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l21_group_stickers">Sticker der Gruppe</string>
+    <string name="tg_l21_group_stickers_note">Das Set, das die Mitglieder der Gruppe zuerst sehen. Nur Sets, die du installiert hast, sind wählbar; Telegram kann von der Gruppe mehr verlangen.</string>
+    <string name="tg_l21_set_count">%1$d Sticker</string>
+    <string name="tg_l21_trending">Trend-Sets</string>
+    <string name="tg_l21_unsupported">Dieser Link führt zu etwas, das die App nicht öffnen kann.</string>
+    <string name="tg_l21_proxy_title">Proxy hinzufügen</string>
+    <string name="tg_l21_proxy_note">Ein Proxy sieht, wohin dein Verkehr geht, und kann ihn sperren oder bremsen. Füge nur einen von jemandem hinzu, dem du vertraust. „Hinzufügen“ behält ihn in der Liste; „Hinzufügen und nutzen“ schaltet ihn sofort ein.</string>
+    <string name="tg_l21_proxy_add">Hinzufügen</string>
+    <string name="tg_l21_proxy_use">Hinzufügen und nutzen</string>
+</resources>

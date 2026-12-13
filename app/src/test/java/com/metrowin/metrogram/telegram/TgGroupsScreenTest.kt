@@ -420,9 +420,53 @@ class TgGroupsScreenTest {
     }
 
     @Test
+    fun aLinkToASetOfStickersShowsItAndOnlyTheButtonInstallsIt() {
+        start()
+        extra = { f ->
+            when (f) {
+                is TdApi.GetInternalLinkType -> TdApi.InternalLinkTypeStickerSet("cats", false)
+                is TdApi.SearchStickerSet -> TdApi.StickerSet().apply { id = 7; title = "Cats"; name = "cats"; stickers = arrayOf() }
+                else -> null
+            }
+        }
+        rule.runOnUiThread { TgIncoming.offer("https://t.me/addstickers/cats") }
+        rule.waitForIdle()
+        rule.onNodeWithTag("tg:tme:url").assertIsDisplayed()
+        assertTrue(all<TdApi.GetInternalLinkType>().isEmpty())
+        click("tg:tme:ok"); soon("tg:set:install")
+        assertTrue(all<TdApi.ChangeStickerSet>().isEmpty())
+        click("tg:set:install")
+        rule.waitUntil(3000) { all<TdApi.ChangeStickerSet>().isNotEmpty() }
+        assertEquals(7L to true, all<TdApi.ChangeStickerSet>().single().let { it.setId to it.isInstalled })
+    }
+
+    @Test
+    fun aLinkToAProxyAddsItOnlyByAButtonAndMayLeaveItOff() {
+        start()
+        extra = { f -> if (f is TdApi.GetInternalLinkType) TdApi.InternalLinkTypeProxy(TdApi.Proxy("p.example.org", 443, TdApi.ProxyTypeMtproto("ee00"))) else null }
+        rule.runOnUiThread { TgIncoming.offer("tg://proxy?server=p.example.org&port=443&secret=ee00") }
+        rule.waitForIdle()
+        click("tg:tme:ok"); soon("tg:iproxy:add")
+        rule.onNodeWithTag("tg:iproxy:server").assertIsDisplayed()
+        assertTrue(all<TdApi.AddProxy>().isEmpty())
+        click("tg:iproxy:add")
+        rule.waitUntil(3000) { all<TdApi.AddProxy>().isNotEmpty() }
+        assertFalse(all<TdApi.AddProxy>().single().enable)
+    }
+
+    @Test
+    fun aLinkThatMeansNothingTheAppCanOpenSaysSo() {
+        start()
+        extra = { f -> if (f is TdApi.GetInternalLinkType) TdApi.InternalLinkTypeUnknownDeepLink("x") else null }
+        rule.runOnUiThread { TgIncoming.offer("https://t.me/addstickers/cats") }
+        rule.waitForIdle()
+        click("tg:tme:ok"); soon("tg:ilink:unsupported")
+    }
+
+    @Test
     fun anAddressThatIsNotAChatLinkIsNeverKept() {
         TgIncoming.offer("https://evil.example/https://t.me/durov")
-        TgIncoming.offer("https://t.me/addstickers/x")
+        TgIncoming.offer("https://t.me/addtheme/x")
         assertNull(TgIncoming.link.value)
     }
 

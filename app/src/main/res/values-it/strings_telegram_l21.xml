@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l21_group_stickers">Adesivi del gruppo</string>
+    <string name="tg_l21_group_stickers_note">Il pacchetto che i membri del gruppo vedono per primo. Si scelgono solo pacchetti che hai installato; Telegram può chiedere di più al gruppo.</string>
+    <string name="tg_l21_set_count">%1$d adesivi</string>
+    <string name="tg_l21_trending">Pacchetti di tendenza</string>
+    <string name="tg_l21_unsupported">Questo link porta a qualcosa che l\'app non sa aprire.</string>
+    <string name="tg_l21_proxy_title">Aggiungi un proxy</string>
+    <string name="tg_l21_proxy_note">Un proxy vede dove va il tuo traffico e può bloccarlo o rallentarlo. Aggiungine uno solo se ti fidi di chi te lo dà. “Aggiungi” lo tiene nell\'elenco; “Aggiungi e usa” lo attiva subito.</string>
+    <string name="tg_l21_proxy_add">Aggiungi</string>
+    <string name="tg_l21_proxy_use">Aggiungi e usa</string>
+</resources>

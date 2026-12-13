@@ -105,6 +105,12 @@ sealed interface TgTme {
 
     /** A link that adds a shared folder of chats, as `https://t.me/addlist/slug`. */
     data class Folder(val link: String) : TgTme
+
+    /**
+     * A link that is no chat but something the app can do after a yes: a set of stickers or emoji, a proxy, the chat with a phone number. [link] is what TDLib is asked to read
+     * (`GetInternalLinkType`); the answer, not this text, decides what is offered.
+     */
+    data class Internal(val link: String) : TgTme
 }
 
 private val reserved = setOf(
@@ -121,6 +127,9 @@ private val hash = Regex("[A-Za-z0-9_-]{8,64}")
 fun tmeOf(raw: String): TgTme? {
     val t = raw.trim()
     Regex("""^tg://join\?invite=([A-Za-z0-9_-]+)$""").find(t)?.let { return if (hash.matches(it.groupValues[1])) TgTme.Invite("https://t.me/+${it.groupValues[1]}") else null }
+    Regex("""^tg://(addstickers|addemoji)\?set=([A-Za-z0-9_]{1,64})$""").find(t)?.let { return TgTme.Internal("https://t.me/${it.groupValues[1]}/${it.groupValues[2]}") }
+    Regex("""^tg://resolve\?phone=([0-9]{7,15})$""").find(t)?.let { return TgTme.Internal("https://t.me/+${it.groupValues[1]}") }
+    if (Regex("""^tg://(proxy|socks)\?""").containsMatchIn(t)) return if (TgProxyLink.parse(t) != null) TgTme.Internal(t) else null
     Regex("""^tg://addlist\?slug=([A-Za-z0-9_-]+)$""").find(t)?.let { return if (hash.matches(it.groupValues[1])) TgTme.Folder("https://t.me/addlist/${it.groupValues[1]}") else null }
     Regex("""^tg://resolve\?([^#]*)$""").find(t)?.let { m ->
         val q = queryOf(m.groupValues[1])
@@ -131,6 +140,9 @@ fun tmeOf(raw: String): TgTme? {
     val first = m.groupValues[1]
     val rest = m.groupValues[2]
     return when {
+        first.startsWith("+") && Regex("[0-9]{7,15}").matches(first.drop(1)) -> TgTme.Internal("https://t.me/$first")
+        first.lowercase() in setOf("addstickers", "addemoji") -> rest.takeIf { Regex("[A-Za-z0-9_]{1,64}").matches(it) }?.let { TgTme.Internal("https://t.me/${first.lowercase()}/$it") }
+        first.lowercase() in setOf("proxy", "socks") && rest.isEmpty() -> if (TgProxyLink.parse(t) != null) TgTme.Internal(t) else null
         first.startsWith("+") -> first.drop(1).takeIf(hash::matches)?.let { TgTme.Invite("https://t.me/+$it") }
         first.equals("addlist", true) -> rest.takeIf(hash::matches)?.let { TgTme.Folder("https://t.me/addlist/$it") }
         first.equals("joinchat", true) -> rest.takeIf(hash::matches)?.let { TgTme.Invite("https://t.me/+$it") }

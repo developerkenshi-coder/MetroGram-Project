@@ -123,16 +123,24 @@ internal fun TgStickersPage(s: TgSession) {
     val content = s.content
     val scope = rememberCoroutineScope()
     var tick by remember { mutableIntStateOf(0) }
+    var trending by remember { mutableStateOf(false) }
     val sets by produceState<List<TgStickerSet>?>(null, tick) { value = content.installedSets() }
     val gifs by produceState<List<TgGif>?>(null, tick) { value = content.savedGifs() }
+    if (trending) TrendingSetsDialog(s) { trending = false; tick++ }
     AccountPage(R.string.tg_r_sg_title, "tg:sg") {
         PageNote(stringResource(R.string.tg_r_sg_note))
         MetroText(stringResource(R.string.tg_r_stickers), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
         if (sets?.isEmpty() == true) PageNote(stringResource(R.string.tg_r_sg_nosets), Modifier.testTag("tg:sg:nosets"))
-        sets.orEmpty().forEach { set ->
+        MetroButton(stringResource(R.string.tg_l21_trending), Modifier.fillMaxWidth().testTag("tg:sg:trending")) { trending = true }
+        val order = sets.orEmpty()
+        order.forEachIndexed { i, set ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TgThumb(set.cover?.thumb ?: set.cover?.file, 40.dp, set.cover?.emoji.orEmpty())
                 MetroText(set.title + " · " + set.count, Modifier.weight(1f).testTag("tg:sg:set"), size = 16.sp, weight = FontWeight.Normal, maxLines = 1)
+                // One place up or down: Telegram keeps the order, so it is the same in the panel of every device.
+                fun move(d: Int) { val j = i + d; if (j in order.indices) scope.launch { if (content.reorderSets(order.map { it.id }.toMutableList().also { l -> l.add(j, l.removeAt(i)) })) tick++ } }
+                MetroButton("↑", Modifier.testTag("tg:sg:up")) { move(-1) }
+                MetroButton("↓", Modifier.testTag("tg:sg:down")) { move(1) }
                 MetroButton(stringResource(R.string.tg_r_set_remove), Modifier.testTag("tg:sg:remove")) { scope.launch { if (content.install(set.id, false)) tick++ } }
             }
         }

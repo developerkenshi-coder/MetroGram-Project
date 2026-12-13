@@ -95,7 +95,16 @@ class TgGroupsTest {
         assertEquals(TgTme.Folder("https://t.me/addlist/AbCdEfGh12"), tmeOf("https://t.me/addlist/AbCdEfGh12"))
         assertEquals(TgTme.Folder("https://t.me/addlist/AbCdEfGh12"), tmeOf("tg://addlist?slug=AbCdEfGh12"))
         assertNull(tmeOf("https://t.me/addlist/x")) // too short
-        assertNull(tmeOf("https://t.me/addstickers/Pack")) // not a chat
+        assertEquals(TgTme.Internal("https://t.me/addstickers/Cats_1"), tmeOf("https://t.me/addstickers/Cats_1"))
+        assertEquals(TgTme.Internal("https://t.me/addemoji/Cats_1"), tmeOf("tg://addemoji?set=Cats_1"))
+        assertEquals(TgTme.Internal("https://t.me/+15551234567"), tmeOf("https://t.me/+15551234567"))
+        assertEquals(TgTme.Internal("https://t.me/+15551234567"), tmeOf("tg://resolve?phone=15551234567"))
+        assertEquals(TgTme.Internal("tg://proxy?server=p.example.org&port=443&secret=ee00"), tmeOf("tg://proxy?server=p.example.org&port=443&secret=ee00"))
+        assertEquals(TgTme.Internal("https://t.me/proxy?server=p.example.org&port=443&secret=ee00"), tmeOf("https://t.me/proxy?server=p.example.org&port=443&secret=ee00"))
+        assertNull(tmeOf("tg://proxy?server=bad host&port=443&secret=ee00")) // not a proxy the app accepts
+        assertNull(tmeOf("https://t.me/addstickers/")) // no name
+        assertNull(tmeOf("https://t.me/addstickers/a-b")) // not a name of a set
+        assertEquals(TgTme.Internal("https://t.me/addstickers/Pack"), tmeOf("https://t.me/addstickers/Pack")) // not a chat, but a set the app can show
         assertNull(tmeOf("https://t.me/proxy?server=a&port=1"))
         assertNull(tmeOf("https://t.me/durov/123")) // a single message
         assertNull(tmeOf("https://t.me/c/123/4"))

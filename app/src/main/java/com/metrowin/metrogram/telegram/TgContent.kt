@@ -122,7 +122,7 @@ object TgPolls {
 
 class TgSticker(val id: Int, val setId: Long, val emoji: String, val file: TgFile, val thumb: TgFile?, val animated: Boolean, val w: Int, val h: Int, val tgs: Boolean = false)
 
-data class TgStickerSet(val id: Long, val title: String, val count: Int, val installed: Boolean, val cover: TgSticker?, val official: Boolean)
+data class TgStickerSet(val id: Long, val title: String, val count: Int, val installed: Boolean, val cover: TgSticker?, val official: Boolean, /** The short name of the set, the one in its link. */ val name: String = "")
 
 /** A GIF of Telegram: [fileId] is what saving and sending ask for; a hit of a search also has the [queryId] and [resultId] of the bot that found it. */
 class TgGif(val fileId: Int, val file: TgFile, val thumb: TgFile?, val w: Int, val h: Int, val duration: Int, val queryId: Long = 0, val resultId: String = "")
@@ -185,9 +185,9 @@ class TgContent(private val store: TgStore, val rich: TgRich = store.rich, priva
 
     private fun stickers(r: TdApi.Object?): List<TgSticker> = (r as? TdApi.Stickers)?.stickers.orEmpty().mapNotNull(::sticker)
 
-    private fun sets(r: TdApi.Object?): List<TgStickerSet> = (r as? TdApi.StickerSets)?.sets.orEmpty().mapNotNull { s ->
-        s?.let { TgStickerSet(it.id, it.title.orEmpty(), it.size, it.isInstalled, it.covers?.firstOrNull()?.let(::sticker), it.isOfficial) }
-    }
+    private fun info(it: TdApi.StickerSetInfo) = TgStickerSet(it.id, it.title.orEmpty(), it.size, it.isInstalled, it.covers?.firstOrNull()?.let(::sticker), it.isOfficial, it.name.orEmpty())
+
+    private fun sets(r: TdApi.Object?): List<TgStickerSet> = (r as? TdApi.StickerSets)?.sets.orEmpty().mapNotNull { s -> s?.let(::info) }
 
     suspend fun installedSets(): List<TgStickerSet> = sets(call(TdApi.GetInstalledStickerSets(TdApi.StickerTypeRegular())).also(store::failed))
 
@@ -197,6 +197,20 @@ class TgContent(private val store: TgStore, val rich: TgRich = store.rich, priva
         val all = sets(call(TdApi.SearchStickerSets(TdApi.StickerTypeRegular(), query)).also(store::failed))
         return (own + all).distinctBy { it.id }
     }
+
+    /** The sets Telegram features, [offset] sets in; the people's choice of the moment. */
+    suspend fun trending(offset: Int = 0): List<TgStickerSet> =
+        (call(TdApi.GetTrendingStickerSets(TdApi.StickerTypeRegular(), offset, 20)).also(store::failed) as? TdApi.TrendingStickerSets)?.sets.orEmpty().map(::info)
+
+    /** The installed sets in the order [ids] (all of them, the first one shows first in the panel); Telegram keeps it for every device. */
+    suspend fun reorderSets(ids: List<Long>): Boolean = !store.failed(call(TdApi.ReorderInstalledStickerSets(TdApi.StickerTypeRegular(), ids.toLongArray())))
+
+    /** The set with the short name [name] (the one of a link), with how many stickers it holds; null when there is none. */
+    suspend fun setByName(name: String): TgStickerSet? =
+        (call(TdApi.SearchStickerSet(name, false)).also(store::failed) as? TdApi.StickerSet)?.let { TgStickerSet(it.id, it.title.orEmpty(), it.stickers.orEmpty().size, it.isInstalled, it.stickers?.firstOrNull()?.let(::sticker), it.isOfficial, it.name.orEmpty()) }
+
+    /** The stickers Telegram suggests for [emoji] (what the person typed alone in the box), for the chat [chatId] (which may not take every kind). */
+    suspend fun suggested(emoji: String, chatId: Long): List<TgSticker> = stickers(call(TdApi.GetStickers(TdApi.StickerTypeRegular(), emoji, 20, chatId)).also(store::failed))
 
     suspend fun setStickers(setId: Long): List<TgSticker> = ((call(TdApi.GetStickerSet(setId)).also(store::failed)) as? TdApi.StickerSet)?.stickers.orEmpty().mapNotNull(::sticker)
     suspend fun recentStickers(): List<TgSticker> = stickers(call(TdApi.GetRecentStickers(false)).also(store::failed))

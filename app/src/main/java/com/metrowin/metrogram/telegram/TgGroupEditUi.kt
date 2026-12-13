@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -104,6 +105,13 @@ internal fun TgGroupEditPage(chatId: Long, s: TgSession) {
                         Choice(e, r?.contains(e) == true, "tg:ge:r:$e", Modifier.weight(1f)) { change { s.groups.setReactions(chatId, if (r == null) listOf(e) else if (e in r) r - e else r + e) } }
                     }
                 }
+            }
+            x.stickers?.let { now ->
+                PageNote(stringResource(R.string.tg_l21_group_stickers), Modifier.padding(top = 6.dp))
+                PageNote(stringResource(R.string.tg_l21_group_stickers_note))
+                val own by produceState(emptyList<TgStickerSet>(), chatId) { value = s.content.installedSets() }
+                Choice(stringResource(R.string.tg_l16_r_none), now == 0L, "tg:ge:stk:0", Modifier.fillMaxWidth()) { change { s.groups.setStickers(chatId, 0) } }
+                own.forEach { set -> Choice(set.title, now == set.id, "tg:ge:stk:${set.id}", Modifier.fillMaxWidth()) { change { s.groups.setStickers(chatId, set.id) } } }
             }
             x.discussion?.let { linked ->
                 PageNote(stringResource(R.string.tg_l16_discussion), Modifier.padding(top = 6.dp))

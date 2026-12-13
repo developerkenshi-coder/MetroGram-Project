@@ -265,7 +265,11 @@ internal fun TgLinkDialog(link: TgTme, shown: String, s: TgSession, onOpenChat: 
     // A link to a shared folder: what it adds is asked only after the first yes.
     var folder by remember { mutableStateOf<TgFolderInvite?>(null) }
     val inv = folder
-    if (inv != null && link is TgTme.Folder) {
+    // An internal link (a set of stickers, a proxy, a phone number): TDLib reads it after the first yes, and the answer has its own question.
+    var internal by remember { mutableStateOf(false) }
+    if (internal && link is TgTme.Internal) {
+        InternalLinkDialog(link.link, s, onOpenChat, onClose)
+    } else if (inv != null && link is TgTme.Folder) {
         FolderInviteDialog(link.link, inv, s, onClose)
     } else if (adding != null) {
         AddBotDialog(adding.first, adding.second, s, onOpenChat, onClose)
@@ -298,6 +302,7 @@ internal fun TgLinkDialog(link: TgTme, shown: String, s: TgSession, onOpenChat: 
                                 }
                             }
                             is TgTme.Invite -> { card = s.info.check(link.link); working = false; if (card == null) onClose() }
+                            is TgTme.Internal -> { internal = true; working = false }
                             is TgTme.Folder -> { folder = s.folders.check(link.link); working = false; if (folder == null) onClose() }
                         }
                     }

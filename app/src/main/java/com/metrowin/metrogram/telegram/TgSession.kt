@@ -162,6 +162,9 @@ class TgSession(
     /** Translation, polls, stickers, GIFs, emoji, bots, live locations and the posts to read offline. */
     val content = TgContent(store)
 
+    /** What internal links of Telegram (sets of stickers, proxies, phone numbers) lead to. */
+    val links = TgLinkTools(store, content, conv)
+
     private val done: CompletableJob = Job()
 
     /** Ends when the client is closed and the database free. */
