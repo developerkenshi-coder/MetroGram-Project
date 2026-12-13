@@ -42,7 +42,7 @@ sealed interface TgMedia {
     class Voice(val file: TgFile, val duration: Int, val listened: Boolean = true) : TgMedia
     class Audio(val file: TgFile, val duration: Int, val title: String, val performer: String, val name: String) : TgMedia
     class Doc(val file: TgFile, val name: String, val mime: String, val thumb: TgPic?, override val mini: ByteArray?) : TgMedia
-    class Sticker(val file: TgFile, val thumb: TgPic?, val emoji: String, val animated: Boolean, val w: Int, val h: Int) : TgMedia
+    class Sticker(val file: TgFile, val thumb: TgPic?, val emoji: String, val animated: Boolean, val w: Int, val h: Int, /** A TGS sticker (Lottie, compressed): the one kind of moving sticker this app plays. */ val tgs: Boolean = false) : TgMedia
     /** [live] when it is a live location; [expiresIn] is the seconds it still has to go (0 when it ended). */
     class Place(val lat: Double, val lon: Double, val live: Boolean = false, val expiresIn: Int = 0) : TgMedia
     class Card(val name: String, val phone: String, val userId: Long) : TgMedia
@@ -73,7 +73,7 @@ fun mediaOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgMedia? = w
     is TdApi.MessageAudio -> c.audio?.let { a -> f(a.audio)?.let { TgMedia.Audio(it, a.duration, a.title.orEmpty(), a.performer.orEmpty(), a.fileName.orEmpty()) } }
     is TdApi.MessageDocument -> c.document?.let { d -> f(d.document)?.let { TgMedia.Doc(it, d.fileName.orEmpty(), d.mimeType.orEmpty(), pic(d.thumbnail, f), d.minithumbnail?.data) } }
     is TdApi.MessageSticker -> c.sticker?.let { s ->
-        f(s.sticker)?.let { TgMedia.Sticker(it, pic(s.thumbnail, f), s.emoji.orEmpty(), s.format !is TdApi.StickerFormatWebp, s.width, s.height) }
+        f(s.sticker)?.let { TgMedia.Sticker(it, pic(s.thumbnail, f), s.emoji.orEmpty(), s.format !is TdApi.StickerFormatWebp, s.width, s.height, s.format is TdApi.StickerFormatTgs) }
     }
     is TdApi.MessageLocation -> c.location?.let { TgMedia.Place(it.latitude, it.longitude) }
     is TdApi.MessageLiveLocation -> c.location?.location?.let { TgMedia.Place(it.latitude, it.longitude, true, c.expiresIn) }

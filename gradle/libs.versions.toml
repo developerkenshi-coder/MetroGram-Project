@@ -22,6 +22,7 @@ androidx-compose-foundation = { module = "androidx.compose.foundation:foundation
 androidx-compose-animation = { module = "androidx.compose.animation:animation" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 zxing-core = { module = "com.google.zxing:core", version = "3.5.3" }
+lottie-compose = { module = "com.airbnb.android:lottie-compose", version = "6.7.1" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" }

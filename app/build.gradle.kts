@@ -91,6 +91,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     // Draws the QR code of the login by QR: Apache 2.0, nothing else is pulled in.
     implementation(libs.zxing.core)
+    implementation(libs.lottie.compose)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

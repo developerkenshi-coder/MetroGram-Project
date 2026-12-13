@@ -341,13 +341,29 @@ class TgMediaScreenTest {
 
     @Test fun aStaticStickerIsDrawnAndAMovingOneIsItsEmojiWithAnHonestLine() {
         val webp = TdApi.MessageSticker(TdApi.Sticker(1, 1, 512, 512, "😀", TdApi.StickerFormatWebp(), null, null, tdFile(81, 3000, picture("s.jpg").path, done = true)), false)
-        val tgs = TdApi.MessageSticker(TdApi.Sticker(2, 1, 512, 512, "🎉", TdApi.StickerFormatTgs(), null, null, tdFile(82, 3000)), false)
-        history = listOf(media(8, 5, tgs), media(7, 5, webp))
+        val webm = TdApi.MessageSticker(TdApi.Sticker(2, 1, 512, 512, "🎉", TdApi.StickerFormatWebm(), null, null, tdFile(82, 3000)), false)
+        history = listOf(media(8, 5, webm), media(7, 5, webp))
         start()
         node("tg:sticker").assertIsDisplayed()
         node("tg:sticker:animated").assertIsDisplayed()
         text("🎉").assertIsDisplayed()
         text(str(R.string.tg_sticker_animated)).assertIsDisplayed()
+    }
+
+    @Test fun aTgsStickerThatIsDownPlaysAndOneThatIsNotShowsItsEmojiWithoutTheNoPlayerLine() {
+        val file = java.io.File.createTempFile("sticker", ".tgs").apply {
+            deleteOnExit()
+            java.util.zip.GZIPOutputStream(outputStream()).use { it.write("""{"v":"5.5.2","fr":30,"ip":0,"op":30,"w":512,"h":512,"layers":[]}""".toByteArray()) }
+        }
+        val down = TdApi.MessageSticker(TdApi.Sticker(2, 1, 512, 512, "🎉", TdApi.StickerFormatTgs(), null, null, tdFile(82, 3000, file.path, done = true)), false)
+        val wait = TdApi.MessageSticker(TdApi.Sticker(3, 1, 512, 512, "🎊", TdApi.StickerFormatTgs(), null, null, tdFile(83, 3000)), false)
+        history = listOf(media(8, 5, wait), media(7, 5, down))
+        start()
+        // The file is read off the main thread: wait for it.
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("tg:sticker:lottie", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        node("tg:sticker:lottie").assertIsDisplayed()
+        text("🎊").assertIsDisplayed()
+        assertEquals(0, rule.onAllNodesWithText(str(R.string.tg_sticker_animated), useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
     @Test fun aPlaceShowsItsCoordinatesAndOpensTheMapByGeoAddress() {

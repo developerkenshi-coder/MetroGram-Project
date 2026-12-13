@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,7 +57,13 @@ import com.metrowin.metrogram.ui.LocalAccent
 import com.metrowin.metrogram.ui.MetroButton
 import com.metrowin.metrogram.ui.MetroText
 import com.metrowin.metrogram.ui.metroPress
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.rememberLottieComposition
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The ring of a transfer: an arrow to start the download, or the progress with a cross to stop it. [file] says which. */
 @Composable
@@ -314,13 +321,19 @@ private fun DocRow(b: TgBubble, m: TgMedia.Doc, store: TgStore?, context: Contex
     }
 }
 
-/** A static sticker as a picture. A moving one (TGS, WebM) needs a player this app does not have: its emoji stands for it, and a line says so. */
+/**
+ * A static sticker as a picture; a TGS one plays (Lottie) once its file is down. A WebM sticker needs a player this app does not have: its emoji stands for it, and a line says so;
+ * a TGS one that is not down yet shows its emoji and comes down at a touch.
+ */
 @Composable
 private fun StickerBlock(m: TgMedia.Sticker, store: TgStore?, faint: Color) {
     if (m.animated) {
-        Column(Modifier.testTag("tg:sticker:animated"), horizontalAlignment = Alignment.CenterHorizontally) {
+        val path = m.file.path?.takeIf { m.file.done }
+        val json by produceState<String?>(null, path, m.tgs) { value = if (m.tgs && path != null) withContext(Dispatchers.IO) { tgsJson(path) } else null }
+        json?.let { LottieSticker(it, m.emoji); return }
+        Column(Modifier.metroPress(enabled = m.tgs && !m.file.done, onClick = { tapFile(store, m.file) {} }).testTag("tg:sticker:animated"), horizontalAlignment = Alignment.CenterHorizontally) {
             MetroText(m.emoji.ifEmpty { "🙂" }, size = 64.sp, weight = FontWeight.Normal)
-            MetroText(stringResource(R.string.tg_sticker_animated), size = 11.sp, weight = FontWeight.Normal, color = faint)
+            if (!m.tgs) MetroText(stringResource(R.string.tg_sticker_animated), size = 11.sp, weight = FontWeight.Normal, color = faint)
         }
         return
     }
@@ -328,6 +341,19 @@ private fun StickerBlock(m: TgMedia.Sticker, store: TgStore?, faint: Color) {
     Box(Modifier.size(160.dp).metroPress(onClick = { if (!m.file.done) tapFile(store, m.file) {} }).testTag("tg:sticker"), contentAlignment = Alignment.Center) {
         if (image != null) androidx.compose.foundation.Image(image, null, Modifier.matchParentSize(), contentScale = ContentScale.Fit)
         else MetroText(m.emoji.ifEmpty { "🙂" }, size = 64.sp, weight = FontWeight.Normal)
+    }
+}
+
+/** The Lottie text inside a TGS file (it is a gzip of it), or null when the file cannot be read. */
+internal fun tgsJson(path: String): String? = runCatching { java.util.zip.GZIPInputStream(File(path).inputStream()).bufferedReader().use { it.readText() } }.getOrNull()
+
+/** A TGS sticker playing in a loop; its emoji stands in while the animation is read. */
+@Composable
+private fun LottieSticker(json: String, emoji: String) {
+    val composition by rememberLottieComposition(LottieCompositionSpec.JsonString(json))
+    Box(Modifier.size(160.dp).testTag("tg:sticker:lottie"), contentAlignment = Alignment.Center) {
+        if (composition != null) LottieAnimation(composition, Modifier.matchParentSize(), iterations = LottieConstants.IterateForever)
+        else MetroText(emoji.ifEmpty { "🙂" }, size = 64.sp, weight = FontWeight.Normal)
     }
 }
 

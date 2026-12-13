@@ -147,6 +147,8 @@ class TgMediaTest {
         fun sticker(format: TdApi.StickerFormat) = TdApi.MessageSticker(TdApi.Sticker(1, 1, 512, 512, "😀", format, null, null, tdFile(4)), false)
         assertFalse((mediaOf(sticker(TdApi.StickerFormatWebp()), same) as TgMedia.Sticker).animated)
         assertTrue((mediaOf(sticker(TdApi.StickerFormatTgs()), same) as TgMedia.Sticker).animated)
+        assertTrue((mediaOf(sticker(TdApi.StickerFormatTgs()), same) as TgMedia.Sticker).tgs)
+        assertFalse((mediaOf(sticker(TdApi.StickerFormatWebm()), same) as TgMedia.Sticker).tgs)
         assertTrue((mediaOf(sticker(TdApi.StickerFormatWebm()), same) as TgMedia.Sticker).animated)
         (mediaOf(TdApi.MessageLocation().apply { location = TdApi.Location(45.5, 9.2, 0.0) }, same) as TgMedia.Place).let { assertEquals(45.5, it.lat, 0.0) }
         (mediaOf(TdApi.MessageContact(TdApi.Contact("+39333", "Ada", "Lovelace", "", 5)), same) as TgMedia.Card).let { assertEquals("Ada Lovelace", it.name); assertEquals("+39333", it.phone) }
