@@ -322,8 +322,8 @@ private fun DocRow(b: TgBubble, m: TgMedia.Doc, store: TgStore?, context: Contex
 }
 
 /**
- * A static sticker as a picture; a TGS one plays (Lottie) once its file is down. A WebM sticker needs a player this app does not have: its emoji stands for it, and a line says so;
- * a TGS one that is not down yet shows its emoji and comes down at a touch.
+ * A static sticker as a picture; a TGS one plays (Lottie) once its file is down. Until then, and for a WebM one (a video with no transparency here, so it is not played),
+ * its still picture stands in (its emoji when that is not down either); a TGS one comes down at a touch, a WebM one says why it does not move.
  */
 @Composable
 private fun StickerBlock(m: TgMedia.Sticker, store: TgStore?, faint: Color) {
@@ -331,8 +331,12 @@ private fun StickerBlock(m: TgMedia.Sticker, store: TgStore?, faint: Color) {
         val path = m.file.path?.takeIf { m.file.done }
         val json by produceState<String?>(null, path, m.tgs) { value = if (m.tgs && path != null) withContext(Dispatchers.IO) { tgsJson(path) } else null }
         json?.let { LottieSticker(it, m.emoji); return }
+        val still = rememberFileImage(m.thumb?.file?.path?.takeIf { m.thumb.file.done }, 512)
         Column(Modifier.metroPress(enabled = m.tgs && !m.file.done, onClick = { tapFile(store, m.file) {} }).testTag("tg:sticker:animated"), horizontalAlignment = Alignment.CenterHorizontally) {
-            MetroText(m.emoji.ifEmpty { "🙂" }, size = 64.sp, weight = FontWeight.Normal)
+            Box(Modifier.size(160.dp), contentAlignment = Alignment.Center) {
+                if (still != null) androidx.compose.foundation.Image(still, null, Modifier.matchParentSize(), contentScale = ContentScale.Fit)
+                else MetroText(m.emoji.ifEmpty { "🙂" }, size = 64.sp, weight = FontWeight.Normal)
+            }
             if (!m.tgs) MetroText(stringResource(R.string.tg_sticker_animated), size = 11.sp, weight = FontWeight.Normal, color = faint)
         }
         return
@@ -349,11 +353,11 @@ internal fun tgsJson(path: String): String? = runCatching { java.util.zip.GZIPIn
 
 /** A TGS sticker playing in a loop; its emoji stands in while the animation is read. */
 @Composable
-private fun LottieSticker(json: String, emoji: String) {
+internal fun LottieSticker(json: String, emoji: String, size: androidx.compose.ui.unit.Dp = 160.dp) {
     val composition by rememberLottieComposition(LottieCompositionSpec.JsonString(json))
-    Box(Modifier.size(160.dp).testTag("tg:sticker:lottie"), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).testTag("tg:sticker:lottie"), contentAlignment = Alignment.Center) {
         if (composition != null) LottieAnimation(composition, Modifier.matchParentSize(), iterations = LottieConstants.IterateForever)
-        else MetroText(emoji.ifEmpty { "🙂" }, size = 64.sp, weight = FontWeight.Normal)
+        else MetroText(emoji.ifEmpty { "🙂" }, size = (size.value * 0.4f).sp, weight = FontWeight.Normal)
     }
 }
 

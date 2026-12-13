@@ -75,6 +75,8 @@ fun mediaOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgMedia? = w
     is TdApi.MessageSticker -> c.sticker?.let { s ->
         f(s.sticker)?.let { TgMedia.Sticker(it, pic(s.thumbnail, f), s.emoji.orEmpty(), s.format !is TdApi.StickerFormatWebp, s.width, s.height, s.format is TdApi.StickerFormatTgs) }
     }
+    // A lone emoji that Telegram animates is a TGS sticker that the person's words stand for.
+    is TdApi.MessageAnimatedEmoji -> c.animatedEmoji?.sticker?.takeIf { it.format is TdApi.StickerFormatTgs }?.let { s -> f(s.sticker)?.let { TgMedia.Sticker(it, pic(s.thumbnail, f), c.emoji.orEmpty(), true, s.width, s.height, true) } }
     is TdApi.MessageLocation -> c.location?.let { TgMedia.Place(it.latitude, it.longitude) }
     is TdApi.MessageLiveLocation -> c.location?.location?.let { TgMedia.Place(it.latitude, it.longitude, true, c.expiresIn) }
     is TdApi.MessageContact -> c.contact?.let { TgMedia.Card(listOf(it.firstName, it.lastName).filter { n -> !n.isNullOrBlank() }.joinToString(" "), it.phoneNumber.orEmpty(), it.userId) }

@@ -5,7 +5,7 @@
     <string name="tg_pause">Pausa</string>
     <string name="tg_play">Riproduci</string>
     <string name="tg_no_app">Nessuna app del telefono può aprirlo.</string>
-    <string name="tg_sticker_animated">Adesivo animato: l’app non ha ancora un lettore per questi, quindi si vede solo la sua emoji.</string>
+    <string name="tg_sticker_animated">Adesivo video: l’app non lo sa ancora riprodurre, quindi si vede solo un’immagine ferma.</string>
     <string name="tg_open_map">Apri nella mappa</string>
     <string name="tg_save_contact">Salva contatto</string>
     <string name="tg_poll_vote">Vota</string>

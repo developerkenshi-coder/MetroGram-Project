@@ -366,6 +366,18 @@ class TgMediaScreenTest {
         assertEquals(0, rule.onAllNodesWithText(str(R.string.tg_sticker_animated), useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
+    @Test fun aLoneAnimatedEmojiPlaysAsItsSticker() {
+        val file = java.io.File.createTempFile("emoji", ".tgs").apply {
+            deleteOnExit()
+            java.util.zip.GZIPOutputStream(outputStream()).use { it.write("""{"v":"5.5.2","fr":30,"ip":0,"op":30,"w":512,"h":512,"layers":[]}""".toByteArray()) }
+        }
+        val lone = TdApi.MessageAnimatedEmoji(TdApi.AnimatedEmoji(TdApi.Sticker(2, 1, 512, 512, "😀", TdApi.StickerFormatTgs(), null, null, tdFile(82, 3000, file.path, done = true)), 512, 512, 0, null, false), "😀")
+        history = listOf(media(7, 5, lone))
+        start()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("tg:sticker:lottie", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        node("tg:sticker:lottie").assertIsDisplayed()
+    }
+
     @Test fun aPlaceShowsItsCoordinatesAndOpensTheMapByGeoAddress() {
         history = listOf(media(7, 5, TdApi.MessageLocation().apply { location = TdApi.Location(45.4642, 9.19, 0.0) }))
         start()

@@ -827,7 +827,7 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
             var expanded by remember(b.id, b.text) { mutableStateOf(false) }
             val foldable = remember(b.text, b.spans) { b.spans.any { it.expandable && it.end - it.start > QUOTE_KEEP } }
             val words: @Composable () -> Unit = {
-                if (b.text.isNotEmpty()) {
+                if (b.text.isNotEmpty() && b.media !is TgMedia.Sticker) {
                     val (shown, marks) = remember(b.text, b.spans, expanded) { if (foldable && !expanded) collapseQuotes(b.text, b.spans, QUOTE_KEEP) else b.text to b.spans }
                     RichText(shown, marks, ink, faint, onWords, textSize) { onLong?.invoke(b) }
                     if (foldable) MetroText(

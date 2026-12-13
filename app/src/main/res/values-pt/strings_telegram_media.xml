@@ -5,7 +5,7 @@
     <string name="tg_pause">Pausa</string>
     <string name="tg_play">Reproduzir</string>
     <string name="tg_no_app">Nenhum app do telefone consegue abri-lo.</string>
-    <string name="tg_sticker_animated">Figurinha animada: o app ainda não tem player para elas, por isso só o emoji é mostrado.</string>
+    <string name="tg_sticker_animated">Figurinha de vídeo: o app ainda não consegue reproduzi-la, por isso só uma imagem parada é mostrada.</string>
     <string name="tg_open_map">Abrir no mapa</string>
     <string name="tg_save_contact">Salvar contato</string>
     <string name="tg_poll_vote">Votar</string>

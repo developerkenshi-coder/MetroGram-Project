@@ -5,7 +5,7 @@
     <string name="tg_pause">Pause</string>
     <string name="tg_play">Lire</string>
     <string name="tg_no_app">Aucune appli du téléphone ne peut l’ouvrir.</string>
-    <string name="tg_sticker_animated">Sticker animé : l’appli n’a pas encore de lecteur pour eux, seul son émoji est affiché.</string>
+    <string name="tg_sticker_animated">Sticker vidéo : l’appli ne sait pas encore le lire, seule une image fixe est affichée.</string>
     <string name="tg_open_map">Ouvrir dans la carte</string>
     <string name="tg_save_contact">Enregistrer le contact</string>
     <string name="tg_poll_vote">Voter</string>

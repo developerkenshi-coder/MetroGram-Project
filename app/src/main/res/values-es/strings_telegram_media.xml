@@ -5,7 +5,7 @@
     <string name="tg_pause">Pausa</string>
     <string name="tg_play">Reproducir</string>
     <string name="tg_no_app">Ninguna app del teléfono puede abrirlo.</string>
-    <string name="tg_sticker_animated">Sticker animado: la app aún no tiene reproductor para ellos, así que solo se ve su emoji.</string>
+    <string name="tg_sticker_animated">Sticker de vídeo: la app aún no puede reproducirlo, así que solo se ve una imagen fija.</string>
     <string name="tg_open_map">Abrir en el mapa</string>
     <string name="tg_save_contact">Guardar contacto</string>
     <string name="tg_poll_vote">Votar</string>

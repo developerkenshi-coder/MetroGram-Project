@@ -149,6 +149,15 @@ class TgMediaTest {
         assertTrue((mediaOf(sticker(TdApi.StickerFormatTgs()), same) as TgMedia.Sticker).animated)
         assertTrue((mediaOf(sticker(TdApi.StickerFormatTgs()), same) as TgMedia.Sticker).tgs)
         assertFalse((mediaOf(sticker(TdApi.StickerFormatWebm()), same) as TgMedia.Sticker).tgs)
+        // A lone emoji that Telegram animates plays as its TGS sticker; without one, or with a WebM one, it stays words.
+        fun lone(format: TdApi.StickerFormat?) = TdApi.MessageAnimatedEmoji(
+            format?.let { TdApi.AnimatedEmoji(TdApi.Sticker(1, 1, 512, 512, "😀", it, null, null, tdFile(4)), 512, 512, 0, null, false) }, "😀",
+        )
+        val played = mediaOf(lone(TdApi.StickerFormatTgs()), same) as TgMedia.Sticker
+        assertTrue(played.tgs)
+        assertEquals("😀", played.emoji)
+        assertNull(mediaOf(lone(TdApi.StickerFormatWebm()), same))
+        assertNull(mediaOf(lone(null), same))
         assertTrue((mediaOf(sticker(TdApi.StickerFormatWebm()), same) as TgMedia.Sticker).animated)
         (mediaOf(TdApi.MessageLocation().apply { location = TdApi.Location(45.5, 9.2, 0.0) }, same) as TgMedia.Place).let { assertEquals(45.5, it.lat, 0.0) }
         (mediaOf(TdApi.MessageContact(TdApi.Contact("+39333", "Ada", "Lovelace", "", 5)), same) as TgMedia.Card).let { assertEquals("Ada Lovelace", it.name); assertEquals("+39333", it.phone) }

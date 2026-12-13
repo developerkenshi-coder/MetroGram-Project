@@ -120,7 +120,7 @@ object TgPolls {
 
 // ---- stickers and GIFs
 
-class TgSticker(val id: Int, val setId: Long, val emoji: String, val file: TgFile, val thumb: TgFile?, val animated: Boolean, val w: Int, val h: Int)
+class TgSticker(val id: Int, val setId: Long, val emoji: String, val file: TgFile, val thumb: TgFile?, val animated: Boolean, val w: Int, val h: Int, val tgs: Boolean = false)
 
 data class TgStickerSet(val id: Long, val title: String, val count: Int, val installed: Boolean, val cover: TgSticker?, val official: Boolean)
 
@@ -180,7 +180,7 @@ class TgContent(private val store: TgStore, val rich: TgRich = store.rich, priva
     // ---- stickers
 
     private fun sticker(s: TdApi.Sticker?): TgSticker? = s?.let { x ->
-        store.fileOfTd(x.sticker)?.let { f -> TgSticker(x.sticker.id, x.setId, x.emoji.orEmpty(), f, store.fileOfTd(x.thumbnail?.file), x.format !is TdApi.StickerFormatWebp, x.width, x.height) }
+        store.fileOfTd(x.sticker)?.let { f -> TgSticker(x.sticker.id, x.setId, x.emoji.orEmpty(), f, store.fileOfTd(x.thumbnail?.file), x.format !is TdApi.StickerFormatWebp, x.width, x.height, x.format is TdApi.StickerFormatTgs) }
     }
 
     private fun stickers(r: TdApi.Object?): List<TgSticker> = (r as? TdApi.Stickers)?.stickers.orEmpty().mapNotNull(::sticker)

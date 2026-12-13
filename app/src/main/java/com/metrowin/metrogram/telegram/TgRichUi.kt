@@ -60,6 +60,7 @@ import com.metrowin.metrogram.ui.metroPress
 import com.metrowin.metrogram.ui.onAccent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The rich contents of the open account (see [TgContent]); null where there is none (a preview). */
 internal val LocalTgContent = compositionLocalOf<TgContent?> { null }
@@ -234,6 +235,7 @@ private fun StickerTab(content: TgContent, onSticker: (TgSticker) -> Unit) {
         val fav = favorites.any { it.id == s.id }
         DialogFrame({ held = null }, title = s.emoji) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (s.tgs) StickerPreview(s)
                 MetroButton(stringResource(if (fav) R.string.tg_r_fav_off else R.string.tg_r_fav_on), Modifier.fillMaxWidth().testTag("tg:sticker:fav"), ButtonRole.Primary) {
                     held = null
                     scope.launch { if (content.favorite(s, !fav)) tick++ }
@@ -241,6 +243,25 @@ private fun StickerTab(content: TgContent, onSticker: (TgSticker) -> Unit) {
                 MetroButton(stringResource(android.R.string.cancel), Modifier.fillMaxWidth()) { held = null }
             }
         }
+    }
+}
+
+/** A TGS sticker of the panel, big and moving (the grid shows still pictures: dozens of moving ones would cost too much); its file comes down by itself, it is small. */
+@Composable
+private fun StickerPreview(s: TgSticker) {
+    val store = LocalTgStore.current
+    var now by remember(s.id) { mutableStateOf(s.file) }
+    LaunchedEffect(s.id) {
+        var cur = s.file
+        if (!cur.done && !cur.loading) store?.download(cur.id, 4)
+        var n = 0
+        while (!cur.done && n < 40) { delay(500); cur = store?.fileNow(cur.id) ?: cur; now = cur; n++ }
+        now = cur
+    }
+    val path = now.path?.takeIf { now.done }
+    val json by produceState<String?>(null, path) { value = if (path != null) withContext(kotlinx.coroutines.Dispatchers.IO) { tgsJson(path) } else null }
+    Box(Modifier.fillMaxWidth().testTag("tg:sticker:preview"), contentAlignment = Alignment.Center) {
+        json?.let { LottieSticker(it, s.emoji, 160.dp) } ?: TgThumb(s.thumb ?: s.file, 160.dp, s.emoji.ifEmpty { "🙂" })
     }
 }
 
