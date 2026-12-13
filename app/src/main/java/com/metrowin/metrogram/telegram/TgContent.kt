@@ -87,7 +87,29 @@ object TgInline {
 data class TgPollDraft(
     val question: String, val options: List<String>, val anonymous: Boolean = true, val multiple: Boolean = false, val quiz: Boolean = false,
     val correct: Int = -1, val explanation: String = "",
+    /** Seconds the poll stays open after it is sent (0: until it is closed by hand; Telegram takes 5 to 600). Whether a vote can be taken back (not for a quiz). Whether the options come in another order for each person. */
+    val timer: Int = 0, val revoting: Boolean = true, val shuffle: Boolean = false,
 )
+
+/** A list of tasks as the person made it: a title and the tasks (blank ones are dropped); others may add tasks and tick them. */
+data class TgChecklistDraft(val title: String, val tasks: List<String>, val othersAdd: Boolean = false, val othersMark: Boolean = true)
+
+object TgChecklists {
+    const val MAX_TASKS = 30
+    const val MAX_TITLE = 255
+    const val MAX_TASK = 100
+
+    /** The draft cleaned, or null when it has no title or no task. */
+    fun check(d: TgChecklistDraft): TgChecklistDraft? {
+        val t = d.title.trim().take(MAX_TITLE)
+        val tasks = d.tasks.map { it.trim().take(MAX_TASK) }.filter { it.isNotEmpty() }.take(MAX_TASKS)
+        return if (t.isEmpty() || tasks.isEmpty()) null else d.copy(title = t, tasks = tasks)
+    }
+
+    private fun ft(t: String) = TdApi.FormattedText(t, emptyArray())
+
+    fun input(d: TgChecklistDraft) = TdApi.InputMessageChecklist(TdApi.InputChecklist(ft(d.title), d.tasks.mapIndexed { i, t -> TdApi.InputChecklistTask(i + 1, ft(t)) }.toTypedArray(), d.othersAdd, d.othersMark))
+}
 
 enum class TgPollProblem { Question, Options, Correct }
 
@@ -105,16 +127,16 @@ object TgPolls {
         if (kept.size < 2) return null to TgPollProblem.Options
         val correct = kept.indexOfFirst { it.first == d.correct }
         if (d.quiz && correct < 0) return null to TgPollProblem.Correct
-        return TgPollDraft(q, kept.map { it.second }, d.anonymous, d.multiple && !d.quiz, d.quiz, if (d.quiz) correct else -1, d.explanation.trim().take(MAX_EXPLANATION)) to null
+        return TgPollDraft(q, kept.map { it.second }, d.anonymous, d.multiple && !d.quiz, d.quiz, if (d.quiz) correct else -1, d.explanation.trim().take(MAX_EXPLANATION), d.timer.takeIf { it in 5..600 } ?: 0, d.revoting && !d.quiz, d.shuffle) to null
     }
 
     private fun ft(t: String) = TdApi.FormattedText(t, emptyArray())
 
     /** The content to send for a draft already checked. */
     fun input(d: TgPollDraft): TdApi.InputMessagePoll = TdApi.InputMessagePoll(
-        ft(d.question), d.options.map { TdApi.InputPollOption(ft(it), null) }.toTypedArray(), null, null, d.anonymous, d.multiple, !d.quiz, false, emptyArray(), false, false,
+        ft(d.question), d.options.map { TdApi.InputPollOption(ft(it), null) }.toTypedArray(), null, null, d.anonymous, d.multiple, d.revoting && !d.quiz, false, emptyArray(), d.shuffle, false,
         if (d.quiz) TdApi.InputPollTypeQuiz(intArrayOf(d.correct), d.explanation.takeIf { it.isNotEmpty() }?.let(::ft), null) else TdApi.InputPollTypeRegular(false),
-        0, 0, false,
+        d.timer, 0, false,
     )
 }
 
@@ -151,6 +173,53 @@ class TgContent(private val store: TgStore, val rich: TgRich = store.rich, priva
         val r = call(TdApi.TranslateMessageText(chatId, messageId, language(), "")).also(store::failed) as? TdApi.FormattedText ?: return null
         return r.text?.takeIf { it.isNotBlank() }?.also { translations[key] = it }
     }
+
+    // ---- games of bots
+
+    /** The address of a game for the open chat, or null when Telegram refuses. The game runs on its own page, which keeps the score. */
+    suspend fun gameUrl(messageId: Long, short: String): String? =
+        (call(TdApi.GetCallbackQueryAnswer(store.openChatId(), messageId, TdApi.CallbackQueryPayloadGame(short))).also(store::failed) as? TdApi.CallbackQueryAnswer)?.url?.takeIf { it.startsWith("https://") }
+
+    /** The best scores of a game, as lines "1. Ada: 120". */
+    suspend fun gameScores(messageId: Long): List<String> {
+        val r = call(TdApi.GetGameHighScores(store.openChatId(), messageId, store.meId())).also(store::failed) as? TdApi.GameHighScores ?: return emptyList()
+        return r.scores.orEmpty().filterNotNull().map { "${it.position}. ${store.nameOf(it.userId).ifBlank { "?" }}: ${it.score}" }
+    }
+
+    // ---- lists of tasks
+
+    /** Sends a list of tasks to the open chat; false when the draft has no title or no task. */
+    fun sendChecklist(d: TgChecklistDraft, replyTo: Long = 0): Boolean {
+        val clean = TgChecklists.check(d) ?: return false
+        store.sendContent(TgChecklists.input(clean), replyTo)
+        return true
+    }
+
+    /** Throws a die (🎲 🎯 🏀 ⚽ 🎳 🎰) into the open chat; Telegram picks the number. */
+    fun throwDie(emoji: String, replyTo: Long = 0) = store.sendContent(TdApi.InputMessageDice(emoji, false), replyTo)
+
+    suspend fun tick(messageId: Long, taskId: Int, done: Boolean) {
+        val chat = store.openChatId()
+        store.failed(call(TdApi.MarkChecklistTasksAsDone(chat, messageId, if (done) intArrayOf(taskId) else IntArray(0), if (done) IntArray(0) else intArrayOf(taskId))))
+    }
+
+    suspend fun addTask(messageId: Long, text: String) {
+        val t = text.trim().take(TgChecklists.MAX_TASK)
+        if (t.isEmpty()) return
+        // Telegram wants an id for the new task that no task has; the clock is one.
+        store.failed(call(TdApi.AddChecklistTasks(store.openChatId(), messageId, arrayOf(TdApi.InputChecklistTask((System.currentTimeMillis() / 1000).toInt(), TdApi.FormattedText(t, emptyArray()))))))
+    }
+
+    // ---- voice into words
+
+    /** Asks Telegram for the words of a voice message; they come back as a change of the message. Not in a secret chat (it would leave the chat). */
+    suspend fun recognize(chatId: Long, messageId: Long) {
+        if (store.chatOf(chatId)?.type is TdApi.ChatTypeSecret) return
+        store.failed(call(TdApi.RecognizeSpeech(chatId, messageId)))
+    }
+
+    /** Tells Telegram whether the words were right. */
+    suspend fun rateSpeech(chatId: Long, messageId: Long, good: Boolean) { call(TdApi.RateSpeechRecognition(chatId, messageId, good)) }
 
     // ---- polls
 

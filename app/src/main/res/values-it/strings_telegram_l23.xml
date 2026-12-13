@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l23_revote">Ritira il mio voto</string>
+    <string name="tg_l23_option_add">Aggiungi un’opzione</string>
+    <string name="tg_l23_closes">Si chiude alle %s</string>
+    <string name="tg_l23_revoting">Il voto si può ritirare</string>
+    <string name="tg_l23_shuffle">Opzioni in ordine diverso per ognuno</string>
+    <string name="tg_l23_timer">Si chiude da solo dopo</string>
+    <string name="tg_l23_timer_off">Mai</string>
+    <string name="tg_l23_autotr">Traduci i messaggi in arrivo</string>
+    <string name="tg_l23_words_failed">Telegram non ha saputo leggere questo vocale.</string>
+    <string name="tg_l23_task_add">Aggiungi un compito</string>
+    <string name="tg_l23_check_new">Nuova lista di compiti</string>
+    <string name="tg_l23_check_title">Titolo</string>
+    <string name="tg_l23_check_task">Compito %d</string>
+    <string name="tg_l23_check_more">Un altro compito</string>
+    <string name="tg_l23_check_add">Gli altri possono aggiungere compiti</string>
+    <string name="tg_l23_check_mark">Gli altri possono spuntare i compiti</string>
+    <string name="tg_l23_check_bad">Servono un titolo e almeno un compito. Le liste di compiti possono richiedere Telegram Premium.</string>
+    <string name="tg_l23_att_check">Lista di compiti</string>
+    <string name="tg_l23_dice">Lancia un dado</string>
+    <string name="tg_l23_game_play">Gioca</string>
+    <string name="tg_l23_game_scores">Migliori punteggi</string>
+    <string name="tg_l23_game_none">Ancora nessun punteggio.</string>
+    <string name="tg_l23_date">Data nel messaggio</string>
+    <string name="tg_l23_date_add">Aggiungi al calendario</string>
+</resources>

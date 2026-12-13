@@ -63,6 +63,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The rich contents of the open account (see [TgContent]); null where there is none (a preview). */
+/** While choosing messages: a long press takes every message from the last one chosen to the one pressed (null when not choosing). */
+internal val LocalTgRange = compositionLocalOf<((Long) -> Unit)?> { null }
+
 internal val LocalTgContent = compositionLocalOf<TgContent?> { null }
 
 /** What a touch on a button under a message of a bot does (set by the conversation). */
@@ -396,6 +399,9 @@ internal fun PollDialog(channel: Boolean, onSend: (TgPollDraft) -> TgPollProblem
     var quiz by remember { mutableStateOf(false) }
     var correct by remember { mutableIntStateOf(-1) }
     var explanation by remember { mutableStateOf("") }
+    var timer by remember { mutableIntStateOf(0) }
+    var revoting by remember { mutableStateOf(true) }
+    var shuffle by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<TgPollProblem?>(null) }
     DialogFrame(onClose, title = stringResource(R.string.tg_r_poll_new)) {
         Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -416,14 +422,66 @@ internal fun PollDialog(channel: Boolean, onSend: (TgPollDraft) -> TgPollProblem
                 PageNote(stringResource(R.string.tg_r_poll_quiz_note))
                 MetroTextField(explanation, { explanation = it.take(TgPolls.MAX_EXPLANATION) }, stringResource(R.string.tg_r_poll_explain), Modifier.testTag("tg:poll:new:why"))
             }
+            if (!quiz) Toggle(stringResource(R.string.tg_l23_revoting), revoting, "tg:poll:new:revote", Modifier.fillMaxWidth()) { revoting = !revoting }
+            Toggle(stringResource(R.string.tg_l23_shuffle), shuffle, "tg:poll:new:shuffle", Modifier.fillMaxWidth()) { shuffle = !shuffle }
+            MetroText(stringResource(R.string.tg_l23_timer), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0, 30, 60, 300, 600).forEach { t -> Toggle(if (t == 0) stringResource(R.string.tg_l23_timer_off) else if (t < 60) "${t}s" else "${t / 60}m", timer == t, "tg:poll:new:timer$t", Modifier.weight(1f)) { timer = t } }
+            }
             problem?.let { MetroText(stringResource(when (it) { TgPollProblem.Question -> R.string.tg_r_poll_e_question; TgPollProblem.Options -> R.string.tg_r_poll_e_options; TgPollProblem.Correct -> R.string.tg_r_poll_e_correct }), Modifier.testTag("tg:poll:new:error"), size = 14.sp, weight = FontWeight.SemiBold, color = com.metrowin.metrogram.ui.Danger) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MetroButton(stringResource(R.string.tg_send), Modifier.weight(1f).testTag("tg:poll:new:send"), ButtonRole.Primary) {
-                    val p = onSend(TgPollDraft(question, options, anonymous || channel, multiple, quiz, correct, explanation))
+                    val p = onSend(TgPollDraft(question, options, anonymous || channel, multiple, quiz, correct, explanation, timer, revoting, shuffle))
                     if (p == null) onClose() else problem = p
                 }
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:poll:new:no"), onClick = onClose)
             }
+        }
+    }
+}
+
+/** A list of tasks to make: a title, tasks, and whether others may add to it or tick it. */
+@Composable
+internal fun ChecklistDialog(onSend: (TgChecklistDraft) -> Boolean, onClose: () -> Unit) {
+    var title by remember { mutableStateOf("") }
+    var tasks by remember { mutableStateOf(listOf("", "")) }
+    var add by remember { mutableStateOf(false) }
+    var mark by remember { mutableStateOf(true) }
+    var bad by remember { mutableStateOf(false) }
+    DialogFrame(onClose, title = stringResource(R.string.tg_l23_check_new)) {
+        Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetroTextField(title, { title = it.take(TgChecklists.MAX_TITLE) }, stringResource(R.string.tg_l23_check_title), Modifier.testTag("tg:check:new:title"))
+            tasks.forEachIndexed { i, o ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MetroTextField(o, { v -> tasks = tasks.toMutableList().also { it[i] = v.take(TgChecklists.MAX_TASK) } }, stringResource(R.string.tg_l23_check_task, i + 1), Modifier.weight(1f).testTag("tg:check:new:t$i"))
+                    if (tasks.size > 1) Toggle("×", false, "tg:check:new:del$i") { tasks = tasks.filterIndexed { j, _ -> j != i } }
+                }
+            }
+            if (tasks.size < TgChecklists.MAX_TASKS) MetroButton(stringResource(R.string.tg_l23_check_more), Modifier.fillMaxWidth().testTag("tg:check:new:more")) { tasks = tasks + "" }
+            Toggle(stringResource(R.string.tg_l23_check_add), add, "tg:check:new:add", Modifier.fillMaxWidth()) { add = !add }
+            Toggle(stringResource(R.string.tg_l23_check_mark), mark, "tg:check:new:mark", Modifier.fillMaxWidth()) { mark = !mark }
+            if (bad) MetroText(stringResource(R.string.tg_l23_check_bad), Modifier.testTag("tg:check:new:error"), size = 14.sp, weight = FontWeight.SemiBold, color = com.metrowin.metrogram.ui.Danger)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MetroButton(stringResource(R.string.tg_send), Modifier.weight(1f).testTag("tg:check:new:send"), ButtonRole.Primary) { if (onSend(TgChecklistDraft(title, tasks, add, mark))) onClose() else bad = true }
+                MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:check:new:no"), onClick = onClose)
+            }
+        }
+    }
+}
+
+/** The dice Telegram throws by itself: the person picks one, the server decides the number. */
+internal val DICE = listOf("🎲", "🎯", "🏀", "⚽", "🎳", "🎰")
+
+@Composable
+internal fun DiceDialog(onThrow: (String) -> Unit, onClose: () -> Unit) {
+    DialogFrame(onClose, title = stringResource(R.string.tg_l23_dice)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DICE.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { e -> MetroButton(e, Modifier.weight(1f).testTag("tg:dice:$e")) { onThrow(e); onClose() } }
+                }
+            }
+            MetroButton(stringResource(android.R.string.cancel), Modifier.fillMaxWidth().testTag("tg:dice:no"), onClick = onClose)
         }
     }
 }

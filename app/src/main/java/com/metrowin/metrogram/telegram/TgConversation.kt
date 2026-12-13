@@ -175,6 +175,17 @@ internal fun TgConversationPage(
     var panel by remember(chatId) { mutableStateOf(false) }
     var reader by remember(chatId) { mutableStateOf<Pair<String, String>?>(null) }
     val translations = remember(chatId) { mutableStateMapOf<Long, String>() }
+    // A chat set to translate by itself: each incoming message with words is asked once, the last few first; a failure is not asked again.
+    val localData by store.local.data.collectAsState()
+    val autoTr = chatId in localData.autoTranslate && c?.kind != TgChatKind.Secret
+    val tried = remember(chatId) { mutableSetOf<Long>() }
+    LaunchedEffect(autoTr, c?.bubbles?.size) {
+        if (!autoTr || content == null) return@LaunchedEffect
+        c?.bubbles.orEmpty().takeLast(30).filter { !it.outgoing && it.id > 0 && it.text.isNotBlank() && it.id !in tried && it.id !in translations }.forEach { b ->
+            tried += b.id
+            content.translate(chatId, b.id)?.let { translations[b.id] = it }
+        }
+    }
     // A site asks to log the person in: the message, the button and what the site is.
     var loginAsk by remember(chatId) { mutableStateOf<Triple<Long, Long, TgLoginAsk>?>(null) }
     var webAsk by remember(chatId) { mutableStateOf<Triple<String, Long, String>?>(null) }
@@ -189,6 +200,7 @@ internal fun TgConversationPage(
     var reactorsOf by remember(chatId) { mutableStateOf<TgBubble?>(null) }
     var seenOf by remember(chatId) { mutableStateOf<Long?>(null) }
     var phoneAsk by remember(chatId) { mutableStateOf<String?>(null) }
+    var dateAsk by remember(chatId) { mutableStateOf<Int?>(null) }
     var cardAsk by remember(chatId) { mutableStateOf<String?>(null) }
     var tagAsk by remember(chatId) { mutableStateOf<String?>(null) }
     var linkAtOf by remember(chatId) { mutableStateOf<Long?>(null) }
@@ -239,6 +251,7 @@ internal fun TgConversationPage(
             is TgTarget.Phone -> phoneAsk = target.number
             is TgTarget.Card -> cardAsk = target.number
             is TgTarget.Time -> Unit
+            is TgTarget.When -> dateAsk = target.at
             is TgTarget.User -> scope.launch { store.privateChat(target.id)?.let(onOpen) }
         }
     }
@@ -309,13 +322,20 @@ internal fun TgConversationPage(
         }
     } else null
     val toggle: (Long) -> Unit = { id -> selected = selected?.let { if (id in it) it - id else it + id } }
+    // A long press while choosing takes every message from the last one chosen to this one.
+    val range: (Long) -> Unit = { id ->
+        val ids = c?.bubbles.orEmpty().flatMap { it.parts.ifEmpty { listOf(it) } }.map { it.id }
+        val from = ids.indexOf(selected?.lastOrNull() ?: id).let { if (it < 0) ids.indexOf(id) else it }
+        val to = ids.indexOf(id)
+        selected = selected?.let { cur -> if (from < 0 || to < 0) cur + id else (cur + ids.subList(minOf(from, to), maxOf(from, to) + 1).filter { it > 0 }).distinct() }
+    }
 
     // The dialogs sit over the page in a box of their own: in the frame (a column) they would be put under it.
     val fileGuard: (TgMedia.Doc, () -> Unit) -> Unit = { m, open -> if (TgSafe.fileWarn && TgFileCheck.check(m.name, m.mime).isNotEmpty()) fileAsk = m to open else open() }
     // The messages uncovered by the privacy screen are covered again when the chat is left.
     DisposableEffect(chatId) { onDispose { TgCover.hideAll() } }
     CompositionLocalProvider(
-        LocalTgButtons provides botButton, LocalTgTranslations provides translations, LocalTgPollCommand provides { b, cmd -> pollCmd = b to cmd }, LocalTgChatId provides chatId, LocalTgFileGuard provides fileGuard,
+        LocalTgRange provides (if (selecting) range else null), LocalTgButtons provides botButton, LocalTgTranslations provides translations, LocalTgPollCommand provides { b, cmd -> pollCmd = b to cmd }, LocalTgChatId provides chatId, LocalTgFileGuard provides fileGuard,
         LocalTgTimeTap provides { id, sec ->
             // A time in the words opens the video of that message (or of the one it answers) at that moment.
             val all = c?.bubbles.orEmpty().flatMap { it.parts.ifEmpty { listOf(it) } }
@@ -523,6 +543,21 @@ internal fun TgConversationPage(
     reactorsOf?.let { b -> ReactorsDialog(chatId, b, s, store.chatOf(chatId)?.canBeReported == true) { reactorsOf = null } }
     seenOf?.let { id -> ViewersDialog(chatId, id, s) { seenOf = null } }
     phoneAsk?.let { n -> PhoneDialog(n, s, onOpen) { phoneAsk = null } }
+    dateAsk?.let { at ->
+        ConfirmDialog(
+            stringResource(R.string.tg_l23_date), java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(at * 1000L)), stringResource(R.string.tg_l23_date_add), "tg:date",
+            onYes = {
+                dateAsk = null
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.content.Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI)
+                            .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, at * 1000L).putExtra(android.provider.CalendarContract.Events.TITLE, c?.title.orEmpty()).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            },
+            onNo = { dateAsk = null },
+        )
+    }
     cardAsk?.let { n -> CardDialog(n, s) { cardAsk = null } }
     tagAsk?.let { t -> TagDialog(t, s, onHere = { searching = true; query = t }, onOpen = onOpen) { tagAsk = null } }
     linkAtOf?.let { id -> LinkAtDialog(chatId, id, topic is TgTopic.Thread, s) { linkAtOf = null } }
@@ -780,6 +815,7 @@ private fun DayHeader(millis: Long) {
 /** One message: who wrote it in a group, what it forwards and answers, its words with their styles, and under them the time, "edited" and how far it went. */
 @Composable
 private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) -> Unit)?, onView: (Long) -> Unit, onReact: (TgBubble, TgReaction) -> Unit, onThread: (TgBubble) -> Unit, marked: Boolean = false, onDouble: ((TgBubble) -> Unit)? = null, scam: ((TgBubble) -> List<TgScamReason>)? = null) {
+    val onRange = LocalTgRange.current
     val context = LocalContext.current
     val colors = LocalMetroColors.current
     // The privacy screen (idea 69): the content is covered until a touch uncovers it.
@@ -809,7 +845,7 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
             Modifier.widthIn(max = width).background(fill, shape).then(if (marked) Modifier.border(3.dp, if (b.outgoing) onAccent() else accent, shape) else Modifier).testTag("tg:bubble")
                 .then(
                     if (covered) Modifier.metroPress(onClick = { TgCover.show(chat, b.id) }, onLongClick = { onLong?.invoke(b) })
-                    else if (onLong != null) Modifier.metroPress(onClick = { onLong(b) }, onLongClick = { onLong(b) }, onDoubleClick = onDouble?.let { d -> { d(b) } }) else Modifier,
+                    else if (onLong != null) Modifier.metroPress(onClick = { onLong(b) }, onLongClick = { onRange?.invoke(b.id) ?: onLong(b) }, onDoubleClick = onDouble?.let { d -> { d(b) } }) else Modifier,
                 )
                 .covered(covered)
                 .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp + tail),
@@ -833,7 +869,7 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
             var expanded by remember(b.id, b.text) { mutableStateOf(false) }
             val foldable = remember(b.text, b.spans) { b.spans.any { it.expandable && it.end - it.start > QUOTE_KEEP } }
             val words: @Composable () -> Unit = {
-                if (b.text.isNotEmpty() && b.media !is TgMedia.Sticker) {
+                if (b.text.isNotEmpty() && b.media !is TgMedia.Sticker && b.media !is TgMedia.Checklist) {
                     val (shown, marks) = remember(b.text, b.spans, expanded) { if (foldable && !expanded) collapseQuotes(b.text, b.spans, QUOTE_KEEP) else b.text to b.spans }
                     RichText(shown, marks, ink, faint, onWords, textSize) { onLong?.invoke(b) }
                     if (foldable) MetroText(

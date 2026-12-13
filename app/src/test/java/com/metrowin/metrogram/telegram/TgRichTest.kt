@@ -45,6 +45,137 @@ class TgRichTest {
     private fun kb(text: String, type: TdApi.KeyboardButtonType = TdApi.KeyboardButtonTypeText()) = TdApi.KeyboardButton(text, 0, null, type)
     private fun animation(id: Int) = TdApi.Animation(3, 320, 240, "a.mp4", "video/mp4", false, null, null, tdFile(id))
 
+    // ---- lot L23: polls with a timer, lists of tasks, voice into words, dice, games
+
+    @Test
+    fun aPollKeepsItsTimerAndRevotingAndShuffleAndAQuizCannotBeRevoted() {
+        val reg = TgPolls.input(TgPolls.check(TgPollDraft("Q", listOf("a", "b"), timer = 60, revoting = true, shuffle = true)).first!!)
+        assertEquals(60, reg.openPeriod)
+        assertTrue(reg.allowsRevoting && reg.shuffleOptions)
+        assertEquals("a timer out of the range Telegram takes is dropped", 0, TgPolls.check(TgPollDraft("Q", listOf("a", "b"), timer = 2)).first!!.timer)
+        val quiz = TgPolls.input(TgPolls.check(TgPollDraft("Q", listOf("a", "b"), quiz = true, correct = 0, revoting = true)).first!!)
+        assertFalse(quiz.allowsRevoting)
+    }
+
+    @Test
+    fun aPollOfTheServerShowsRevotingAddingAndTheClosingTime() {
+        val c = pollContent("Mon", "Tue", voted = 0)
+        c.poll.allowsRevoting = true; c.poll.closeDate = 1_700_000_500; c.canAddOption = true
+        val m = mediaOf(c) { f -> f?.let { TgFile(it.id, it.size, it.local?.path, false, false, 0, false, 0) } } as TgMedia.Poll
+        assertTrue(m.revoting && m.canAdd)
+        assertEquals(1_700_000_500, m.closeDate)
+    }
+
+    @Test
+    fun anOptionIsAddedToAPollOfTheOpenChat() {
+        open()
+        store.addPollOption(9, "  Wed  ")
+        assertEquals("Wed", all<TdApi.AddPollOption>().single().option.text.text)
+        store.addPollOption(9, "  ")
+        assertEquals(1, all<TdApi.AddPollOption>().size)
+    }
+
+    @Test
+    fun aListOfTasksNeedsATitleAndATaskAndKeepsTheOrderOfTheTasks() {
+        assertNull(TgChecklists.check(TgChecklistDraft("", listOf("a"))))
+        assertNull(TgChecklists.check(TgChecklistDraft("T", listOf(" ", ""))))
+        val d = TgChecklists.check(TgChecklistDraft(" T ", listOf("a", "", " b "), othersAdd = true))!!
+        val i = TgChecklists.input(d).checklist
+        assertEquals("T", i.title.text)
+        assertEquals(listOf("a", "b"), i.tasks.map { it.text.text })
+        assertEquals(listOf(1, 2), i.tasks.map { it.id })
+        assertTrue(i.othersCanAddTasks && i.othersCanMarkTasksAsDone)
+    }
+
+    @Test
+    fun aListOfTasksIsSentTickedAndAddedTo() = runBlocking {
+        open()
+        assertFalse(content.sendChecklist(TgChecklistDraft("", listOf("a"))))
+        assertTrue(content.sendChecklist(TgChecklistDraft("T", listOf("a"))))
+        assertTrue(all<TdApi.SendMessage>().single().inputMessageContent is TdApi.InputMessageChecklist)
+        content.tick(5, 2, true)
+        val on = all<TdApi.MarkChecklistTasksAsDone>().last()
+        assertEquals(listOf(2), on.markedAsDoneTaskIds.toList()); assertTrue(on.markedAsNotDoneTaskIds.isEmpty())
+        content.tick(5, 2, false)
+        assertEquals(listOf(2), all<TdApi.MarkChecklistTasksAsDone>().last().markedAsNotDoneTaskIds.toList())
+        content.addTask(5, "  more  ")
+        assertEquals("more", all<TdApi.AddChecklistTasks>().single().tasks.single().text.text)
+        content.addTask(5, "  ")
+        assertEquals(1, all<TdApi.AddChecklistTasks>().size)
+    }
+
+    @Test
+    fun aListOfTasksReadsAsTasksWithTheirState() {
+        val list = TdApi.Checklist(TdApi.FormattedText("To do", emptyArray()), arrayOf(TdApi.ChecklistTask(1, TdApi.FormattedText("milk", emptyArray()), null, 0), TdApi.ChecklistTask(2, TdApi.FormattedText("eggs", emptyArray()), null, 5)), false, true, true, true)
+        val m = mediaOf(TdApi.MessageChecklist().apply { this.list = list }) { null } as TgMedia.Checklist
+        assertEquals("To do", m.title)
+        assertEquals(listOf(false, true), m.tasks.map { it.done })
+        assertTrue(m.canMark && m.canAdd)
+    }
+
+    @Test
+    fun theWordsOfAVoiceMessageAreAskedForAndRated() = runBlocking {
+        open()
+        content.recognize(1, 7)
+        assertEquals(7L, all<TdApi.RecognizeSpeech>().single().messageId)
+        content.rateSpeech(1, 7, false)
+        assertFalse(all<TdApi.RateSpeechRecognition>().single().isGood)
+    }
+
+    @Test
+    fun aSecretChatNeverSendsAVoiceMessageToBeRead() = runBlocking {
+        val secret = chatOf(9, "Eve").also { it.type = TdApi.ChatTypeSecret(3, 7) }
+        open(secret)
+        content.recognize(9, 7)
+        assertTrue(all<TdApi.RecognizeSpeech>().isEmpty())
+    }
+
+    @Test
+    fun aVoiceMessageShowsWhatTelegramHeardAndWhenItIsStillAtIt() {
+        fun voice(r: TdApi.SpeechRecognitionResult?) = TdApi.MessageVoiceNote(TdApi.VoiceNote(7, ByteArray(0), "audio/ogg", r, tdFile(3)), TdApi.FormattedText("", emptyArray()), false)
+        val f: (TdApi.File?) -> TgFile? = { x -> x?.let { TgFile(it.id, it.size, it.local?.path, false, false, 0, false, 0) } }
+        assertEquals("hello", (mediaOf(voice(TdApi.SpeechRecognitionResultText("hello")), f) as TgMedia.Voice).words)
+        val part = mediaOf(voice(TdApi.SpeechRecognitionResultPending("hel")), f) as TgMedia.Voice
+        assertTrue(part.pending); assertEquals("hel", part.words)
+        assertTrue((mediaOf(voice(TdApi.SpeechRecognitionResultError(TdApi.Error(500, "x"))), f) as TgMedia.Voice).failed)
+        assertEquals("", (mediaOf(voice(null), f) as TgMedia.Voice).words)
+    }
+
+    @Test
+    fun aDieIsThrownIntoTheOpenChat() {
+        open()
+        content.throwDie("🎯")
+        assertEquals("🎯", (all<TdApi.SendMessage>().single().inputMessageContent as TdApi.InputMessageDice).emoji)
+    }
+
+    @Test
+    fun aGameOpensOnlyAnAddressOfHttpsAndListsItsBestScores() = runBlocking {
+        open()
+        answer = { f -> when (f) {
+            is TdApi.GetCallbackQueryAnswer -> TdApi.CallbackQueryAnswer("", false, "https://game.example/x")
+            is TdApi.GetGameHighScores -> TdApi.GameHighScores(arrayOf(TdApi.GameHighScore(1, 8, 120), TdApi.GameHighScore(2, 9, 90)))
+            else -> null
+        } }
+        assertEquals("https://game.example/x", content.gameUrl(5, "snake"))
+        assertEquals("snake", ((all<TdApi.GetCallbackQueryAnswer>().single().payload) as TdApi.CallbackQueryPayloadGame).gameShortName)
+        assertEquals(2, content.gameScores(5).size)
+        answer = { f -> if (f is TdApi.GetCallbackQueryAnswer) TdApi.CallbackQueryAnswer("", false, "http://insecure/x") else null }
+        assertNull(content.gameUrl(5, "snake"))
+    }
+
+    @Test
+    fun aGameInTheChatReadsAsAGameCard() {
+        val g = TdApi.Game(1, "snake", "Snake", TdApi.FormattedText("", emptyArray()), "Eat the apples", null, null)
+        val m = mediaOf(TdApi.MessageGame(g)) { null } as TgMedia.Game
+        assertEquals("Snake", m.title); assertEquals("snake", m.short)
+    }
+
+    @Test
+    fun aDateInTheWordsIsATapThatKnowsItsTime() {
+        val t = TdApi.FormattedText("see you tomorrow 9:00", arrayOf(TdApi.TextEntity(8, 13, TdApi.TextEntityTypeDateTime(1_800_000_000, null))))
+        assertEquals(TgTarget.When(1_800_000_000), spansOf(t).single().target)
+    }
+
     // ---- idea 79: reading mode
 
     @Test

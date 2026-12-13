@@ -39,15 +39,24 @@ sealed interface TgMedia {
     class Photo(val sizes: List<TgPic>, override val mini: ByteArray?, val w: Int, val h: Int) : TgMedia
     class Clip(val kind: ClipKind, val file: TgFile, val thumb: TgPic?, override val mini: ByteArray?, val duration: Int, val w: Int, val h: Int, val name: String, val streams: Boolean = false) : TgMedia
     /** [listened] is false for a voice message of someone else that was not played yet. */
-    class Voice(val file: TgFile, val duration: Int, val listened: Boolean = true) : TgMedia
+    /** [words] is what Telegram heard in the voice message (the part so far while [pending]); [failed] when it could not. */
+    class Voice(val file: TgFile, val duration: Int, val listened: Boolean = true, val words: String = "", val pending: Boolean = false, val failed: Boolean = false) : TgMedia
     class Audio(val file: TgFile, val duration: Int, val title: String, val performer: String, val name: String) : TgMedia
     class Doc(val file: TgFile, val name: String, val mime: String, val thumb: TgPic?, override val mini: ByteArray?) : TgMedia
     class Sticker(val file: TgFile, val thumb: TgPic?, val emoji: String, val animated: Boolean, val w: Int, val h: Int, /** A TGS sticker (Lottie, compressed): the one kind of moving sticker this app plays. */ val tgs: Boolean = false) : TgMedia
     /** [live] when it is a live location; [expiresIn] is the seconds it still has to go (0 when it ended). */
     class Place(val lat: Double, val lon: Double, val live: Boolean = false, val expiresIn: Int = 0, /** A venue: its name and address. */ val name: String = "", val address: String = "") : TgMedia
     class Card(val name: String, val phone: String, val userId: Long) : TgMedia
-    class Poll(val question: String, val options: List<TgPollOption>, val total: Int, val closed: Boolean, val anonymous: Boolean, val multiple: Boolean, val voted: Boolean, val quiz: Boolean, val canVoters: Boolean = false, val explanation: String = "") : TgMedia
+    /** A game of a bot: [short] is the name Telegram asks for to play it. */
+    class Game(val title: String, val description: String, val short: String, val photo: Photo?) : TgMedia
+
+    class Checklist(val title: String, val tasks: List<TgTask>, val canMark: Boolean, val canAdd: Boolean) : TgMedia
+
+    class Poll(val question: String, val options: List<TgPollOption>, val total: Int, val closed: Boolean, val anonymous: Boolean, val multiple: Boolean, val voted: Boolean, val quiz: Boolean, val canVoters: Boolean = false, val explanation: String = "", val revoting: Boolean = false, val canAdd: Boolean = false, val closeDate: Int = 0) : TgMedia
 }
+
+/** A list of tasks in a chat: each can be ticked by who may ([canMark]); [canAdd] lets the person put one more. */
+class TgTask(val id: Int, val text: String, val done: Boolean)
 
 class TgPollOption(val text: String, val votes: Int, val percent: Int, val chosen: Boolean, val correct: Boolean)
 
@@ -69,7 +78,7 @@ fun mediaOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgMedia? = w
     is TdApi.MessageVideo -> c.video?.let { v -> f(v.video)?.let { TgMedia.Clip(ClipKind.Video, it, pic(v.thumbnail, f), v.minithumbnail?.data, v.duration, v.width, v.height, v.fileName.orEmpty(), v.supportsStreaming) } }
     is TdApi.MessageAnimation -> c.animation?.let { a -> f(a.animation)?.let { TgMedia.Clip(ClipKind.Animation, it, pic(a.thumbnail, f), a.minithumbnail?.data, a.duration, a.width, a.height, a.fileName.orEmpty()) } }
     is TdApi.MessageVideoNote -> c.videoNote?.let { v -> f(v.video)?.let { TgMedia.Clip(ClipKind.Round, it, pic(v.thumbnail, f), v.minithumbnail?.data, v.duration, v.length, v.length, "") } }
-    is TdApi.MessageVoiceNote -> c.voiceNote?.let { v -> f(v.voice)?.let { TgMedia.Voice(it, v.duration, c.isListened) } }
+    is TdApi.MessageVoiceNote -> c.voiceNote?.let { v -> f(v.voice)?.let { TgMedia.Voice(it, v.duration, c.isListened, speechWords(v.speechRecognitionResult), v.speechRecognitionResult is TdApi.SpeechRecognitionResultPending, v.speechRecognitionResult is TdApi.SpeechRecognitionResultError) } }
     is TdApi.MessageAudio -> c.audio?.let { a -> f(a.audio)?.let { TgMedia.Audio(it, a.duration, a.title.orEmpty(), a.performer.orEmpty(), a.fileName.orEmpty()) } }
     is TdApi.MessageDocument -> c.document?.let { d -> f(d.document)?.let { TgMedia.Doc(it, d.fileName.orEmpty(), d.mimeType.orEmpty(), pic(d.thumbnail, f), d.minithumbnail?.data) } }
     is TdApi.MessageSticker -> c.sticker?.let { s ->
@@ -81,13 +90,17 @@ fun mediaOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgMedia? = w
     is TdApi.MessageVenue -> c.venue?.let { v -> v.location?.let { TgMedia.Place(it.latitude, it.longitude, name = v.title.orEmpty(), address = v.address.orEmpty()) } }
     is TdApi.MessageLiveLocation -> c.location?.location?.let { TgMedia.Place(it.latitude, it.longitude, true, c.expiresIn) }
     is TdApi.MessageContact -> c.contact?.let { TgMedia.Card(listOf(it.firstName, it.lastName).filter { n -> !n.isNullOrBlank() }.joinToString(" "), it.phoneNumber.orEmpty(), it.userId) }
+    is TdApi.MessageGame -> c.game?.let { g -> TgMedia.Game(g.title.orEmpty(), g.description.orEmpty(), g.shortName.orEmpty(), photoOf(g.photo, f)) }
+    is TdApi.MessageChecklist -> c.list?.let { l -> TgMedia.Checklist(l.title?.text.orEmpty(), l.tasks.orEmpty().filterNotNull().map { TgTask(it.id, it.text?.text.orEmpty(), it.completionDate > 0) }, l.canMarkTasksAsDone, l.canAddTasks) }
     is TdApi.MessagePoll -> c.poll?.let { p ->
         val quiz = p.type as? TdApi.PollTypeQuiz
         val options = p.options.orEmpty().mapIndexed { i, o -> TgPollOption(o.text?.text.orEmpty(), o.voterCount, o.votePercentage, o.isChosen, quiz?.correctOptionIds?.contains(i) == true) }
-        TgMedia.Poll(p.question?.text.orEmpty(), options, p.totalVoterCount, p.isClosed, p.isAnonymous, p.allowsMultipleAnswers, options.any { it.chosen }, quiz != null, p.canGetVoters && !p.isAnonymous, quiz?.explanation?.text.orEmpty())
+        TgMedia.Poll(p.question?.text.orEmpty(), options, p.totalVoterCount, p.isClosed, p.isAnonymous, p.allowsMultipleAnswers, options.any { it.chosen }, quiz != null, p.canGetVoters && !p.isAnonymous, quiz?.explanation?.text.orEmpty(), p.allowsRevoting && quiz == null, c.canAddOption && !p.isClosed, p.closeDate)
     }
     else -> null
 }
+
+private fun speechWords(r: TdApi.SpeechRecognitionResult?): String = when (r) { is TdApi.SpeechRecognitionResultText -> r.text; is TdApi.SpeechRecognitionResultPending -> r.partialText; else -> "" }.orEmpty()
 
 /** True for a picture or video that Telegram marks to be seen once (it self-destructs after the view). */
 fun oneViewOf(c: TdApi.MessageContent?): Boolean = (c as? TdApi.MessagePhoto)?.isSecret == true || (c as? TdApi.MessageVideo)?.isSecret == true || (c as? TdApi.MessageVideoNote)?.isSecret == true

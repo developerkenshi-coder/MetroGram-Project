@@ -83,6 +83,7 @@ class TgLocalTest {
         a.readLater(9, 77, 5000, "Mum")
         a.setPref(9, TgChatPref(1, 2, 0))
         a.exempt(9, true)
+        a.autoTranslate(9, true)
         a.setPinOrder(9, listOf(3, 1, 2))
         a.setArchiveRule(true)
         a.setSwipe(TgSwipe.Archive, TgSwipe.Pin)
@@ -90,6 +91,7 @@ class TgLocalTest {
         val b = TgLocal(f, FakeCrypt())
         assertEquals(a.data.value, b.data.value)
         assertEquals("secret plan", b.note(9))
+        assertTrue(9L in b.data.value.autoTranslate)
         assertEquals(TgSwipe.Archive, b.data.value.swipeLeft)
     }
 

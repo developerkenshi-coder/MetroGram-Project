@@ -26,6 +26,7 @@ fun previewOf(c: TdApi.MessageContent?): TgPreview = when (c) {
     is TdApi.MessageLocation, is TdApi.MessageLiveLocation -> TgPreview(TgKind.Location, "")
     is TdApi.MessageVenue -> TgPreview(TgKind.Location, c.venue?.title.orEmpty())
     is TdApi.MessageChecklist -> TgPreview(TgKind.Text, c.list?.title?.text.orEmpty())
+    is TdApi.MessageGame -> TgPreview(TgKind.Text, c.game?.title.orEmpty())
     is TdApi.MessageContact -> TgPreview(TgKind.Contact, listOf(c.contact?.firstName, c.contact?.lastName).filter { !it.isNullOrBlank() }.joinToString(" "))
     is TdApi.MessagePoll -> TgPreview(TgKind.Poll, c.poll?.question.words())
     is TdApi.MessageCall -> TgPreview(TgKind.Call, "")
@@ -72,6 +73,9 @@ sealed interface TgTarget {
 
     /** A time of the video or audio of this message ("1:23"): [seconds] from its start. */
     data class Time(val seconds: Int) : TgTarget
+
+    /** A date and time in the words: the calendar of the phone can take it. [at] is seconds since 1970. */
+    data class When(val at: Int) : TgTarget
 }
 
 /** [start] to [end] of the text (UTF-16 units, as TDLib counts) in a [style]; a [TgStyle.Link] has its [target]. */
@@ -121,6 +125,7 @@ fun spansOf(text: TdApi.FormattedText?): List<TgSpan> {
             is TdApi.TextEntityTypeHashtag, is TdApi.TextEntityTypeCashtag -> TgSpan(start, end, TgStyle.Link, TgTarget.Hashtag(part))
             is TdApi.TextEntityTypeBankCardNumber -> TgSpan(start, end, TgStyle.Link, TgTarget.Card(part.filter { it.isDigit() }))
             is TdApi.TextEntityTypeMediaTimestamp -> TgSpan(start, end, TgStyle.Link, TgTarget.Time(type.mediaTimestamp))
+            is TdApi.TextEntityTypeDateTime -> TgSpan(start, end, TgStyle.Link, TgTarget.When(type.unixTime))
             else -> null
         }
     }

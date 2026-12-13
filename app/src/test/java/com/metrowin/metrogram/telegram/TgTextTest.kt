@@ -28,7 +28,7 @@ class TgTextTest {
         assertEquals("😀", wordsOf(lone)?.text)
         // What this app does not show is a service line that says what it is, never a bare "Message"; a venue is a place; a checklist is read as lines.
         assertEquals(TgKind.Service, previewOf(TdApi.MessageStory()).kind)
-        assertEquals(TgKind.Service, previewOf(TdApi.MessageGame()).kind)
+        assertEquals(TgKind.Text, previewOf(TdApi.MessageGame()).kind)
         assertEquals(TgKind.Service, previewOf(TdApi.MessageForumTopicCreated()).kind)
         val venue = TdApi.MessageVenue(TdApi.Venue(TdApi.Location(1.0, 2.0, 0.0), "Bar Roma", "Via Po 1", "", "", ""))
         assertEquals(TgKind.Location, previewOf(venue).kind)

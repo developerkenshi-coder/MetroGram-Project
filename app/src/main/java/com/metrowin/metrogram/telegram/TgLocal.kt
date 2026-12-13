@@ -44,6 +44,8 @@ data class TgLocalData(
     val later: List<TgLater> = emptyList(),
     val prefs: Map<Long, TgChatPref> = emptyMap(),
     val exempt: Set<Long> = emptySet(),
+    /** Chats whose incoming messages are translated as they come (a choice of this phone; Telegram's own flag is Premium only). */
+    val autoTranslate: Set<Long> = emptySet(),
     val pinOrder: Map<Long, List<Long>> = emptyMap(),
     val archiveRule: Boolean = false,
     /** The line of the archive is not in the list until the person pulls the list down (it hides again when they scroll or leave the page). */
@@ -74,6 +76,7 @@ data class TgLocalData(
         put("later", JSONArray().also { a -> later.forEach { a.put(JSONObject().put("i", it.id).put("c", it.chatId).put("m", it.messageId).put("a", it.at).put("t", it.title)) } })
         put("prefs", JSONObject().also { o -> prefs.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(v.sound, v.preview, v.vibration))) } })
         put("exempt", JSONArray(exempt.toList()))
+        put("autoTranslate", JSONArray(autoTranslate.toList()))
         put("pinOrder", JSONObject().also { o -> pinOrder.forEach { (k, v) -> o.put(k.toString(), JSONArray(v)) } })
         put("archiveRule", archiveRule)
         put("archiveHidden", archiveHidden)
@@ -103,6 +106,7 @@ data class TgLocalData(
                 later = j.optJSONArray("later")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).let { o -> TgLater(o.getInt("i"), o.getLong("c"), o.getLong("m"), o.getLong("a"), o.getString("t")) } } }.orEmpty(),
                 prefs = j.each("prefs") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgChatPref(a.getInt(0), a.getInt(1), a.getInt(2)) } }.toMap(),
                 exempt = j.optJSONArray("exempt")?.longs()?.toSet().orEmpty(),
+                autoTranslate = j.optJSONArray("autoTranslate")?.longs()?.toSet().orEmpty(),
                 pinOrder = j.each("pinOrder") { k, v -> k.toLong() to (v as JSONArray).longs() }.toMap(),
                 archiveRule = j.optBoolean("archiveRule"),
                 archiveHidden = j.optBoolean("archiveHidden"),
@@ -249,6 +253,8 @@ class TgLocal(private val file: File? = null, crypt: Crypt? = null) {
     fun setSwipe(left: TgSwipe, right: TgSwipe) = update { it.copy(swipeLeft = left, swipeRight = right) }
 
     /** The person put [chat] back from the archive by hand: the rule leaves it alone from now on (and takes it again if the person archives it by hand). */
+    fun autoTranslate(chat: Long, on: Boolean) = update { d -> d.copy(autoTranslate = if (on) d.autoTranslate + chat else d.autoTranslate - chat) }
+
     fun exempt(chat: Long, on: Boolean) = update { d -> d.copy(exempt = if (on) d.exempt + chat else d.exempt - chat) }
 
     fun setPinOrder(chat: Long, ids: List<Long>) = update { d -> d.copy(pinOrder = if (ids.isEmpty()) d.pinOrder - chat else d.pinOrder + (chat to ids)) }

@@ -6,6 +6,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -208,6 +211,115 @@ class TgRichScreenTest {
         history = listOf(media(7, 1, pollContent("Mon", "Tue")))
         openAda()
         assertFalse(exists("tg:poll:who"))
+    }
+
+    // ---- lot L23
+
+    @Test
+    fun aPollTakesATimerAndTheWishToBeShuffledAndNoRevoting() {
+        openAda()
+        click("tg:attach"); click("tg:att:poll")
+        typeIn("tg:poll:new:q", "Pizza?"); typeIn("tg:poll:new:opt0", "Yes"); typeIn("tg:poll:new:opt1", "No")
+        click("tg:poll:new:timer60"); click("tg:poll:new:shuffle"); click("tg:poll:new:revote")
+        click("tg:poll:new:send")
+        val p = all<TdApi.SendMessage>().single().inputMessageContent as TdApi.InputMessagePoll
+        assertEquals(60, p.openPeriod)
+        assertTrue(p.shuffleOptions)
+        assertFalse(p.allowsRevoting)
+    }
+
+    @Test
+    fun aVoteCanBeTakenBackAndAnOptionAddedWhereThePollAllowsIt() {
+        val c = pollContent("Mon", "Tue", voted = 0)
+        c.poll.allowsRevoting = true; c.canAddOption = true
+        history = listOf(media(7, 1, c))
+        openAda()
+        click("tg:poll:revote")
+        assertEquals(0, all<TdApi.SetPollAnswer>().single().optionIds.size)
+        rule.onNode(hasSetTextAction().and(hasAnyAncestor(hasTestTag("tg:poll:addtext"))), useUnmergedTree = true).performTextReplacement("Wed"); rule.waitForIdle()
+        rule.onNodeWithTag("tg:poll:add", useUnmergedTree = true).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle()
+        assertEquals("Wed", all<TdApi.AddPollOption>().single().option.text.text)
+    }
+
+    @Test
+    fun aListOfTasksIsMadeFromTheAttachMenuAndSent() {
+        openAda()
+        click("tg:attach"); click("tg:att:check")
+        click("tg:check:new:send")
+        assertTrue(all<TdApi.SendMessage>().isEmpty())
+        assertTrue(exists("tg:check:new:error"))
+        typeIn("tg:check:new:title", "Shopping"); typeIn("tg:check:new:t0", "milk")
+        click("tg:check:new:send")
+        val i = (all<TdApi.SendMessage>().single().inputMessageContent as TdApi.InputMessageChecklist).checklist
+        assertEquals("Shopping", i.title.text)
+        assertEquals(listOf("milk"), i.tasks.map { it.text.text })
+    }
+
+    @Test
+    fun aTaskOfAListInTheChatIsTickedWithATap() {
+        val list = TdApi.Checklist(ft("To do"), arrayOf(TdApi.ChecklistTask(3, ft("milk"), null, 0)), false, false, true, true)
+        history = listOf(media(7, 1, TdApi.MessageChecklist().apply { this.list = list }))
+        openAda()
+        rule.onNodeWithText("To do").assertExists()
+        clickFirst("tg:check:task")
+        val m = all<TdApi.MarkChecklistTasksAsDone>().single()
+        assertEquals(listOf(3), m.markedAsDoneTaskIds.toList())
+    }
+
+    @Test
+    fun aDieIsChosenFromTheAttachMenuAndThrown() {
+        openAda()
+        click("tg:attach"); click("tg:att:dice")
+        click("tg:dice:🏀")
+        assertEquals("🏀", (all<TdApi.SendMessage>().single().inputMessageContent as TdApi.InputMessageDice).emoji)
+    }
+
+    @Test
+    fun aVoiceMessageAsksForItsWordsAndShowsThemWithAVote() {
+        val v = TdApi.MessageVoiceNote(TdApi.VoiceNote(7, ByteArray(0), "audio/ogg", TdApi.SpeechRecognitionResultText("good morning"), tdFile(5, 100, "/v.ogg", true)), ft(""), true)
+        history = listOf(media(7, 1, voiceContent(tdFile(4, 100, "/w.ogg", true))), media(8, 1, v))
+        openAda()
+        assertEquals("one voice shows the button, the other its words", 1, count("tg:voice:words"))
+        rule.onNodeWithText("good morning").assertExists()
+        clickFirst("tg:voice:words")
+        assertEquals(7L, all<TdApi.RecognizeSpeech>().single().messageId)
+        clickFirst("tg:voice:good")
+        assertTrue(all<TdApi.RateSpeechRecognition>().single().isGood)
+        assertEquals(0, count("tg:voice:good"))
+    }
+
+    @Test
+    fun aGameShowsItsCardAndItsScores() {
+        val g = TdApi.Game(1, "snake", "Snake", ft(""), "Eat the apples", null, null)
+        history = listOf(media(7, 1, TdApi.MessageGame(g)))
+        extra = { if (it is TdApi.GetGameHighScores) TdApi.GameHighScores(arrayOf(TdApi.GameHighScore(1, 8, 120))) else if (it is TdApi.GetUser) userOf(8, "Grace") else null }
+        openAda()
+        rule.onNodeWithText("Snake").assertExists()
+        clickFirst("tg:game:scores")
+        soon("tg:game:score")
+        assertEquals(7L, all<TdApi.GetGameHighScores>().single().messageId)
+    }
+
+    @Test
+    fun aChatSetToTranslateByItselfTranslatesWhatComesIn() {
+        history = listOf(textMsg(7, 1, "ciao a tutti"))
+        extra = { if (it is TdApi.TranslateMessageText) ft("hello everyone") else null }
+        start(); chat(chatOf(1, "Ada"))
+        session.store.local.autoTranslate(1, true)
+        open("Ada")
+        soon("tg:translated")
+        rule.onNodeWithText("hello everyone").assertIsDisplayed()
+        assertEquals(1, all<TdApi.TranslateMessageText>().size)
+    }
+
+    @Test
+    fun aLongPressWhileChoosingTakesTheMessagesBetween() {
+        history = listOf(textMsg(4, 1, "four"), textMsg(3, 1, "three"), textMsg(2, 1, "two"), textMsg(1, 1, "one"))
+        openAda()
+        rule.onNodeWithText("one").performClick(); rule.waitForIdle()
+        click("tg:act:select")
+        rule.onNodeWithText("four").performTouchInput { longClick() }; rule.waitForIdle()
+        rule.onNodeWithTag("tg:selbar:count").assertTextContains(str(R.string.tg_c_picked, 4))
     }
 
     // ---- bots

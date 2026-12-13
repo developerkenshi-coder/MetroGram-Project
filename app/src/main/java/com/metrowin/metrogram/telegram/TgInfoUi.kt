@@ -208,6 +208,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
         LaunchedEffect(chatId, refresh) { pinned = s.notify.pinnedAlerts(chatId) }
         pinned?.let { on -> Toggle(stringResource(R.string.tg_l14_pinned), on, "tg:info:pinnedalerts", Modifier.fillMaxWidth()) { scope.launch { s.notify.setPinnedAlerts(chatId, !on); refresh++ } } }
         MetroButton(stringResource(R.string.tg_l22_sound), Modifier.fillMaxWidth().testTag("tg:info:sound")) { soundOpen = true }
+        if (d.kind != TgChatKind.Secret) Toggle(stringResource(R.string.tg_l23_autotr), chatId in local.autoTranslate, "tg:info:autotr", Modifier.fillMaxWidth()) { s.store.local.autoTranslate(chatId, chatId !in local.autoTranslate) }
 
         // What is kept on this phone only: a private note, labels, exceptions of notification, a time to read later; and the ways through the history.
         PageNote(stringResource(R.string.tg_o_section), Modifier.padding(top = 6.dp))

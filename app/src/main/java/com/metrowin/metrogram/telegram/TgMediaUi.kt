@@ -54,6 +54,7 @@ import androidx.core.net.toUri
 import com.metrowin.metrogram.R
 import com.metrowin.metrogram.ui.ButtonRole
 import com.metrowin.metrogram.ui.LocalAccent
+import com.metrowin.metrogram.ui.MetroTextField
 import com.metrowin.metrogram.ui.MetroButton
 import com.metrowin.metrogram.ui.MetroText
 import com.metrowin.metrogram.ui.metroPress
@@ -137,6 +138,8 @@ internal fun MediaBlock(b: TgBubble, ink: Color, faint: Color, onView: (Long) ->
         is TgMedia.Place -> PlaceCard(m, context, ink, faint)
         is TgMedia.Card -> ContactCard(m, context, ink, faint)
         is TgMedia.Poll -> PollBlock(b, m, store, ink, faint)
+        is TgMedia.Checklist -> ChecklistBlock(b, m, ink, faint)
+        is TgMedia.Game -> GameCard(b, m, ink, faint)
         null -> Unit
     }
 }
@@ -243,6 +246,9 @@ internal fun PlayErrorNotice(fileId: Int, play: TgPlay, store: TgStore?) {
 
 @Composable
 private fun VoiceRow(b: TgBubble, m: TgMedia.Voice, store: TgStore?, ink: Color, faint: Color) {
+    val content = LocalTgContent.current
+    val chat = LocalTgChatId.current
+    val scope = rememberCoroutineScope()
     val play by TgPlayer.state.collectAsState()
     val mine = play.fileId == m.file.id
     PlayErrorNotice(m.file.id, play, store)
@@ -263,8 +269,18 @@ private fun VoiceRow(b: TgBubble, m: TgMedia.Voice, store: TgStore?, ink: Color,
                 durationText(if (mine && play.playing) play.pos / 1000 else m.duration) + if (!m.file.done) " · " + sizeText(m.file.size) else "",
                 size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:voice:time"),
             )
+            if (m.words.isNotEmpty()) MetroText(m.words + if (m.pending) " …" else "", size = 14.sp, weight = FontWeight.Normal, color = ink, modifier = Modifier.padding(top = 2.dp).testTag("tg:voice:text"))
+            if (m.failed) MetroText(stringResource(R.string.tg_l23_words_failed), size = 12.sp, weight = FontWeight.Normal, color = faint, modifier = Modifier.testTag("tg:voice:failed"))
+            if (m.words.isNotEmpty() && !m.pending && !b.outgoing && content != null && b.id > 0) {
+                var rated by remember(b.id) { mutableStateOf(false) }
+                if (!rated) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MetroText("👍", Modifier.metroPress(onClick = { rated = true; scope.launch { content.rateSpeech(chat, b.id, true) } }).padding(4.dp).testTag("tg:voice:good"), size = 14.sp, weight = FontWeight.Normal, color = ink)
+                    MetroText("👎", Modifier.metroPress(onClick = { rated = true; scope.launch { content.rateSpeech(chat, b.id, false) } }).padding(4.dp).testTag("tg:voice:bad"), size = 14.sp, weight = FontWeight.Normal, color = ink)
+                }
+            }
         }
         if (mine && m.duration >= SKIP_FROM) { Skip(-SKIP_MS, ink); Skip(SKIP_MS, ink) }
+        if (content != null && m.words.isEmpty() && !m.pending && b.id > 0) MetroText("Aa", Modifier.padding(start = 8.dp).metroPress(onClick = { scope.launch { content.recognize(chat, b.id) } }).padding(4.dp).testTag("tg:voice:words"), size = 14.sp, weight = FontWeight.SemiBold, color = ink)
         if (mine) MetroText(
             "%.1f×".format(play.speed).replace(".0×", "×"), Modifier.padding(start = 8.dp).metroPress(onClick = TgPlayer::faster).padding(4.dp).testTag("tg:voice:speed"),
             size = 14.sp, weight = FontWeight.SemiBold, color = ink,
@@ -393,6 +409,46 @@ private fun ContactCard(m: TgMedia.Card, context: Context, ink: Color, faint: Co
 
 /** A poll: the options to tap, and once voted (or closed) the bars of the results. A poll with several answers has a "Vote" button after the ticks. */
 @Composable
+private fun ChecklistBlock(b: TgBubble, m: TgMedia.Checklist, ink: Color, faint: Color) {
+    val content = LocalTgContent.current
+    val scope = rememberCoroutineScope()
+    Column(Modifier.width(MEDIA_WIDTH).testTag("tg:check"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        MetroText(m.title, size = 16.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:check:title"))
+        m.tasks.forEach { t ->
+            MetroText(
+                (if (t.done) "☑ " else "☐ ") + t.text, Modifier.fillMaxWidth().heightIn(min = 32.dp).metroPress(enabled = m.canMark && content != null && b.id > 0, onClick = { scope.launch { content?.tick(b.id, t.id, !t.done) } }).testTag("tg:check:task"),
+                size = 14.sp, weight = FontWeight.Normal, color = if (t.done) faint else ink,
+            )
+        }
+        if (m.canAdd && content != null && b.id > 0) {
+            var more by remember(b.id) { mutableStateOf("") }
+            MetroTextField(more, { more = it.take(TgChecklists.MAX_TASK) }, stringResource(R.string.tg_l23_task_add), Modifier.fillMaxWidth().testTag("tg:check:addtext"))
+            MetroButton(stringResource(R.string.tg_l23_task_add), Modifier.fillMaxWidth().testTag("tg:check:add")) { scope.launch { content.addTask(b.id, more) }; more = "" }
+        }
+    }
+}
+
+@Composable
+private fun GameCard(b: TgBubble, m: TgMedia.Game, ink: Color, faint: Color) {
+    val content = LocalTgContent.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var scores by remember(b.id) { mutableStateOf<List<String>?>(null) }
+    Column(Modifier.width(MEDIA_WIDTH).testTag("tg:game"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        m.photo?.shown()?.let { p -> TgPicture(p.file, m.photo.mini, Modifier.fillMaxWidth().height(120.dp), 480) }
+        MetroText(m.title, size = 16.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:game:title"))
+        if (m.description.isNotBlank()) MetroText(m.description, size = 13.sp, weight = FontWeight.Normal, color = faint, maxLines = 3)
+        if (content != null && b.id > 0) {
+            MetroButton(stringResource(R.string.tg_l23_game_play), Modifier.fillMaxWidth().testTag("tg:game:play")) {
+                scope.launch { content.gameUrl(b.id, m.short)?.let { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(it)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
+            }
+            MetroButton(stringResource(R.string.tg_l23_game_scores), Modifier.fillMaxWidth().testTag("tg:game:scores")) { scope.launch { scores = content.gameScores(b.id) } }
+            scores?.let { l -> if (l.isEmpty()) MetroText(stringResource(R.string.tg_l23_game_none), size = 13.sp, weight = FontWeight.Normal, color = faint, modifier = Modifier.testTag("tg:game:empty")) else l.take(10).forEach { MetroText(it, size = 13.sp, weight = FontWeight.Normal, color = ink, maxLines = 1, modifier = Modifier.testTag("tg:game:score")) } }
+        }
+    }
+}
+
+@Composable
 private fun PollBlock(b: TgBubble, m: TgMedia.Poll, store: TgStore?, ink: Color, faint: Color) {
     var ticked by remember(b.id) { mutableStateOf(setOf<Int>()) }
     val command = LocalTgPollCommand.current
@@ -418,6 +474,14 @@ private fun PollBlock(b: TgBubble, m: TgMedia.Poll, store: TgStore?, ink: Color,
                 }
             }
         }
+        // A vote can be taken back where the poll allows it; and anyone may add an option where the poll allows that.
+        if (m.voted && m.revoting && !m.closed && b.id > 0) MetroButton(stringResource(R.string.tg_l23_revote), Modifier.fillMaxWidth().testTag("tg:poll:revote")) { store?.vote(b.id, IntArray(0)) }
+        if (m.canAdd && b.id > 0) {
+            var added by remember(b.id) { mutableStateOf("") }
+            MetroTextField(added, { added = it.take(TgPolls.MAX_OPTION) }, stringResource(R.string.tg_l23_option_add), Modifier.fillMaxWidth().testTag("tg:poll:addtext"))
+            MetroButton(stringResource(R.string.tg_l23_option_add), Modifier.fillMaxWidth().testTag("tg:poll:add")) { store?.addPollOption(b.id, added); added = "" }
+        }
+        if (m.closeDate > 0 && !m.closed) MetroText(stringResource(R.string.tg_l23_closes, java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(m.closeDate * 1000L))), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:poll:until"))
         if (m.multiple && !m.voted && !m.closed && ticked.isNotEmpty()) MetroButton(stringResource(R.string.tg_poll_vote), Modifier.fillMaxWidth().testTag("tg:poll:vote"), ButtonRole.Primary) { store?.vote(b.id, ticked.sorted().toIntArray()) }
         MetroText(
             stringResource(R.string.tg_poll_votes, m.total) + if (m.closed) " · " + stringResource(R.string.tg_poll_closed) else if (m.anonymous) " · " + stringResource(R.string.tg_poll_anonymous) else "",

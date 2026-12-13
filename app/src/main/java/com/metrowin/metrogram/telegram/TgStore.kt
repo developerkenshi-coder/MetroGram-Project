@@ -420,7 +420,6 @@ class TgStore(
             is TdApi.MessageChatOwnerChanged, is TdApi.MessageChatOwnerLeft -> line("owner")
             is TdApi.MessageChatBoost -> line("boost", who)
             is TdApi.MessageExpiredPhoto, is TdApi.MessageExpiredVideo, is TdApi.MessageExpiredVideoNote, is TdApi.MessageExpiredVoiceNote -> line("expired")
-            is TdApi.MessageGame -> line("game", c.game?.title.orEmpty())
             is TdApi.MessageInvoice -> line("invoice", c.productInfo?.title.orEmpty())
             is TdApi.MessageStory -> line("story")
             is TdApi.MessagePaidMedia -> line("paid")
@@ -1431,6 +1430,12 @@ class TgStore(
     private fun dropTemp(messageId: Long) { temps.remove(messageId)?.let(TgOut::drop) }
 
     /** A vote on the poll of [messageId]: the numbers of the options (none takes the vote back). */
+    /** Adds an option to a poll that lets anybody do so. */
+    fun addPollOption(messageId: Long, text: String) {
+        val id = synchronized(lock) { openId }
+        if (id != 0L && text.isNotBlank()) fire(TdApi.AddPollOption(id, messageId, TdApi.InputPollOption(TdApi.FormattedText(text.trim().take(TgPolls.MAX_OPTION), emptyArray()), null)))
+    }
+
     fun vote(messageId: Long, options: IntArray) {
         val id = synchronized(lock) { openId }
         if (id != 0L) fire(TdApi.SetPollAnswer(id, messageId, options))

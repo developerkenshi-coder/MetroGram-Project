@@ -77,6 +77,8 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
     val context = LocalContext.current
     val content = LocalTgContent.current
     var pollOpen by remember { mutableStateOf(false) }
+    var checkOpen by remember { mutableStateOf(false) }
+    var diceOpen by remember { mutableStateOf(false) }
     var liveMode by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
@@ -169,6 +171,8 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                     if (ok) fetchPlace() else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
                 if (content != null && kind() != TgChatKind.Secret) MetroButton(stringResource(R.string.tg_r_att_poll), Modifier.fillMaxWidth().testTag("tg:att:poll")) { menu = false; pollOpen = true }
+                if (content != null && kind() != TgChatKind.Secret) MetroButton(stringResource(R.string.tg_l23_att_check), Modifier.fillMaxWidth().testTag("tg:att:check")) { menu = false; checkOpen = true }
+                if (content != null && kind() != TgChatKind.Secret) MetroButton(stringResource(R.string.tg_l23_dice), Modifier.fillMaxWidth().testTag("tg:att:dice")) { menu = false; diceOpen = true }
                 MetroButton(stringResource(R.string.tg_att_contact), Modifier.fillMaxWidth().testTag("tg:att:contact")) { menu = false; contacts = true }
                 MetroButton(stringResource(android.R.string.cancel), Modifier.fillMaxWidth().testTag("tg:att:no")) { menu = false }
             }
@@ -260,6 +264,8 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                 onCancel = { editing = null },
             )
         }
+        if (checkOpen && content != null) ChecklistDialog(onSend = { d -> content.sendChecklist(d, replyTo()) }, onClose = { checkOpen = false })
+        if (diceOpen && content != null) DiceDialog(onThrow = { e -> content.throwDie(e, replyTo()) }, onClose = { diceOpen = false })
         if (pollOpen && content != null) PollDialog(kind() == TgChatKind.Channel, onSend = { d -> content.sendPoll(d, replyTo()) }, onClose = { pollOpen = false })
         place?.takeIf { liveMode && content != null }?.let { loc ->
             LiveDialog(
