@@ -389,7 +389,30 @@ class TgStore(
             is TdApi.MessageVideoChatEnded -> line("vc_end")
             is TdApi.MessageChatUpgradeTo, is TdApi.MessageChatUpgradeFrom -> line("upgrade")
             is TdApi.MessageCustomServiceAction -> c.text.orEmpty()
-            else -> null
+            is TdApi.MessageForumTopicCreated -> line("topic_new", who, c.name.orEmpty())
+            is TdApi.MessageForumTopicEdited -> line("topic_edit", who)
+            is TdApi.MessageForumTopicIsClosedToggled -> line(if (c.isClosed) "topic_closed" else "topic_open", who)
+            is TdApi.MessageForumTopicIsHiddenToggled -> line(if (c.isHidden) "topic_hidden" else "topic_shown", who)
+            is TdApi.MessageChatSetTheme -> line("theme", who)
+            is TdApi.MessageChatSetBackground -> line("background", who)
+            is TdApi.MessageChatHasProtectedContentToggled -> line(if (c.newHasProtectedContent) "protect_on" else "protect_off", who)
+            is TdApi.MessageChatShared, is TdApi.MessageUsersShared -> line("shared", who)
+            is TdApi.MessageBotWriteAccessAllowed -> line("bot_write", who)
+            is TdApi.MessageWebAppDataSent, is TdApi.MessageWebAppDataReceived -> line("webapp_data")
+            is TdApi.MessagePollOptionAdded, is TdApi.MessagePollOptionDeleted -> line("poll_option", who)
+            is TdApi.MessageVideoChatScheduled -> line("vc_sched")
+            is TdApi.MessageInviteVideoChatParticipants -> line("vc_invite", who)
+            is TdApi.MessageChatOwnerChanged, is TdApi.MessageChatOwnerLeft -> line("owner")
+            is TdApi.MessageChatBoost -> line("boost", who)
+            is TdApi.MessageExpiredPhoto, is TdApi.MessageExpiredVideo, is TdApi.MessageExpiredVideoNote, is TdApi.MessageExpiredVoiceNote -> line("expired")
+            is TdApi.MessageGame -> line("game", c.game?.title.orEmpty())
+            is TdApi.MessageInvoice -> line("invoice", c.productInfo?.title.orEmpty())
+            is TdApi.MessageStory -> line("story")
+            is TdApi.MessagePaidMedia -> line("paid")
+            is TdApi.MessageGift, is TdApi.MessageUpgradedGift, is TdApi.MessageGiftedPremium, is TdApi.MessageGiftedStars, is TdApi.MessageGiftedGrams, is TdApi.MessagePremiumGiftCode -> line("gift")
+            is TdApi.MessageGiveaway, is TdApi.MessageGiveawayCreated, is TdApi.MessageGiveawayCompleted, is TdApi.MessageGiveawayWinners, is TdApi.MessageGiveawayPrizeStars -> line("giveaway")
+            is TdApi.MessageGroupCall -> line("vc_start")
+            else -> line("unsupported")
         }
     }
 
@@ -837,7 +860,14 @@ class TgStore(
             m.id, m.date, m.isOutgoing, if (!m.isOutgoing && (kind == TgChatKind.Group)) senderName(m.senderId) else null, preview.kind, words?.text ?: preview.text.takeIf { preview.kind == TgKind.Service }.orEmpty(), spansOf(words),
             reply, origin(m.forwardInfo?.origin), m.editDate > 0, send, media, linkOf(m.content, ::latest), m.mediaAlbumId,
             views = m.interactionInfo?.viewCount ?: 0, signature = m.authorSignature?.takeIf { it.isNotBlank() },
-            reactions = m.interactionInfo?.reactions?.reactions.orEmpty().mapNotNull { r -> (r.type as? TdApi.ReactionTypeEmoji)?.let { TgReaction(it.emoji, r.totalCount, r.isChosen) } },
+            reactions = m.interactionInfo?.reactions?.reactions.orEmpty().mapNotNull { r ->
+                when (val t = r.type) {
+                    is TdApi.ReactionTypeEmoji -> TgReaction(t.emoji, r.totalCount, r.isChosen)
+                    is TdApi.ReactionTypeCustomEmoji -> TgReaction(customEmojis[t.customEmojiId] ?: "✦".also { wantCustom(t.customEmojiId) }, r.totalCount, r.isChosen, custom = t.customEmojiId)
+                    is TdApi.ReactionTypePaid -> TgReaction("⭐", r.totalCount, r.isChosen, paid = true)
+                    else -> null
+                }
+            },
             replies = m.interactionInfo?.replyInfo?.replyCount ?: 0, pinned = m.isPinned, mentioned = m.containsUnreadMention,
             senderId = (m.senderId as? TdApi.MessageSenderUser)?.userId ?: 0, spoiler = spoilerOf(m.content), scheduled = scheduledOf(m), oneView = oneViewOf(m.content),
             markup = markupOf(m.replyMarkup)?.takeIf { it.inline }, captionAbove = captionAboveOf(m.content),
@@ -1379,10 +1409,22 @@ class TgStore(
     }
 
     /** Puts [emoji] on a message, or takes the one of this account away when it is [mine] already. */
-    fun react(messageId: Long, emoji: String, mine: Boolean) {
+    /** The plain emoji that a custom emoji stands for (asked of Telegram once, the first time a reaction with it is seen). */
+    private val customEmojis = HashMap<Long, String>()
+    private val customAsked = HashSet<Long>()
+
+    private fun wantCustom(id: Long) {
+        if (!customAsked.add(id)) return
+        scope.launch {
+            val e = (call(TdApi.GetCustomEmojiStickers(longArrayOf(id))) as? TdApi.Stickers)?.stickers?.firstOrNull()?.emoji?.takeIf { it.isNotEmpty() } ?: return@launch
+            synchronized(lock) { customEmojis[id] = e; publishConv() }
+        }
+    }
+
+    fun react(messageId: Long, emoji: String, mine: Boolean, custom: Long = 0) {
         val id = synchronized(lock) { openId }
         if (id == 0L) return
-        val type = TdApi.ReactionTypeEmoji(emoji)
+        val type = if (custom != 0L) TdApi.ReactionTypeCustomEmoji(custom) else TdApi.ReactionTypeEmoji(emoji)
         fire(if (mine) TdApi.RemoveMessageReaction(id, messageId, type) else TdApi.AddMessageReaction(id, messageId, type, false, true))
     }
 

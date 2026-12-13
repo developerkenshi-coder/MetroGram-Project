@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l19_topic_new">%1$s a créé le sujet « %2$s »</string>
+    <string name="tg_l19_topic_edit">%1$s a modifié un sujet</string>
+    <string name="tg_l19_topic_closed">%1$s a fermé un sujet</string>
+    <string name="tg_l19_topic_open">%1$s a rouvert un sujet</string>
+    <string name="tg_l19_topic_hidden">%1$s a masqué le sujet Général</string>
+    <string name="tg_l19_topic_shown">%1$s a affiché le sujet Général</string>
+    <string name="tg_l19_theme">%1$s a changé le thème de la discussion</string>
+    <string name="tg_l19_background">%1$s a changé l’arrière-plan de la discussion</string>
+    <string name="tg_l19_protect_on">%1$s a activé le contenu protégé</string>
+    <string name="tg_l19_protect_off">%1$s a désactivé le contenu protégé</string>
+    <string name="tg_l19_shared">%1$s a partagé quelque chose avec un bot</string>
+    <string name="tg_l19_bot_write">%1$s a autorisé le bot à écrire</string>
+    <string name="tg_l19_webapp_data">Données d’une mini-appli</string>
+    <string name="tg_l19_poll_option">%1$s a modifié les options d’un sondage</string>
+    <string name="tg_l19_vc_sched">Un chat vidéo est programmé</string>
+    <string name="tg_l19_vc_invite">%1$s a invité des personnes au chat vidéo</string>
+    <string name="tg_l19_owner">Le propriétaire de la discussion a changé</string>
+    <string name="tg_l19_boost">%1$s a boosté la discussion</string>
+    <string name="tg_l19_expired">Cette photo, vidéo ou ce message vocal a expiré.</string>
+    <string name="tg_l19_game">Jeu : %1$s</string>
+    <string name="tg_l19_invoice">Facture : %1$s (les paiements ne font pas partie de cette appli)</string>
+    <string name="tg_l19_story">Une story (cette appli n’affiche pas les stories)</string>
+    <string name="tg_l19_paid">Contenu payant (cette appli ne l’affiche pas)</string>
+    <string name="tg_l19_gift">Un cadeau (cette appli n’affiche pas les cadeaux)</string>
+    <string name="tg_l19_giveaway">Un tirage au sort (cette appli ne l’affiche pas)</string>
+    <string name="tg_l19_unsupported">Cette appli n’affiche pas ce type de message. Ouvrez-le dans une autre appli Telegram.</string>
+</resources>

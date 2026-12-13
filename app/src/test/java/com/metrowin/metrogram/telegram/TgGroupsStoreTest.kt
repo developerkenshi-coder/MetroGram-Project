@@ -70,7 +70,7 @@ class TgGroupsStoreTest {
         assertEquals(1200, b.views)
         assertEquals("The editor", b.signature)
         assertEquals(7, b.replies)
-        assertEquals(listOf(TgReaction("👍", 3, true)), b.reactions) // a custom emoji is not shown
+        assertEquals(listOf(TgReaction("👍", 3, true), TgReaction("✦", 1, false, custom = 5)), b.reactions) // a custom emoji shows as a mark until its plain emoji is known
         store.onUpdate(TdApi.UpdateMessageInteractionInfo(5, 1, TdApi.MessageInteractionInfo().apply { viewCount = 1300 }))
         assertEquals(1300, store.conv.value!!.bubbles.single().views)
     }
@@ -173,6 +173,9 @@ class TgGroupsStoreTest {
         assertEquals("👍", (all<TdApi.AddMessageReaction>().single().reactionType as TdApi.ReactionTypeEmoji).emoji)
         store.react(3, "👍", true)
         assertEquals(1, all<TdApi.RemoveMessageReaction>().size)
+        // A custom emoji reaction is toggled with its own id, not with the plain emoji it stands for.
+        store.react(3, "😀", false, custom = 77)
+        assertEquals(77L, (all<TdApi.AddMessageReaction>().last().reactionType as TdApi.ReactionTypeCustomEmoji).customEmojiId)
     }
 
     @Test

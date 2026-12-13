@@ -340,14 +340,14 @@ internal fun TgConversationPage(
             if (searching && query.isNotBlank()) {
                 if (results.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:noresults"))
                 LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp).testTag("tg:results"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    itemsIndexed(results, key = { _, b -> b.id }) { _, b -> Bubble(b, tapLink, null, {}, { _, _, _ -> }, {}) }
+                    itemsIndexed(results, key = { _, b -> b.id }) { _, b -> Bubble(b, tapLink, null, {}, { _, _ -> }, {}) }
                 }
             } else if (c != null) {
                 // A chat with a bot where nobody wrote yet: what the bot says, and Start.
                 if (c.botId != 0L && c.bubbles.isEmpty() && c.atStart && !c.loading) BotIntro(c.botId, chatId, s)
                 Bubbles(
                     c, store, tapLink, onLong = { if (selecting) toggle(it.id) else actions = it }, onView = { id -> if (selecting) toggle(id) else c.bubbles.firstOrNull { it.id == id }?.takeIf { it.oneView }?.let { onceAsk = it } ?: run { viewing = id } },
-                    onReact = { b, e, mine -> store.react(b.id, e, mine) }, onThread = openThread, onAd = { a, w -> adDialog = a to w }, marked = selected.orEmpty(),
+                    onReact = { b, r -> store.react(b.id, r.emoji, r.mine, r.custom) }, onThread = openThread, onAd = { a, w -> adDialog = a to w }, marked = selected.orEmpty(),
                     bg = rememberBackground(chatId, store.local), onDouble = doubleReact,
                 )
                 Row(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -687,7 +687,7 @@ private fun Context(title: String, body: String, tag: String, onClose: () -> Uni
 /** The bubbles, newest at the bottom; the top asks for the older page. A new message brings the list down if it was at the bottom; else a button says how many came. */
 @Composable
 private fun Bubbles(
-    c: TgConv, store: TgStore, onLink: (TgTarget) -> Unit, onLong: (TgBubble) -> Unit, onView: (Long) -> Unit, onReact: (TgBubble, String, Boolean) -> Unit, onThread: (TgBubble) -> Unit, onAd: (TgSponsored, Boolean) -> Unit,
+    c: TgConv, store: TgStore, onLink: (TgTarget) -> Unit, onLong: (TgBubble) -> Unit, onView: (Long) -> Unit, onReact: (TgBubble, TgReaction) -> Unit, onThread: (TgBubble) -> Unit, onAd: (TgSponsored, Boolean) -> Unit,
     marked: List<Long> = emptyList(), bg: TgBg = TgBg(), onDouble: ((TgBubble) -> Unit)? = null,
 ) {
     // The frauds the app can see on this phone (idea 74): the names of the contacts and of the sender, the links, the words. Bots are left out: their links are what they are for.
@@ -774,7 +774,7 @@ private fun DayHeader(millis: Long) {
 
 /** One message: who wrote it in a group, what it forwards and answers, its words with their styles, and under them the time, "edited" and how far it went. */
 @Composable
-private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) -> Unit)?, onView: (Long) -> Unit, onReact: (TgBubble, String, Boolean) -> Unit, onThread: (TgBubble) -> Unit, marked: Boolean = false, onDouble: ((TgBubble) -> Unit)? = null, scam: ((TgBubble) -> List<TgScamReason>)? = null) {
+private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) -> Unit)?, onView: (Long) -> Unit, onReact: (TgBubble, TgReaction) -> Unit, onThread: (TgBubble) -> Unit, marked: Boolean = false, onDouble: ((TgBubble) -> Unit)? = null, scam: ((TgBubble) -> List<TgScamReason>)? = null) {
     val context = LocalContext.current
     val colors = LocalMetroColors.current
     // The privacy screen (idea 69): the content is covered until a touch uncovers it.
@@ -847,7 +847,7 @@ private fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) 
             if (b.reactions.isNotEmpty()) Row(Modifier.padding(top = 4.dp).testTag("tg:reactions"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 b.reactions.take(6).forEach { r ->
                     MetroText(
-                        "${r.emoji} ${r.count}", Modifier.border(if (r.mine) 2.dp else 1.dp, if (r.mine) ink else faint).metroPress(onClick = { onReact(b, r.emoji, r.mine) }).padding(horizontal = 8.dp, vertical = 3.dp).testTag("tg:reaction"),
+                        "${r.emoji} ${r.count}", Modifier.border(if (r.mine) 2.dp else 1.dp, if (r.mine) ink else faint).metroPress(enabled = !r.paid, onClick = { onReact(b, r) }).padding(horizontal = 8.dp, vertical = 3.dp).testTag("tg:reaction"),
                         size = 14.sp, weight = if (r.mine) FontWeight.SemiBold else FontWeight.Normal, color = ink, maxLines = 1,
                     )
                 }

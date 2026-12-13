@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l19_topic_new">%1$s creó el tema «%2$s»</string>
+    <string name="tg_l19_topic_edit">%1$s cambió un tema</string>
+    <string name="tg_l19_topic_closed">%1$s cerró un tema</string>
+    <string name="tg_l19_topic_open">%1$s reabrió un tema</string>
+    <string name="tg_l19_topic_hidden">%1$s ocultó el tema General</string>
+    <string name="tg_l19_topic_shown">%1$s mostró el tema General</string>
+    <string name="tg_l19_theme">%1$s cambió el tema del chat</string>
+    <string name="tg_l19_background">%1$s cambió el fondo del chat</string>
+    <string name="tg_l19_protect_on">%1$s activó el contenido protegido</string>
+    <string name="tg_l19_protect_off">%1$s desactivó el contenido protegido</string>
+    <string name="tg_l19_shared">%1$s compartió algo con un bot</string>
+    <string name="tg_l19_bot_write">%1$s permitió al bot escribir</string>
+    <string name="tg_l19_webapp_data">Datos de una mini app</string>
+    <string name="tg_l19_poll_option">%1$s cambió las opciones de una encuesta</string>
+    <string name="tg_l19_vc_sched">Hay un chat de vídeo programado</string>
+    <string name="tg_l19_vc_invite">%1$s invitó a personas al chat de vídeo</string>
+    <string name="tg_l19_owner">Cambió el propietario del chat</string>
+    <string name="tg_l19_boost">%1$s impulsó el chat</string>
+    <string name="tg_l19_expired">Esta foto, vídeo o mensaje de voz ha caducado.</string>
+    <string name="tg_l19_game">Juego: %1$s</string>
+    <string name="tg_l19_invoice">Factura: %1$s (los pagos no forman parte de esta app)</string>
+    <string name="tg_l19_story">Una historia (esta app no muestra historias)</string>
+    <string name="tg_l19_paid">Contenido de pago (esta app no lo muestra)</string>
+    <string name="tg_l19_gift">Un regalo (esta app no muestra regalos)</string>
+    <string name="tg_l19_giveaway">Un sorteo (esta app no lo muestra)</string>
+    <string name="tg_l19_unsupported">Esta app no muestra este tipo de mensaje. Ábrelo en otra app de Telegram.</string>
+</resources>

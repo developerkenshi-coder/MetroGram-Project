@@ -24,6 +24,8 @@ fun previewOf(c: TdApi.MessageContent?): TgPreview = when (c) {
     is TdApi.MessageDocument -> TgPreview(TgKind.Document, c.caption.words())
     is TdApi.MessageAnimation -> TgPreview(TgKind.Animation, c.caption.words())
     is TdApi.MessageLocation, is TdApi.MessageLiveLocation -> TgPreview(TgKind.Location, "")
+    is TdApi.MessageVenue -> TgPreview(TgKind.Location, c.venue?.title.orEmpty())
+    is TdApi.MessageChecklist -> TgPreview(TgKind.Text, c.list?.title?.text.orEmpty())
     is TdApi.MessageContact -> TgPreview(TgKind.Contact, listOf(c.contact?.firstName, c.contact?.lastName).filter { !it.isNullOrBlank() }.joinToString(" "))
     is TdApi.MessagePoll -> TgPreview(TgKind.Poll, c.poll?.question.words())
     is TdApi.MessageCall -> TgPreview(TgKind.Call, "")
@@ -32,13 +34,17 @@ fun previewOf(c: TdApi.MessageContent?): TgPreview = when (c) {
     is TdApi.MessageChatDeletePhoto, is TdApi.MessageContactRegistered, is TdApi.MessageChatJoinByRequest, is TdApi.MessageScreenshotTaken, is TdApi.MessageChatSetMessageAutoDeleteTime,
     is TdApi.MessageVideoChatStarted, is TdApi.MessageVideoChatEnded, is TdApi.MessageChatUpgradeTo, is TdApi.MessageChatUpgradeFrom -> TgPreview(TgKind.Service, "")
     is TdApi.MessageCustomServiceAction -> TgPreview(TgKind.Service, c.text.orEmpty())
-    else -> TgPreview(TgKind.Other, "")
+    null -> TgPreview(TgKind.Other, "")
+    // Whatever else Telegram sends (a game, an invoice, a story, a gift, a topic changed, a kind this app does not know) is a service line that says what it is, never a bare "Message".
+    else -> TgPreview(TgKind.Service, "")
 }
 
 /** The words of a message that has words (a text, or the caption of a media). */
 fun wordsOf(c: TdApi.MessageContent?): TdApi.FormattedText? = when (c) {
     is TdApi.MessageText -> c.text
     is TdApi.MessageAnimatedEmoji -> TdApi.FormattedText(c.emoji.orEmpty(), emptyArray())
+    // A list of tasks is read as lines: the title, then a box for every task, ticked when it is done.
+    is TdApi.MessageChecklist -> c.list?.let { l -> TdApi.FormattedText((listOf(l.title?.text.orEmpty()) + l.tasks.orEmpty().filterNotNull().map { (if (it.completionDate > 0) "☑ " else "☐ ") + it.text?.text.orEmpty() }).filter { it.isNotEmpty() }.joinToString("\n"), emptyArray()) }
     is TdApi.MessageDice -> TdApi.FormattedText(c.emoji.orEmpty() + if (c.value > 0) " ${c.value}" else "", emptyArray())
     is TdApi.MessagePhoto -> c.caption
     is TdApi.MessageVideo -> c.caption

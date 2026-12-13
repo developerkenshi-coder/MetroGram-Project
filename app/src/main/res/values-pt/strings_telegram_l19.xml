@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l19_topic_new">%1$s criou o tópico “%2$s”</string>
+    <string name="tg_l19_topic_edit">%1$s alterou um tópico</string>
+    <string name="tg_l19_topic_closed">%1$s fechou um tópico</string>
+    <string name="tg_l19_topic_open">%1$s reabriu um tópico</string>
+    <string name="tg_l19_topic_hidden">%1$s ocultou o tópico Geral</string>
+    <string name="tg_l19_topic_shown">%1$s mostrou o tópico Geral</string>
+    <string name="tg_l19_theme">%1$s alterou o tema da conversa</string>
+    <string name="tg_l19_background">%1$s alterou o plano de fundo da conversa</string>
+    <string name="tg_l19_protect_on">%1$s ativou o conteúdo protegido</string>
+    <string name="tg_l19_protect_off">%1$s desativou o conteúdo protegido</string>
+    <string name="tg_l19_shared">%1$s compartilhou algo com um bot</string>
+    <string name="tg_l19_bot_write">%1$s permitiu que o bot escreva</string>
+    <string name="tg_l19_webapp_data">Dados de um mini app</string>
+    <string name="tg_l19_poll_option">%1$s alterou as opções de uma enquete</string>
+    <string name="tg_l19_vc_sched">Um chat de vídeo está agendado</string>
+    <string name="tg_l19_vc_invite">%1$s convidou pessoas para o chat de vídeo</string>
+    <string name="tg_l19_owner">O dono da conversa mudou</string>
+    <string name="tg_l19_boost">%1$s impulsionou a conversa</string>
+    <string name="tg_l19_expired">Esta foto, vídeo ou mensagem de voz expirou.</string>
+    <string name="tg_l19_game">Jogo: %1$s</string>
+    <string name="tg_l19_invoice">Fatura: %1$s (pagamentos não fazem parte deste app)</string>
+    <string name="tg_l19_story">Um story (este app não mostra stories)</string>
+    <string name="tg_l19_paid">Conteúdo pago (este app não o mostra)</string>
+    <string name="tg_l19_gift">Um presente (este app não mostra presentes)</string>
+    <string name="tg_l19_giveaway">Um sorteio (este app não o mostra)</string>
+    <string name="tg_l19_unsupported">Este app não mostra esse tipo de mensagem. Abra-o em outro app do Telegram.</string>
+</resources>

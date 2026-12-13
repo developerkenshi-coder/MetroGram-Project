@@ -148,7 +148,13 @@ private fun nameLink(n: String, q: Map<String, String>): TgTme? {
 }
 
 /** A reaction under a message: the emoji, how many people chose it, and whether this account did. */
-data class TgReaction(val emoji: String, val count: Int, val mine: Boolean)
+data class TgReaction(
+    val emoji: String, val count: Int, val mine: Boolean,
+    /** A custom emoji reaction: its id ([emoji] is the plain emoji it stands for, "✦" until that is known). */
+    val custom: Long = 0,
+    /** A reaction of Stars: shown, but not toggled from here (payments are not part of this app). */
+    val paid: Boolean = false,
+)
 
 /** What a sponsored message shows. The words are the ones Telegram sent; [why] is the information about the sponsor that the person may read. */
 data class TgSponsored(

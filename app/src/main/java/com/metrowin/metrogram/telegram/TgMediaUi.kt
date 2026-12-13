@@ -364,7 +364,8 @@ internal fun LottieSticker(json: String, emoji: String, size: androidx.compose.u
 @Composable
 private fun PlaceCard(m: TgMedia.Place, context: Context, ink: Color, faint: Color) {
     Column(Modifier.width(MEDIA_WIDTH).testTag("tg:place"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        MetroText(stringResource(R.string.tg_k_location), size = 16.sp, weight = FontWeight.SemiBold, color = ink)
+        MetroText(m.name.ifEmpty { stringResource(R.string.tg_k_location) }, size = 16.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:place:name"))
+        if (m.address.isNotEmpty()) MetroText(m.address, size = 14.sp, weight = FontWeight.Normal, color = faint)
         MetroText("%.5f, %.5f".format(java.util.Locale.ROOT, m.lat, m.lon), size = 14.sp, weight = FontWeight.Normal, color = faint, modifier = Modifier.testTag("tg:place:coords"))
         if (m.live) MetroText(
             stringResource(if (m.expiresIn > 0) R.string.tg_r_live_on else R.string.tg_r_live_ended) + if (m.expiresIn > 0) " · " + stringResource(R.string.tg_r_live_left, (m.expiresIn + 59) / 60) else "",

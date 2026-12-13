@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l19_topic_new">%1$s created the topic “%2$s”</string>
+    <string name="tg_l19_topic_edit">%1$s changed a topic</string>
+    <string name="tg_l19_topic_closed">%1$s closed a topic</string>
+    <string name="tg_l19_topic_open">%1$s reopened a topic</string>
+    <string name="tg_l19_topic_hidden">%1$s hid the General topic</string>
+    <string name="tg_l19_topic_shown">%1$s showed the General topic</string>
+    <string name="tg_l19_theme">%1$s changed the theme of the chat</string>
+    <string name="tg_l19_background">%1$s changed the background of the chat</string>
+    <string name="tg_l19_protect_on">%1$s turned protected content on</string>
+    <string name="tg_l19_protect_off">%1$s turned protected content off</string>
+    <string name="tg_l19_shared">%1$s shared something with a bot</string>
+    <string name="tg_l19_bot_write">%1$s allowed the bot to write</string>
+    <string name="tg_l19_webapp_data">Data from a mini app</string>
+    <string name="tg_l19_poll_option">%1$s changed the options of a poll</string>
+    <string name="tg_l19_vc_sched">A video chat is scheduled</string>
+    <string name="tg_l19_vc_invite">%1$s invited people to the video chat</string>
+    <string name="tg_l19_owner">The owner of the chat changed</string>
+    <string name="tg_l19_boost">%1$s boosted the chat</string>
+    <string name="tg_l19_expired">This picture, video or voice message has expired.</string>
+    <string name="tg_l19_game">Game: %1$s</string>
+    <string name="tg_l19_invoice">Invoice: %1$s (payments are not part of this app)</string>
+    <string name="tg_l19_story">A story (this app does not show stories)</string>
+    <string name="tg_l19_paid">Paid media (this app does not show it)</string>
+    <string name="tg_l19_gift">A gift (this app does not show gifts)</string>
+    <string name="tg_l19_giveaway">A giveaway (this app does not show it)</string>
+    <string name="tg_l19_unsupported">This kind of message is not shown by this app. Open it in another app of Telegram.</string>
+</resources>

@@ -44,7 +44,7 @@ sealed interface TgMedia {
     class Doc(val file: TgFile, val name: String, val mime: String, val thumb: TgPic?, override val mini: ByteArray?) : TgMedia
     class Sticker(val file: TgFile, val thumb: TgPic?, val emoji: String, val animated: Boolean, val w: Int, val h: Int, /** A TGS sticker (Lottie, compressed): the one kind of moving sticker this app plays. */ val tgs: Boolean = false) : TgMedia
     /** [live] when it is a live location; [expiresIn] is the seconds it still has to go (0 when it ended). */
-    class Place(val lat: Double, val lon: Double, val live: Boolean = false, val expiresIn: Int = 0) : TgMedia
+    class Place(val lat: Double, val lon: Double, val live: Boolean = false, val expiresIn: Int = 0, /** A venue: its name and address. */ val name: String = "", val address: String = "") : TgMedia
     class Card(val name: String, val phone: String, val userId: Long) : TgMedia
     class Poll(val question: String, val options: List<TgPollOption>, val total: Int, val closed: Boolean, val anonymous: Boolean, val multiple: Boolean, val voted: Boolean, val quiz: Boolean, val canVoters: Boolean = false, val explanation: String = "") : TgMedia
 }
@@ -78,6 +78,7 @@ fun mediaOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgMedia? = w
     // A lone emoji that Telegram animates is a TGS sticker that the person's words stand for.
     is TdApi.MessageAnimatedEmoji -> c.animatedEmoji?.sticker?.takeIf { it.format is TdApi.StickerFormatTgs }?.let { s -> f(s.sticker)?.let { TgMedia.Sticker(it, pic(s.thumbnail, f), c.emoji.orEmpty(), true, s.width, s.height, true) } }
     is TdApi.MessageLocation -> c.location?.let { TgMedia.Place(it.latitude, it.longitude) }
+    is TdApi.MessageVenue -> c.venue?.let { v -> v.location?.let { TgMedia.Place(it.latitude, it.longitude, name = v.title.orEmpty(), address = v.address.orEmpty()) } }
     is TdApi.MessageLiveLocation -> c.location?.location?.let { TgMedia.Place(it.latitude, it.longitude, true, c.expiresIn) }
     is TdApi.MessageContact -> c.contact?.let { TgMedia.Card(listOf(it.firstName, it.lastName).filter { n -> !n.isNullOrBlank() }.joinToString(" "), it.phoneNumber.orEmpty(), it.userId) }
     is TdApi.MessagePoll -> c.poll?.let { p ->

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l19_topic_new">%1$s ha creato l’argomento «%2$s»</string>
+    <string name="tg_l19_topic_edit">%1$s ha cambiato un argomento</string>
+    <string name="tg_l19_topic_closed">%1$s ha chiuso un argomento</string>
+    <string name="tg_l19_topic_open">%1$s ha riaperto un argomento</string>
+    <string name="tg_l19_topic_hidden">%1$s ha nascosto l’argomento Generale</string>
+    <string name="tg_l19_topic_shown">%1$s ha mostrato l’argomento Generale</string>
+    <string name="tg_l19_theme">%1$s ha cambiato il tema della chat</string>
+    <string name="tg_l19_background">%1$s ha cambiato lo sfondo della chat</string>
+    <string name="tg_l19_protect_on">%1$s ha attivato il contenuto protetto</string>
+    <string name="tg_l19_protect_off">%1$s ha disattivato il contenuto protetto</string>
+    <string name="tg_l19_shared">%1$s ha condiviso qualcosa con un bot</string>
+    <string name="tg_l19_bot_write">%1$s ha permesso al bot di scrivere</string>
+    <string name="tg_l19_webapp_data">Dati da una mini app</string>
+    <string name="tg_l19_poll_option">%1$s ha cambiato le opzioni di un sondaggio</string>
+    <string name="tg_l19_vc_sched">Una chat video è programmata</string>
+    <string name="tg_l19_vc_invite">%1$s ha invitato persone alla chat video</string>
+    <string name="tg_l19_owner">Il proprietario della chat è cambiato</string>
+    <string name="tg_l19_boost">%1$s ha potenziato la chat</string>
+    <string name="tg_l19_expired">Questa foto, video o messaggio vocale è scaduto.</string>
+    <string name="tg_l19_game">Gioco: %1$s</string>
+    <string name="tg_l19_invoice">Fattura: %1$s (i pagamenti non fanno parte di questa app)</string>
+    <string name="tg_l19_story">Una storia (questa app non mostra le storie)</string>
+    <string name="tg_l19_paid">Contenuto a pagamento (questa app non lo mostra)</string>
+    <string name="tg_l19_gift">Un regalo (questa app non mostra i regali)</string>
+    <string name="tg_l19_giveaway">Un’estrazione a premi (questa app non la mostra)</string>
+    <string name="tg_l19_unsupported">Questo tipo di messaggio non è mostrato da questa app. Aprilo in un’altra app di Telegram.</string>
+</resources>
