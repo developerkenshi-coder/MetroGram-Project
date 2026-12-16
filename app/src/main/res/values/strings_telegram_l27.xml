@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l27_del_chat">Delete chat</string>
+    <string name="tg_l27_del_chat_text">The chat and its messages leave your list. The other person keeps theirs. This cannot be undone.</string>
+    <string name="tg_l27_leave">Leave and delete</string>
+    <string name="tg_l27_leave_text">You leave this group or channel and it leaves your list. You can join again only if it is public or someone invites you.</string>
+</resources>

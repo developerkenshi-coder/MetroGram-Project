@@ -197,6 +197,23 @@ class TgOrganizeScreenTest {
     }
 
     @Test
+    fun aChatCanBeDeletedFromTheLongTouchAfterAYesAndAGroupIsLeft() {
+        start()
+        chat(chatOf(1, "Ada")); chat(group(5, "Team"))
+        long("Ada"); click("tg:chatact:delete")
+        assertTrue(td.sent.filterIsInstance<TdApi.DeleteChatHistory>().isEmpty())
+        click("tg:chatact:del:no")
+        assertTrue(td.sent.filterIsInstance<TdApi.DeleteChatHistory>().isEmpty())
+        long("Ada"); click("tg:chatact:delete"); click("tg:chatact:del:yes")
+        rule.waitUntil(3000) { td.sent.filterIsInstance<TdApi.DeleteChatHistory>().isNotEmpty() }
+        assertTrue(last<TdApi.DeleteChatHistory>()!!.removeFromChatList)
+        assertFalse(last<TdApi.DeleteChatHistory>()!!.revoke)
+        long("Team"); click("tg:chatact:delete"); click("tg:chatact:del:yes")
+        rule.waitUntil(3000) { td.sent.filterIsInstance<TdApi.LeaveChat>().isNotEmpty() }
+        assertEquals(5L, last<TdApi.LeaveChat>()!!.chatId)
+    }
+
+    @Test
     fun theSwipesDoWhatWasChosenAndASideWithNothingChosenDoesNothing() {
         start()
         chat(chatOf(1, "Ada", last = textMsg(5, 1, "hi"))); chat(chatOf(2, "Bob", last = textMsg(6, 2, "yo")))

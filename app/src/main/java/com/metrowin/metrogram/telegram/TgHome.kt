@@ -308,7 +308,7 @@ private fun HomeList(
     }
     // A tap on the title of the pivot or a swipe does not carry the search of one page to another.
     LaunchedEffect(pager.currentPage) { if (pager.currentPage == 2) { searching = false; query = "" } }
-    acting?.let { (r, inArchive) -> ChatActions(r, inArchive, store, onOrg = { org = it }, onClose = { acting = null }, onPeek = { peeking = r }) }
+    acting?.let { (r, inArchive) -> ChatActions(r, inArchive, store, onOrg = { org = it }, onClose = { acting = null }, onPeek = { peeking = r }, onDelete = { id -> scope.launch { s.info.leave(id) } }) }
     peeking?.let { r -> PeekDialog(r.id, r.title, store, onOpen = { peeking = null; onOpen(r.id) }, onClose = { peeking = null }) }
     OrgDialogs(org, store.local) { org = null }
     PeopleDialogs(s, people) { composing = false; onOpen(it) }

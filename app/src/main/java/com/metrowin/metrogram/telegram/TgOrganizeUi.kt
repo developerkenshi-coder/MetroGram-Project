@@ -314,8 +314,14 @@ private fun ExceptionsDialog(d: OrgDialog.Exceptions, local: TgLocal, onClose: (
 
 /** What a long touch on a line of the list offers: read or unread, pin, silence, archive, and what is kept on this phone only. */
 @Composable
-internal fun ChatActions(row: TgChatRow, inArchive: Boolean, store: TgStore, onOrg: (OrgDialog) -> Unit, onClose: () -> Unit, onPeek: (() -> Unit)? = null) {
+internal fun ChatActions(row: TgChatRow, inArchive: Boolean, store: TgStore, onOrg: (OrgDialog) -> Unit, onClose: () -> Unit, onPeek: (() -> Unit)? = null, onDelete: ((Long) -> Unit)? = null) {
     var muting by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    val group = row.kind == TgChatKind.Group || row.kind == TgChatKind.Channel
+    if (deleting && onDelete != null) {
+        ConfirmDialog(stringResource(if (group) R.string.tg_l27_leave else R.string.tg_l27_del_chat), stringResource(if (group) R.string.tg_l27_leave_text else R.string.tg_l27_del_chat_text), stringResource(if (group) R.string.tg_l27_leave else R.string.tg_l27_del_chat), "tg:chatact:del", { onClose(); onDelete(row.id) }, { deleting = false })
+        return
+    }
     val unread = row.unread > 0 || row.markedUnread
     DialogFrame(onClose, title = row.title) {
         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).testTag("tg:chatact"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -332,6 +338,7 @@ internal fun ChatActions(row: TgChatRow, inArchive: Boolean, store: TgStore, onO
                 }
             }
             OrgButtons(row.id, row.title) { onClose(); onOrg(it) }
+            if (onDelete != null && !row.saved) MetroButton(stringResource(if (group) R.string.tg_l27_leave else R.string.tg_l27_del_chat), Modifier.fillMaxWidth().testTag("tg:chatact:delete"), ButtonRole.Danger) { deleting = true }
         }
     }
 }

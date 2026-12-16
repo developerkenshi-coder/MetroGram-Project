@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l27_del_chat">Eliminar conversa</string>
+    <string name="tg_l27_del_chat_text">A conversa e as suas mensagens saem da sua lista. A outra pessoa fica com as dela. Não se pode anular.</string>
+    <string name="tg_l27_leave">Sair e eliminar</string>
+    <string name="tg_l27_leave_text">Sai deste grupo ou canal e ele desaparece da sua lista. Só pode voltar se for público ou se alguém o convidar.</string>
+</resources>

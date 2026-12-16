@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l27_del_chat">Chat löschen</string>
+    <string name="tg_l27_del_chat_text">Der Chat und seine Nachrichten verschwinden aus deiner Liste. Die andere Person behält ihre. Das lässt sich nicht rückgängig machen.</string>
+    <string name="tg_l27_leave">Verlassen und löschen</string>
+    <string name="tg_l27_leave_text">Du verlässt diese Gruppe oder diesen Kanal und er verschwindet aus deiner Liste. Zurück kommst du nur, wenn sie öffentlich ist oder dich jemand einlädt.</string>
+</resources>

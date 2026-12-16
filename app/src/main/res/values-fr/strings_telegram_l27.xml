@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l27_del_chat">Supprimer la discussion</string>
+    <string name="tg_l27_del_chat_text">La discussion et ses messages quittent votre liste. L’autre personne garde les siens. Impossible d’annuler.</string>
+    <string name="tg_l27_leave">Quitter et supprimer</string>
+    <string name="tg_l27_leave_text">Vous quittez ce groupe ou ce canal et il disparaît de votre liste. Vous ne pouvez revenir que s’il est public ou si quelqu’un vous invite.</string>
+</resources>

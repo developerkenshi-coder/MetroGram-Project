@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l27_del_chat">Eliminar chat</string>
+    <string name="tg_l27_del_chat_text">El chat y sus mensajes salen de tu lista. La otra persona conserva los suyos. No se puede deshacer.</string>
+    <string name="tg_l27_leave">Salir y eliminar</string>
+    <string name="tg_l27_leave_text">Sales de este grupo o canal y desaparece de tu lista. Solo puedes volver si es público o si alguien te invita.</string>
+</resources>
