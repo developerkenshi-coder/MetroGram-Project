@@ -64,8 +64,45 @@ class TelegramScreenTest {
         rule.setContent { TelegramScreen { TgSession(scope, TgParams(0, "", "/db", "/f", "en", "P", "1", "1"), key, {}, { FakeTd() }) } }
         rule.onNodeWithTag("tg:missing").assertIsDisplayed()
         val text = str(R.string.tg_missing_text)
-        assertTrue(text.contains("my.telegram.org") && text.contains("local.properties") && text.contains("telegram.api_id") && text.contains("telegram.api_hash"))
-        rule.onNodeWithTag("tg:unofficial").assertIsDisplayed()
+        assertTrue(text.contains("my.telegram.org") && text.contains("API development tools"))
+        rule.onNodeWithTag("tg:open_my_telegram").assertIsDisplayed()
+        rule.onNodeWithTag("tg:input_api_id").assertExists()
+        rule.onNodeWithTag("tg:input_api_hash").assertExists()
+        rule.onNodeWithTag("tg:save_keys").assertExists()
+        rule.onNodeWithTag("tg:unofficial").assertExists()
+    }
+
+    @Test
+    fun theKeysCopiedTogetherAreFoundInTheClipboard() {
+        var openCount = 0
+        val hash = "0123456789abcdef0123456789abcdef"
+        context.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("k", "App api_id: 123456\nApp api_hash: $hash"))
+        rule.setContent {
+            TelegramScreen {
+                openCount++
+                TgSession(scope, TgParams(if (openCount == 1) 0 else 123456, if (openCount == 1) "" else hash, "/db", "/f", "en", "P", "1", "1"), key, {}, { FakeTd() })
+            }
+        }
+        click("tg:paste_keys")
+        click("tg:save_keys")
+        assertEquals(2, openCount)
+    }
+
+    @Test
+    fun keyInputInAppTriggersSessionReload() {
+        var openCount = 0
+        rule.setContent {
+            TelegramScreen {
+                openCount++
+                val p = if (openCount == 1) TgParams(0, "", "/db", "/f", "en", "P", "1", "1") else TgParams(12345, "abcdef", "/db", "/f", "en", "P", "1", "1")
+                TgSession(scope, p, key, {}, { FakeTd() })
+            }
+        }
+        rule.onNodeWithTag("tg:missing").assertIsDisplayed()
+        type(0, "12345")
+        type(1, "abcdef")
+        click("tg:save_keys")
+        assertEquals(2, openCount)
     }
 
     @Test

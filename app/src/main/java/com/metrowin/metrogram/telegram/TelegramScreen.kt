@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -71,7 +71,7 @@ fun TelegramScreen(open: () -> TgSession) {
 @Composable
 internal fun TelegramPage(state: TgAuth, offline: Boolean, s: TgSession, connecting: Boolean = false) {
     when (state) {
-        TgAuth.MissingKeys -> Page(R.string.tg_title_missing, offline) { PageNote(stringResource(R.string.tg_missing_text), Modifier.testTag("tg:missing")) }
+        TgAuth.MissingKeys -> MissingKeysPage(offline, s)
         TgAuth.NoKeystore -> Page(R.string.tg_title_error, offline) { PageNote(stringResource(R.string.tg_nokeystore)) }
         TgAuth.Failed -> Page(R.string.tg_title_error, offline) { PageNote(stringResource(R.string.tg_failed)) }
         TgAuth.Unsupported -> Page(R.string.tg_title_error, offline) { PageNote(stringResource(R.string.tg_unsupported)) }
@@ -85,6 +85,61 @@ internal fun TelegramPage(state: TgAuth, offline: Boolean, s: TgSession, connect
         is TgAuth.EmailCode -> EmailCodePage(state, offline, s)
         is TgAuth.Qr -> QrPage(state, offline, s)
         is TgAuth.Ready -> TgHome(state, offline, connecting, s)
+    }
+}
+
+@Composable
+private fun MissingKeysPage(offline: Boolean, s: TgSession) {
+    var apiIdText by rememberSaveable { mutableStateOf("") }
+    var apiHashText by rememberSaveable { mutableStateOf("") }
+    var errorTextStr by rememberSaveable { mutableStateOf<String?>(null) }
+    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+
+    Page(R.string.tg_title_missing, offline) {
+        PageNote(stringResource(R.string.tg_missing_text), Modifier.testTag("tg:missing"))
+        MetroButton(
+            stringResource(R.string.tg_open_my_telegram),
+            Modifier.fillMaxWidth().testTag("tg:open_my_telegram"),
+        ) {
+            runCatching { uriHandler.openUri("https://my.telegram.org") }
+        }
+        // Both values copied together (or one after the other) are found in the clipboard: a number for the id, 32 hex letters for the hash.
+        MetroButton(stringResource(R.string.tg_paste_keys), Modifier.fillMaxWidth().testTag("tg:paste_keys")) {
+            val clip = context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+            Regex("\\b\\d{5,12}\\b").find(clip)?.let { apiIdText = it.value }
+            Regex("\\b[0-9a-fA-F]{32}\\b").find(clip)?.let { apiHashText = it.value }
+            errorTextStr = null
+        }
+        MetroTextField(
+            apiIdText,
+            { apiIdText = it.filter(Char::isDigit).take(12); errorTextStr = null },
+            stringResource(R.string.tg_api_id_hint),
+            Modifier.testTag("tg:input_api_id"),
+            keyboardType = KeyboardType.Number,
+        )
+        MetroTextField(
+            apiHashText,
+            { apiHashText = it.trim().take(64); errorTextStr = null },
+            stringResource(R.string.tg_api_hash_hint),
+            Modifier.testTag("tg:input_api_hash"),
+        )
+        errorTextStr?.let { ErrorText(it, tag = "tg:keys_error") }
+        MetroButton(
+            stringResource(R.string.tg_save_keys),
+            Modifier.fillMaxWidth().testTag("tg:save_keys"),
+            ButtonRole.Primary,
+        ) {
+            val parsedId = apiIdText.toIntOrNull()
+            val parsedHash = apiHashText.trim()
+            if (parsedId != null && parsedId > 0 && parsedHash.isNotBlank()) {
+                errorTextStr = null
+                TgPrefs.saveApiKeys(context, parsedId, parsedHash)
+                s.close()
+            } else {
+                errorTextStr = context.getString(R.string.tg_err_invalid_keys)
+            }
+        }
     }
 }
 

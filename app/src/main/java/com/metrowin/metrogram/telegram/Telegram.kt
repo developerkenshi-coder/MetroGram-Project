@@ -121,7 +121,7 @@ object Telegram {
     }
 
     private fun params(app: Context, root: File) = TgParams(
-        BuildConfig.TELEGRAM_API_ID, BuildConfig.TELEGRAM_API_HASH, File(root, "db").path, File(root, "files").path,
+        TgPrefs.apiId(app), TgPrefs.apiHash(app), File(root, "db").path, File(root, "files").path,
         app.resources.configuration.locales[0].language, Build.MODEL, Build.VERSION.RELEASE, BuildConfig.VERSION_NAME,
     )
 
@@ -167,7 +167,7 @@ object Telegram {
         val slot = book.active()
         val root = TgAccountBook.dir(app.noBackupFilesDir, slot)
         val params = params(app, root)
-        val keyed = BuildConfig.TELEGRAM_API_ID > 0 && BuildConfig.TELEGRAM_API_HASH.isNotBlank()
+        val keyed = params.apiId > 0 && params.apiHash.isNotBlank()
         val key = if (keyed) TgKeyStore(TgAccountBook.keyFile(app.noBackupFilesDir, slot)).load() else null
         return TgSession(scope, params, key, { root.deleteRecursively() }, { gateway() }, current?.closed, { TgPrefs.auto(app) }, { TgPrefs.onWifi(app) }, attach(app, slot), TgLocalBook.of(app), TgMediaBoxBook.of(app), { TgPrefs.net(app) }, { TgPrefs.charging(app) }, TgRichBook.of(app)).also { sess ->
             current = sess

@@ -3,6 +3,7 @@ package com.metrowin.metrogram.telegram
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import com.metrowin.metrogram.BuildConfig
 
 /** What the user chose about the media, kept in preferences (one number, nothing private). The default is [TgAuto.Tap]: nothing big comes down by itself. */
 object TgPrefs {
@@ -16,6 +17,31 @@ object TgPrefs {
     fun rotateProxy(context: Context): Boolean = context.applicationContext.getSharedPreferences("tgproxy", Context.MODE_PRIVATE).getBoolean("rotate", false)
 
     fun chooseRotateProxy(context: Context, on: Boolean) { context.applicationContext.getSharedPreferences("tgproxy", Context.MODE_PRIVATE).edit().putBoolean("rotate", on).apply() }
+
+    /** Telegram API keys: from BuildConfig (local.properties) if present, or from SharedPreferences ("tgkeys") if user saved them in-app. */
+    fun apiId(context: Context): Int {
+        if (BuildConfig.TELEGRAM_API_ID > 0) return BuildConfig.TELEGRAM_API_ID
+        return context.applicationContext.getSharedPreferences("tgkeys", Context.MODE_PRIVATE).getInt("api_id", 0)
+    }
+
+    fun apiHash(context: Context): String {
+        if (BuildConfig.TELEGRAM_API_HASH.isNotBlank()) return BuildConfig.TELEGRAM_API_HASH
+        return context.applicationContext.getSharedPreferences("tgkeys", Context.MODE_PRIVATE).getString("api_hash", "").orEmpty()
+    }
+
+    fun saveApiKeys(context: Context, apiId: Int, apiHash: String) {
+        context.applicationContext.getSharedPreferences("tgkeys", Context.MODE_PRIVATE).edit()
+            .putInt("api_id", apiId)
+            .putString("api_hash", apiHash.trim())
+            .apply()
+    }
+
+    fun clearApiKeys(context: Context) {
+        context.applicationContext.getSharedPreferences("tgkeys", Context.MODE_PRIVATE).edit()
+            .remove("api_id")
+            .remove("api_hash")
+            .apply()
+    }
 
     /** True when the phone is on Wi-Fi (or a wired link) and the link is not marked as metered. Needs only the permission to look at the network state, which asks nothing. */
     fun onWifi(context: Context): Boolean = runCatching {

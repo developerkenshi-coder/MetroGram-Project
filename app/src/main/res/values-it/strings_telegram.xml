@@ -47,7 +47,13 @@
     <string name="tg_err_flood0">Troppi tentativi. Aspetta un po’ e riprova.</string>
     <string name="tg_err_other">Telegram non l’ha accettato. Riprova tra poco.</string>
     <string name="tg_title_missing">chiavi mancanti</string>
-    <string name="tg_missing_text">Questa versione non ha api_id e api_hash di Telegram, e Telegram vuole quelli tuoi.\n1. Entra su my.telegram.org con il tuo numero.\n2. Apri «API development tools» e crea un’applicazione.\n3. Scrivi telegram.api_id=… e telegram.api_hash=… in local.properties (non è in git) e compila di nuovo l’app.</string>
+    <string name="tg_missing_text">Questa versione non ha api_id e api_hash di Telegram, e Telegram vuole quelli tuoi.\n1. Tocca il tasto qui sotto ed entra su my.telegram.org con il tuo numero.\n2. Apri «API development tools» e crea un’applicazione (il nome è libero).\n3. Copia i due valori, torna qui e incollali, oppure copiali insieme e tocca «Incolla».</string>
+    <string name="tg_open_my_telegram">Apri my.telegram.org</string>
+    <string name="tg_api_id_hint">api_id (es. 123456)</string>
+    <string name="tg_api_hash_hint">api_hash</string>
+    <string name="tg_paste_keys">Incolla dagli appunti</string>
+    <string name="tg_save_keys">Salva chiavi</string>
+    <string name="tg_err_invalid_keys">Inserisci un api_id valido (solo numeri) e un api_hash.</string>
     <string name="tg_title_error">non parte</string>
     <string name="tg_nokeystore">Il deposito sicuro di chiavi del telefono non riesce a tenere la chiave del database di Telegram, quindi Telegram non parte.</string>
     <string name="tg_failed">Telegram non riesce ad aprire il suo database. Chiudi l’app e riprova.</string>
