@@ -43,7 +43,7 @@
     <string name="tg_auto_tap">Jamais</string>
     <string name="tg_auto_wifi">En Wi-Fi</string>
     <string name="tg_auto_always">Toujours</string>
-    <string name="tg_auto_note">La minuscule aperçu flou arrive toujours avec le message. Avec « Jamais », une photo ou un fichier se télécharge au toucher. Seulement petites photos, stickers, messages vocaux et GIF ; jamais vidéo, musique ni fichiers.</string>
+    <string name="tg_auto_note">La miniature floue arrive toujours avec le message. Avec « Jamais », une photo ou un fichier se télécharge quand on le touche. Avec « En Wi-Fi » ou « Toujours », ce qui n’est pas trop gros arrive tout seul : photos jusqu’à 10 Mo, vidéos jusqu’à 30 Mo, messages vocaux, musique, GIF et autocollants ; documents jusqu’à 3 Mo. Une vidéo se lit pendant qu’elle se télécharge. La page des règles des médias règle chaque type et chaque réseau.</string>
     <string name="tg_play_missing">Le fichier n’est plus sur le téléphone : il est téléchargé de nouveau.</string>
     <string name="tg_play_failed">Le lecteur ne peut pas lire ce fichier.</string>
     <string name="tg_saved_downloads">Enregistré dans Téléchargements/Media MetroGram</string>

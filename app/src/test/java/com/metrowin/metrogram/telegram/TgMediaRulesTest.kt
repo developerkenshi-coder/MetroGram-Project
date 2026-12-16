@@ -21,9 +21,9 @@ class TgMediaRulesTest {
     @Test fun withoutRulesTheOldThreeWayChoiceHolds() {
         val d = TgMediaData()
         assertEquals(0L, autoLimitFor(d, TgAuto.Tap, TgNet.Wifi, TgChatClass.Private, voice(10)))
-        assertEquals(1L shl 20, autoLimitFor(d, TgAuto.Wifi, TgNet.Wifi, TgChatClass.Private, voice(10)))
+        assertEquals(10L shl 20, autoLimitFor(d, TgAuto.Wifi, TgNet.Wifi, TgChatClass.Private, voice(10)))
         assertEquals(0L, autoLimitFor(d, TgAuto.Wifi, TgNet.Mobile, TgChatClass.Private, voice(10)))
-        assertEquals(0L, autoLimitFor(d, TgAuto.Always, TgNet.Roaming, TgChatClass.Private, video(10)))
+        assertEquals(30L shl 20, autoLimitFor(d, TgAuto.Always, TgNet.Roaming, TgChatClass.Private, video(10)))
     }
 
     @Test fun aRuleBeatsTheOldChoiceForItsNetworkChatAndKind() {

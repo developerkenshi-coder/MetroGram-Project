@@ -43,7 +43,7 @@
     <string name="tg_auto_tap">Never</string>
     <string name="tg_auto_wifi">On Wi-Fi</string>
     <string name="tg_auto_always">Always</string>
-    <string name="tg_auto_note">The tiny blurred preview always comes with the message. With \"Never\" a photo or a file comes down when you touch it. Small photos, stickers, voice messages and GIFs only; never video, music or files.</string>
+    <string name="tg_auto_note">The blurred thumbnail always comes with the message. With “Never” a picture or file comes down when you touch it. With “Wi-Fi” or “Always”, what is not too big comes by itself: pictures up to 10 MB, videos up to 30 MB, voice messages, music, GIFs and stickers; documents up to 3 MB. A video plays while it comes down. The page of the media rules sets each kind and network.</string>
     <string name="tg_play_missing">This file is no longer on the phone: downloading it again.</string>
     <string name="tg_play_failed">The player cannot play this file.</string>
     <string name="tg_saved_downloads">Saved in Downloads/Media MetroGram</string>

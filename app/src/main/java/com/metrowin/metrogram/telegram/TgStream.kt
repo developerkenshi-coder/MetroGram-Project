@@ -7,10 +7,13 @@ import java.io.RandomAccessFile
 /**
  * What the Android player reads when a video plays while it is still coming down: the file of TDLib as it grows. A read waits until the bytes it asks for are down in one
  * piece ([prefix] says how many from the start; [done] when the file is whole) and reads them from the file. Waiting is bounded: a stalled download ends in an error, not a hang.
+ * A read far ahead of what is down (a jump of the bar, or a video that keeps its index at the end) is not waited for from the start: [fetchFrom] tells TDLib to go on from that place
+ * and [prefixAt] says how many bytes are down in one piece from there.
  */
 class TgStreamSource(
     private val path: String, private val total: Long, private val prefix: () -> Long, private val done: () -> Boolean,
     private val patienceMs: Long = 30_000, private val pollMs: Long = 100,
+    private val prefixAt: ((Long) -> Long)? = null, private val fetchFrom: ((Long) -> Unit)? = null,
 ) : MediaDataSource() {
     private var file: RandomAccessFile? = null
 
@@ -19,8 +22,12 @@ class TgStreamSource(
         if (position >= total) return -1
         val want = minOf(position + size, total)
         var waited = 0L
-        while (!done() && prefix() < want) {
+        var asked = false
+        // Bytes down in one piece from [position]: the front of the file is known without asking; anywhere else TDLib says.
+        fun down(): Long = if (prefix() > position) prefix() - position else if (position > 0) prefixAt?.invoke(position) ?: 0 else 0
+        while (!done() && down() < want - position) {
             if (waited >= patienceMs) throw IOException("stalled")
+            if (!asked && position > prefix() && fetchFrom != null) { fetchFrom.invoke(position); asked = true }
             Thread.sleep(pollMs)
             waited += pollMs
         }

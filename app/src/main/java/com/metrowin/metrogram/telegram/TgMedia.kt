@@ -166,12 +166,14 @@ fun tapOf(f: TgFile?): TgTap = when {
 /** What the user lets the app download without a tap. The default is [Tap]: the tiny blurred preview comes inside the message, the file only when it is touched. */
 enum class TgAuto { Tap, Wifi, Always }
 
-/** Biggest size fetched without a tap, by kind of media. Video, music and documents never come by themselves. */
+/** Biggest size fetched without a tap, by kind of media, when the person turned the download on (the rules of the page of the media say otherwise, kind by kind). */
 fun autoLimit(m: TgMedia): Long = when (m) {
-    is TgMedia.Photo -> 3L shl 20
-    is TgMedia.Sticker -> 1L shl 20
-    is TgMedia.Voice -> 1L shl 20
-    is TgMedia.Clip -> if (m.kind == ClipKind.Animation) 2L shl 20 else 0
+    is TgMedia.Photo -> 10L shl 20
+    is TgMedia.Sticker -> 5L shl 20
+    is TgMedia.Voice -> 10L shl 20
+    is TgMedia.Clip -> if (m.kind == ClipKind.Animation) 10L shl 20 else 30L shl 20
+    is TgMedia.Audio -> 10L shl 20
+    is TgMedia.Doc -> 3L shl 20
     else -> 0
 }
 
@@ -186,17 +188,9 @@ fun autoDownload(policy: TgAuto, onWifi: Boolean, m: TgMedia, size: Long): Boole
     }
 }
 
-/**
- * The files of [m] the policy fetches: the preview picture or thumbnail, the voice message, the sticker. For a photo it is the size shown in the
- * bubble, never the big one: that one comes when the viewer opens.
- */
-fun autoFiles(m: TgMedia, policy: TgAuto, onWifi: Boolean): List<TgFile> = when (m) {
-    is TgMedia.Photo -> listOfNotNull(m.shown()?.file)
-    is TgMedia.Sticker -> listOf(m.file)
-    is TgMedia.Voice -> listOf(m.file)
-    is TgMedia.Clip -> if (m.kind == ClipKind.Animation) listOf(m.file) else emptyList()
-    else -> emptyList()
-}.filter { !it.done && !it.loading && autoDownload(policy, onWifi, m, it.size) }
+/** The files of [m] the policy fetches: [autoFilesFor] with the biggest size of the policy (a photo: the size shown in the bubble, never the big one). */
+fun autoFiles(m: TgMedia, policy: TgAuto, onWifi: Boolean): List<TgFile> = autoFilesFor(m, if (autoDownload(policy, onWifi, m, 0)) autoLimit(m) else 0)
+
 
 /** A file name that is safe to make in the private cache: no folders, no control characters, not too long, never empty. */
 fun safeName(raw: String): String {

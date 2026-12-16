@@ -620,7 +620,7 @@ internal fun TgConversationPage(
     list?.let { which ->
         val title = when (which) { LIST_PINNED -> R.string.tg_g_pinned; LIST_REACTIONS -> R.string.tg_l11_reactions_list; LIST_FIRST -> R.string.tg_l11_first; else -> R.string.tg_g_mentions }
         val items by produceState(emptyList<TgBubble>(), which, listTick) {
-            value = when (which) { LIST_PINNED -> store.pinnedList(); LIST_REACTIONS -> s.conv.unreadReactions(chatId); LIST_FIRST -> s.conv.firstMessages(chatId); else -> store.unreadMentions().also { if (it.isEmpty() && (c?.mentions ?: 0) > 0) s.conv.readAllMentions(chatId) } }
+            value = when (which) { LIST_PINNED -> store.pinnedList(); LIST_REACTIONS -> s.conv.unreadReactions(chatId).also { if (it.isEmpty() && (c?.reactions ?: 0) > 0) s.conv.readAllReactions(chatId) }; LIST_FIRST -> s.conv.firstMessages(chatId); else -> store.unreadMentions().also { if (it.isEmpty() && (c?.mentions ?: 0) > 0) s.conv.readAllMentions(chatId) } }
         }
         DialogFrame({ list = null }, title = stringResource(title)) {
             if (items.isEmpty()) PageNote(stringResource(R.string.tg_g_nothing), Modifier.testTag("tg:list:empty"))

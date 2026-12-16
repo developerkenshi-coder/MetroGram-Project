@@ -55,7 +55,8 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
     val context = LocalContext.current
     val file by rememberUpdatedState(m.file)
     val loop = m.kind == ClipKind.Animation
-    val ready = file.path != null && (file.done || (m.streams && file.prefix >= STREAM_MIN))
+    // Any video plays while it comes: one that keeps its index at the end is read from there by a jump of the download (see [TgStreamSource]).
+    val ready = file.path != null && (file.done || file.prefix >= STREAM_MIN || (m.kind != ClipKind.Animation && file.loading))
     var surface by remember { mutableStateOf<Surface?>(null) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var paused by remember { mutableStateOf(false) }
@@ -74,7 +75,7 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
         if (!ready || !active || sf == null || path == null) return@DisposableEffect onDispose {}
         val mp = MediaPlayer()
         try {
-            if (file.done) mp.setDataSource(path) else mp.setDataSource(TgStreamSource(path, file.size, { file.prefix }, { file.done }))
+            if (file.done) mp.setDataSource(path) else mp.setDataSource(TgStreamSource(path, file.size, { file.prefix }, { file.done }, prefixAt = { o -> store.downloadedFrom(file.id, o) }, fetchFrom = { o -> store.downloadFrom(file.id, o) }))
             mp.setSurface(sf)
             mp.isLooping = loop
             if (loop) mp.setVolume(0f, 0f)
@@ -140,7 +141,7 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
         } else {
             TgPicture(m.thumb?.file, m.mini, Modifier.fillMaxSize(), 1200, androidx.compose.ui.layout.ContentScale.Fit)
             Ring(file, false, 56.dp, Color.White, { if (file.loading) store.cancelDownload(file.id) else store.download(file.id, 32, manual = true) })
-            if (file.loading && m.streams) MetroText(stringResource(R.string.tg_m_buffering), Modifier.align(Alignment.BottomCenter).padding(bottom = 140.dp).testTag("tg:viewer:buffering"), size = 14.sp, weight = FontWeight.SemiBold, color = Color.White)
+            if (file.loading) MetroText(stringResource(R.string.tg_m_buffering), Modifier.align(Alignment.BottomCenter).padding(bottom = 140.dp).testTag("tg:viewer:buffering"), size = 14.sp, weight = FontWeight.SemiBold, color = Color.White)
         }
     }
 }

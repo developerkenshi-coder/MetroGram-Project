@@ -11,7 +11,7 @@ data class TgTransfer(
  * The line of the big downloads: at most [slots] run together, the others wait by priority (then by who came first). A download can be paused (TDLib keeps the part already down)
  * and resumed, and its priority raised or lowered. Pure logic: the store sends to TDLib what [next] says to start. Not thread safe: the store calls it under its own lock.
  */
-class TgQueue(private val slots: Int = 3) {
+class TgQueue(private val slots: Int = 8) {
     private val items = LinkedHashMap<Int, TgTransfer>()
 
     /** Everything the page shows: the running first, then the waiting by priority, then the paused and the failed, then the last few that are done. */
@@ -29,6 +29,9 @@ class TgQueue(private val slots: Int = 3) {
         items[id(t)] = if (old == null || old.state == TgTState.Done) t else old.copy(priority = maxOf(old.priority, t.priority), state = if (old.state == TgTState.Running) old.state else TgTState.Waiting, smart = old.smart && t.smart)
         trimDone()
     }
+
+    /** A download that starts at once, out of turn (a touch of the person): it runs beside the others and counts as one of them. */
+    fun startNow(t: TgTransfer) { items[t.fileId] = t.copy(state = TgTState.Running) }
 
     private fun id(t: TgTransfer) = t.fileId
 

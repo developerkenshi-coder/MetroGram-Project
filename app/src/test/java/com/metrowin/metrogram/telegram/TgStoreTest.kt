@@ -290,6 +290,24 @@ class TgStoreTest {
     }
 
     @Test
+    fun aReactionOnMyOwnMessageIsSeenWhenItIsOnTheScreenEvenInGhostModeAndAgainWhenAnotherComes() {
+        val c = chatOf(1, "Ada").apply { lastReadInboxMessageId = 9 }
+        openWith(textMsg(4, 1, "mine", outgoing = true).apply { unreadReactions = arrayOf(TdApi.UnreadReaction()) }, chat = c)
+        store.ghost = { true }
+        store.view(listOf(4))
+        assertEquals(4L, all<TdApi.ViewMessages>().single().messageIds.single())
+        store.view(listOf(4))
+        assertEquals(1, all<TdApi.ViewMessages>().size)
+        // TDLib tells the count is down, then a new reaction comes: it is seen too.
+        store.onUpdate(TdApi.UpdateMessageUnreadReactions(1, 4, emptyArray(), 0))
+        store.view(listOf(4))
+        assertEquals(1, all<TdApi.ViewMessages>().size)
+        store.onUpdate(TdApi.UpdateMessageUnreadReactions(1, 4, arrayOf(TdApi.UnreadReaction()), 1))
+        store.view(listOf(4))
+        assertEquals(2, all<TdApi.ViewMessages>().size)
+    }
+
+    @Test
     fun ghostModeReadsNothingAndHearsNothingUntilItIsOff() {
         var ghost = true
         store.ghost = { ghost }

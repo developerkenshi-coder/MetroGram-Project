@@ -32,17 +32,26 @@ class TgTransfersStoreTest {
     }
     private fun video(id: Long, file: Int, size: Long = 5L shl 20) = media(id, 1, videoContent(big(file, size)))
 
-    @Test fun smallFilesGoAtOnceAndBigOnesThroughTheLineThreeAtATime() {
-        open(history = arrayOf(video(5, 31), video(6, 32), video(7, 33), video(8, 34)))
+    @Test fun smallFilesGoAtOnceAndBigOnesThroughTheLineEightAtATimeButATouchNeverWaits() {
+        open(history = (0 until 10).map { video(5L + it, 31 + it) }.toTypedArray())
         store.download(11)
         assertEquals(listOf(11), all<TdApi.DownloadFile>().map { it.fileId })
         sent.clear()
-        listOf(31, 32, 33, 34).forEach { store.download(it) }
-        assertEquals(listOf(31, 32, 33), all<TdApi.DownloadFile>().map { it.fileId })
-        assertEquals(listOf(TgTState.Running, TgTState.Running, TgTState.Running, TgTState.Waiting), store.transfers.value.map { it.state })
-        // One ends: the next starts by itself.
+        (31..40).forEach { store.download(it) }
+        assertEquals((31..38).toList(), all<TdApi.DownloadFile>().map { it.fileId })
+        assertEquals(8, store.transfers.value.count { it.state == TgTState.Running })
+        assertEquals(2, store.transfers.value.count { it.state == TgTState.Waiting })
+        // What a person touches starts at once, out of the line, at the top priority.
+        sent.clear()
+        store.download(40, 32, manual = true)
+        assertEquals(40, all<TdApi.DownloadFile>().single().fileId)
+        assertEquals(32, all<TdApi.DownloadFile>().single().priority)
+        // One ends: the next in the line starts by itself.
+        sent.clear()
+        // (the one of the touch counts as running, so two have to end to free a place)
+        store.onUpdate(TdApi.UpdateFile(tdFile(32, 5L shl 20, "/y", done = true, got = 5L shl 20)))
         store.onUpdate(TdApi.UpdateFile(tdFile(31, 5L shl 20, "/x", done = true, got = 5L shl 20)))
-        assertEquals(34, all<TdApi.DownloadFile>().last().fileId)
+        assertEquals(39, all<TdApi.DownloadFile>().last().fileId)
         assertEquals(TgTState.Done, store.transfers.value.first { it.fileId == 31 }.state)
     }
 

@@ -43,7 +43,7 @@
     <string name="tg_auto_tap">Nie</string>
     <string name="tg_auto_wifi">Im WLAN</string>
     <string name="tg_auto_always">Immer</string>
-    <string name="tg_auto_note">Die winzige unscharfe Vorschau kommt immer mit der Nachricht. Bei „Nie“ wird ein Foto oder eine Datei beim Antippen geladen. Nur kleine Fotos, Sticker, Sprachnachrichten und GIFs; nie Video, Musik oder Dateien.</string>
+    <string name="tg_auto_note">Die unscharfe Vorschau kommt immer mit der Nachricht. Bei „Nie“ wird ein Bild oder eine Datei bei Berührung geladen. Bei „Im WLAN“ oder „Immer“ kommt von selbst, was nicht zu groß ist: Bilder bis 10 MB, Videos bis 30 MB, Sprachnachrichten, Musik, GIFs und Sticker; Dokumente bis 3 MB. Ein Video läuft, während es geladen wird. Auf der Seite der Medienregeln stellst du jede Art und jedes Netz ein.</string>
     <string name="tg_play_missing">Die Datei ist nicht mehr auf dem Telefon: Sie wird erneut geladen.</string>
     <string name="tg_play_failed">Der Player kann diese Datei nicht abspielen.</string>
     <string name="tg_saved_downloads">Gespeichert in Download/Media MetroGram</string>

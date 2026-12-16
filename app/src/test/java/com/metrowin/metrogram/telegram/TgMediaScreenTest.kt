@@ -240,14 +240,15 @@ class TgMediaScreenTest {
         node("tg:viewer").assertIsDisplayed()
     }
 
-    @Test fun aVideoThatDoesNotStreamWaitsForItsWholeFile() {
+    @Test fun aVideoThatDoesNotSayItStreamsOpensAtOnceToo() {
         val plain = TdApi.MessageVideo(TdApi.Video(65, 640, 480, "c.mp4", "video/mp4", false, false, null, TdApi.Thumbnail(TdApi.ThumbnailFormatJpeg(), 320, 240, tdFile(32)), tdFile(31, 5_000_000)), emptyArray(), emptyArray(), null, 0, ft(""), false, false, false)
         history = listOf(media(7, 5, plain))
         start()
         node("tg:media").performClick()
         rule.waitForIdle()
         assertEquals(31, last<TdApi.DownloadFile>()?.fileId)
-        all("tg:viewer").assertCountEquals(0)
+        assertEquals(32, last<TdApi.DownloadFile>()?.priority)
+        node("tg:viewer").assertIsDisplayed()
     }
 
     @Test fun aGifIsMarkedAndAVideoNoteIsRound() {

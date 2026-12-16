@@ -69,13 +69,16 @@ class TgMediaTest {
         assertEquals(listOf(1), autoFiles(small, TgAuto.Always, false).map { it.id })
     }
 
-    @Test fun bigThingsAndVideosNeverComeByThemselves() {
-        val big = TgMedia.Photo(listOf(TgPic(f(1, 4L shl 20), 320, 240)), null, 320, 240)
+    @Test fun bigThingsStayForATouchAndTheSmallOnesOfEveryKindComeWhenAllowed() {
+        val big = TgMedia.Photo(listOf(TgPic(f(1, 11L shl 20), 320, 240)), null, 320, 240)
         assertTrue(autoFiles(big, TgAuto.Always, true).isEmpty())
-        val video = TgMedia.Clip(ClipKind.Video, f(5, 100), null, null, 3, 10, 10, "v.mp4")
-        assertTrue(autoFiles(video, TgAuto.Always, true).isEmpty())
-        assertTrue(autoFiles(TgMedia.Audio(f(6, 10), 3, "t", "a", "n"), TgAuto.Always, true).isEmpty())
-        assertTrue(autoFiles(TgMedia.Doc(f(7, 10), "a.pdf", "", null, null), TgAuto.Always, true).isEmpty())
+        val video = TgMedia.Clip(ClipKind.Video, f(5, 20L shl 20), null, null, 3, 10, 10, "v.mp4")
+        assertEquals(listOf(5), autoFiles(video, TgAuto.Always, true).map { it.id })
+        assertTrue(autoFiles(video, TgAuto.Wifi, false).isEmpty())
+        assertTrue(autoFiles(TgMedia.Clip(ClipKind.Video, f(5, 31L shl 20), null, null, 3, 10, 10, "v.mp4"), TgAuto.Always, true).isEmpty())
+        assertEquals(listOf(6), autoFiles(TgMedia.Audio(f(6, 10), 3, "t", "a", "n"), TgAuto.Always, true).map { it.id })
+        assertEquals(listOf(7), autoFiles(TgMedia.Doc(f(7, 10), "a.pdf", "", null, null), TgAuto.Always, true).map { it.id })
+        assertTrue(autoFiles(TgMedia.Doc(f(7, 4L shl 20), "a.pdf", "", null, null), TgAuto.Always, true).isEmpty())
         // Small ones the user allowed do come, once.
         assertEquals(listOf(8), autoFiles(TgMedia.Voice(f(8, 5000), 3), TgAuto.Always, true).map { it.id })
         assertEquals(listOf(9), autoFiles(TgMedia.Clip(ClipKind.Animation, f(9, 5000), null, null, 3, 10, 10, "g.mp4"), TgAuto.Always, true).map { it.id })

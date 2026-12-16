@@ -43,7 +43,7 @@
     <string name="tg_auto_tap">Nunca</string>
     <string name="tg_auto_wifi">No Wi-Fi</string>
     <string name="tg_auto_always">Sempre</string>
-    <string name="tg_auto_note">A miniatura borrada sempre chega com a mensagem. Com «Nunca», uma foto ou arquivo é baixado ao tocar. Só fotos pequenas, figurinhas, mensagens de voz e GIFs; nunca vídeo, música ou arquivos.</string>
+    <string name="tg_auto_note">A miniatura desfocada chega sempre com a mensagem. Com «Nunca», uma foto ou ficheiro descarrega ao tocar. Com «No Wi-Fi» ou «Sempre», chega sozinho o que não é demasiado grande: fotos até 10 MB, vídeos até 30 MB, mensagens de voz, música, GIF e autocolantes; documentos até 3 MB. Um vídeo toca enquanto descarrega. Na página das regras dos media escolhe cada tipo e cada rede.</string>
     <string name="tg_play_missing">O ficheiro já não está no telefone: a transferir de novo.</string>
     <string name="tg_play_failed">O leitor não consegue reproduzir este ficheiro.</string>
     <string name="tg_saved_downloads">Guardado em Transferências/Media MetroGram</string>

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.drinkless.tdlib.TdApi
 
 enum class TgChatKind { Private, Group, Channel, Bot, Secret }
@@ -221,6 +222,7 @@ class TgStore(
     private var loadingOlder = false
     private var draftOpened = ""
     private val viewed = HashSet<Long>()
+    private val viewedReactions = HashSet<Long>()
     private var lastAction = 0L
     private val _conv = MutableStateFlow<TgConv?>(null)
     val conv: StateFlow<TgConv?> = _conv.asStateFlow()
@@ -532,6 +534,13 @@ class TgStore(
             is TdApi.UpdateChatHasProtectedContent -> chat(u.chatId)?.let { it.hasProtectedContent = u.hasProtectedContent; publish() }
             is TdApi.UpdateChatUnreadMentionCount -> chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount; publish() }
             is TdApi.UpdateMessageMentionRead -> { chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount }; if (u.chatId == openId) msgs[u.messageId]?.containsUnreadMention = false; publish() }
+            is TdApi.UpdateMessageUnreadReactions -> {
+                chat(u.chatId)?.let { it.unreadReactionCount = u.unreadReactionCount }
+                if (u.chatId == openId) msgs[u.messageId]?.let { it.unreadReactions = u.unreadReactions }
+                // A reaction that comes after the message was seen has to be seen again.
+                viewedReactions.remove(u.messageId)
+                publish()
+            }
             is TdApi.UpdateChatUnreadReactionCount -> chat(u.chatId)?.let { it.unreadReactionCount = u.unreadReactionCount; publish() }
             is TdApi.UpdateReactionNotificationSettings -> reactionNotes = u.notificationSettings
             is TdApi.UpdateSuggestedActions -> _suggested.value = (_suggested.value.filter { a -> u.removedActions.orEmpty().none { r -> r.javaClass == a.javaClass && (r as? TdApi.SuggestedActionCustom)?.name == (a as? TdApi.SuggestedActionCustom)?.name } } + u.addedActions.orEmpty()).filter(::suggestible)
@@ -776,6 +785,7 @@ class TgStore(
         sponsoredSeen.clear()
         msgs.clear()
         viewed.clear()
+        viewedReactions.clear()
         _conv.value = null
         scope.launch { call(TdApi.CloseChat(id)) }
     }
@@ -1055,6 +1065,10 @@ class TgStore(
      * each once. Nothing else marks a message as read.
      */
     fun view(ids: List<Long>) {
+        // The reactions on the screen are seen, on a message of the other side or of this account (they are what the heart of the chat counts). This tells nothing to anybody: ghost mode keeps it.
+        val seen: List<Long>
+        synchronized(lock) { seen = if (openId == 0L) emptyList() else ids.filter { msgs[it]?.unreadReactions?.isNotEmpty() == true && viewedReactions.add(it) } }
+        if (seen.isNotEmpty()) fire(TdApi.ViewMessages(synchronized(lock) { openId }, seen.toLongArray(), TdApi.MessageSourceChatHistory(), false))
         // Ghost mode: the messages are shown and nothing is said to the other side.
         if (ghost()) return
         val id: Long
@@ -1134,8 +1148,16 @@ class TgStore(
         if (manual) synchronized(lock) { wanted.add(fileId) }
         val info = synchronized(lock) { fileInfo[fileId] }
         if (info == null || info.size < QUEUE_MIN) { startDownload(fileId, priority); return }
+        // What a person touched (or a video that plays while it comes) does not wait in the line behind the ones that came by themselves: it starts now, and the line only shows it.
+        if (priority >= 32) { synchronized(lock) { queue.startNow(TgTransfer(fileId, info.chatId, info.name, info.size, priority, TgTState.Running)); _transfers.value = queue.list() }; startDownload(fileId, priority); return }
         synchronized(lock) { queue.add(TgTransfer(fileId, info.chatId, info.name, info.size, priority, TgTState.Waiting)); pump() }
     }
+
+    /** For a video that plays while it comes: how many bytes are down in one piece from [offset] (asks TDLib and waits; for the thread of the player, never the screen). */
+    fun downloadedFrom(fileId: Int, offset: Long): Long = runBlocking { (call(TdApi.GetFileDownloadedPrefixSize(fileId, offset)) as? TdApi.FileDownloadedPrefixSize)?.size ?: 0L }
+
+    /** The download of [fileId] goes on from [offset] to the end, first in the line (a jump in a video that plays while it comes). */
+    fun downloadFrom(fileId: Int, offset: Long) { scope.launch { call(TdApi.DownloadFile(fileId, 32, offset, 0, false)) } }
 
     /** Downloads [fileId] again and waits for it: the path of the whole file, or null. For a file that TDLib counts as down but is gone from the disk. */
     suspend fun fetchWhole(fileId: Int): String? {

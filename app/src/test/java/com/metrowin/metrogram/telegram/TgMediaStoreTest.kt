@@ -156,11 +156,12 @@ class TgMediaStoreTest {
         assertEquals(1, all<TdApi.DownloadFile>().single().priority)
     }
 
-    @Test fun neverAnOutgoingMessageNorAVideoByThemselves() {
+    @Test fun neverAnOutgoingMessageNorAVideoOverTheLimitByThemselves() {
         policy = TgAuto.Always
         open()
         store.onUpdate(TdApi.UpdateNewMessage(photoMsg(6, 1, outgoing = true)))
-        store.onUpdate(TdApi.UpdateNewMessage(media(7, 1, videoContent(tdFile(31, 100), tdFile(32)))))
+        // A video over the limit of the choice (30 MB) waits for a touch.
+        store.onUpdate(TdApi.UpdateNewMessage(media(7, 1, videoContent(tdFile(31, 31L shl 20), tdFile(32)))))
         assertTrue(all<TdApi.DownloadFile>().isEmpty())
         store.onUpdate(TdApi.UpdateNewMessage(media(8, 1, voiceContent(tdFile(33, 4000)))))
         assertEquals(listOf(33), all<TdApi.DownloadFile>().map { it.fileId })

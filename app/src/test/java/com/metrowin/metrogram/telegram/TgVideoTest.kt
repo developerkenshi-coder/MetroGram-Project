@@ -64,6 +64,22 @@ class TgVideoTest {
         src.close()
     }
 
+    @Test fun aReadFarAheadAsksTheDownloadToGoThereAndDoesNotWaitForTheFront() {
+        val f = File.createTempFile("jump", ".mp4").apply { writeBytes(ByteArray(1000) { it.toByte() }) }
+        var asked = -1L
+        var fromTail = 0L
+        val src = TgStreamSource(f.path, 1000, { 100 }, { false }, patienceMs = 2000, pollMs = 10, prefixAt = { o -> if (o == asked) fromTail else 0 }, fetchFrom = { o -> asked = o; fromTail = 1000 - o })
+        val buf = ByteArray(50)
+        // The index is at the end: the read there makes the download jump, and the front (100 bytes down) is not waited for.
+        assertEquals(50, src.readAt(900, buf, 0, 50))
+        assertEquals(900L, asked)
+        assertEquals(900.toByte().let { (it.toInt() and 0xFF).toByte() }, buf[0])
+        // A read inside the front asks nothing.
+        asked = -1
+        assertEquals(50, src.readAt(10, buf, 0, 50))
+        assertEquals(-1L, asked)
+    }
+
     @Test fun aStalledDownloadEndsInAnErrorAndAWholeFileNeverWaits() {
         val f = File.createTempFile("stall", ".mp4").apply { writeBytes(ByteArray(100)) }
         val stalled = TgStreamSource(f.path, 100, { 0 }, { false }, patienceMs = 50, pollMs = 10)

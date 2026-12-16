@@ -163,7 +163,7 @@ private fun Thumb(b: TgBubble, store: TgStore?, onView: (Long) -> Unit, onLong: 
     var hidden by remember(b.id, b.spoiler) { mutableStateOf(b.spoiler) }
     val cover = stringResource(R.string.tg_spoiler)
     // A video that Telegram lets play while it comes down opens at once; the download starts with the touch (on the ring as well).
-    val streamTap = m is TgMedia.Clip && m.streams && m.kind == ClipKind.Video && !sending && !m.file.done
+    val streamTap = m is TgMedia.Clip && m.kind == ClipKind.Video && !sending && !m.file.done
     val tap = {
         if (streamTap) { (m as TgMedia.Clip).file.let { f -> if (!f.loading) store?.download(f.id, 32) }; onView(b.id) }
         else tapFile(store, if (sending) null else gate) { onView(b.id) }

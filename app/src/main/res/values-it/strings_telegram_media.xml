@@ -43,7 +43,7 @@
     <string name="tg_auto_tap">Mai</string>
     <string name="tg_auto_wifi">Con Wi-Fi</string>
     <string name="tg_auto_always">Sempre</string>
-    <string name="tg_auto_note">La miniatura sfocata arriva sempre col messaggio. Con «Mai» una foto o un file si scarica quando lo tocchi. Solo foto piccole, adesivi, messaggi vocali e GIF; mai video, musica o file.</string>
+    <string name="tg_auto_note">La miniatura sfocata arriva sempre col messaggio. Con «Mai» una foto o un file si scarica quando lo tocchi. Con «Con Wi-Fi» o «Sempre» arriva da solo quello che non è troppo grande: foto fino a 10 MB, video fino a 30 MB, messaggi vocali, musica, GIF e adesivi; documenti fino a 3 MB. Un video parte mentre si scarica. Nella pagina delle regole dei media scegli ogni tipo e ogni rete.</string>
     <string name="tg_play_missing">Il file non è più sul telefono: lo scarico di nuovo.</string>
     <string name="tg_play_failed">Il lettore non riesce a riprodurre questo file.</string>
     <string name="tg_saved_downloads">Salvato in Download/Media MetroGram</string>
