@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -84,10 +85,11 @@ internal data class TgView(val folder: Int = 0, val label: Int = 0)
 
 /** The folders of the account and the labels of this phone, one line of words to touch; nothing shows when there are none. */
 @Composable
-internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView, onFolderMenu: (Int) -> Unit = {}, unread: Map<Int, Int> = emptyMap(), onView: (TgView) -> Unit) {
+internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView, onFolderMenu: (Int) -> Unit = {}, unread: Map<Int, Int> = emptyMap(), onNew: (() -> Unit)? = null, onView: (TgView) -> Unit) {
     if (folders.items.isEmpty() && labels.isEmpty()) return
     val tabs = folders.items.toMutableList().also { it.add(folders.mainAt.coerceIn(0, it.size), TgFolder(0, "")) }
     val subtle = LocalMetroColors.current.subtle
+    val newFolder = stringResource(R.string.tg_l20_new)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp).testTag("tg:filters"), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         tabs.forEach { f ->
             val on = view.label == 0 && view.folder == f.id
@@ -97,14 +99,16 @@ internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView
             MetroText(
                 (if (f.id == 0) stringResource(R.string.tg_o_all) else glyph + f.name) + count,
                 Modifier.metroPress(onClick = { onView(TgView(f.id, 0)) }, onLongClick = { if (folders.items.isNotEmpty()) onFolderMenu(f.id) }).padding(vertical = 8.dp).semantics { selected = on }.testTag("tg:filter:f${f.id}"),
-                size = 18.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Light, color = if (on) LocalAccent.current else subtle, maxLines = 1,
+                size = listSp(20), weight = if (on) FontWeight.SemiBold else FontWeight.Light, color = if (on) LocalAccent.current else subtle, maxLines = 1,
             )
         }
+        // A new folder from the list itself (the same editor as in the settings).
+        if (onNew != null) MetroText("＋", Modifier.metroPress(onClick = onNew).padding(vertical = 8.dp, horizontal = 4.dp).semantics { contentDescription = newFolder }.testTag("tg:filter:new"), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
         labels.forEach { l ->
             val on = view.label == l.id
             MetroText(
                 "#" + l.name, Modifier.metroPress(onClick = { onView(TgView(0, l.id)) }).padding(vertical = 8.dp).semantics { selected = on }.testTag("tg:filter:l${l.id}"),
-                size = 18.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Light, color = labelColor(l.color), maxLines = 1,
+                size = listSp(20), weight = if (on) FontWeight.SemiBold else FontWeight.Light, color = labelColor(l.color), maxLines = 1,
             )
         }
     }
@@ -112,22 +116,30 @@ internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView
 
 /** Moves the folder [id] (0: the list of all chats) one place by [d] among the folders of the account. */
 internal fun moveFolder(store: TgStore, folders: TgFolders, id: Int, d: Int) {
-    val tabs = folders.items.toMutableList().also { it.add(folders.mainAt.coerceIn(0, it.size), TgFolder(0, "")) }
-    val i = tabs.indexOfFirst { it.id == id }
-    if (i < 0 || i + d !in tabs.indices) return
-    val next = tabs.toMutableList().also { val x = it.removeAt(i); it.add(i + d, x) }
-    store.reorderFolders(next.filter { it.id != 0 }.map { it.id }, next.indexOfFirst { it.id == 0 })
+    // The list of all chats keeps its place: Telegram lets only Premium accounts move it, and a folder that crossed it was refused.
+    val ids = folders.items.map { it.id }
+    val i = ids.indexOf(id)
+    if (i < 0 || i + d !in ids.indices) return
+    val next = ids.toMutableList().also { val x = it.removeAt(i); it.add(i + d, x) }
+    store.reorderFolders(next, folders.mainAt)
 }
 
 /** What a long touch on a folder of the list offers: move it one place, make it the one shown when the person comes back. */
 @Composable
-internal fun FolderMenu(id: Int, store: TgStore, folders: TgFolders, favorite: Int, onRead: () -> Unit = {}, onClose: () -> Unit) {
+internal fun FolderMenu(id: Int, store: TgStore, folders: TgFolders, favorite: Int, onRead: () -> Unit = {}, onEdit: ((Int, Int) -> Unit)? = null, onClose: () -> Unit) {
     val name = if (id == 0) stringResource(R.string.tg_o_all) else folders.items.firstOrNull { it.id == id }?.name.orEmpty()
     DialogFrame(onClose, title = name) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroButton(stringResource(R.string.tg_l11_read_all), Modifier.fillMaxWidth().testTag("tg:folmenu:read")) { onRead(); onClose() }
-            MetroButton(stringResource(R.string.tg_fol_left), Modifier.fillMaxWidth().testTag("tg:folmenu:left")) { moveFolder(store, folders, id, -1); onClose() }
-            MetroButton(stringResource(R.string.tg_fol_right), Modifier.fillMaxWidth().testTag("tg:folmenu:right")) { moveFolder(store, folders, id, 1); onClose() }
+            val at = folders.items.indexOfFirst { it.id == id }
+            if (at > 0) MetroButton(stringResource(R.string.tg_fol_left), Modifier.fillMaxWidth().testTag("tg:folmenu:left")) { moveFolder(store, folders, id, -1); onClose() }
+            if (at in 0 until folders.items.lastIndex) MetroButton(stringResource(R.string.tg_fol_right), Modifier.fillMaxWidth().testTag("tg:folmenu:right")) { moveFolder(store, folders, id, 1); onClose() }
+            // Change it, share it by a link, take it away: the folder editor opens on that step.
+            if (id != 0 && onEdit != null) {
+                MetroButton(stringResource(R.string.tg_l20_edit), Modifier.fillMaxWidth().testTag("tg:folmenu:edit")) { onClose(); onEdit(id, 0) }
+                MetroButton(stringResource(R.string.tg_l20_share), Modifier.fillMaxWidth().testTag("tg:folmenu:share")) { onClose(); onEdit(id, 3) }
+                MetroButton(stringResource(R.string.tg_delete), Modifier.fillMaxWidth().testTag("tg:folmenu:delete"), ButtonRole.Danger) { onClose(); onEdit(id, 4) }
+            }
             MetroButton(stringResource(if (favorite == id) R.string.tg_fol_unfav else R.string.tg_fol_fav), Modifier.fillMaxWidth().testTag("tg:folmenu:fav"), ButtonRole.Primary) {
                 store.local.setFavoriteFolder(if (favorite == id) 0 else id); onClose()
             }
@@ -440,8 +452,10 @@ internal fun TgFoldersPage(s: TgSession) {
                     if (t.id == 0) stringResource(R.string.tg_o_all) else t.name,
                     Modifier.weight(1f).then(if (t.id == 0) Modifier else Modifier.metroPress(onClick = { editing = t.id }).testTag("tg:fol:edit")), size = 22.sp, weight = FontWeight.Light, maxLines = 1,
                 )
-                MetroButton("↑", Modifier.size(56.dp, 48.dp).testTag("tg:fol:up"), onClick = { move(i, -1) })
-                MetroButton("↓", Modifier.padding(start = 6.dp).size(56.dp, 48.dp).testTag("tg:fol:down"), onClick = { move(i, 1) })
+                if (t.id != 0) {
+                    MetroButton("↑", Modifier.size(56.dp, 48.dp).testTag("tg:fol:up"), onClick = { move(i, -1) })
+                    MetroButton("↓", Modifier.padding(start = 6.dp).size(56.dp, 48.dp).testTag("tg:fol:down"), onClick = { move(i, 1) })
+                }
             }
         }
         MetroButton(stringResource(R.string.tg_l20_new), Modifier.fillMaxWidth().testTag("tg:fol:new"), ButtonRole.Primary) { editing = 0 }

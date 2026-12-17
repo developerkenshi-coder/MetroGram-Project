@@ -42,6 +42,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -119,9 +123,28 @@ internal fun Toggle(text: String, on: Boolean, tag: String, modifier: Modifier =
 
 // ---- the panel: emoji, stickers, GIFs
 
+/** A tab of the panel: a word, in the accent with a line under it while it is the open one. */
+@Composable
+private fun PanelTab(text: String, on: Boolean, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val accent = LocalAccent.current
+    Column(modifier.heightIn(min = 48.dp).metroPress(onClick = onClick).semantics { selected = on }.testTag(tag), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        MetroText(text, size = 18.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Light, color = if (on) accent else LocalMetroColors.current.subtle, maxLines = 1, textAlign = TextAlign.Center)
+        Box(Modifier.padding(top = 4.dp).fillMaxWidth(0.6f).height(3.dp).background(if (on) accent else Color.Transparent))
+    }
+}
+
+/** A round-cornered square of the strip under the tabs (the groups of emoji, the sets of stickers): the open one is filled with the accent. */
+@Composable
+private fun PanelChip(glyph: String?, on: Boolean, tag: String, content: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+    val accent = LocalAccent.current
+    Box(Modifier.size(48.dp).background(if (on) accent.copy(alpha = 0.35f) else Color.Transparent).metroPress(onClick = onClick).semantics { selected = on }.testTag(tag), contentAlignment = Alignment.Center) {
+        if (content != null) content() else MetroText(glyph.orEmpty(), size = 26.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center)
+    }
+}
+
 /** A picture of a file of Telegram that comes down by itself (it is small) and shows when it is whole; [fallback] stands in until then. */
 @Composable
-internal fun TgThumb(file: TgFile?, size: Dp, fallback: String, modifier: Modifier = Modifier) {
+internal fun TgThumb(file: TgFile?, size: Dp, fallback: String, modifier: Modifier = Modifier, video: TgFile? = null) {
     val store = LocalTgStore.current
     var now by remember(file?.id) { mutableStateOf(file) }
     LaunchedEffect(file?.id) {
@@ -135,9 +158,23 @@ internal fun TgThumb(file: TgFile?, size: Dp, fallback: String, modifier: Modifi
             n++
         }
     }
-    val image = rememberFileImage(now?.path?.takeIf { now?.done == true }, 256)
+    val thumbPath = now?.path?.takeIf { now?.done == true }
+    var read by remember(thumbPath) { mutableStateOf(false) }
+    val image by produceState<ImageBitmap?>(null, thumbPath) { value = if (thumbPath == null) null else withContext(kotlinx.coroutines.Dispatchers.IO) { TgBitmaps.file(thumbPath, 256) }; read = thumbPath != null }
+    // A GIF with no thumbnail, or one of a kind that cannot be drawn: the GIF itself (a short video) comes down and gives its first picture.
+    val wantVideo = video != null && image == null && (file == null || read)
+    val videoPath by produceState<String?>(null, wantVideo, video?.id) {
+        if (!wantVideo || video == null) return@produceState
+        var cur: TgFile = video
+        if (!cur.done && !cur.loading) store?.download(cur.id, 4)
+        var n = 0
+        while (!cur.done && n < 60) { delay(500); cur = store?.fileNow(cur.id) ?: cur; n++ }
+        value = cur.path?.takeIf { cur.done }
+    }
+    val frame by produceState<ImageBitmap?>(null, videoPath) { value = videoPath?.let { p -> withContext(kotlinx.coroutines.Dispatchers.IO) { videoFrame(p, 256) } } }
+    val shown = image ?: frame
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        if (image != null) Image(image, null, Modifier.matchParentSize(), contentScale = ContentScale.Fit) else MetroText(fallback, size = (size.value * 0.5f).sp, weight = FontWeight.Normal, maxLines = 1)
+        if (shown != null) Image(shown, null, Modifier.matchParentSize(), contentScale = ContentScale.Fit) else MetroText(fallback, size = (size.value * 0.5f).sp, weight = FontWeight.Normal, maxLines = 1)
     }
 }
 
@@ -147,16 +184,17 @@ internal fun TgThumb(file: TgFile?, size: Dp, fallback: String, modifier: Modifi
  */
 @Composable
 internal fun TgPanel(
-    content: TgContent, onEmoji: (String) -> Unit, onSticker: (TgSticker) -> Unit, onGif: (TgGif) -> Unit, modifier: Modifier = Modifier, maxHeight: Dp = 320.dp, tools: (@Composable () -> Unit)? = null,
+    content: TgContent, onEmoji: (String) -> Unit, onSticker: (TgSticker) -> Unit, onGif: (TgGif) -> Unit, modifier: Modifier = Modifier, maxHeight: Dp = 380.dp, tools: (@Composable () -> Unit)? = null,
 ) {
     var tab by remember { mutableIntStateOf(0) }
-    Column(modifier.fillMaxWidth().heightIn(max = maxHeight).background(LocalMetroColors.current.surface).padding(8.dp).testTag("tg:panel"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Toggle(stringResource(R.string.tg_r_emoji), tab == 0, "tg:panel:t0", Modifier.weight(1f)) { tab = 0 }
-            Toggle(stringResource(R.string.tg_r_stickers), tab == 1, "tg:panel:t1", Modifier.weight(1f)) { tab = 1 }
-            Toggle("GIF", tab == 2, "tg:panel:t2", Modifier.weight(1f)) { tab = 2 }
+    Column(modifier.fillMaxWidth().heightIn(max = maxHeight).background(LocalMetroColors.current.surface).padding(horizontal = 12.dp, vertical = 8.dp).testTag("tg:panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The tabs are the words of a pivot (the open one in the accent, with a line under it), not four boxes.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            PanelTab(stringResource(R.string.tg_r_emoji), tab == 0, "tg:panel:t0", Modifier.weight(1f)) { tab = 0 }
+            PanelTab(stringResource(R.string.tg_r_stickers), tab == 1, "tg:panel:t1", Modifier.weight(1f)) { tab = 1 }
+            PanelTab("GIF", tab == 2, "tg:panel:t2", Modifier.weight(1f)) { tab = 2 }
             // The styles, the phrases and the options of the send: one tab here, not a row of their own over the box.
-            if (tools != null) Toggle(stringResource(R.string.tg_c_tools), tab == 3, "tg:panel:t3", Modifier.weight(1f)) { tab = 3 }
+            if (tools != null) PanelTab(stringResource(R.string.tg_c_tools), tab == 3, "tg:panel:t3", Modifier.weight(1f)) { tab = 3 }
         }
         when (tab) {
             0 -> EmojiTab(content, onEmoji)
@@ -184,12 +222,14 @@ private fun EmojiTab(content: TgContent, onEmoji: (String) -> Unit) {
     MetroTextField(q, { q = it }, stringResource(R.string.tg_r_emoji_search), Modifier.testTag("tg:panel:q"))
     if (q.isBlank()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         val names = (if (rich.recentEmoji.isNotEmpty()) listOf("🕘") else emptyList()) + TgEmojiSet.groups.map { it.second.first() }
-        names.forEachIndexed { i, e -> Toggle(e, group == i, "tg:panel:g$i") { group = i } }
+        names.forEachIndexed { i, e -> PanelChip(e, group == i, "tg:panel:g$i") { group = i } }
     }
     if (q.isNotBlank() && hits.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.testTag("tg:panel:none"))
-    LazyVerticalGrid(GridCells.Adaptive(44.dp), Modifier.fillMaxWidth().heightIn(max = 190.dp).testTag("tg:panel:emoji")) {
+    LazyVerticalGrid(GridCells.Adaptive(48.dp), Modifier.fillMaxWidth().heightIn(max = 240.dp).testTag("tg:panel:emoji")) {
         items(shown) { e ->
-            MetroText(e, Modifier.metroPress(onClick = { content.rich.usedEmoji(e); onEmoji(e) }).padding(4.dp).testTag("tg:emoji"), size = 26.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center)
+            Box(Modifier.size(48.dp).metroPress(onClick = { content.rich.usedEmoji(e); onEmoji(e) }).testTag("tg:emoji"), contentAlignment = Alignment.Center) {
+                MetroText(e, size = 30.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center)
+            }
         }
     }
 }
@@ -217,24 +257,25 @@ private fun StickerTab(content: TgContent, onSticker: (TgSticker) -> Unit) {
         }
     }
     MetroTextField(q, { q = it; which = -2 }, stringResource(R.string.tg_r_sticker_search), Modifier.testTag("tg:panel:q"))
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (q.isBlank()) {
-            Toggle("🕘", which == -2, "tg:panel:recent") { which = -2 }
-            Toggle("★", which == -1, "tg:panel:fav") { which = -1 }
+            PanelChip("🕘", which == -2, "tg:panel:recent") { which = -2 }
+            PanelChip("★", which == -1, "tg:panel:fav") { which = -1 }
         }
-        sets.forEachIndexed { i, s -> Toggle(s.cover?.emoji?.ifEmpty { null } ?: s.title.take(6), which == i, "tg:panel:set") { which = i } }
+        // Each set shows its own first sticker, so that they can be told apart.
+        sets.forEachIndexed { i, s -> PanelChip(null, which == i, "tg:panel:set", { s.cover?.let { c -> TgThumb(c.thumb ?: c.file, 36.dp, c.emoji.ifEmpty { s.title.take(2) }) } ?: MetroText(s.title.take(3), size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1) }) { which = i } }
     }
     val set = sets.getOrNull(which)
     if (set != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        MetroText(set.title, Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1)
+        MetroText(set.title, Modifier.weight(1f), size = 18.sp, weight = FontWeight.SemiBold, maxLines = 1)
         MetroButton(stringResource(if (set.installed) R.string.tg_r_set_remove else R.string.tg_r_set_add), Modifier.testTag("tg:panel:install")) {
             scope.launch { if (content.install(set.id, !set.installed)) tick++ }
         }
     }
     if (list.isEmpty()) PageNote(stringResource(if (which == -1 && q.isBlank()) R.string.tg_r_no_favorites else R.string.tg_no_results), Modifier.testTag("tg:panel:none"))
-    LazyVerticalGrid(GridCells.Adaptive(72.dp), Modifier.fillMaxWidth().heightIn(max = 190.dp).testTag("tg:panel:stickers")) {
+    LazyVerticalGrid(GridCells.Adaptive(84.dp), Modifier.fillMaxWidth().heightIn(max = 240.dp).testTag("tg:panel:stickers")) {
         items(list, key = { it.id }) { s ->
-            Box(Modifier.metroPress(onClick = { onSticker(s) }, onLongClick = { held = s }).padding(2.dp).testTag("tg:sticker:item")) { TgThumb(s.thumb ?: s.file, 68.dp, s.emoji.ifEmpty { "🙂" }) }
+            Box(Modifier.metroPress(onClick = { onSticker(s) }, onLongClick = { held = s }).padding(4.dp).testTag("tg:sticker:item"), contentAlignment = Alignment.Center) { TgThumb(s.thumb ?: s.file, 76.dp, s.emoji.ifEmpty { "🙂" }) }
         }
     }
     held?.let { s ->
@@ -283,11 +324,14 @@ private fun GifTab(content: TgContent, onGif: (TgGif) -> Unit) {
         value = if (q.isBlank()) saved else { delay(400); content.searchGifs(q) }
     }
     MetroTextField(q, { q = it }, stringResource(R.string.tg_r_gif_search), Modifier.testTag("tg:panel:q"))
-    PageNote(stringResource(if (q.isBlank()) R.string.tg_r_gif_saved else R.string.tg_r_gif_found), Modifier.testTag("tg:panel:gifnote"))
+    MetroText(stringResource(if (q.isBlank()) R.string.tg_r_gif_saved else R.string.tg_r_gif_found), Modifier.testTag("tg:panel:gifnote"), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
     if (list.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.testTag("tg:panel:none"))
-    LazyVerticalGrid(GridCells.Adaptive(96.dp), Modifier.fillMaxWidth().heightIn(max = 170.dp).testTag("tg:panel:gifs")) {
+    // Two columns of wide tiles, each with the shape of its GIF, so that they can be seen.
+    LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxWidth().heightIn(max = 240.dp).testTag("tg:panel:gifs"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         items(list) { g ->
-            Box(Modifier.metroPress(onClick = { onGif(g) }, onLongClick = { held = g }).padding(2.dp).testTag("tg:gif:item")) { TgThumb(g.thumb, 92.dp, "GIF") }
+            Box(Modifier.fillMaxWidth().aspectRatio(if (g.w > 0 && g.h > 0) (g.w.toFloat() / g.h).coerceIn(0.6f, 2.2f) else 1.5f).background(Color.Black.copy(alpha = 0.18f)).metroPress(onClick = { onGif(g) }, onLongClick = { held = g }).testTag("tg:gif:item"), contentAlignment = Alignment.Center) {
+                TgThumb(g.thumb, 180.dp, "GIF", Modifier.matchParentSize(), video = g.file)
+            }
         }
     }
     held?.let { g ->

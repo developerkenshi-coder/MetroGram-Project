@@ -122,13 +122,43 @@ class TgOrganizeScreenTest {
         start()
         chat(chatOf(1, "Ada").apply { positions += TdApi.ChatPosition(TdApi.ChatListFolder(3), 1, false, null) }); chat(chatOf(2, "Bob"))
         push(TdApi.UpdateChatFolders(arrayOf(folder(3, "Work"), folder(4, "Home")), 0, false))
-        // Moving "Work" one place to the right: the order sent to Telegram is Home, Work with the list of all chats first.
-        longTag("tg:filter:f3"); click("tg:folmenu:right")
+        // Moving "Work" one place to the right: the order sent to Telegram is Home, Work, and the list of all chats keeps its place (only Premium may move it).
+        longTag("tg:filter:f3"); assertFalse(exists("tg:folmenu:left")); click("tg:folmenu:right")
         val order = last<TdApi.ReorderChatFolders>()!!
         assertEquals(listOf(4, 3), order.chatFolderIds.toList())
+        assertEquals(0, order.mainChatListPosition)
         // Making it the favorite is kept on this phone and it is the one shown when the list is composed again.
         longTag("tg:filter:f3"); click("tg:folmenu:fav")
         assertEquals(3, local.data.value.favoriteFolder)
+    }
+
+    @Test
+    fun theListOfChatsOffersToMakeChangeShareAndDeleteAFolder() {
+        start()
+        chat(chatOf(1, "Ada").apply { positions += TdApi.ChatPosition(TdApi.ChatListFolder(3), 1, false, null) })
+        push(TdApi.UpdateChatFolders(arrayOf(folder(3, "Work")), 0, false))
+        // A new folder from the plus of the bar: the editor opens empty.
+        click("tg:filter:new")
+        assertTrue(exists("tg:fed:name"))
+        assertFalse(exists("tg:fed:delete"))
+    }
+
+    @Test
+    fun theMenuOfAFolderChangesSharesAndDeletesIt() {
+        extra = { f -> if (f is TdApi.GetChatFolder) TdApi.ChatFolder().apply { name = TdApi.ChatFolderName(TdApi.FormattedText("Work", emptyArray()), false); includedChatIds = longArrayOf(1); excludedChatIds = LongArray(0); pinnedChatIds = LongArray(0) } else null }
+        start()
+        chat(chatOf(1, "Ada").apply { positions += TdApi.ChatPosition(TdApi.ChatListFolder(3), 1, false, null) })
+        push(TdApi.UpdateChatFolders(arrayOf(folder(3, "Work")), 0, false))
+        longTag("tg:filter:f3"); click("tg:folmenu:edit")
+        rule.waitUntil(3000) { exists("tg:fed:name") }
+        assertTrue(exists("tg:fed:delete"))
+        click("tg:fed:save")
+        rule.waitUntil(3000) { td.sent.any { it is TdApi.EditChatFolder } }
+        longTag("tg:filter:f3"); click("tg:folmenu:delete")
+        rule.waitUntil(3000) { exists("tg:fdel:yes") }
+        click("tg:fdel:yes")
+        rule.waitUntil(3000) { td.sent.any { it is TdApi.DeleteChatFolder } }
+        assertEquals(3, td.sent.filterIsInstance<TdApi.DeleteChatFolder>().single().chatFolderId)
     }
 
     @Test
@@ -252,10 +282,12 @@ class TgOrganizeScreenTest {
         push(TdApi.UpdateChatFolders(arrayOf(folder(3, "Work"), folder(4, "Home")), 0, false))
         settings(); click("tg:organize"); click("tg:org:folders")
         rule.onAllNodesWithTag("tg:fol:row").assertCountEquals(3)
+        // The line of all chats has no arrows; "Work" goes down one place.
+        rule.onAllNodesWithTag("tg:fol:down").assertCountEquals(2)
         rule.onAllNodesWithTag("tg:fol:down")[0].performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle()
         val r = last<TdApi.ReorderChatFolders>()!!
-        assertEquals(listOf(3, 4), r.chatFolderIds.toList())
-        assertEquals(1, r.mainChatListPosition)
+        assertEquals(listOf(4, 3), r.chatFolderIds.toList())
+        assertEquals(0, r.mainChatListPosition)
     }
 
     @Test

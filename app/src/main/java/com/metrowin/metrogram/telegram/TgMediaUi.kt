@@ -192,7 +192,7 @@ private fun Thumb(b: TgBubble, store: TgStore?, onView: (Long) -> Unit, onLong: 
             }
             return@Box
         }
-        TgPicture(shown, m.mini, Modifier.matchParentSize())
+        TgPicture(shown, m.mini, Modifier.matchParentSize(), video = (m as? TgMedia.Clip)?.file?.takeIf { it.done }?.path)
         if (sending) Ring(up, true, 44.dp, Color.White, { store?.delete(b.id, false) })
         else if (gate != null && !gate.done) Ring(gate, false, 44.dp, Color.White, { if (streamTap) tap() else tapFile(store, gate, true) {} })
         else if (m is TgMedia.Clip) MetroText("▶", size = if (m.kind == ClipKind.Round) 24.sp else 28.sp, weight = FontWeight.SemiBold, color = Color.White)

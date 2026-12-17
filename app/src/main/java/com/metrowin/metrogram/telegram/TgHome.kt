@@ -349,6 +349,8 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
     LaunchedEffect(folder) { store.selectFolder(folder) }
     // The favorite folder is the one shown when the person comes back to this list or to the app (the folders come after the start, so it waits for them).
     var folderMenu by remember { mutableStateOf<Int?>(null) }
+    // The folder editor from the list: (folder, step) with 0 as the folder for a new one.
+    var folderEdit by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var needFav by remember { mutableStateOf(true) }
     LaunchedEffect(folders, local.favoriteFolder, needFav) {
         if (needFav && (local.favoriteFolder == 0 || folders.items.any { it.id == local.favoriteFolder })) { folder = local.favoriteFolder; label = 0; needFav = false }
@@ -398,7 +400,7 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
         }
     }
     Column(Modifier.fillMaxSize()) {
-        if (!inArchive && q.isEmpty()) ChatFilters(folders, local.labels, TgView(folder, label), onFolderMenu = { folderMenu = it }, unread = folderUnread) { folder = it.folder; label = it.label }
+        if (!inArchive && q.isEmpty()) ChatFilters(folders, local.labels, TgView(folder, label), onFolderMenu = { folderMenu = it }, unread = folderUnread, onNew = { folderEdit = 0 to 0 }) { folder = it.folder; label = it.label }
         // Only the unread ones, or all of the list read with one call: shown when there is something unread (or the filter is on).
         if (q.isEmpty() && !searching && (unreadHere > 0 || onlyUnread)) Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             MetroText(
@@ -460,7 +462,8 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
             if (q.isEmpty()) item(key = "more") { LaunchedEffect(shown.size, loads, inArchive, folder) { if (!inArchive && folder != 0) store.loadFolder() else store.loadMore(inArchive) } }
         }
     }
-    folderMenu?.let { FolderMenu(it, store, folders, local.favoriteFolder, onRead = { scope.launch { s.lists.readList(it) } }) { folderMenu = null } }
+    folderMenu?.let { FolderMenu(it, store, folders, local.favoriteFolder, onRead = { scope.launch { s.lists.readList(it) } }, onEdit = { f, step -> folderEdit = f to step }) { folderMenu = null } }
+    folderEdit?.let { (f, step) -> FolderEditor(f, s, step) { folderEdit = null } }
     if (archiveMenu) DialogFrame({ archiveMenu = false }, title = stringResource(R.string.tg_archive)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroButton(stringResource(if (local.archiveHidden) R.string.tg_archive_show else R.string.tg_archive_hide), Modifier.fillMaxWidth().testTag("tg:archive:hide")) {
@@ -474,13 +477,16 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
     }
 }
 
+/** A size of the list of chats, bigger than the rest of the text and following the text size chosen in the look settings. */
+internal fun listSp(base: Int) = (base * TgLook.textScale / 100f).sp
+
 /** The Saved messages: always the first line, with the last thing kept there when the chat is known. */
 @Composable
 private fun SavedRow(row: TgChatRow?, modifier: Modifier) {
     Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             MetroText(stringResource(R.string.tg_c_saved), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
-            MetroText(row?.let { lineOf(it.preview.kind, it.preview.text) } ?: stringResource(R.string.tg_c_saved_note), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
+            MetroText(row?.let { lineOf(it.preview.kind, it.preview.text) } ?: stringResource(R.string.tg_c_saved_note), size = listSp(16), weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
         }
     }
 }
@@ -499,7 +505,7 @@ private fun ArchiveRow(unread: Int, count: Int, modifier: Modifier) {
     Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             MetroText(stringResource(R.string.tg_archive), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
-            MetroText(stringResource(R.string.tg_archive_count, count), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
+            MetroText(stringResource(R.string.tg_archive_count, count), size = listSp(16), weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
         }
         if (unread > 0) Badge(unread)
     }
@@ -507,8 +513,8 @@ private fun ArchiveRow(unread: Int, count: Int, modifier: Modifier) {
 
 @Composable
 internal fun Badge(n: Int) {
-    Box(Modifier.heightIn(min = 22.dp).widthIn(min = 22.dp).clip(CircleShape).background(LocalAccent.current).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-        MetroText(if (n > 999) "999+" else n.toString(), size = 13.sp, weight = FontWeight.SemiBold, color = onAccent(), maxLines = 1)
+    Box(Modifier.heightIn(min = 26.dp).widthIn(min = 26.dp).clip(CircleShape).background(LocalAccent.current).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+        MetroText(if (n > 999) "999+" else n.toString(), size = listSp(15), weight = FontWeight.SemiBold, color = onAccent(), maxLines = 1)
     }
 }
 
@@ -535,29 +541,29 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
     val autoDeleteDesc = stringResource(R.string.tg_l11_autodelete_desc)
     val reactionDesc = stringResource(R.string.tg_l11_reaction_desc)
     Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        TgAvatar(row.title, 48.dp, face = row.face)
+        TgAvatar(row.title, 56.dp, face = row.face)
         Box(Modifier.size(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (row.kind == TgChatKind.Private) MarkIcon(Mark.Person, 16.dp, Modifier.padding(end = 4.dp), colors.subtle)
-                else if (row.kind == TgChatKind.Secret) MarkIcon(Mark.Lock, 16.dp, Modifier.padding(end = 4.dp).semantics { contentDescription = secretDescription }.testTag("tg:lockicon"), accent)
-                MetroText(row.title, Modifier.weight(1f, fill = false), size = 22.sp, weight = if (row.unread > 0) FontWeight.SemiBold else FontWeight.Light, maxLines = 1)
-                kind?.let { MetroText(it, Modifier.padding(start = 6.dp).testTag("tg:kind"), size = 12.sp, weight = FontWeight.SemiBold, color = accent, maxLines = 1) }
-                labels.take(2).forEach { l -> MetroText("#" + l.name, Modifier.padding(start = 6.dp).testTag("tg:rowlabel"), size = 12.sp, weight = FontWeight.SemiBold, color = labelColor(l.color), maxLines = 1) }
+                if (row.kind == TgChatKind.Private) MarkIcon(Mark.Person, 18.dp, Modifier.padding(end = 4.dp), colors.subtle)
+                else if (row.kind == TgChatKind.Secret) MarkIcon(Mark.Lock, 18.dp, Modifier.padding(end = 4.dp).semantics { contentDescription = secretDescription }.testTag("tg:lockicon"), accent)
+                MetroText(row.title, Modifier.weight(1f, fill = false), size = listSp(24), weight = if (row.unread > 0) FontWeight.SemiBold else FontWeight.Light, maxLines = 1)
+                kind?.let { MetroText(it, Modifier.padding(start = 6.dp).testTag("tg:kind"), size = listSp(14), weight = FontWeight.SemiBold, color = accent, maxLines = 1) }
+                labels.take(2).forEach { l -> MetroText("#" + l.name, Modifier.padding(start = 6.dp).testTag("tg:rowlabel"), size = listSp(14), weight = FontWeight.SemiBold, color = labelColor(l.color), maxLines = 1) }
             }
             // The privacy screen blurs the last words of a chat in the list (what is typed now, or being written, is not a message).
-            MetroText(line.first, Modifier.covered(TgSafe.privacy && !line.second, stringResource(R.string.tg_l8_priv_line)), size = 14.sp, weight = FontWeight.Normal, color = if (line.second) accent else colors.subtle, maxLines = 1)
+            MetroText(line.first, Modifier.covered(TgSafe.privacy && !line.second, stringResource(R.string.tg_l8_priv_line)), size = listSp(17), weight = FontWeight.Normal, color = if (line.second) accent else colors.subtle, maxLines = 2)
         }
         Column(horizontalAlignment = Alignment.End) {
-            if (row.date > 0) MetroText(whenText(row.date * 1000L), size = 12.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 1)
+            if (row.date > 0) MetroText(whenText(row.date * 1000L), size = listSp(14), weight = FontWeight.Normal, color = colors.subtle, maxLines = 1)
             Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (row.muted) MarkIcon(Mark.Moon, 14.dp, Modifier.semantics { contentDescription = muted }, colors.subtle)
-                if (row.pinned) MarkIcon(Mark.Pin, 14.dp, Modifier.semantics { contentDescription = pinned }, colors.subtle)
-                if (row.autoDelete > 0) MetroText("⏱", Modifier.semantics { contentDescription = autoDeleteDesc }.testTag("tg:autodelete"), size = 12.sp, weight = FontWeight.Normal, color = colors.subtle)
-                if (row.mentions > 0) MetroText("@", Modifier.testTag("tg:mention"), size = 16.sp, weight = FontWeight.SemiBold, color = accent)
-                if (row.reactions > 0) MetroText("♥", Modifier.semantics { contentDescription = reactionDesc }.testTag("tg:reactionmark"), size = 16.sp, weight = FontWeight.SemiBold, color = accent)
+                if (row.muted) MarkIcon(Mark.Moon, 18.dp, Modifier.semantics { contentDescription = muted }, colors.subtle)
+                if (row.pinned) MarkIcon(Mark.Pin, 18.dp, Modifier.semantics { contentDescription = pinned }, colors.subtle)
+                if (row.autoDelete > 0) MetroText("⏱", Modifier.semantics { contentDescription = autoDeleteDesc }.testTag("tg:autodelete"), size = listSp(14), weight = FontWeight.Normal, color = colors.subtle)
+                if (row.mentions > 0) MetroText("@", Modifier.testTag("tg:mention"), size = listSp(20), weight = FontWeight.SemiBold, color = accent)
+                if (row.reactions > 0) MetroText("♥", Modifier.semantics { contentDescription = reactionDesc }.testTag("tg:reactionmark"), size = listSp(20), weight = FontWeight.SemiBold, color = accent)
                 if (row.unread > 0) Badge(row.unread)
-                else if (row.markedUnread) MetroText("●", Modifier.semantics { contentDescription = markedUnread }.testTag("tg:markedunread"), size = 16.sp, weight = FontWeight.SemiBold, color = accent)
+                else if (row.markedUnread) MetroText("●", Modifier.semantics { contentDescription = markedUnread }.testTag("tg:markedunread"), size = listSp(20), weight = FontWeight.SemiBold, color = accent)
             }
         }
     }

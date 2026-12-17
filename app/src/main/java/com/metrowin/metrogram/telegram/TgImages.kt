@@ -51,7 +51,25 @@ internal object TgBitmaps {
         return bmp
     }
 
+    fun cached(key: String): ImageBitmap? = cache.get(key)
+    fun keep(key: String, b: ImageBitmap) { cache.put(key, b) }
+
     fun bytes(data: ByteArray): ImageBitmap? = BitmapFactory.decodeByteArray(data, 0, data.size)?.asImageBitmap()
+}
+
+/** The first picture of a video file (a GIF of Telegram is a short video): for the one whose own thumbnail is missing or cannot be read. Null when the file says nothing. */
+internal fun videoFrame(path: String, max: Int): ImageBitmap? {
+    val key = "$path#frame$max"
+    TgBitmaps.cached(key)?.let { return it }
+    val r = android.media.MediaMetadataRetriever()
+    return try {
+        r.setDataSource(path)
+        val raw = r.getFrameAtTime(0, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: return null
+        val k = max.toFloat() / maxOf(raw.width, raw.height)
+        val bmp = (if (k < 1f) android.graphics.Bitmap.createScaledBitmap(raw, (raw.width * k).toInt().coerceAtLeast(1), (raw.height * k).toInt().coerceAtLeast(1), true) else raw).asImageBitmap()
+        TgBitmaps.keep(key, bmp)
+        bmp
+    } catch (_: Exception) { null } finally { runCatching { r.release() } }
 }
 
 /** The picture in [path] (null while it is read, or when there is none). */
@@ -69,11 +87,13 @@ internal fun rememberMini(data: ByteArray?): ImageBitmap? = remember(data) { dat
 
 /** A picture that is the tiny preview first and the file when it is down, filling its box. */
 @Composable
-internal fun TgPicture(file: TgFile?, mini: ByteArray?, modifier: Modifier = Modifier, max: Int = 640, scale: ContentScale = ContentScale.Crop, tag: String? = null) {
+internal fun TgPicture(file: TgFile?, mini: ByteArray?, modifier: Modifier = Modifier, max: Int = 640, scale: ContentScale = ContentScale.Crop, tag: String? = null, video: String? = null) {
     val blur = rememberMini(mini)
     val image = rememberFileImage(file?.path?.takeIf { file.done }, max)
+    // The video itself gives the picture when its thumbnail is not there or is of a kind that cannot be drawn (a GIF is sometimes only a short video).
+    val frame by produceState<ImageBitmap?>(null, video, image == null) { value = if (video != null && image == null) withContext(Dispatchers.IO) { videoFrame(video, max) } else null }
     Box(modifier) {
-        (image ?: blur)?.let { Image(it, null, Modifier.matchParentSize(), contentScale = scale, alignment = Alignment.Center) }
+        (image ?: frame ?: blur)?.let { Image(it, null, Modifier.matchParentSize(), contentScale = scale, alignment = Alignment.Center) }
     }
 }
 

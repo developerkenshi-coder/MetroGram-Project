@@ -62,20 +62,21 @@ internal fun ChatPicker(title: String, rows: List<TgChatRow>, start: List<Long>,
 
 /** Makes ([id] 0) or changes a folder of the account: its name, the chats and kinds of chat it holds, and what it leaves out; it can also be shared or taken away from here. */
 @Composable
-internal fun FolderEditor(id: Int, s: TgSession, onClose: () -> Unit) {
+internal fun FolderEditor(id: Int, s: TgSession, start: Int = 0, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     var draft by remember { mutableStateOf<TgFolderDraft?>(if (id == 0) TgFolderDraft() else null) }
     LaunchedEffect(id) { if (id != 0) draft = s.folders.load(id) }
     // 0: nothing open; 1: the chats of the folder; 2: the chats left out; 3: the links; 4: taking it away.
-    var open by remember { mutableIntStateOf(0) }
+    var open by remember { mutableIntStateOf(start) }
     val all by s.store.main.collectAsState()
     val d = draft
     if (d == null) { DialogFrame(onClose, title = stringResource(R.string.tg_o_folders)) { PageNote(stringResource(R.string.tg_l20_loading)) }; return }
     when (open) {
         1 -> { ChatPicker(stringResource(R.string.tg_l20_pick_in), all.filter { it.id !in d.excluded }, d.included, "tg:fed:in", { draft = d.copy(included = it, pinned = d.pinned.filter { p -> p in it }) }) { open = 0 }; return }
         2 -> { ChatPicker(stringResource(R.string.tg_l20_pick_out), all.filter { it.id !in d.included }, d.excluded, "tg:fed:out", { draft = d.copy(excluded = it) }) { open = 0 }; return }
-        3 -> { FolderShareDialog(id, d, s) { open = 0 }; return }
-        4 -> { FolderDeleteDialog(id, d.name, s, onDone = onClose) { open = 0 }; return }
+        // Opened on the step from the menu of the folder: leaving that step closes the editor too.
+        3 -> { if (d.canShare) { FolderShareDialog(id, d, s) { if (start == 3) onClose() else open = 0 }; return } else open = 0 }
+        4 -> { FolderDeleteDialog(id, d.name, s, onDone = onClose) { if (start == 4) onClose() else open = 0 }; return }
     }
     DialogFrame(onClose, title = stringResource(if (id == 0) R.string.tg_l20_new else R.string.tg_l20_edit)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
