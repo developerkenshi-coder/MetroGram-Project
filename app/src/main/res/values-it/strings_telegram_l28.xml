@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_l28_search">Cerca nelle impostazioni</string>
+    <string name="tg_l28_none">Niente trovato. Prova un’altra parola.</string>
+    <string name="tg_l28_here">Impostazioni</string>
+    <string name="tg_l28_kw_ghost">invisibile nascosto spunta letto lettura visto ascoltato fantasma</string>
+    <string name="tg_l28_kw_panic">emergenza cancella nascondi chat panico</string>
+    <string name="tg_l28_kw_auto">scaricamento automatico wifi dati foto video file</string>
+    <string name="tg_l28_kw_theme">scuro chiaro notte accento colore tema</string>
+    <string name="tg_l28_kw_lock">pin password codice impronta volto biometria blocco</string>
+    <string name="tg_l28_kw_text">carattere dimensione grande piccolo ingrandire zoom</string>
+    <string name="tg_l28_kw_proxy">vpn mtproto socks connessione bloccato</string>
+    <string name="tg_l28_kw_notify">suono vibrazione silenzio mute batteria sfondo</string>
+</resources>

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -159,6 +160,38 @@ class TgOrganizeScreenTest {
         click("tg:fdel:yes")
         rule.waitUntil(3000) { td.sent.any { it is TdApi.DeleteChatFolder } }
         assertEquals(3, td.sent.filterIsInstance<TdApi.DeleteChatFolder>().single().chatFolderId)
+    }
+
+    @Test
+    fun theSettingsAreSearchedByNameOrByAnotherWordAndAHitOpensItsPage() {
+        start(); settings()
+        // The ghost mode is on the front page and works from there.
+        assertFalse(TgSafe.ghost)
+        rule.onNodeWithTag("tg:ghost:on").performScrollTo().performClick(); rule.waitForIdle()
+        assertTrue(TgSafe.ghost)
+        // A word that only names it ("invisible") finds it, with the page it is on.
+        type("tg:setsearch", "invisible")
+        rule.onAllNodesWithTag("tg:setsearch:hit").assertCountEquals(2)
+        // Nothing found says so.
+        type("tg:setsearch", "zzzqq")
+        rule.onNodeWithTag("tg:setsearch:none").assertIsDisplayed()
+        // A hit on a page opens it.
+        type("tg:setsearch", "proxy")
+        rule.onAllNodesWithTag("tg:setsearch:hit")[0].performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle()
+        rule.onNodeWithTag("tg:prx:title").assertExists()
+        TgSafe.chooseGhost(context, false)
+    }
+
+    @Test
+    fun theSearchOfTheSettingsIgnoresAccentsAndNeedsEveryWord() {
+        fun t(label: String, page: String, keys: String = "") = TgSettingText(TgSetting(0, 0, null), label, page, keys)
+        val all = listOf(t("Modalità fantasma", "Sicurezza"), t("Blocco dell’app", "Sicurezza e privacy", "pin impronta"), t("Suoni nella chat", "Aspetto"))
+        assertEquals(listOf("Modalità fantasma"), matchSettings("modalita", all).map { it.label })
+        assertEquals(listOf("Blocco dell’app"), matchSettings("impronta blocco", all).map { it.label })
+        assertEquals(2, matchSettings("sicurezza", all).size)
+        assertTrue(matchSettings("  ", all).isEmpty())
+        // The ones that start with the word come first.
+        assertEquals("Suoni nella chat", matchSettings("suoni", all).first().label)
     }
 
     @Test
