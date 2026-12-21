@@ -37,16 +37,16 @@ class TgMediaTest {
         assertEquals(4, pickPic(sizes, 5000)?.file?.id)
         assertNull(pickPic(emptyList(), 320))
         val p = TgMedia.Photo(sizes, null, 1280, 960)
-        assertEquals(2, p.shown()?.file?.id)
+        assertEquals(3, p.shown()?.file?.id)
         assertEquals(4, p.full()?.file?.id)
     }
 
     @Test fun aPictureAlreadyOnThePhoneIsShownEvenWhenItIsNotTheSizeOfTheBubble() {
-        // A photo just sent: only the size made here is on the phone, the 320 one is not (it must not read as "to download").
-        val sizes = listOf(TgPic(f(1), 90, 90), TgPic(f(2), 320, 240), TgPic(f(4, done = true), 1280, 960))
+        // A photo just sent: only the size made here is on the phone, the 800 one is not (it must not read as "to download").
+        val sizes = listOf(TgPic(f(1), 90, 90), TgPic(f(2), 800, 600), TgPic(f(4, done = true), 1280, 960))
         assertEquals(4, TgMedia.Photo(sizes, null, 1280, 960).shown()?.file?.id)
         // The size of the bubble wins when it is there too.
-        assertEquals(2, TgMedia.Photo(listOf(TgPic(f(2, done = true), 320, 240), TgPic(f(4, done = true), 1280, 960)), null, 1280, 960).shown()?.file?.id)
+        assertEquals(2, TgMedia.Photo(listOf(TgPic(f(2, done = true), 800, 600), TgPic(f(4, done = true), 1280, 960)), null, 1280, 960).shown()?.file?.id)
     }
 
     @Test fun aTapStartsStopsOrOpens() {
@@ -59,7 +59,7 @@ class TgMediaTest {
         assertEquals(0f, TgFile(1, 0, null, false, true, 50, false, 0).progress, 0f)
     }
 
-    private val small = TgMedia.Photo(listOf(pic(1, 320, 240), pic(2, 1280, 960)), null, 1280, 960)
+    private val small = TgMedia.Photo(listOf(pic(1, 800, 600), pic(2, 1280, 960)), null, 1280, 960)
 
     @Test fun nothingComesDownByItselfByDefaultAndWifiMeansWifi() {
         assertTrue(autoFiles(small, TgAuto.Tap, true).isEmpty())
@@ -70,7 +70,7 @@ class TgMediaTest {
     }
 
     @Test fun bigThingsStayForATouchAndTheSmallOnesOfEveryKindComeWhenAllowed() {
-        val big = TgMedia.Photo(listOf(TgPic(f(1, 11L shl 20), 320, 240)), null, 320, 240)
+        val big = TgMedia.Photo(listOf(TgPic(f(1, 11L shl 20), 800, 600)), null, 800, 600)
         assertTrue(autoFiles(big, TgAuto.Always, true).isEmpty())
         val video = TgMedia.Clip(ClipKind.Video, f(5, 20L shl 20), null, null, 3, 10, 10, "v.mp4")
         assertEquals(listOf(5), autoFiles(video, TgAuto.Always, true).map { it.id })

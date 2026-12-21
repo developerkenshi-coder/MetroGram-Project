@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import android.content.Intent
 import android.content.Context
 import android.widget.Toast
@@ -714,7 +716,7 @@ private fun ThreadTitle(title: String, secret: Boolean, typing: String?, face: T
                 }
                 MetroText(title.lowercase(currentLocale()), size = 36.sp, maxLines = 1, modifier = Modifier.testTag("tg:title"))
             }
-            typing?.let { MetroText(it, size = 13.sp, weight = FontWeight.Normal, color = LocalAccent.current, maxLines = 1, modifier = Modifier.testTag("tg:typing")) }
+            typing?.let { MetroText(it, size = 13.sp, weight = FontWeight.Normal, color = LocalAccent.current, maxLines = 1, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("tg:typing")) }
         }
     }
 }

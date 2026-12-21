@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.layout.heightIn
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.background
@@ -71,7 +72,7 @@ internal fun TgMediaHubPage(onRoute: (TgRoute) -> Unit) {
 @Composable
 private fun Chip(text: String, tag: String, on: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.border(2.dp, if (on) LocalAccent.current else LocalMetroColors.current.subtle).background(if (on) LocalAccent.current else Color.Transparent).metroPress(onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp).testTag(tag),
+        modifier.heightIn(min = 48.dp).border(2.dp, if (on) LocalAccent.current else LocalMetroColors.current.subtle).background(if (on) LocalAccent.current else Color.Transparent).metroPress(onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) { MetroText(text, size = 13.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else LocalMetroColors.current.foreground, maxLines = 1) }
 }
@@ -91,7 +92,7 @@ internal fun TgRulesPage(s: TgSession) {
     AccountPage(R.string.tg_m_rules, "tg:rules") {
         PageNote(stringResource(R.string.tg_m_rules_note))
         TgNet.entries.forEach { net ->
-            MetroText(netName(net), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp))
+            MetroText(if (net == s.store.net()) stringResource(R.string.tg_m_now, netName(net)) else netName(net), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp))
             TgChatClass.entries.forEach { chat ->
                 MetroText(
                     stringResource(when (chat) { TgChatClass.Private -> R.string.tg_m_chat_private; TgChatClass.Group -> R.string.tg_m_chat_group; TgChatClass.Channel -> R.string.tg_m_chat_channel }),

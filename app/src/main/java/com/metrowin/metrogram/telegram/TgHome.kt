@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.widget.Toast
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
@@ -520,7 +521,8 @@ private fun ArchiveRow(unread: Int, count: Int, modifier: Modifier) {
 
 @Composable
 internal fun Badge(n: Int) {
-    Box(Modifier.heightIn(min = 26.dp).widthIn(min = 26.dp).clip(CircleShape).background(LocalAccent.current).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+    val spoken = pluralStringResource(R.plurals.tg_a11y_unread, n, n)
+    Box(Modifier.clearAndSetSemantics { contentDescription = spoken }.heightIn(min = 26.dp).widthIn(min = 26.dp).clip(CircleShape).background(LocalAccent.current).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
         MetroText(if (n > 999) "999+" else n.toString(), size = listSp(15), weight = FontWeight.SemiBold, color = onAccent(), maxLines = 1)
     }
 }

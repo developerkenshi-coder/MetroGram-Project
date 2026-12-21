@@ -51,7 +51,7 @@ fun photoContent(p: TdApi.Photo, caption: String = "") = TdApi.MessagePhoto(p, n
 
 /** A photo message with a small file [small] (320 pixels) and a big one [big]. */
 fun photoMsg(id: Long, chat: Long, small: Int = 11, big: Int = 12, album: Long = 0, outgoing: Boolean = false, caption: String = "") =
-    media(id, chat, photoContent(photo(size("m", tdFile(small, 20_000), 320, 240), size("x", tdFile(big, 900_000), 1280, 960)), caption), outgoing, album)
+    media(id, chat, photoContent(photo(size("x", tdFile(small, 20_000), 800, 600), size("x", tdFile(big, 900_000), 1280, 960)), caption), outgoing, album)
 
 fun videoContent(file: TdApi.File, thumb: TdApi.File? = null, duration: Int = 12) =
     TdApi.MessageVideo(TdApi.Video(duration, 640, 480, "clip.mp4", "video/mp4", false, true, TdApi.Minithumbnail(4, 4, byteArrayOf(9)), thumb?.let { TdApi.Thumbnail(TdApi.ThumbnailFormatJpeg(), 320, 240, it) }, file), emptyArray(), emptyArray(), null, 0, ft(""), false, false, false)

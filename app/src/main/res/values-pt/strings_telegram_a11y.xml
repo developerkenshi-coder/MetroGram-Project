@@ -2,4 +2,10 @@
 <resources>
     <string name="tg_a11y_close">Fechar</string>
     <string name="tg_a11y_remove">Remover</string>
+    <string name="tg_m_now">%s (em uso agora)</string>
+    <plurals name="tg_a11y_unread">
+        <item quantity="one">%d mensagem não lida</item>
+        <item quantity="many">%d mensagens não lidas</item>
+        <item quantity="other">%d mensagens não lidas</item>
+    </plurals>
 </resources>

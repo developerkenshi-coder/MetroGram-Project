@@ -144,13 +144,13 @@ fun pickPic(sizes: List<TgPic>, want: Int): TgPic? = sizes.firstOrNull { maxOf(i
 /** The picture the full screen viewer wants: the biggest. */
 fun TgMedia.Photo.full(): TgPic? = sizes.lastOrNull()
 
-/** The picture of a bubble: about 320 pixels wide, so a download of the preview is small. */
+/** The picture of a bubble: about 800 pixels on its long side (the "x" size of Telegram): sharp across a bubble, still far lighter than the original. */
 fun TgMedia.Photo.shown(): TgPic? {
-    val want = pickPic(sizes, 320)
+    val want = pickPic(sizes, 800)
     if (want == null || want.file.done) return want
     // A picture that is already on the phone (one just sent: only the sizes made here are) is drawn at once, whatever its size, and is not "to download".
     val here = sizes.filter { it.file.done }
-    return here.firstOrNull { maxOf(it.w, it.h) >= 320 } ?: here.lastOrNull() ?: want
+    return here.firstOrNull { maxOf(it.w, it.h) >= 800 } ?: here.lastOrNull() ?: want
 }
 
 /** What a tap on a file does: start the download, stop it, or open it. */
