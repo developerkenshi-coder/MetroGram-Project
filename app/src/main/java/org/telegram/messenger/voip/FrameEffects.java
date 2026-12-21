@@ -92,20 +92,19 @@ public final class FrameEffects {
             cover.retain();
             return new VideoFrame(cover, 0, at);
         }
-        if (frozen) {
-            // A copy: keeping the texture of the camera would stop the camera.
-            if (held == null) held = new VideoFrame(buffer.toI420(), frame.getRotation(), at);
+        if (frozen && held != null) {
             held.getBuffer().retain();
             return new VideoFrame(held.getBuffer(), held.getRotation(), at);
         }
-        drop();
-        int z = zoom;
-        if (z <= 1) {
-            frame.retain();
-            return frame;
-        }
-        int w = buffer.getWidth(), h = buffer.getHeight(), cw = w / z, ch = h / z;
-        return new VideoFrame(buffer.cropAndScale((w - cw) / 2, (h - ch) / 2, cw, ch, w, h), frame.getRotation(), at);
+        if (!frozen) drop();
+        int z = zoom, w = buffer.getWidth(), h = buffer.getHeight(), cw = w / z, ch = h / z;
+        if (z <= 1) buffer.retain();
+        else buffer = buffer.cropAndScale((w - cw) / 2, (h - ch) / 2, cw, ch, w, h);
+        VideoFrame out = new VideoFrame(buffer, frame.getRotation(), at);
+        if (!frozen) return out;
+        // A copy of what was being sent: keeping the texture of the camera would stop the camera.
+        held = new VideoFrame(buffer.toI420(), frame.getRotation(), at);
+        return out;
     }
 
     private static byte[] jpeg(VideoFrame.Buffer buffer) {
