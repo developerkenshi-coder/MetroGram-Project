@@ -1,5 +1,9 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -120,7 +124,7 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp)) {
                 MetroText(stringResource(if (adding) R.string.tg_g_add_members else R.string.tg_g_members).lowercase(), size = 36.sp, modifier = Modifier.testTag("tg:members:title"))
                 NoticeLine(s.store)
-                if (!adding) MetroTextField(query, { query = it }, stringResource(R.string.tg_g_search_members), Modifier.padding(vertical = 6.dp).testTag("tg:members:search"))
+                if (!adding) MetroTextField(query, { query = it }, stringResource(R.string.tg_g_search_members), Modifier.padding(vertical = 6.dp).testTag("tg:members:search"), action = ImeAction.Search)
                 // Who to list: only a supergroup or channel can be asked by kind (a small group comes whole); the banned and the restricted are for who may restrict.
                 if (!adding && big) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TgMemberFilter.entries.filter { (it != TgMemberFilter.Restricted && it != TgMemberFilter.Banned) || rights.canRestrict }.forEach { k ->
@@ -265,10 +269,10 @@ internal fun TgCreatePage(s: TgSession, onDone: (Long) -> Unit, onMine: () -> Un
                     Box(Modifier.weight(1f)) { ChoiceBox(stringResource(R.string.tg_g_kind_group), !channel, "tg:create:group") { channel = false } }
                     Box(Modifier.weight(1f)) { ChoiceBox(stringResource(R.string.tg_g_kind_channel), channel, "tg:create:channel") { channel = true } }
                 }
-                MetroTextField(title, { title = it.take(TgInfo.MAX_TITLE) }, stringResource(R.string.tg_g_name_hint), Modifier.testTag("tg:create:name"))
+                MetroTextField(title, { title = it.take(TgInfo.MAX_TITLE) }, stringResource(R.string.tg_g_name_hint), Modifier.testTag("tg:create:name"), capital = KeyboardCapitalization.Words)
                 if (channel) {
-                    MetroTextField(about, { about = it.take(TgInfo.MAX_DESCRIPTION) }, stringResource(R.string.tg_g_about_hint), Modifier.testTag("tg:create:about"))
-                    MetroTextField(username, { username = it.filter { c -> c.isLetterOrDigit() || c == '_' }.take(32); taken = false }, stringResource(R.string.tg_g_username_hint), Modifier.testTag("tg:create:username"))
+                    MetroTextField(about, { about = it.take(TgInfo.MAX_DESCRIPTION) }, stringResource(R.string.tg_g_about_hint), Modifier.testTag("tg:create:about"), capital = KeyboardCapitalization.Sentences)
+                    MetroTextField(username, { username = it.filter { c -> c.isLetterOrDigit() || c == '_' }.take(32); taken = false }, stringResource(R.string.tg_g_username_hint), Modifier.testTag("tg:create:username"), plain = true)
                     PageNote(stringResource(R.string.tg_g_username_note))
                     if (taken) ErrorText(stringResource(R.string.tg_err_badlink), "tg:create:taken")
                 } else PageNote(stringResource(R.string.tg_g_pick_note))
@@ -299,7 +303,7 @@ private fun ChoiceBox(text: String, on: Boolean, tag: String, onClick: () -> Uni
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
     Box(
-        Modifier.fillMaxWidth().metroPress(onClick = onClick).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).padding(vertical = 10.dp).testTag(tag),
+        Modifier.fillMaxWidth().semantics { selected = on }.metroPress(onClick = onClick).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).padding(vertical = 10.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) { MetroText(text, size = 16.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink) }
 }
@@ -473,7 +477,7 @@ internal fun TgTopicsPage(chatId: Long, s: TgSession, onPick: (Long) -> Unit, on
         var color by remember { mutableIntStateOf(TgOrganize.TOPIC_COLOR) }
         DialogFrame({ naming = null }, title = stringResource(if (id == 0) R.string.tg_o_topic_new else R.string.tg_o_topic_rename)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetroTextField(name, { name = it.take(128) }, stringResource(R.string.tg_o_topic_name), Modifier.testTag("tg:topic:name"))
+                MetroTextField(name, { name = it.take(128) }, stringResource(R.string.tg_o_topic_name), Modifier.testTag("tg:topic:name"), capital = KeyboardCapitalization.Words)
                 // The colour is for a new topic only (Telegram does not change it afterwards).
                 if (id == 0) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TgOrganize.TOPIC_COLORS.forEach { c -> Box(Modifier.weight(1f).height(36.dp).background(Color(0xFF000000.toInt() or c)).border(if (c == color) 3.dp else 0.dp, LocalMetroColors.current.foreground).metroPress(onClick = { color = c }).testTag("tg:topic:color:${c.toString(16)}")) }

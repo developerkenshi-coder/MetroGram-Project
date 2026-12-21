@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.clockText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,9 +74,10 @@ internal fun TgActivityPage(activity: TgActivity, nameOf: (Long) -> String, toda
                 MetroText(n.toString(), size = 16.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
             }
         }
+        val context = androidx.compose.ui.platform.LocalContext.current
         PageNote(stringResource(R.string.tg_l10_act_hours), Modifier.padding(top = 6.dp))
-        Bars(sum.hours, sum.hours.indices.map { "%02d:00".format(it) }, "tg:act:hour")
-        if (sum.peakHour >= 0) MetroText(stringResource(R.string.tg_l10_act_peak, "%02d:00".format(sum.peakHour)), Modifier.testTag("tg:act:peak"), size = 14.sp)
+        Bars(sum.hours, sum.hours.indices.map { clockText(context, it * 60) }, "tg:act:hour")
+        if (sum.peakHour >= 0) MetroText(stringResource(R.string.tg_l10_act_peak, clockText(context, sum.peakHour * 60)), Modifier.testTag("tg:act:peak"), size = 14.sp)
         MetroButton(stringResource(R.string.tg_l10_act_erase), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:act:erase"), ButtonRole.Danger) { activity.erase() }
     }
 }

@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
@@ -74,7 +76,7 @@ private fun ToolButton(label: String, description: String, tag: String, on: Bool
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
     Box(
-        Modifier.size(44.dp).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).metroPress(onClick = onClick)
+        Modifier.size(44.dp).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).semantics { selected = on }.metroPress(onClick = onClick)
             .semantics { contentDescription = description }.testTag(tag),
         contentAlignment = Alignment.Center,
     ) { style(if (on) onAccent() else ink) }
@@ -124,7 +126,7 @@ private fun <T> Choice(options: List<Pair<T, Int>>, now: T, tag: String, onPick:
         options.forEach { (v, label) ->
             val on = v == now
             Box(
-                Modifier.weight(1f).metroPress(onClick = { onPick(v) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).padding(vertical = 8.dp, horizontal = 2.dp).testTag("$tag:$v"),
+                Modifier.weight(1f).semantics { selected = on }.metroPress(onClick = { onPick(v) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).padding(vertical = 8.dp, horizontal = 2.dp).testTag("$tag:$v"),
                 contentAlignment = Alignment.Center,
             ) { MetroText(stringResource(label), size = 13.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center, maxLines = 2) }
         }
@@ -158,9 +160,9 @@ internal fun SendOptionsDialog(
 @Composable
 internal fun Stepper(text: String, tag: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        MetroButton("−", Modifier.width(56.dp).testTag("$tag:minus"), onClick = onMinus)
+        MetroButton("−", Modifier.width(56.dp).label(R.string.tg_a11y_less).testTag("$tag:minus"), onClick = onMinus)
         MetroText(text, Modifier.weight(1f).padding(horizontal = 4.dp).testTag("$tag:text"), size = 18.sp, weight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1)
-        MetroButton("+", Modifier.width(56.dp).testTag("$tag:plus"), onClick = onPlus)
+        MetroButton("+", Modifier.width(56.dp).label(R.string.tg_a11y_more).testTag("$tag:plus"), onClick = onPlus)
     }
 }
 
@@ -260,7 +262,7 @@ internal fun TemplatesDialog(start: String, fill: (String) -> String, onPick: (S
                 }
             }
             PageNote(stringResource(R.string.tg_c_tpl_help))
-            MetroTextField(draft, { draft = it.take(TgStore.MAX_TEXT) }, stringResource(R.string.tg_c_tpl_new), Modifier.testTag("tg:tpl:field"), singleLine = false)
+            MetroTextField(draft, { draft = it.take(TgStore.MAX_TEXT) }, stringResource(R.string.tg_c_tpl_new), Modifier.testTag("tg:tpl:field"), capital = KeyboardCapitalization.Sentences, singleLine = false)
             MetroButton(stringResource(R.string.tg_c_tpl_keep), Modifier.fillMaxWidth().testTag("tg:tpl:keep")) { if (book.put(draft)) { draft = ""; refresh++ } }
             MetroButton(stringResource(R.string.tg_c_done), Modifier.fillMaxWidth().testTag("tg:tpl:done"), onClick = onClose)
         }

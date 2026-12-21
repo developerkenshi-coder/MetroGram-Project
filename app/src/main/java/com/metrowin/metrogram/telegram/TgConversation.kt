@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import android.content.Intent
@@ -215,10 +216,11 @@ internal fun TgConversationPage(
     fun keep() { if (restored && inEdit == null) store.saveDraft(chatId, draft, inReply?.id ?: 0) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { keep() }
     DisposableEffect(chatId) { onDispose { keep() } }
-    BackHandler(enabled = searching || replyTo != null || editing != null || selected != null || external != null) {
+    BackHandler(enabled = searching || panel || replyTo != null || editing != null || selected != null || external != null) {
         when {
             selected != null -> selected = null
             searching -> { searching = false; query = "" }
+            panel -> panel = false
             editing != null -> { editing = null; put("") }
             external != null -> external = null
             else -> { replyTo = null; quote = null }
@@ -369,7 +371,7 @@ internal fun TgConversationPage(
             "⏰ " + stringResource(R.string.tg_c_scheduled), Modifier.padding(horizontal = 24.dp, vertical = 4.dp).metroPress(onClick = { scheduledList = true }).testTag("tg:scheduledbar"),
             size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1,
         )
-        if (searching) MetroTextField(query, { query = it }, stringResource(R.string.tg_search_in), Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("tg:insearch"))
+        if (searching) MetroTextField(query, { query = it }, stringResource(R.string.tg_search_in), Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("tg:insearch"), action = ImeAction.Search)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (searching && query.isNotBlank()) {
                 if (results.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:noresults"))
@@ -385,8 +387,8 @@ internal fun TgConversationPage(
                     bg = rememberBackground(chatId, store.local), onDouble = doubleReact,
                 )
                 Row(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (c.mentions > 0) MetroButton("@ ${c.mentions}", Modifier.testTag("tg:mentions")) { list = LIST_MENTIONS }
-                    if (c.reactions > 0) MetroButton("♥ ${c.reactions}", Modifier.testTag("tg:reactionsbtn")) { list = LIST_REACTIONS }
+                    if (c.mentions > 0) MetroButton("@ ${c.mentions}", Modifier.label(R.string.tg_a11y_mentions).testTag("tg:mentions")) { list = LIST_MENTIONS }
+                    if (c.reactions > 0) MetroButton("♥ ${c.reactions}", Modifier.label(R.string.tg_a11y_reactions).testTag("tg:reactionsbtn")) { list = LIST_REACTIONS }
                 }
             }
         }
@@ -414,9 +416,9 @@ internal fun TgConversationPage(
             if (c.botId != 0L || c.keyboard != null) {
                 val menu by produceState<Pair<String, String>?>(null, c.botId) { value = if (c.botId != 0L) content.menuApp(c.botId) else null }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (c.botId != 0L) Toggle("/", false, "tg:bot:commands") { commands = true }
+                    if (c.botId != 0L) Toggle("/", false, "tg:bot:commands", Modifier.label(R.string.tg_a11y_commands)) { commands = true }
                     menu?.let { (name, url) -> Toggle("▣ " + name.ifBlank { stringResource(R.string.tg_r_app_menu) }, false, "tg:bot:menu") { webAsk = Triple(c.title, c.botId, url) } }
-                    if (c.keyboard != null && kbHidden) Toggle("⌨", false, "tg:bot:keyboard") { kbHidden = false }
+                    if (c.keyboard != null && kbHidden) Toggle("⌨", false, "tg:bot:keyboard", Modifier.label(R.string.tg_a11y_keyboard)) { kbHidden = false }
                 }
             }
             c.keyboard?.takeIf { !kbHidden }?.let { kb -> BotKeyboard(kb, onText = { t -> store.send(t) }, onHide = { kbHidden = true }, onAsk = { b -> b.ask?.let { askBtn = it to kb.source } }) }
@@ -624,8 +626,8 @@ internal fun TgConversationPage(
                         b.sender?.let { MetroText(it, size = 12.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1) }
                         MetroText(lineOf(b.kind, b.text), size = 16.sp, weight = FontWeight.Normal, maxLines = 4)
                         if (which == LIST_PINNED && items.size > 1) Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            MetroButton("↑", Modifier.weight(1f).testTag("tg:list:up")) { scope.launch { store.movePinned(b.id, -1); listTick++ } }
-                            MetroButton("↓", Modifier.weight(1f).testTag("tg:list:down")) { scope.launch { store.movePinned(b.id, 1); listTick++ } }
+                            MetroButton("↑", Modifier.weight(1f).label(R.string.tg_a11y_up).testTag("tg:list:up")) { scope.launch { store.movePinned(b.id, -1); listTick++ } }
+                            MetroButton("↓", Modifier.weight(1f).label(R.string.tg_a11y_down).testTag("tg:list:down")) { scope.launch { store.movePinned(b.id, 1); listTick++ } }
                         }
                         if (which == LIST_PINNED && c?.rights?.canPin == true) MetroButton(stringResource(R.string.tg_g_unpin), Modifier.fillMaxWidth().padding(top = 4.dp).testTag("tg:list:unpin")) { list = null; store.pin(b.id, false) }
                     }

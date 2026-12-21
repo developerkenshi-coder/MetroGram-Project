@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.ui
 
+import androidx.compose.ui.semantics.heading
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -119,7 +120,7 @@ fun DialogFrame(onCancel: () -> Unit, modifier: Modifier = Modifier, title: Stri
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // The MessageBox of Windows Phone has its title in small capitals above the text.
-            if (title != null) MetroText(title.uppercase(currentLocale()), size = MetroType.Note, weight = FontWeight.SemiBold)
+            if (title != null) MetroText(title.uppercase(currentLocale()), size = MetroType.Note, weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             CompositionLocalProvider(LocalInDialog provides true) { content() }
         }
     }

@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.Manifest
 import android.content.pm.PackageManager
 import android.location.Location
@@ -191,7 +193,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                         listOf(false to R.string.tg_send_compressed, true to R.string.tg_send_asfile).forEach { (file, label) ->
                             val on = asFile == file
                             Box(
-                                Modifier.weight(1f).metroPress(onClick = { asFile = file }).border(2.dp, if (on) LocalAccent.current else LocalMetroColors.current.foreground)
+                                Modifier.weight(1f).semantics { selected = on }.metroPress(onClick = { asFile = file }).border(2.dp, if (on) LocalAccent.current else LocalMetroColors.current.foreground)
                                     .background(if (on) LocalAccent.current else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 8.dp).testTag(if (file) "tg:send:asfile" else "tg:send:compressed"),
                                 contentAlignment = Alignment.Center,
                             ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else LocalMetroColors.current.foreground) }
@@ -223,7 +225,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                         ) { MetroText(stringResource(R.string.tg_m_once), size = 14.sp, weight = FontWeight.SemiBold, color = if (once) onAccent() else LocalMetroColors.current.foreground) }
                         if (once) MetroText(stringResource(R.string.tg_m_once_note), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
                     }
-                    MetroTextField(caption, { caption = it.take(TgStore.MAX_CAPTION) }, stringResource(R.string.tg_send_caption), Modifier.testTag("tg:send:caption"))
+                    MetroTextField(caption, { caption = it.take(TgStore.MAX_CAPTION) }, stringResource(R.string.tg_send_caption), Modifier.testTag("tg:send:caption"), capital = KeyboardCapitalization.Sentences)
                     // The words over the picture or video (a document has no picture to put them over).
                     if (!asFile && !p.fixedFile) Box(
                         Modifier.fillMaxWidth().metroPress(onClick = { above = !above }).border(2.dp, if (above) LocalAccent.current else LocalMetroColors.current.foreground)

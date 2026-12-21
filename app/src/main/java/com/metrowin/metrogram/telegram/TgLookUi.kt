@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.heading
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -169,7 +170,7 @@ internal fun Switch(label: String, on: Boolean, tag: String, onChange: (Boolean)
 }
 
 @Composable
-internal fun Heading(text: String) = MetroText(text, size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp))
+internal fun Heading(text: String) = MetroText(text, size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
 
 /** The page of the look and the gestures: background, text, corners, emoji, links, transitions, gestures, the keys of a keyboard and the disguise of the app. */
 @Composable

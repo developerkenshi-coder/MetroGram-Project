@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.ui
 
+import java.util.Calendar
+import android.text.format.DateFormat
+import android.content.Context
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -100,6 +103,9 @@ private fun virtual(c: Constraints, scale: Float): Constraints {
     val maxWidth = ceil(c.maxWidth / scale).toInt()
     return Constraints(minWidth = ceil(c.minWidth / scale).toInt().coerceAtMost(maxWidth), maxWidth = maxWidth)
 }
+
+/** A time of the day ([minutes] after midnight) as the clock of the phone writes it (24 hours, or AM and PM). */
+fun clockText(context: Context, minutes: Int): String = DateFormat.getTimeFormat(context).format(Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, minutes / 60); set(Calendar.MINUTE, minutes % 60) }.time)
 
 /** How far the type of a text may shrink to fit, when nothing else is said. */
 const val DEFAULT_MIN_SCALE = 0.5f

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -147,7 +148,7 @@ internal fun TgPhotoEditor(file: File, onDone: (PhotoEdit) -> Unit, onCancel: ()
     at?.let { (x, y) ->
         DialogFrame({ at = null }, title = stringResource(R.string.tg_m_ed_text), modifier = Modifier.testTag("tg:editor:textbox")) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetroTextField(typed, { typed = it.take(60) }, stringResource(R.string.tg_m_ed_text), Modifier.testTag("tg:editor:text:field"))
+                MetroTextField(typed, { typed = it.take(60) }, stringResource(R.string.tg_m_ed_text), Modifier.testTag("tg:editor:text:field"), capital = KeyboardCapitalization.Sentences)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MetroButton(stringResource(R.string.tg_m_ed_add), Modifier.weight(1f).testTag("tg:editor:text:add"), ButtonRole.Primary) {
                         if (typed.isNotBlank()) change(edit.copy(labels = edit.labels + TgTextMark(typed.trim(), x, y, ink, 0.07f)))

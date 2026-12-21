@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -116,7 +118,7 @@ internal fun PollCommandDialogs(content: TgContent, cmd: Pair<TgBubble, PollCmd>
 internal fun Toggle(text: String, on: Boolean, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val ink = LocalMetroColors.current.foreground
     Box(
-        modifier.heightIn(min = 48.dp).metroPress(onClick = onClick).border(2.dp, if (on) LocalAccent.current else ink).background(if (on) LocalAccent.current else Color.Transparent).padding(horizontal = 10.dp, vertical = 8.dp).testTag(tag),
+        modifier.heightIn(min = 48.dp).semantics { selected = on }.metroPress(onClick = onClick).border(2.dp, if (on) LocalAccent.current else ink).background(if (on) LocalAccent.current else Color.Transparent).padding(horizontal = 10.dp, vertical = 8.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) { MetroText(text, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center, maxLines = 2) }
 }
@@ -219,7 +221,7 @@ private fun EmojiTab(content: TgContent, onEmoji: (String) -> Unit) {
         group == 0 && rich.recentEmoji.isNotEmpty() -> rich.recentEmoji
         else -> TgEmojiSet.groups[(if (rich.recentEmoji.isEmpty()) group else group - 1).coerceIn(0, TgEmojiSet.groups.lastIndex)].second
     }
-    MetroTextField(q, { q = it }, stringResource(R.string.tg_r_emoji_search), Modifier.testTag("tg:panel:q"))
+    MetroTextField(q, { q = it }, stringResource(R.string.tg_r_emoji_search), Modifier.testTag("tg:panel:q"), action = ImeAction.Search)
     if (q.isBlank()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         val names = (if (rich.recentEmoji.isNotEmpty()) listOf("🕘") else emptyList()) + TgEmojiSet.groups.map { it.second.first() }
         names.forEachIndexed { i, e -> PanelChip(e, group == i, "tg:panel:g$i") { group = i } }
@@ -256,7 +258,7 @@ private fun StickerTab(content: TgContent, onSticker: (TgSticker) -> Unit) {
             else -> sets.getOrNull(which)?.let { content.setStickers(it.id) }.orEmpty()
         }
     }
-    MetroTextField(q, { q = it; which = -2 }, stringResource(R.string.tg_r_sticker_search), Modifier.testTag("tg:panel:q"))
+    MetroTextField(q, { q = it; which = -2 }, stringResource(R.string.tg_r_sticker_search), Modifier.testTag("tg:panel:q"), action = ImeAction.Search)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (q.isBlank()) {
             PanelChip("🕘", which == -2, "tg:panel:recent") { which = -2 }
@@ -323,7 +325,7 @@ private fun GifTab(content: TgContent, onGif: (TgGif) -> Unit) {
         value = emptyList()
         value = if (q.isBlank()) saved else { delay(400); content.searchGifs(q) }
     }
-    MetroTextField(q, { q = it }, stringResource(R.string.tg_r_gif_search), Modifier.testTag("tg:panel:q"))
+    MetroTextField(q, { q = it }, stringResource(R.string.tg_r_gif_search), Modifier.testTag("tg:panel:q"), action = ImeAction.Search)
     MetroText(stringResource(if (q.isBlank()) R.string.tg_r_gif_saved else R.string.tg_r_gif_found), Modifier.testTag("tg:panel:gifnote"), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
     if (list.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.testTag("tg:panel:none"))
     // Two columns of wide tiles, each with the shape of its GIF, so that they can be seen.
@@ -452,12 +454,12 @@ internal fun PollDialog(channel: Boolean, onSend: (TgPollDraft) -> TgPollProblem
     var problem by remember { mutableStateOf<TgPollProblem?>(null) }
     DialogFrame(onClose, title = stringResource(R.string.tg_r_poll_new)) {
         Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroTextField(question, { question = it.take(TgPolls.MAX_QUESTION) }, stringResource(R.string.tg_r_poll_question), Modifier.testTag("tg:poll:new:q"))
+            MetroTextField(question, { question = it.take(TgPolls.MAX_QUESTION) }, stringResource(R.string.tg_r_poll_question), Modifier.testTag("tg:poll:new:q"), capital = KeyboardCapitalization.Sentences)
             options.forEachIndexed { i, o ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (quiz) Toggle(if (correct == i) "✓" else "○", correct == i, "tg:poll:new:right$i") { correct = i }
-                    MetroTextField(o, { v -> options = options.toMutableList().also { it[i] = v.take(TgPolls.MAX_OPTION) } }, stringResource(R.string.tg_r_poll_option, i + 1), Modifier.weight(1f).testTag("tg:poll:new:opt$i"))
-                    if (options.size > 2) Toggle("×", false, "tg:poll:new:del$i") { options = options.filterIndexed { j, _ -> j != i }; correct = if (correct == i) -1 else if (correct > i) correct - 1 else correct }
+                    if (quiz) Toggle(if (correct == i) "✓" else "○", correct == i, "tg:poll:new:right$i", Modifier.label(R.string.tg_a11y_correct)) { correct = i }
+                    MetroTextField(o, { v -> options = options.toMutableList().also { it[i] = v.take(TgPolls.MAX_OPTION) } }, stringResource(R.string.tg_r_poll_option, i + 1), Modifier.weight(1f).testTag("tg:poll:new:opt$i"), capital = KeyboardCapitalization.Sentences)
+                    if (options.size > 2) Toggle("×", false, "tg:poll:new:del$i", Modifier.label(R.string.tg_a11y_remove)) { options = options.filterIndexed { j, _ -> j != i }; correct = if (correct == i) -1 else if (correct > i) correct - 1 else correct }
                 }
             }
             if (options.size < TgPolls.MAX_OPTIONS) MetroButton(stringResource(R.string.tg_r_poll_more), Modifier.fillMaxWidth().testTag("tg:poll:new:more")) { options = options + "" }
@@ -467,7 +469,7 @@ internal fun PollDialog(channel: Boolean, onSend: (TgPollDraft) -> TgPollProblem
             Toggle(stringResource(R.string.tg_r_poll_quiz), quiz, "tg:poll:new:quiz", Modifier.fillMaxWidth()) { quiz = !quiz; if (quiz) multiple = false }
             if (quiz) {
                 PageNote(stringResource(R.string.tg_r_poll_quiz_note))
-                MetroTextField(explanation, { explanation = it.take(TgPolls.MAX_EXPLANATION) }, stringResource(R.string.tg_r_poll_explain), Modifier.testTag("tg:poll:new:why"))
+                MetroTextField(explanation, { explanation = it.take(TgPolls.MAX_EXPLANATION) }, stringResource(R.string.tg_r_poll_explain), Modifier.testTag("tg:poll:new:why"), capital = KeyboardCapitalization.Sentences)
             }
             if (!quiz) Toggle(stringResource(R.string.tg_l23_revoting), revoting, "tg:poll:new:revote", Modifier.fillMaxWidth()) { revoting = !revoting }
             Toggle(stringResource(R.string.tg_l23_shuffle), shuffle, "tg:poll:new:shuffle", Modifier.fillMaxWidth()) { shuffle = !shuffle }
@@ -497,11 +499,11 @@ internal fun ChecklistDialog(onSend: (TgChecklistDraft) -> Boolean, onClose: () 
     var bad by remember { mutableStateOf(false) }
     DialogFrame(onClose, title = stringResource(R.string.tg_l23_check_new)) {
         Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroTextField(title, { title = it.take(TgChecklists.MAX_TITLE) }, stringResource(R.string.tg_l23_check_title), Modifier.testTag("tg:check:new:title"))
+            MetroTextField(title, { title = it.take(TgChecklists.MAX_TITLE) }, stringResource(R.string.tg_l23_check_title), Modifier.testTag("tg:check:new:title"), capital = KeyboardCapitalization.Sentences)
             tasks.forEachIndexed { i, o ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MetroTextField(o, { v -> tasks = tasks.toMutableList().also { it[i] = v.take(TgChecklists.MAX_TASK) } }, stringResource(R.string.tg_l23_check_task, i + 1), Modifier.weight(1f).testTag("tg:check:new:t$i"))
-                    if (tasks.size > 1) Toggle("×", false, "tg:check:new:del$i") { tasks = tasks.filterIndexed { j, _ -> j != i } }
+                    MetroTextField(o, { v -> tasks = tasks.toMutableList().also { it[i] = v.take(TgChecklists.MAX_TASK) } }, stringResource(R.string.tg_l23_check_task, i + 1), Modifier.weight(1f).testTag("tg:check:new:t$i"), capital = KeyboardCapitalization.Sentences)
+                    if (tasks.size > 1) Toggle("×", false, "tg:check:new:del$i", Modifier.label(R.string.tg_a11y_remove)) { tasks = tasks.filterIndexed { j, _ -> j != i } }
                 }
             }
             if (tasks.size < TgChecklists.MAX_TASKS) MetroButton(stringResource(R.string.tg_l23_check_more), Modifier.fillMaxWidth().testTag("tg:check:new:more")) { tasks = tasks + "" }

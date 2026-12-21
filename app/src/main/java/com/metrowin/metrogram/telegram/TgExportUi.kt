@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,7 +49,7 @@ internal fun TgExportPage(chatId: Long, s: TgSession, io: @Composable (onSaved: 
     val files = io({ ok -> busy = false; status = if (ok) R.string.tg_l10_export_done else R.string.tg_l10_backup_not_saved }, {})
     val me = stringResource(R.string.tg_l10_export_me)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(R.string.tg_l10_export_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:xp:title"))
+        MetroText(stringResource(R.string.tg_l10_export_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.testTag("tg:xp:title"))
         MetroText(title, Modifier.testTag("tg:xp:chat"))
         PageNote(stringResource(R.string.tg_l10_export_intro))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,7 +52,7 @@ internal fun TgIntegrationsPage(s: TgSession) {
             }
         }
         Toggle(stringResource(R.string.tg_l14_tile_muted), options.withMuted, "tg:tile:muted", Modifier.fillMaxWidth()) { change(options.copy(withMuted = !options.withMuted)) }
-        MetroTextField(options.title, { change(options.copy(title = it.take(TilePrefs.MAX_TITLE))) }, stringResource(R.string.tg_l10_tile_name_hint), Modifier.testTag("tg:tile:name"))
+        MetroTextField(options.title, { change(options.copy(title = it.take(TilePrefs.MAX_TITLE))) }, stringResource(R.string.tg_l10_tile_name_hint), Modifier.testTag("tg:tile:name"), capital = KeyboardCapitalization.Words)
         if (options.chatId != 0L && chosen != null && options.title != chosen.take(TilePrefs.MAX_TITLE)) {
             MetroButton(stringResource(R.string.tg_l10_tile_name_use), Modifier.fillMaxWidth().testTag("tg:tile:use")) { change(options.copy(title = chosen.take(TilePrefs.MAX_TITLE))) }
         }

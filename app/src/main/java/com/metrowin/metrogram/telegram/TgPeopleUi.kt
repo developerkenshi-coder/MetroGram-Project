@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.core.net.toUri
 import android.Manifest
 import android.content.Context
@@ -123,7 +124,7 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         if (composing) {
             // A chat with someone who is not a contact: by the public name, as Telegram does.
-            MetroTextField(name, { name = it.take(64); missing = false }, stringResource(R.string.tg_new_hint), Modifier.padding(bottom = 6.dp).testTag("tg:new"), onSearch = {})
+            MetroTextField(name, { name = it.take(64); missing = false }, stringResource(R.string.tg_new_hint), Modifier.padding(bottom = 6.dp).testTag("tg:new"), capital = KeyboardCapitalization.Words, onSearch = {})
             if (missing) ErrorText(stringResource(R.string.tg_not_found), "tg:notfound")
             MetroButton(stringResource(R.string.tg_new_open), Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("tg:new:go")) {
                 scope.launch { store.publicChat(name)?.let(onOpen) ?: run { missing = true } }
@@ -351,7 +352,7 @@ private fun AddDialog(people: TgPeople, onOpen: (Long) -> Unit, onClose: () -> U
     var share by remember { mutableStateOf(false) }
     DialogFrame(onClose, title = stringResource(R.string.tg_pe_add), modifier = Modifier.testTag("tg:add")) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            MetroTextField(name, { name = it.take(64); failed = null }, stringResource(R.string.tg_pe_add_hint), Modifier.testTag("tg:add:name"), onSearch = {})
+            MetroTextField(name, { name = it.take(64); failed = null }, stringResource(R.string.tg_pe_add_hint), Modifier.testTag("tg:add:name"), capital = KeyboardCapitalization.Words, onSearch = {})
             PageNote(stringResource(R.string.tg_l12_add_phone))
             Toggle(stringResource(R.string.tg_l12_add_share), share, "tg:add:share", Modifier.fillMaxWidth()) { share = !share }
             failed?.let { ErrorText(if (it is TgError.BadLink) stringResource(R.string.tg_pe_add_fail) else errorText(it).orEmpty(), "tg:add:error") }

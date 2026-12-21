@@ -110,7 +110,7 @@ internal fun TgOfflinePage(s: TgSession) {
                         if (b == null || b.text.isBlank()) missing++ else { missing = 0; reading = r.title to b.text }
                     }
                 }
-                MetroButton("×", Modifier.testTag("tg:off:drop")) { content.rich.unqueue(r.chatId, r.messageId) }
+                MetroButton("×", Modifier.label(R.string.tg_a11y_remove).testTag("tg:off:drop")) { content.rich.unqueue(r.chatId, r.messageId) }
             }
         }
     }
@@ -139,8 +139,8 @@ internal fun TgStickersPage(s: TgSession) {
                 MetroText(set.title + " · " + set.count, Modifier.weight(1f).testTag("tg:sg:set"), size = 16.sp, weight = FontWeight.Normal, maxLines = 1)
                 // One place up or down: Telegram keeps the order, so it is the same in the panel of every device.
                 fun move(d: Int) { val j = i + d; if (j in order.indices) scope.launch { if (content.reorderSets(order.map { it.id }.toMutableList().also { l -> l.add(j, l.removeAt(i)) })) tick++ } }
-                MetroButton("↑", Modifier.testTag("tg:sg:up")) { move(-1) }
-                MetroButton("↓", Modifier.testTag("tg:sg:down")) { move(1) }
+                MetroButton("↑", Modifier.label(R.string.tg_a11y_up).testTag("tg:sg:up")) { move(-1) }
+                MetroButton("↓", Modifier.label(R.string.tg_a11y_down).testTag("tg:sg:down")) { move(1) }
                 MetroButton(stringResource(R.string.tg_r_set_remove), Modifier.testTag("tg:sg:remove")) { scope.launch { if (content.install(set.id, false)) tick++ } }
             }
         }

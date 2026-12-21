@@ -55,7 +55,7 @@ internal fun VoiceDraftBar(draft: TgVoice, onSend: () -> Unit, onDelete: () -> U
     // The player is not left on a file that is about to go.
     DisposableEffect(draft.file) { onDispose { if (TgPlayer.state.value.fileId == DRAFT_PLAY) TgPlayer.stop() } }
     Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("tg:draft"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MetroButton(if (mine && play.playing) "❚❚" else "▶", Modifier.testTag("tg:draft:play")) { TgPlayer.toggle(DRAFT_PLAY, draft.file.path) }
+        MetroButton(if (mine && play.playing) "❚❚" else "▶", Modifier.label(if (mine && play.playing) R.string.tg_pause else R.string.tg_play).testTag("tg:draft:play")) { TgPlayer.toggle(DRAFT_PLAY, draft.file.path) }
         MetroText(durationText(draft.seconds), Modifier.weight(1f).testTag("tg:draft:length"), size = 18.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.foreground)
         MetroButton(stringResource(R.string.tg_send), Modifier.testTag("tg:draft:send"), ButtonRole.Primary, onClick = onSend)
         MetroButton(stringResource(R.string.tg_delete), Modifier.testTag("tg:draft:delete"), onClick = onDelete)
@@ -73,9 +73,9 @@ internal fun VoiceQueueBar(modifier: Modifier = Modifier) {
             stringResource(R.string.tg_m_vq_count, (st.index + 1).coerceAtLeast(1), st.items.size), Modifier.weight(1f).testTag("tg:vq:count"),
             size = 14.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.foreground, maxLines = 1,
         )
-        MetroButton("◀◀", Modifier.testTag("tg:vq:prev")) { queue.previous() }
-        MetroButton(if (st.playing) "❚❚" else "▶", Modifier.testTag("tg:vq:toggle")) { queue.toggle() }
-        MetroButton("▶▶", Modifier.testTag("tg:vq:next")) { queue.next() }
-        MetroButton("■", Modifier.testTag("tg:vq:stop")) { queue.stop() }
+        MetroButton("◀◀", Modifier.label(R.string.tg_a11y_prev).testTag("tg:vq:prev")) { queue.previous() }
+        MetroButton(if (st.playing) "❚❚" else "▶", Modifier.label(if (st.playing) R.string.tg_pause else R.string.tg_play).testTag("tg:vq:toggle")) { queue.toggle() }
+        MetroButton("▶▶", Modifier.label(R.string.tg_a11y_next).testTag("tg:vq:next")) { queue.next() }
+        MetroButton("■", Modifier.label(R.string.tg_a11y_stop).testTag("tg:vq:stop")) { queue.stop() }
     }
 }

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -206,7 +207,7 @@ internal fun ContactPrivateDialog(userId: Long, s: TgSession, onClose: () -> Uni
     DialogFrame(onClose, title = stringResource(R.string.tg_l22_private), modifier = Modifier.testTag("tg:private")) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PageNote(stringResource(R.string.tg_l22_private_note))
-            MetroTextField(note.orEmpty(), { note = it.take(TgAccountPlus.NOTE_MAX); saved = false }, stringResource(R.string.tg_l22_note_hint), Modifier.testTag("tg:private:note"))
+            MetroTextField(note.orEmpty(), { note = it.take(TgAccountPlus.NOTE_MAX); saved = false }, stringResource(R.string.tg_l22_note_hint), Modifier.testTag("tg:private:note"), capital = KeyboardCapitalization.Sentences)
             if (saved) PageNote(stringResource(R.string.tg_l22_saved), Modifier.testTag("tg:private:saved"))
             errorText(error)?.let { ErrorText(it, "tg:private:error") }
             MetroButton(stringResource(R.string.tg_l22_note_save), Modifier.fillMaxWidth().testTag("tg:private:save"), ButtonRole.Primary) {

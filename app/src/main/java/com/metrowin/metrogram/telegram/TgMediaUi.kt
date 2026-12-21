@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.content.Context
 import android.content.Intent
 import android.provider.ContactsContract
@@ -82,7 +84,7 @@ internal fun Ring(file: TgFile?, upload: Boolean, size: Dp, tint: Color, onClick
             drawArc(tint.copy(alpha = 0.3f), 0f, 360f, false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w), style = Stroke(w))
             drawArc(tint, -90f, 360f * file.progress.coerceAtLeast(0.03f), false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w), style = Stroke(w, cap = StrokeCap.Butt))
         }
-        MetroText(if (busy) "✕" else "↓", size = (size.value * 0.42f).sp, weight = FontWeight.SemiBold, color = tint)
+        MetroText(if (busy) "✕" else "↓", Modifier.label(if (busy) R.string.tg_a11y_cancel_download else R.string.tg_a11y_download), size = (size.value * 0.42f).sp, weight = FontWeight.SemiBold, color = tint)
     }
 }
 
@@ -275,13 +277,13 @@ private fun VoiceRow(b: TgBubble, m: TgMedia.Voice, store: TgStore?, ink: Color,
             if (m.words.isNotEmpty() && !m.pending && !b.outgoing && content != null && b.id > 0) {
                 var rated by remember(b.id) { mutableStateOf(false) }
                 if (!rated) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MetroText("👍", Modifier.metroPress(onClick = { rated = true; scope.launch { content.rateSpeech(chat, b.id, true) } }).padding(4.dp).testTag("tg:voice:good"), size = 14.sp, weight = FontWeight.Normal, color = ink)
-                    MetroText("👎", Modifier.metroPress(onClick = { rated = true; scope.launch { content.rateSpeech(chat, b.id, false) } }).padding(4.dp).testTag("tg:voice:bad"), size = 14.sp, weight = FontWeight.Normal, color = ink)
+                    MetroText("👍", Modifier.metroPress(onClick = { rated = true; scope.launch { content.rateSpeech(chat, b.id, true) } }).padding(4.dp).label(R.string.tg_a11y_good).testTag("tg:voice:good"), size = 14.sp, weight = FontWeight.Normal, color = ink)
+                    MetroText("👎", Modifier.metroPress(onClick = { rated = true; scope.launch { content.rateSpeech(chat, b.id, false) } }).padding(4.dp).label(R.string.tg_a11y_bad).testTag("tg:voice:bad"), size = 14.sp, weight = FontWeight.Normal, color = ink)
                 }
             }
         }
         if (mine && m.duration >= SKIP_FROM) { Skip(-SKIP_MS, ink); Skip(SKIP_MS, ink) }
-        if (content != null && m.words.isEmpty() && !m.pending && b.id > 0) MetroText("Aa", Modifier.padding(start = 8.dp).metroPress(onClick = { scope.launch { content.recognize(chat, b.id) } }).padding(4.dp).testTag("tg:voice:words"), size = 14.sp, weight = FontWeight.SemiBold, color = ink)
+        if (content != null && m.words.isEmpty() && !m.pending && b.id > 0) MetroText("Aa", Modifier.padding(start = 8.dp).metroPress(onClick = { scope.launch { content.recognize(chat, b.id) } }).padding(4.dp).label(R.string.tg_a11y_words).testTag("tg:voice:words"), size = 14.sp, weight = FontWeight.SemiBold, color = ink)
         if (mine) MetroText(
             "%.1f×".format(play.speed).replace(".0×", "×"), Modifier.padding(start = 8.dp).metroPress(onClick = TgPlayer::faster).padding(4.dp).testTag("tg:voice:speed"),
             size = 14.sp, weight = FontWeight.SemiBold, color = ink,
@@ -423,13 +425,13 @@ private fun ChecklistBlock(b: TgBubble, m: TgMedia.Checklist, ink: Color, faint:
         MetroText(m.title, size = 16.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:check:title"))
         m.tasks.forEach { t ->
             MetroText(
-                (if (t.done) "☑ " else "☐ ") + t.text, Modifier.fillMaxWidth().heightIn(min = 32.dp).metroPress(enabled = m.canMark && content != null && b.id > 0, onClick = { scope.launch { content?.tick(b.id, t.id, !t.done) } }).testTag("tg:check:task"),
+                (if (t.done) "☑ " else "☐ ") + t.text, Modifier.semantics { selected = t.done }.fillMaxWidth().heightIn(min = 32.dp).metroPress(enabled = m.canMark && content != null && b.id > 0, onClick = { scope.launch { content?.tick(b.id, t.id, !t.done) } }).testTag("tg:check:task"),
                 size = 14.sp, weight = FontWeight.Normal, color = if (t.done) faint else ink,
             )
         }
         if (m.canAdd && content != null && b.id > 0) {
             var more by remember(b.id) { mutableStateOf("") }
-            MetroTextField(more, { more = it.take(TgChecklists.MAX_TASK) }, stringResource(R.string.tg_l23_task_add), Modifier.fillMaxWidth().testTag("tg:check:addtext"))
+            MetroTextField(more, { more = it.take(TgChecklists.MAX_TASK) }, stringResource(R.string.tg_l23_task_add), Modifier.fillMaxWidth().testTag("tg:check:addtext"), capital = KeyboardCapitalization.Sentences)
             MetroButton(stringResource(R.string.tg_l23_task_add), Modifier.fillMaxWidth().testTag("tg:check:add")) { scope.launch { content.addTask(b.id, more) }; more = "" }
         }
     }
@@ -485,7 +487,7 @@ private fun PollBlock(b: TgBubble, m: TgMedia.Poll, store: TgStore?, ink: Color,
         if (m.voted && m.revoting && !m.closed && b.id > 0) MetroButton(stringResource(R.string.tg_l23_revote), Modifier.fillMaxWidth().testTag("tg:poll:revote")) { store?.vote(b.id, IntArray(0)) }
         if (m.canAdd && b.id > 0) {
             var added by remember(b.id) { mutableStateOf("") }
-            MetroTextField(added, { added = it.take(TgPolls.MAX_OPTION) }, stringResource(R.string.tg_l23_option_add), Modifier.fillMaxWidth().testTag("tg:poll:addtext"))
+            MetroTextField(added, { added = it.take(TgPolls.MAX_OPTION) }, stringResource(R.string.tg_l23_option_add), Modifier.fillMaxWidth().testTag("tg:poll:addtext"), capital = KeyboardCapitalization.Sentences)
             MetroButton(stringResource(R.string.tg_l23_option_add), Modifier.fillMaxWidth().testTag("tg:poll:add")) { store?.addPollOption(b.id, added); added = "" }
         }
         if (m.closeDate > 0 && !m.closed) MetroText(stringResource(R.string.tg_l23_closes, java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(m.closeDate * 1000L))), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:poll:until"))

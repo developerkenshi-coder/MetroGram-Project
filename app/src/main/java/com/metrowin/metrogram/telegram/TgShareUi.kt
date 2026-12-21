@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
@@ -78,7 +79,7 @@ internal fun TgSharePage(item: TgShareItem, s: TgSession, onSent: (Long) -> Unit
             }
             MetroButton(stringResource(R.string.tg_l26_share_more), Modifier.fillMaxWidth().testTag("tg:share:more")) { adding = true }
         } else {
-            MetroTextField(query, { query = it.take(60) }, stringResource(R.string.tg_search), Modifier.testTag("tg:share:search"))
+            MetroTextField(query, { query = it.take(60) }, stringResource(R.string.tg_search), Modifier.testTag("tg:share:search"), action = ImeAction.Search)
             // Tabs by folder of the account, as in Telegram: all the chats, or the ones of one folder.
             if (folders.items.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Choice(stringResource(R.string.tg_l24_where_all), tab == 0, "tg:share:tab:0") { tab = 0 }

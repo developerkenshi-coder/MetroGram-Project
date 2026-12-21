@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.test.performScrollToNode
 import android.app.AlarmManager
 import android.content.ClipboardManager
 import android.content.Context
@@ -116,6 +117,19 @@ class TgOrganizeScreenTest {
         rule.onAllNodesWithText("Bob").assertCountEquals(0)
         click("tg:filter:f0")
         rule.onNodeWithText("Bob").assertIsDisplayed()
+    }
+
+    @Test
+    fun everyListOfChatsStartsFromTheTop() {
+        start()
+        // Forty chats; the last three, far down in "all", are in the folder.
+        (1L..40L).forEach { n -> chat(chatOf(n, "Chat $n", order = 100 - n).apply { if (n > 37) positions += TdApi.ChatPosition(TdApi.ChatListFolder(3), 100 - n, false, null) }) }
+        push(TdApi.UpdateChatFolders(arrayOf(folder(3, "Work")), 0, false))
+        rule.onNodeWithTag("tg:chats").performScrollToNode(hasText("Chat 39"))
+        click("tg:filter:f3")
+        rule.onNodeWithText("Chat 38").assertIsDisplayed()
+        click("tg:filter:f0")
+        rule.onNodeWithTag("tg:saved").assertIsDisplayed()
     }
 
     @Test

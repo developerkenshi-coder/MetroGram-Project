@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.lock
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,7 +54,7 @@ fun SecurityPage(onOpen: (TgRoute) -> Unit) {
     // A box, so that the dialog lies over the page: after a column that fills the screen it would have no room.
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(R.string.tg_sec_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:sec:title"))
+        MetroText(stringResource(R.string.tg_sec_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.testTag("tg:sec:title"))
 
         PageNote(stringResource(R.string.tg_sec_lock))
         Choice(

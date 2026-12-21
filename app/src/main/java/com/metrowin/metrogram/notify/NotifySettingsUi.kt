@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import androidx.compose.ui.semantics.heading
 import androidx.core.net.toUri
 import android.app.job.JobScheduler
 import android.content.Context
@@ -143,7 +144,7 @@ fun NotifyPage(says: StateFlow<Map<NKind, TdApi.ScopeNotificationSettings>> = Te
     }
     val allow = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(R.string.tg_n_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:n:title"))
+        MetroText(stringResource(R.string.tg_n_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.testTag("tg:n:title"))
 
         // tick makes the state below read again after a change.
         val on = tick >= 0 && enabled(context)

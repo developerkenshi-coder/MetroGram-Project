@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,7 +43,7 @@ private fun ChatTicks(rows: List<TgChatRow>, picked: List<Long>, tag: String, on
     rows.forEach { r ->
         val on = r.id in picked
         MetroText(
-            (if (on) "✓ " else "") + r.title, Modifier.fillMaxWidth().metroPress(onClick = { onToggle(r.id) }).padding(vertical = 8.dp).testTag(tag),
+            (if (on) "✓ " else "") + r.title, Modifier.fillMaxWidth().semantics { selected = on }.metroPress(onClick = { onToggle(r.id) }).padding(vertical = 8.dp).testTag(tag),
             size = 20.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Light, color = if (on) LocalAccent.current else LocalMetroColors.current.foreground, maxLines = 1,
         )
     }
@@ -80,7 +83,7 @@ internal fun FolderEditor(id: Int, s: TgSession, start: Int = 0, onClose: () -> 
     }
     DialogFrame(onClose, title = stringResource(if (id == 0) R.string.tg_l20_new else R.string.tg_l20_edit)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroTextField(d.name, { draft = d.copy(name = it.take(FOLDER_NAME_MAX)) }, stringResource(R.string.tg_l20_name), Modifier.testTag("tg:fed:name"))
+            MetroTextField(d.name, { draft = d.copy(name = it.take(FOLDER_NAME_MAX)) }, stringResource(R.string.tg_l20_name), Modifier.testTag("tg:fed:name"), capital = KeyboardCapitalization.Words)
             MetroText(stringResource(R.string.tg_l20_include), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Choice(stringResource(R.string.tg_l20_contacts), d.contacts, "tg:fed:contacts", Modifier.weight(1f)) { draft = d.copy(contacts = !d.contacts) }

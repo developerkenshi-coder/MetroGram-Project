@@ -9,4 +9,24 @@
         <item quantity="other">%d messaggi non letti</item>
     </plurals>
     <string name="tg_m_over_limit">oltre il limite automatico</string>
+    <string name="tg_a11y_up">Sposta su</string>
+    <string name="tg_a11y_down">Sposta giù</string>
+    <string name="tg_a11y_less">Diminuisci</string>
+    <string name="tg_a11y_more">Aumenta</string>
+    <string name="tg_a11y_prev">Precedente</string>
+    <string name="tg_a11y_next">Successivo</string>
+    <string name="tg_a11y_stop">Ferma</string>
+    <string name="tg_a11y_mentions">Menzioni non lette</string>
+    <string name="tg_a11y_reactions">Nuove reazioni</string>
+    <string name="tg_a11y_commands">Comandi del bot</string>
+    <string name="tg_a11y_keyboard">Mostra la tastiera del bot</string>
+    <string name="tg_a11y_correct">Risposta corretta</string>
+    <string name="tg_a11y_favorite">Preferito</string>
+    <string name="tg_a11y_good">Trascrizione corretta</string>
+    <string name="tg_a11y_bad">Trascrizione sbagliata</string>
+    <string name="tg_a11y_words">Converti in testo</string>
+    <string name="tg_a11y_download">Scarica</string>
+    <string name="tg_a11y_cancel_download">Annulla download</string>
+    <string name="tg_a11y_sent">inviato</string>
+    <string name="tg_a11y_read">letto</string>
 </resources>

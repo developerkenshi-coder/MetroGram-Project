@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -115,13 +116,13 @@ fun TgProfilePage(s: TgSession) {
             }
         }
         MetroButton(stringResource(R.string.tg_pf_add_photo), Modifier.fillMaxWidth().testTag("tg:pf:add")) { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-        MetroTextField(first, { first = it.take(64) }, stringResource(R.string.tg_pf_first), Modifier.testTag("tg:pf:first"))
-        MetroTextField(last, { last = it.take(64) }, stringResource(R.string.tg_pf_last), Modifier.testTag("tg:pf:last"))
+        MetroTextField(first, { first = it.take(64) }, stringResource(R.string.tg_pf_first), Modifier.testTag("tg:pf:first"), capital = KeyboardCapitalization.Words)
+        MetroTextField(last, { last = it.take(64) }, stringResource(R.string.tg_pf_last), Modifier.testTag("tg:pf:last"), capital = KeyboardCapitalization.Words)
         MetroButton(stringResource(R.string.tg_pf_save), Modifier.fillMaxWidth().testTag("tg:pf:name")) { run { s.profile.setName(first, last) } }
-        MetroTextField(bio, { bio = it.take(TgProfile.MAX_BIO) }, stringResource(R.string.tg_pf_bio), Modifier.testTag("tg:pf:bio"))
+        MetroTextField(bio, { bio = it.take(TgProfile.MAX_BIO) }, stringResource(R.string.tg_pf_bio), Modifier.testTag("tg:pf:bio"), capital = KeyboardCapitalization.Sentences)
         PageNote(stringResource(R.string.tg_pf_bio_note))
         MetroButton(stringResource(R.string.tg_pf_save), Modifier.fillMaxWidth().testTag("tg:pf:biosave")) { run { s.profile.setBio(bio) } }
-        MetroTextField(user, { user = it.take(33) }, stringResource(R.string.tg_pf_username), Modifier.testTag("tg:pf:user"))
+        MetroTextField(user, { user = it.take(33) }, stringResource(R.string.tg_pf_username), Modifier.testTag("tg:pf:user"), plain = true)
         PageNote(stringResource(R.string.tg_pf_username_note))
         MetroButton(stringResource(R.string.tg_pf_save), Modifier.fillMaxWidth().testTag("tg:pf:usersave")) { run { s.profile.setUsername(user) } }
         // The public names of the account, when there is more than one: the order of the active ones is the one people see, and a name can be switched off.
@@ -256,7 +257,7 @@ fun TgLinkDevicePage(s: TgSession) {
         }
         MetroButton(stringResource(R.string.tg_lk_pick), Modifier.fillMaxWidth().testTag("tg:lk:pick")) { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
         PageNote(stringResource(R.string.tg_lk_paste))
-        MetroTextField(pasted, { v -> pasted = v.take(512); TgQrLogin.clean(v)?.let { link = it; pasted = ""; bad = null } }, "tg://login?token=…", Modifier.testTag("tg:lk:paste"))
+        MetroTextField(pasted, { v -> pasted = v.take(512); TgQrLogin.clean(v)?.let { link = it; pasted = ""; bad = null } }, "tg://login?token=…", Modifier.testTag("tg:lk:paste"), plain = true)
         bad?.let { ErrorText(stringResource(it), "tg:lk:bad") }
         error?.let { e -> ErrorText(if (e is TgError.CodeExpired || e is TgError.BadLink) stringResource(R.string.tg_lk_expired) else errorText(e).orEmpty(), "tg:lk:error") }
         done?.let { PageNote(stringResource(R.string.tg_lk_done, it), Modifier.testTag("tg:lk:done")) }

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.ui
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -118,6 +119,11 @@ fun MetroTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     /** False for a text of several lines: the field grows and the keyboard has a new line key instead of search. */
     singleLine: Boolean = true,
+    /** The key at the bottom right: a search field says so; a field that sends its form says "go", any other "done". */
+    action: ImeAction = if (onSearch != null) ImeAction.Go else ImeAction.Done,
+    capital: KeyboardCapitalization = KeyboardCapitalization.None,
+    /** A name, an address, a code: the keyboard neither corrects nor capitalizes it. */
+    plain: Boolean = false,
 ) {
     val colors = LocalMetroColors.current
     var focused by remember { mutableStateOf(false) }
@@ -138,12 +144,14 @@ fun MetroTextField(
                     textStyle = TextStyle(color = ink, fontSize = 19.sp, fontFamily = MetroFont, fontWeight = FontWeight.Light),
                     cursorBrush = SolidColor(ink),
                     keyboardOptions = KeyboardOptions(
-                        imeAction = if (singleLine) ImeAction.Search else ImeAction.Default,
+                        imeAction = if (singleLine) action else ImeAction.Default,
+                        capitalization = capital,
                         keyboardType = if (password) (if (keyboardType == KeyboardType.Number) KeyboardType.NumberPassword else KeyboardType.Password) else keyboardType,
-                        autoCorrectEnabled = !password,
+                        autoCorrectEnabled = !password && !plain,
                     ),
                     visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
-                    keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
+                    // With nothing to run, the keyboard keeps what it does by itself (Done puts it away).
+                    keyboardActions = onSearch?.let { run -> KeyboardActions(onSearch = { run() }, onGo = { run() }, onDone = { run() }) } ?: KeyboardActions.Default,
                     modifier = Modifier.fillMaxWidth().hideKeyboardWhenGone().onFocusChanged { focused = it.isFocused },
                 )
             }
@@ -185,7 +193,7 @@ fun MetroTextBox(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit,
                 readOnly = readOnly,
                 textStyle = TextStyle(color = ink, fontSize = 19.sp, fontFamily = MetroFont, fontWeight = FontWeight.Light),
                 cursorBrush = SolidColor(ink),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth().hideKeyboardWhenGone().onFocusChanged { focused = it.isFocused },
             )
         }

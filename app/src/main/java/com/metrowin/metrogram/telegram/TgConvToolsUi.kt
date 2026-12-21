@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.core.net.toUri
 import android.content.Context
 import android.content.Intent
@@ -102,7 +104,7 @@ internal fun ReactorsDialog(chatId: Long, b: TgBubble, s: TgSession, canReport: 
 @Composable
 private fun Chip(text: String, on: Boolean, tag: String, onClick: () -> Unit) {
     MetroText(
-        text, Modifier.border(if (on) 2.dp else 1.dp, if (on) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = onClick).padding(horizontal = 10.dp, vertical = 5.dp).testTag(tag),
+        text, Modifier.semantics { selected = on }.border(if (on) 2.dp else 1.dp, if (on) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = onClick).padding(horizontal = 10.dp, vertical = 5.dp).testTag(tag),
         size = 14.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
     )
 }
@@ -216,7 +218,7 @@ internal fun LinkAtDialog(chatId: Long, messageId: Long, inThread: Boolean, s: T
     var bad by remember { mutableStateOf(false) }
     DialogFrame(onClose, title = stringResource(R.string.tg_l11_link_at)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroTextField(time, { time = it.take(8); bad = false }, stringResource(R.string.tg_l11_link_at_hint), Modifier.testTag("tg:linkat:time"))
+            MetroTextField(time, { time = it.take(8); bad = false }, stringResource(R.string.tg_l11_link_at_hint), Modifier.testTag("tg:linkat:time"), plain = true)
             if (bad) PageNote(stringResource(R.string.tg_l11_link_at_bad), Modifier.testTag("tg:linkat:bad"))
             MetroButton(stringResource(R.string.tg_o_link_copy), Modifier.fillMaxWidth().testTag("tg:linkat:go"), ButtonRole.Primary) {
                 val at = parseClock(time)

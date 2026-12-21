@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.text.input.ImeAction
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -139,7 +140,7 @@ internal fun TgFindPage(chatId: Long, s: TgSession, onDay: (LocalDate) -> Unit) 
     }
     AccountPage(R.string.tg_o_find, "tg:find") {
         MetroText(c?.title.orEmpty(), size = 16.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
-        MetroTextField(query, { query = it.take(100) }, stringResource(R.string.tg_o_find_hint), Modifier.testTag("tg:find:field"), onSearch = { run(false) })
+        MetroTextField(query, { query = it.take(100) }, stringResource(R.string.tg_o_find_hint), Modifier.testTag("tg:find:field"), action = ImeAction.Search, onSearch = { run(false) })
         PageNote(stringResource(R.string.tg_o_type))
         TgFind.entries.chunked(3).forEach { r ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -151,7 +152,7 @@ internal fun TgFindPage(chatId: Long, s: TgSession, onDay: (LocalDate) -> Unit) 
             PageNote(stringResource(R.string.tg_o_from))
             MetroButton(person?.let { p -> if (p.name.isEmpty()) me else p.name } ?: anyone, Modifier.fillMaxWidth().testTag("tg:find:person")) { picking = !picking }
             if (picking) {
-                MetroTextField(personQuery, { personQuery = it.take(40) }, stringResource(R.string.tg_search), Modifier.testTag("tg:find:personfield"))
+                MetroTextField(personQuery, { personQuery = it.take(40) }, stringResource(R.string.tg_search), Modifier.testTag("tg:find:personfield"), action = ImeAction.Search)
                 MetroButton(anyone, Modifier.fillMaxWidth().testTag("tg:find:anyone")) { person = null; picking = false }
                 people.forEach { p ->
                     MetroText(

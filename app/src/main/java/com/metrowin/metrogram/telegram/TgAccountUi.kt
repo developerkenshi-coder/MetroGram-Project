@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -49,7 +52,7 @@ import com.metrowin.metrogram.ui.currentLocale
 @Composable
 internal fun AccountPage(title: Int, tag: String, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("$tag:title"))
+        MetroText(stringResource(title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.testTag("$tag:title"))
         content()
     }
 }
@@ -202,8 +205,8 @@ private fun TwoStepForm(mode: String, s: TgSession, state: TdApi.PasswordState?,
             if (needsNew) {
                 MetroTextField(new, { new = it.take(256); mismatch = false }, stringResource(R.string.tg_acc_two_new), Modifier.testTag("tg:two:f:new"), password = true)
                 MetroTextField(again, { again = it.take(256); mismatch = false }, stringResource(R.string.tg_acc_two_again), Modifier.testTag("tg:two:f:again"), password = true)
-                MetroTextField(hint, { hint = it.take(64) }, stringResource(R.string.tg_acc_two_hint), Modifier.testTag("tg:two:f:hint"))
-                MetroTextField(email, { email = it.take(128) }, stringResource(R.string.tg_acc_two_email), Modifier.testTag("tg:two:f:email"), keyboardType = KeyboardType.Email, onSearch = ::go)
+                MetroTextField(hint, { hint = it.take(64) }, stringResource(R.string.tg_acc_two_hint), Modifier.testTag("tg:two:f:hint"), capital = KeyboardCapitalization.Sentences)
+                MetroTextField(email, { email = it.take(128) }, stringResource(R.string.tg_acc_two_email), Modifier.testTag("tg:two:f:email"), plain = true, keyboardType = KeyboardType.Email, onSearch = ::go)
                 PageNote(stringResource(R.string.tg_acc_two_email_note))
             }
             if (mismatch) ErrorText(stringResource(R.string.tg_sec_mismatch), "tg:two:f:mismatch")
@@ -270,7 +273,7 @@ private fun DeleteAccountDialog(s: TgSession, onClose: () -> Unit) {
     DialogFrame(onClose, title = stringResource(R.string.tg_l13_del_btn), modifier = Modifier.testTag("tg:pri:del2")) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PageNote(stringResource(R.string.tg_l13_del_final, word))
-            MetroTextField(typed, { typed = it.take(32) }, word, Modifier.testTag("tg:pri:del:word"))
+            MetroTextField(typed, { typed = it.take(32) }, word, Modifier.testTag("tg:pri:del:word"), plain = true)
             if (needsPassword) MetroTextField(password, { password = it.take(256); error = null }, stringResource(R.string.tg_acc_two_old), Modifier.testTag("tg:pri:del:password"), password = true)
             Failure(error, "tg:pri:del:error")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -355,11 +358,11 @@ fun TgProxyPage(s: TgSession) {
             TgProxyLink.parse(v)?.let { p -> kind = p.kind; server = p.server; port = p.port.toString(); secret = p.secret; user = p.user; pass = p.password; link = ""; result = null }
         }, stringResource(R.string.tg_acc_prx_link), Modifier.testTag("tg:prx:link"))
         Choice(listOf(TgProxyKind.Mtproto to R.string.tg_acc_prx_mtproto, TgProxyKind.Socks5 to R.string.tg_acc_prx_socks), kind, "tg:prx:kind") { kind = it; result = null }
-        MetroTextField(server, { server = it.take(255); result = null }, stringResource(R.string.tg_acc_prx_server), Modifier.testTag("tg:prx:server"))
+        MetroTextField(server, { server = it.take(255); result = null }, stringResource(R.string.tg_acc_prx_server), Modifier.testTag("tg:prx:server"), plain = true)
         MetroTextField(port, { port = it.filter(Char::isDigit).take(5); result = null }, stringResource(R.string.tg_acc_prx_port), Modifier.testTag("tg:prx:port"), keyboardType = KeyboardType.Number)
         if (kind == TgProxyKind.Mtproto) MetroTextField(secret, { secret = it.take(256); result = null }, stringResource(R.string.tg_acc_prx_secret), Modifier.testTag("tg:prx:secret"), password = true)
         else {
-            MetroTextField(user, { user = it.take(128); result = null }, stringResource(R.string.tg_acc_prx_user), Modifier.testTag("tg:prx:user"))
+            MetroTextField(user, { user = it.take(128); result = null }, stringResource(R.string.tg_acc_prx_user), Modifier.testTag("tg:prx:user"), plain = true)
             MetroTextField(pass, { pass = it.take(128); result = null }, stringResource(R.string.tg_acc_prx_pass), Modifier.testTag("tg:prx:pass"), password = true)
         }
         result?.let { r -> if (r == R.string.tg_acc_prx_works) PageNote(stringResource(r), Modifier.testTag("tg:prx:result")) else ErrorText(stringResource(r), "tg:prx:result") }

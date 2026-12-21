@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.notify
 
+import com.metrowin.metrogram.ui.clockText
+import androidx.compose.ui.semantics.heading
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,7 +42,8 @@ import java.time.format.TextStyle
 import java.util.Locale
 import com.metrowin.metrogram.ui.currentLocale
 
-private fun hhmm(min: Int) = "%02d:%02d".format(min / 60, min % 60)
+@Composable
+private fun hhmm(min: Int) = clockText(LocalContext.current, min)
 
 /** A number with a button to lower it and one to raise it. */
 @Composable
@@ -78,7 +81,7 @@ fun CalmPage(local: TgLocal, nameOf: (Long) -> String = { "" }) {
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) change(c.copy(calendar = true)) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(R.string.tg_l9_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:c:title"))
+        MetroText(stringResource(R.string.tg_l9_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.testTag("tg:c:title"))
         PageNote(stringResource(R.string.tg_l9_intro))
 
         // ---- 56: focus hours and VIP
@@ -120,7 +123,7 @@ fun CalmPage(local: TgLocal, nameOf: (Long) -> String = { "" }) {
         PageNote(stringResource(R.string.tg_l9_kw_title), Modifier.padding(top = 4.dp))
         PageNote(stringResource(R.string.tg_l9_kw_note))
         var word by remember { mutableStateOf("") }
-        MetroTextField(word, { word = it.take(CalmRules.MAX_KEYWORD) }, stringResource(R.string.tg_l9_kw_hint), Modifier.testTag("tg:c:kw:field"))
+        MetroTextField(word, { word = it.take(CalmRules.MAX_KEYWORD) }, stringResource(R.string.tg_l9_kw_hint), Modifier.testTag("tg:c:kw:field"), plain = true)
         MetroButton(stringResource(R.string.tg_l9_kw_add), Modifier.fillMaxWidth().testTag("tg:c:kw:add")) { if (local.addKeyword(word)) word = "" }
         data.keywords.forEach { w -> MetroButton("✕  $w", Modifier.fillMaxWidth().testTag("tg:c:kw:rm:$w")) { local.removeKeyword(w) } }
 

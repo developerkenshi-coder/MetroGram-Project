@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,7 +38,7 @@ import com.metrowin.metrogram.ui.currentLocale
 @Composable
 internal fun TgToolsPage(onRoute: (TgRoute) -> Unit, extra: @Composable () -> Unit = {}) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(R.string.tg_l10_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:tools:title"))
+        MetroText(stringResource(R.string.tg_l10_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.testTag("tg:tools:title"))
         PageNote(stringResource(R.string.tg_l10_intro))
         MetroButton(stringResource(R.string.tg_l10_sa_title), Modifier.fillMaxWidth().testTag("tg:tools:search")) { onRoute(TgRoute.SearchAll) }
         MetroButton(stringResource(R.string.tg_l10_act_title), Modifier.fillMaxWidth().testTag("tg:tools:activity")) { onRoute(TgRoute.Activity) }
@@ -69,7 +71,7 @@ internal fun TgBackupPage(local: TgLocal, now: () -> Long = { System.currentTime
         },
     )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(R.string.tg_l10_backup_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:bak:title"))
+        MetroText(stringResource(R.string.tg_l10_backup_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.testTag("tg:bak:title"))
         PageNote(stringResource(R.string.tg_l10_backup_intro))
         PageNote(stringResource(R.string.tg_l10_backup_what))
         MetroTextField(pass, { pass = it.take(128); status = null }, stringResource(R.string.tg_l10_pass_hint), Modifier.testTag("tg:bak:pass"), password = true)

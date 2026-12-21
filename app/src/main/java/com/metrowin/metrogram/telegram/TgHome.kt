@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.clockText
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.widget.Toast
 import androidx.compose.runtime.snapshotFlow
@@ -278,7 +280,7 @@ private fun HomeList(
         Column(Modifier.padding(horizontal = 24.dp)) {
             ConnectionLine(offline, connecting)
             NoticeLine(store)
-            if (searching && pager.currentPage < 2) MetroTextField(query, { query = it }, stringResource(R.string.tg_search), Modifier.padding(bottom = 6.dp).testTag("tg:search"))
+            if (searching && pager.currentPage < 2) MetroTextField(query, { query = it }, stringResource(R.string.tg_search), Modifier.padding(bottom = 6.dp).testTag("tg:search"), action = ImeAction.Search)
             if (searching && pager.currentPage == 0) MetroButton(stringResource(R.string.tg_l10_sa_open), Modifier.fillMaxWidth().padding(bottom = 6.dp).testTag("tg:search:all"), onClick = onSearchAll)
         }
         val reduced = LocalReduceMotion.current
@@ -391,11 +393,12 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
     // The strangers who wrote first wait in their own box when the person asked for it (idea 76); a search still finds them.
     val boxed = if (TgSafe.requests && q.isEmpty()) rows.filter { it.request != 0L } else emptyList()
     val shown = if (q.isEmpty()) rows.filter { !it.saved && it !in boxed } else (rows.filter { it.title.contains(q, ignoreCase = true) } + found).distinctBy { it.id }
-    val listState = rememberLazyListState()
+    // Every list (all the chats, a folder, a label, the archive) has its own place and starts from the top.
+    val listState = key(inArchive, folder, label, onlyUnread) { rememberLazyListState() }
     val pull = remember { object : NestedScrollConnection {
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset { if (available.y > 8f && source == NestedScrollSource.UserInput) revealed = true; return Offset.Zero }
     } }
-    LaunchedEffect(listState) { snapshotFlow { listState.firstVisibleItemIndex > 0 }.collect { if (it) revealed = false } }
+    LaunchedEffect(listState) { snapshotFlow { listState.firstVisibleItemIndex > 1 }.collect { if (it) revealed = false } }
     val showArchive = archive.isNotEmpty() && (!local.archiveHidden || revealed)
     // What a swipe on a line does (the choices of the person; none by default on the left, so that the pivot still turns).
     fun swipe(sw: TgSwipe, row: TgChatRow) {
@@ -412,7 +415,7 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
         // Only the unread ones, or all of the list read with one call: shown when there is something unread (or the filter is on).
         if (q.isEmpty() && !searching && (unreadHere > 0 || onlyUnread)) Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             MetroText(
-                (if (onlyUnread) "☑ " else "☐ ") + stringResource(R.string.tg_l11_only_unread), Modifier.metroPress(onClick = { onlyUnread = !onlyUnread }).padding(vertical = 6.dp).testTag("tg:onlyunread"),
+                (if (onlyUnread) "☑ " else "☐ ") + stringResource(R.string.tg_l11_only_unread), Modifier.semantics { selected = onlyUnread }.metroPress(onClick = { onlyUnread = !onlyUnread }).padding(vertical = 6.dp).testTag("tg:onlyunread"),
                 size = 14.sp, weight = FontWeight.SemiBold, color = if (onlyUnread) LocalAccent.current else LocalMetroColors.current.subtle, maxLines = 1,
             )
             if (label == 0 && unreadHere > 0) MetroText(
@@ -422,6 +425,8 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
         }
         if (shown.isEmpty() && q.isNotEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:empty"))
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).nestedScroll(pull).scrollIndicator(listState).testTag("tg:chats"), state = listState) {
+            // Holds the top: a folder whose chats arrive a moment later would otherwise keep what was on screen (the line of the next page) and land at the bottom.
+            item(key = "head") { Box(Modifier.size(1.dp)) }
             // An open search box with nothing typed: the chats found before and the people written to most, over the list.
             if (searching && q.isEmpty() && (recent.isNotEmpty() || top.isNotEmpty())) {
                 if (recent.isNotEmpty()) item(key = "recent") {
@@ -590,8 +595,9 @@ private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -
     // The words of every setting, read once in the language of the app.
     val texts = remember { TG_SETTINGS.map { TgSettingText(it, resources.getString(it.label), resources.getString(it.page), if (it.keys != 0) resources.getString(it.keys) else "") } }
     val found = remember(query) { matchSettings(query, texts) }
+    BackHandler(enabled = query.isNotEmpty()) { query = "" }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroTextField(query, { query = it.take(60) }, stringResource(R.string.tg_l28_search), Modifier.testTag("tg:setsearch"))
+        MetroTextField(query, { query = it.take(60) }, stringResource(R.string.tg_l28_search), Modifier.testTag("tg:setsearch"), action = ImeAction.Search)
         if (query.isNotBlank()) {
             if (found.isEmpty()) PageNote(stringResource(R.string.tg_l28_none), Modifier.testTag("tg:setsearch:none"))
             found.forEach { e ->
@@ -634,7 +640,7 @@ private fun LookSettings() {
         listOf(Look.SYSTEM to R.string.ui_theme_system, Look.DARK to R.string.ui_theme_dark, Look.LIGHT to R.string.ui_theme_light, Look.NIGHT to R.string.tg_l7_theme_night).forEach { (mode, label) ->
             val on = Look.theme == mode
             Box(
-                Modifier.weight(1f).fillMaxHeight().metroPress(onClick = { Look.chooseTheme(context, mode) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
+                Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.metroPress(onClick = { Look.chooseTheme(context, mode) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
                     .padding(vertical = 8.dp).testTag("tg:theme:$mode"),
                 contentAlignment = Alignment.Center,
             ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
@@ -662,7 +668,7 @@ private fun LookSettings() {
 @Composable
 private fun NightHours() {
     val context = LocalContext.current
-    fun hour(h: Int) = "%02d:00".format(h)
+    fun hour(h: Int) = clockText(context, h * 60)
     PageNote(stringResource(R.string.tg_l7_night_hours, hour(Look.nightFrom), hour(Look.nightTo)), Modifier.testTag("tg:night:hours"))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf(
@@ -684,11 +690,11 @@ private fun MediaSettings() {
     val ink = LocalMetroColors.current.foreground
     var auto by remember { mutableStateOf(TgPrefs.auto(context)) }
     PageNote(stringResource(R.string.tg_auto), Modifier.padding(top = 4.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(TgAuto.Tap to R.string.tg_auto_tap, TgAuto.Wifi to R.string.tg_auto_wifi, TgAuto.Always to R.string.tg_auto_always).forEach { (mode, label) ->
             val on = auto == mode
             Box(
-                Modifier.weight(1f).metroPress(onClick = { auto = mode; TgPrefs.chooseAuto(context, mode) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
+                Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.metroPress(onClick = { auto = mode; TgPrefs.chooseAuto(context, mode) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
                     .padding(vertical = 8.dp).testTag("tg:auto:${mode.name}"),
                 contentAlignment = Alignment.Center,
             ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }

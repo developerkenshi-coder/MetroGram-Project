@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.selected
 import android.widget.Toast
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
@@ -147,7 +148,7 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
             if (b.reactions.isNotEmpty()) Row(Modifier.padding(top = 4.dp).testTag("tg:reactions"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 b.reactions.take(6).forEach { r ->
                     MetroText(
-                        "${r.emoji} ${r.count}", Modifier.border(if (r.mine) 2.dp else 1.dp, if (r.mine) ink else faint).metroPress(enabled = !r.paid, onClick = { onReact(b, r) }).padding(horizontal = 8.dp, vertical = 3.dp).testTag("tg:reaction"),
+                        "${r.emoji} ${r.count}", Modifier.semantics { selected = r.mine }.border(if (r.mine) 2.dp else 1.dp, if (r.mine) ink else faint).metroPress(enabled = !r.paid, onClick = { onReact(b, r) }).padding(horizontal = 8.dp, vertical = 3.dp).testTag("tg:reaction"),
                         size = 14.sp, weight = if (r.mine) FontWeight.SemiBold else FontWeight.Normal, color = ink, maxLines = 1,
                     )
                 }
@@ -157,7 +158,9 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
                 size = 14.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1,
             )
             val meta = listOfNotNull(b.signature, if (b.views > 0) pluralStringResource(R.plurals.tg_g_views, b.views, b.views) else null, if (b.edited) stringResource(R.string.tg_edited) else null, state)
-            MetroText(meta.joinToString(" · "), size = 11.sp, weight = FontWeight.Normal, color = faint, modifier = Modifier.testTag("tg:state"))
+            val tick = if (b.outgoing && b.send == TgSend.Sent) stringResource(R.string.tg_a11y_sent) else if (b.outgoing && b.send == TgSend.Read) stringResource(R.string.tg_a11y_read) else null
+            val heard = tick?.let { (meta.dropLast(1) + time + it).joinToString(", ") }
+            MetroText(meta.joinToString(" · "), size = 11.sp, weight = FontWeight.Normal, color = faint, modifier = (if (heard != null) Modifier.semantics { contentDescription = heard } else Modifier).testTag("tg:state"))
         }
     }
 }
@@ -265,7 +268,7 @@ internal fun MessageActions(
                 reactions.forEach { e ->
                     val mine = b.reactions.any { it.emoji == e && it.mine }
                     MetroText(
-                        e, Modifier.weight(1f).border(if (mine) 2.dp else 1.dp, if (mine) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = { onClose(); store.react(b.id, e, mine) }, onLongClick = { onClose(); tools.onQuick(e) }).padding(vertical = 6.dp).testTag("tg:act:react"),
+                        e, Modifier.weight(1f).semantics { selected = mine }.border(if (mine) 2.dp else 1.dp, if (mine) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = { onClose(); store.react(b.id, e, mine) }, onLongClick = { onClose(); tools.onQuick(e) }).padding(vertical = 6.dp).testTag("tg:act:react"),
                         size = 20.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center,
                     )
                 }

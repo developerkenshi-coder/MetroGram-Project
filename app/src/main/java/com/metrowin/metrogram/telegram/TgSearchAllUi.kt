@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,7 +60,7 @@ internal fun TgSearchAllPage(s: TgSession, offline: Boolean, onOpen: (Long) -> U
     }
     AccountPage(R.string.tg_l10_sa_title, "tg:sa") {
         PageNote(stringResource(R.string.tg_l10_sa_intro))
-        MetroTextField(f.query, { f = f.copy(query = it.take(100)) }, stringResource(R.string.tg_o_find_hint), Modifier.testTag("tg:sa:field"), onSearch = { run(false) })
+        MetroTextField(f.query, { f = f.copy(query = it.take(100)) }, stringResource(R.string.tg_o_find_hint), Modifier.testTag("tg:sa:field"), action = ImeAction.Search, onSearch = { run(false) })
         PageNote(stringResource(R.string.tg_o_type))
         TgFind.entries.chunked(3).forEach { r ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -68,7 +69,7 @@ internal fun TgSearchAllPage(s: TgSession, offline: Boolean, onOpen: (Long) -> U
             }
         }
         PageNote(stringResource(R.string.tg_o_from))
-        MetroTextField(f.person, { f = f.copy(person = it.take(40)) }, stringResource(R.string.tg_l10_sa_person), Modifier.testTag("tg:sa:person"), onSearch = { run(false) })
+        MetroTextField(f.person, { f = f.copy(person = it.take(40)) }, stringResource(R.string.tg_l10_sa_person), Modifier.testTag("tg:sa:person"), action = ImeAction.Search, onSearch = { run(false) })
         PageNote(stringResource(R.string.tg_l24_where))
         val folders by s.store.folders.collectAsState()
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

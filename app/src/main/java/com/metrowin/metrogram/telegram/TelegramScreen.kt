@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.telephony.TelephonyManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -126,7 +128,7 @@ private fun MissingKeysPage(offline: Boolean, s: TgSession) {
             apiHashText,
             { apiHashText = it.trim().take(64); errorTextStr = null },
             stringResource(R.string.tg_api_hash_hint),
-            Modifier.testTag("tg:input_api_hash"),
+            Modifier.testTag("tg:input_api_hash"), plain = true,
         )
         errorTextStr?.let { ErrorText(it, tag = "tg:keys_error") }
         MetroButton(
@@ -155,7 +157,7 @@ private fun Page(title: Int, offline: Boolean, content: @Composable ColumnScope.
             LocalAppTitle.current?.let {
                 MetroText(it.uppercase(currentLocale()), size = MetroType.AppTitle, weight = FontWeight.SemiBold, maxLines = 1, letterSpacing = 1.sp, modifier = Modifier.padding(top = 12.dp))
             }
-            MetroText(stringResource(title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.padding(bottom = 8.dp))
+            MetroText(stringResource(title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.padding(bottom = 8.dp))
             if (offline) ErrorText(stringResource(R.string.tg_no_network), "tg:offline")
             content()
             PageNote(stringResource(R.string.tg_unofficial), Modifier.padding(top = 16.dp, bottom = 24.dp).testTag("tg:unofficial"))
@@ -255,7 +257,7 @@ private fun EmailPage(state: TgAuth.Email, offline: Boolean, s: TgSession) {
     var address by rememberSaveable { mutableStateOf("") }
     Page(R.string.tg_l22_email_title, offline) {
         PageNote(stringResource(R.string.tg_l22_email_note))
-        MetroTextField(address, { address = it.take(128) }, stringResource(R.string.tg_l22_email_hint), Modifier.testTag("tg:email"), keyboardType = KeyboardType.Email, onSearch = { if (address.contains('@')) s.submitEmail(address) })
+        MetroTextField(address, { address = it.take(128) }, stringResource(R.string.tg_l22_email_hint), Modifier.testTag("tg:email"), plain = true, keyboardType = KeyboardType.Email, onSearch = { if (address.contains('@')) s.submitEmail(address) })
         errorText(state.error)?.let { ErrorText(it) }
         MetroButton(stringResource(R.string.tg_next), Modifier.fillMaxWidth().testTag("tg:next"), ButtonRole.Primary) { if (address.contains('@')) s.submitEmail(address) }
     }
@@ -281,8 +283,8 @@ private fun RegisterPage(state: TgAuth.Register, offline: Boolean, s: TgSession)
         PageNote(stringResource(R.string.tg_register_note))
         // The terms of service of Telegram are shown to the person who makes the account.
         if (state.terms.isNotBlank()) PageNote(state.terms, Modifier.testTag("tg:terms"))
-        MetroTextField(first, { first = it.take(64) }, stringResource(R.string.tg_first_hint), Modifier.testTag("tg:first"))
-        MetroTextField(last, { last = it.take(64) }, stringResource(R.string.tg_last_hint), Modifier.testTag("tg:last"))
+        MetroTextField(first, { first = it.take(64) }, stringResource(R.string.tg_first_hint), Modifier.testTag("tg:first"), capital = KeyboardCapitalization.Words)
+        MetroTextField(last, { last = it.take(64) }, stringResource(R.string.tg_last_hint), Modifier.testTag("tg:last"), capital = KeyboardCapitalization.Words)
         errorText(state.error)?.let { ErrorText(it) }
         MetroButton(stringResource(R.string.tg_register_go), Modifier.fillMaxWidth().testTag("tg:next"), ButtonRole.Primary) { if (first.isNotBlank()) s.register(first, last) }
     }

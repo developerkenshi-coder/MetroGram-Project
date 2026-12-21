@@ -109,6 +109,7 @@ class TgActivityTest {
 
     @Test
     fun thePageSaysOffAtFirstThenShowsTotalsDaysChatsAndPeak() {
+        android.provider.Settings.System.putString(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver, android.provider.Settings.System.TIME_12_24, "24")
         val a = activity(on = false)
         rule.setContent { TgActivityPage(a, { "Chat $it" }, today) }
         rule.onNodeWithTag("tg:act:off").assertIsDisplayed()

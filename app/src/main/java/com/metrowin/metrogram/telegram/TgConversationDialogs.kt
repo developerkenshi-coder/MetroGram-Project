@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,11 +101,11 @@ internal fun ForwardDialog(store: TgStore, onSend: (List<Long>, Boolean, Boolean
         }
         val accent = LocalAccent.current
         MetroText(
-            (if (copy) "☑ " else "☐ ") + stringResource(R.string.tg_g_noauthor), Modifier.fillMaxWidth().padding(top = 8.dp).metroPress(onClick = { copy = !copy }).testTag("tg:fwd:copy"),
+            (if (copy) "☑ " else "☐ ") + stringResource(R.string.tg_g_noauthor), Modifier.fillMaxWidth().padding(top = 8.dp).semantics { selected = copy }.metroPress(onClick = { copy = !copy }).testTag("tg:fwd:copy"),
             size = 16.sp, weight = FontWeight.SemiBold, color = if (copy) accent else LocalMetroColors.current.foreground,
         )
         MetroText(
-            (if (noCaption) "☑ " else "☐ ") + stringResource(R.string.tg_l11_nocaption), Modifier.fillMaxWidth().padding(top = 4.dp).metroPress(onClick = { noCaption = !noCaption }).testTag("tg:fwd:nocaption"),
+            (if (noCaption) "☑ " else "☐ ") + stringResource(R.string.tg_l11_nocaption), Modifier.fillMaxWidth().padding(top = 4.dp).semantics { selected = noCaption }.metroPress(onClick = { noCaption = !noCaption }).testTag("tg:fwd:nocaption"),
             size = 16.sp, weight = FontWeight.SemiBold, color = if (noCaption) accent else LocalMetroColors.current.foreground,
         )
         MetroButton(stringResource(R.string.tg_g_send_n, picked.size), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:fwd:send"), ButtonRole.Primary) { if (picked.isNotEmpty()) onSend(picked, copy, noCaption) }

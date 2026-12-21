@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.heightIn
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -72,7 +75,7 @@ internal fun TgMediaHubPage(onRoute: (TgRoute) -> Unit) {
 @Composable
 private fun Chip(text: String, tag: String, on: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.heightIn(min = 48.dp).border(2.dp, if (on) LocalAccent.current else LocalMetroColors.current.subtle).background(if (on) LocalAccent.current else Color.Transparent).metroPress(onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp).testTag(tag),
+        modifier.heightIn(min = 48.dp).border(2.dp, if (on) LocalAccent.current else LocalMetroColors.current.subtle).background(if (on) LocalAccent.current else Color.Transparent).semantics { selected = on }.metroPress(onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) { MetroText(text, size = 13.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else LocalMetroColors.current.foreground, maxLines = 1) }
 }
@@ -158,8 +161,8 @@ internal fun TgTransfersPage(s: TgSession) {
                         TgTState.Done -> Unit
                     }
                     if (t.state != TgTState.Done) {
-                        MetroButton("▲", Modifier.testTag("tg:tr:up")) { s.store.bumpTransfer(t.fileId, 8) }
-                        MetroButton("▼", Modifier.testTag("tg:tr:down")) { s.store.bumpTransfer(t.fileId, -8) }
+                        MetroButton("▲", Modifier.label(R.string.tg_a11y_up).testTag("tg:tr:up")) { s.store.bumpTransfer(t.fileId, 8) }
+                        MetroButton("▼", Modifier.label(R.string.tg_a11y_down).testTag("tg:tr:down")) { s.store.bumpTransfer(t.fileId, -8) }
                     }
                     MetroButton(stringResource(if (t.state == TgTState.Done) R.string.tg_m_clear else R.string.tg_m_cancel), Modifier.weight(1f).testTag("tg:tr:cancel")) { s.store.cancelDownload(t.fileId) }
                 }
@@ -197,7 +200,7 @@ internal fun TgSpacePage(s: TgSession) {
                     MetroText(Formatter.formatShortFileSize(context, r.size), size = 13.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
                 }
                 if (r.chatId != 0L) {
-                    MetroButton(if (star) "★" else "☆", Modifier.testTag("tg:space:star")) { s.store.box.favorite(r.chatId, !star) }
+                    MetroButton(if (star) "★" else "☆", Modifier.label(R.string.tg_a11y_favorite).semantics { selected = star }.testTag("tg:space:star")) { s.store.box.favorite(r.chatId, !star) }
                     MetroButton(stringResource(R.string.tg_m_sp_clean), Modifier.testTag("tg:space:clean")) { ask = r.chatId }
                 }
             }
@@ -266,7 +269,7 @@ internal fun TgGalleryPage(s: TgSession) {
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroText(stringResource(R.string.tg_m_gallery).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:gal:title"))
+            MetroText(stringResource(R.string.tg_m_gallery).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.testTag("tg:gal:title"))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(TgGalleryKind.All to R.string.tg_m_gal_all, TgGalleryKind.Photos to R.string.tg_m_gal_photos, TgGalleryKind.Videos to R.string.tg_m_gal_videos).forEach { (k, label) ->
                     Chip(stringResource(label), "tg:gal:" + k.name, kind == k) { kind = k }

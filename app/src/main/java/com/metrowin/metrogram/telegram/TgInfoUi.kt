@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -130,7 +132,7 @@ internal fun Choice(text: String, on: Boolean, tag: String, modifier: Modifier =
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
     Box(
-        modifier.metroPress(onClick = onClick).border(2.dp, if (on) accent else ink).background(if (on) accent else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 8.dp, horizontal = 6.dp).testTag(tag),
+        modifier.semantics { selected = on }.metroPress(onClick = onClick).border(2.dp, if (on) accent else ink).background(if (on) accent else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 8.dp, horizontal = 6.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) { MetroText(text, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
 }

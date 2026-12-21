@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,9 +66,9 @@ internal fun TgGroupEditPage(chatId: Long, s: TgSession) {
         val x = d
         if (x == null) PageNote(stringResource(R.string.tg_g_loading)) else {
             if (x.canInfo) {
-                MetroTextField(title, { title = it.take(MAX_GROUP_TITLE) }, stringResource(R.string.tg_l16_name), Modifier.fillMaxWidth().testTag("tg:ge:name"))
+                MetroTextField(title, { title = it.take(MAX_GROUP_TITLE) }, stringResource(R.string.tg_l16_name), Modifier.fillMaxWidth().testTag("tg:ge:name"), capital = KeyboardCapitalization.Words)
                 MetroButton(stringResource(R.string.tg_l16_name_save), Modifier.fillMaxWidth().testTag("tg:ge:name:save")) { change { s.groups.setTitle(chatId, title) } }
-                MetroTextField(about, { about = it.take(MAX_GROUP_DESCRIPTION) }, stringResource(R.string.tg_l16_about), Modifier.fillMaxWidth().testTag("tg:ge:about"))
+                MetroTextField(about, { about = it.take(MAX_GROUP_DESCRIPTION) }, stringResource(R.string.tg_l16_about), Modifier.fillMaxWidth().testTag("tg:ge:about"), capital = KeyboardCapitalization.Sentences)
                 MetroButton(stringResource(R.string.tg_l16_about_save), Modifier.fillMaxWidth().testTag("tg:ge:about:save")) { change { s.groups.setDescription(chatId, about) } }
                 MetroButton(stringResource(R.string.tg_l16_photo), Modifier.fillMaxWidth().testTag("tg:ge:photo")) { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
             }

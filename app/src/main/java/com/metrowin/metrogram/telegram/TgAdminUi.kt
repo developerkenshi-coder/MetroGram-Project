@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -127,7 +129,7 @@ internal fun ReportDialog(chatId: Long, messageIds: List<Long>, s: TgSession, on
                     st.options.forEach { o -> MetroButton(o.text, Modifier.fillMaxWidth().testTag("tg:report:option")) { go(o.id) } }
                 }
                 is TgReport.Text -> {
-                    MetroTextField(text, { text = it.take(TgAdmin.MAX_REPORT_TEXT) }, stringResource(R.string.tg_a_rp_text_hint), Modifier.testTag("tg:report:text"))
+                    MetroTextField(text, { text = it.take(TgAdmin.MAX_REPORT_TEXT) }, stringResource(R.string.tg_a_rp_text_hint), Modifier.testTag("tg:report:text"), capital = KeyboardCapitalization.Sentences)
                     if (st.optional) PageNote(stringResource(R.string.tg_a_rp_optional))
                     MetroButton(stringResource(R.string.tg_a_rp_send), Modifier.fillMaxWidth().testTag("tg:report:send"), ButtonRole.Primary) { if (st.optional || text.isNotBlank()) go(st.option, text) }
                 }
@@ -175,7 +177,7 @@ internal fun NewLinkDialog(chatId: Long, s: TgSession, onClose: () -> Unit, edit
     DialogFrame(onClose, title = stringResource(if (edit == null) R.string.tg_a_link_title else R.string.tg_l17_link_edit)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NoticeLine(s.store)
-            MetroTextField(name, { name = it.take(TgAdmin.MAX_LINK_NAME) }, stringResource(R.string.tg_a_link_name), Modifier.testTag("tg:newlink:name"))
+            MetroTextField(name, { name = it.take(TgAdmin.MAX_LINK_NAME) }, stringResource(R.string.tg_a_link_name), Modifier.testTag("tg:newlink:name"), capital = KeyboardCapitalization.Words)
             PageNote(stringResource(R.string.tg_a_link_expire))
             ChoiceRows(TgAdminChoices.linkExpire + listOfNotNull(left.takeIf { it > 0 }), expire, "tg:newlink:expire", R.string.tg_a_t_never, perRow = 4) { expire = it }
             Choice(stringResource(R.string.tg_a_link_approve), approve, "tg:newlink:approve", Modifier.fillMaxWidth()) { approve = !approve }
@@ -329,7 +331,7 @@ internal fun TgEventLogPage(chatId: Long, s: TgSession) {
                 listOf(TgEventGroup.All to R.string.tg_a_log_all, TgEventGroup.Messages to R.string.tg_a_log_msgs, TgEventGroup.Members to R.string.tg_a_log_members, TgEventGroup.Settings to R.string.tg_a_log_settings)
                     .forEach { (g, label) -> Choice(stringResource(label), group == g, "tg:log:${g.name}", Modifier.weight(1f)) { group = g } }
             }
-            MetroTextField(query, { query = it.take(64) }, stringResource(R.string.tg_a_log_search), Modifier.testTag("tg:log:search"))
+            MetroTextField(query, { query = it.take(64) }, stringResource(R.string.tg_a_log_search), Modifier.testTag("tg:log:search"), action = ImeAction.Search)
         }
         val list = events
         if (list == null) PageNote(stringResource(R.string.tg_g_loading), Modifier.padding(top = 8.dp))

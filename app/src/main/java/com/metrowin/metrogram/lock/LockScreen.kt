@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.lock
 
+import androidx.compose.ui.semantics.heading
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -109,7 +110,7 @@ fun LockScreen(onUnlocked: () -> Unit, onForgot: () -> Unit) {
             LocalAppTitle.current?.let {
                 MetroText(it.uppercase(currentLocale()), size = MetroType.AppTitle, weight = FontWeight.SemiBold, maxLines = 1, letterSpacing = 1.sp, modifier = Modifier.padding(top = 12.dp))
             }
-            MetroText(stringResource(R.string.tg_lock_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.padding(bottom = 8.dp))
+            MetroText(stringResource(R.string.tg_lock_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.padding(bottom = 8.dp))
             when {
                 broken -> PageNote(stringResource(R.string.tg_lock_broken), Modifier.testTag("tg:lock:broken"))
                 waiting > 0 -> MetroText(stringResource(R.string.tg_lock_wait, duration(waiting)), size = MetroType.Note, weight = FontWeight.Normal, color = Danger, modifier = Modifier.testTag("tg:lock:wait"))

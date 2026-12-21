@@ -8,4 +8,24 @@
         <item quantity="other">%d unread messages</item>
     </plurals>
     <string name="tg_m_over_limit">over the automatic limit</string>
+    <string name="tg_a11y_up">Move up</string>
+    <string name="tg_a11y_down">Move down</string>
+    <string name="tg_a11y_less">Less</string>
+    <string name="tg_a11y_more">More</string>
+    <string name="tg_a11y_prev">Previous</string>
+    <string name="tg_a11y_next">Next</string>
+    <string name="tg_a11y_stop">Stop</string>
+    <string name="tg_a11y_mentions">Unread mentions</string>
+    <string name="tg_a11y_reactions">New reactions</string>
+    <string name="tg_a11y_commands">Bot commands</string>
+    <string name="tg_a11y_keyboard">Show the bot keyboard</string>
+    <string name="tg_a11y_correct">Correct answer</string>
+    <string name="tg_a11y_favorite">Favorite</string>
+    <string name="tg_a11y_good">Good transcription</string>
+    <string name="tg_a11y_bad">Bad transcription</string>
+    <string name="tg_a11y_words">Turn into text</string>
+    <string name="tg_a11y_download">Download</string>
+    <string name="tg_a11y_cancel_download">Cancel download</string>
+    <string name="tg_a11y_sent">sent</string>
+    <string name="tg_a11y_read">read</string>
 </resources>

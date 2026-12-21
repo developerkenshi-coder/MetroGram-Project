@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
@@ -203,7 +204,7 @@ private fun NoteDialog(d: OrgDialog.Note, local: TgLocal, onClose: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroText(d.title, size = 16.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
             PageNote(stringResource(R.string.tg_o_note_help))
-            MetroTextField(text, { text = it.take(TgLocal.MAX_NOTE) }, stringResource(R.string.tg_o_note_hint), Modifier.testTag("tg:note:field"), singleLine = false)
+            MetroTextField(text, { text = it.take(TgLocal.MAX_NOTE) }, stringResource(R.string.tg_o_note_hint), Modifier.testTag("tg:note:field"), capital = KeyboardCapitalization.Sentences, singleLine = false)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MetroButton(stringResource(R.string.tg_o_save), Modifier.weight(1f).testTag("tg:note:save"), ButtonRole.Primary) { local.setNote(d.id, text); onClose() }
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:note:no"), onClick = onClose)
@@ -232,7 +233,7 @@ internal fun ColorRow(selected: Int, tag: String, onPick: (Int) -> Unit) {
 private fun LabelAdder(local: TgLocal, tag: String) {
     var name by remember { mutableStateOf("") }
     var color by remember { mutableIntStateOf(0) }
-    MetroTextField(name, { name = it.take(24) }, stringResource(R.string.tg_o_label_name), Modifier.testTag("$tag:name"))
+    MetroTextField(name, { name = it.take(24) }, stringResource(R.string.tg_o_label_name), Modifier.testTag("$tag:name"), capital = KeyboardCapitalization.Words)
     ColorRow(color, "$tag:color") { color = it }
     MetroButton(stringResource(R.string.tg_o_label_add), Modifier.fillMaxWidth().testTag("$tag:add")) { if (local.addLabel(name, color) != null) name = "" }
 }
@@ -453,8 +454,8 @@ internal fun TgFoldersPage(s: TgSession) {
                     Modifier.weight(1f).then(if (t.id == 0) Modifier else Modifier.metroPress(onClick = { editing = t.id }).testTag("tg:fol:edit")), size = 22.sp, weight = FontWeight.Light, maxLines = 1,
                 )
                 if (t.id != 0) {
-                    MetroButton("↑", Modifier.size(56.dp, 48.dp).testTag("tg:fol:up"), onClick = { move(i, -1) })
-                    MetroButton("↓", Modifier.padding(start = 6.dp).size(56.dp, 48.dp).testTag("tg:fol:down"), onClick = { move(i, 1) })
+                    MetroButton("↑", Modifier.size(56.dp, 48.dp).label(R.string.tg_a11y_up).testTag("tg:fol:up"), onClick = { move(i, -1) })
+                    MetroButton("↓", Modifier.padding(start = 6.dp).size(56.dp, 48.dp).label(R.string.tg_a11y_down).testTag("tg:fol:down"), onClick = { move(i, 1) })
                 }
             }
         }

@@ -95,7 +95,7 @@ internal fun TgGuardPage(s: TgSession, onRequests: () -> Unit) {
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            MetroTextField(newParam, { newParam = it.take(40); badParam = false }, stringResource(R.string.tg_l8_link_add_hint), Modifier.weight(1f).testTag("tg:guard:param:new"))
+            MetroTextField(newParam, { newParam = it.take(40); badParam = false }, stringResource(R.string.tg_l8_link_add_hint), Modifier.weight(1f).testTag("tg:guard:param:new"), plain = true)
             MetroButton(stringResource(R.string.tg_l8_link_add), Modifier.testTag("tg:guard:param:add")) { if (TgSafe.addTracker(context, newParam)) newParam = "" else badParam = true }
         }
         if (badParam) ErrorText(stringResource(R.string.tg_sec_invalid), "tg:guard:param:bad")

@@ -8,4 +8,24 @@
         <item quantity="other">%d ungelesene Nachrichten</item>
     </plurals>
     <string name="tg_m_over_limit">über dem Auto-Limit</string>
+    <string name="tg_a11y_up">Nach oben</string>
+    <string name="tg_a11y_down">Nach unten</string>
+    <string name="tg_a11y_less">Weniger</string>
+    <string name="tg_a11y_more">Mehr</string>
+    <string name="tg_a11y_prev">Zurück</string>
+    <string name="tg_a11y_next">Weiter</string>
+    <string name="tg_a11y_stop">Stopp</string>
+    <string name="tg_a11y_mentions">Ungelesene Erwähnungen</string>
+    <string name="tg_a11y_reactions">Neue Reaktionen</string>
+    <string name="tg_a11y_commands">Bot-Befehle</string>
+    <string name="tg_a11y_keyboard">Bot-Tastatur anzeigen</string>
+    <string name="tg_a11y_correct">Richtige Antwort</string>
+    <string name="tg_a11y_favorite">Favorit</string>
+    <string name="tg_a11y_good">Gute Transkription</string>
+    <string name="tg_a11y_bad">Schlechte Transkription</string>
+    <string name="tg_a11y_words">In Text umwandeln</string>
+    <string name="tg_a11y_download">Herunterladen</string>
+    <string name="tg_a11y_cancel_download">Download abbrechen</string>
+    <string name="tg_a11y_sent">gesendet</string>
+    <string name="tg_a11y_read">gelesen</string>
 </resources>
