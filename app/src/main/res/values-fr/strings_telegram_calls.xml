@@ -60,4 +60,5 @@
     <string name="tg_call_msg_missed">Appel manqué</string>
     <string name="tg_call_msg_declined">Appel refusé</string>
     <string name="tg_call_pri_direct">Avec qui l\'appel peut être direct (l’autre voit l’adresse réseau)</string>
+    <string name="tg_call_cam_denied">Pas d’autorisation pour l’appareil photo.</string>
 </resources>

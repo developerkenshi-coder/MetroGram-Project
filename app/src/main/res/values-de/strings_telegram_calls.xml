@@ -60,4 +60,5 @@
     <string name="tg_call_msg_missed">Verpasster Anruf</string>
     <string name="tg_call_msg_declined">Abgelehnter Anruf</string>
     <string name="tg_call_pri_direct">Mit wem Anrufe direkt laufen dürfen (die Gegenseite sieht die Netzadresse)</string>
+    <string name="tg_call_cam_denied">Keine Berechtigung für die Kamera.</string>
 </resources>

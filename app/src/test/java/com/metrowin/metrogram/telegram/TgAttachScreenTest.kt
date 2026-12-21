@@ -53,13 +53,16 @@ class TgAttachScreenTest {
     private var galleryPicks: List<Uri> = emptyList()
     private var documentPick: Uri? = null
     private var cameraOk = true
+    private val asked = mutableListOf<Any?>()
     private var permissionAnswer = mapOf("android.permission.ACCESS_FINE_LOCATION" to false, "android.permission.ACCESS_COARSE_LOCATION" to false)
 
     @Suppress("UNCHECKED_CAST")
     private val owner = object : ActivityResultRegistryOwner {
         override val activityResultRegistry = object : ActivityResultRegistry() {
             override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                asked += input
                 val result: Any? = when (contract) {
+                    is ActivityResultContracts.RequestPermission -> false
                     is ActivityResultContracts.PickMultipleVisualMedia -> galleryPicks
                     is ActivityResultContracts.OpenDocument -> documentPick
                     is ActivityResultContracts.TakePicture -> cameraOk
@@ -103,6 +106,12 @@ class TgAttachScreenTest {
         listOf("tg:att:gallery", "tg:att:file", "tg:att:camera", "tg:att:round", "tg:att:place", "tg:att:contact", "tg:att:no").forEach { assertTrue(it, exists(it)) }
         click("tg:att:no")
         assertTrue(!exists("tg:att:gallery"))
+    }
+
+    @Test fun theCameraAsksForItsPermissionFirstAndARefusalStartsNothing() {
+        start()
+        click("tg:att:camera")
+        assertEquals(listOf<Any?>("android.permission.CAMERA"), asked)
     }
 
     @Test fun aPictureFromTheGalleryAsksThenGoesWithItsCaption() {

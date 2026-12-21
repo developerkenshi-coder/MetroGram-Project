@@ -60,4 +60,5 @@
     <string name="tg_call_msg_missed">Missed call</string>
     <string name="tg_call_msg_declined">Declined call</string>
     <string name="tg_call_pri_direct">Who may reach me directly in a call (others see the address of this connection)</string>
+    <string name="tg_call_cam_denied">No permission for the camera.</string>
 </resources>

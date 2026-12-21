@@ -60,4 +60,5 @@
     <string name="tg_call_msg_missed">Chamada perdida</string>
     <string name="tg_call_msg_declined">Chamada recusada</string>
     <string name="tg_call_pri_direct">Com quem a chamada pode ser direta (o outro vê o endereço de rede)</string>
+    <string name="tg_call_cam_denied">Sem permissão para a câmara.</string>
 </resources>
