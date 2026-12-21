@@ -104,7 +104,7 @@ class TgInfo(private val store: TgStore) {
     }
 
     /** What Telegram says of a stranger (its marks, the month the account was made and the country of its number when it offers to report the chat) and the date of the first message here. */
-    private suspend fun riskOf(chatId: Long, u: TdApi.User, full: TdApi.UserFullInfo?): TgRisk {
+    internal suspend fun riskOf(chatId: Long, u: TdApi.User, full: TdApi.UserFullInfo?): TgRisk {
         val bar = store.chatOf(chatId)?.actionBar
         val info = (bar as? TdApi.ChatActionBarReportAddBlock)?.accountInfo
         val first = (call(TdApi.GetChatMessageByDate(chatId, 1)) as? TdApi.Message)?.date ?: 0

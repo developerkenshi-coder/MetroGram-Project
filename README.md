@@ -51,7 +51,7 @@ You need the Android SDK (platform 36, NDK 27.2.12479018, CMake 3.22.1), JDK 21,
    ```
 
    The test of the TDLib library on a device or an emulator: `./gradlew connectedDebugAndroidTest`.
-   A release build is signed with the key named in `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`; not in git); without that file it stays unsigned. `scripts/release.sh` does the whole release (checks, signature, `release/MetroGram-<version>.apk` and its `.sha256`, and prints the fingerprint of the signing certificate); a `v*` tag does the same on GitHub (`.github/workflows/release.yml`). How to make the key and the four secrets: [`docs/rilascio.md`](docs/rilascio.md).
+   A release build is signed with the key named in `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`; not in git); without that file it stays unsigned. `scripts/release.sh` does the whole release (checks, signature, `release/MetroGram-<version>.apk` plus one smaller APK per processor, each with its `.sha256`, and prints the fingerprint of the signing certificate); a `v*` tag does the same on GitHub (`.github/workflows/release.yml`). How to make the key and the four secrets: [`docs/rilascio.md`](docs/rilascio.md).
 
 ## Security
 
@@ -127,7 +127,7 @@ Servono Android SDK (piattaforma 36, NDK 27.2.12479018, CMake 3.22.1), JDK 21, `
    ```
 
    La prova della libreria TDLib su dispositivo o emulatore: `./gradlew connectedDebugAndroidTest`.
-   La build release si firma con la chiave indicata in `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`; fuori da git); senza quel file resta non firmata. `scripts/release.sh` fa tutta la release (controlli, firma, `release/MetroGram-<versione>.apk` e il suo `.sha256`, e stampa l'impronta del certificato di firma); un tag `v*` fa lo stesso su GitHub (`.github/workflows/release.yml`). Come creare la chiave e i quattro segreti: [`docs/rilascio.md`](docs/rilascio.md).
+   La build release si firma con la chiave indicata in `keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`; fuori da git); senza quel file resta non firmata. `scripts/release.sh` fa tutta la release (controlli, firma, `release/MetroGram-<versione>.apk` più un APK più piccolo per processore, ognuno con il suo `.sha256`, e stampa l'impronta del certificato di firma); un tag `v*` fa lo stesso su GitHub (`.github/workflows/release.yml`). Come creare la chiave e i quattro segreti: [`docs/rilascio.md`](docs/rilascio.md).
 
 ### Sicurezza
 

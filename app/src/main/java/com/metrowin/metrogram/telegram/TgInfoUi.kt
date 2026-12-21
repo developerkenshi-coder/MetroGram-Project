@@ -210,6 +210,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
         if (d.kind == TgChatKind.Private && d.userId != 0L && !d.bot && d.userId != s.store.meId() && com.metrowin.metrogram.call.Calls.available) {
             MetroButton(stringResource(R.string.tg_call_voice), Modifier.fillMaxWidth().testTag("tg:info:call"), ButtonRole.Primary) { com.metrowin.metrogram.call.Calls.place(context, d.userId, false) }
             MetroButton(stringResource(R.string.tg_call_video), Modifier.fillMaxWidth().testTag("tg:info:videocall")) { com.metrowin.metrogram.call.Calls.place(context, d.userId, true) }
+            com.metrowin.metrogram.call.CallContact(s, d.userId, d.title)
         }
         if (d.protectedContent) PageNote(stringResource(R.string.tg_g_protected), Modifier.testTag("tg:info:protected"))
         if (!d.rights.member && d.kind != TgChatKind.Private && d.kind != TgChatKind.Secret) {

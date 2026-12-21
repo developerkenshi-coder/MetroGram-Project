@@ -1,6 +1,19 @@
 package com.metrowin.metrogram.call
 
+import org.telegram.messenger.voip.PlaybackTap
+import android.os.Vibrator
+import android.os.VibrationEffect
+import android.hardware.SensorManager
+import android.hardware.SensorEventListener
+import android.hardware.SensorEvent
+import android.hardware.Sensor
 import android.Manifest
+import com.metrowin.metrogram.notify.CalmRules
+import androidx.core.net.toUri
+import android.view.KeyEvent
+import android.media.session.PlaybackState
+import android.media.session.MediaSession
+import android.content.IntentFilter
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -34,6 +47,30 @@ import kotlinx.coroutines.launch
 object CallNotice {
     private const val RINGING = "call_ringing"
     private const val RUNNING = "call_running"
+    private const val QUIET = "call_quiet"
+    private const val EMERGENCY = "call_emergency"
+
+    /** The person silenced this ring with a volume key. */
+    @Volatile
+    var silenced = false
+
+    /** A ringtone of its own for a person who has a sound or a vibration of their own for messages; null for everyone else. */
+    private fun personal(nm: NotificationManager, context: Context, userId: Long): String? {
+        val p = Calls.session?.store?.local?.data?.value?.personal?.get(userId)?.takeIf { !it.plain } ?: return null
+        val prefix = "call_p_${userId}_"
+        val id = prefix + CalmRules.personalChannel(userId, p.sound, p.vib)
+        if (nm.getNotificationChannel(id) != null) return id
+        nm.notificationChannels.filter { it.id.startsWith(prefix) }.forEach { nm.deleteNotificationChannel(it.id) }
+        nm.createNotificationChannel(
+            NotificationChannel(id, p.name.ifBlank { context.getString(R.string.tg_call_channel_ring) }, NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(p.sound.takeIf { it.isNotEmpty() }?.toUri() ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build())
+                enableVibration(true)
+                vibrationPattern = CalmRules.PATTERNS.getOrNull(p.vib)?.takeIf { it.isNotEmpty() } ?: longArrayOf(0, 800, 800)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            },
+        )
+        return id
+    }
     const val ID = 4208
 
     fun name(context: Context, call: CallUi): String =
@@ -45,6 +82,18 @@ object CallNotice {
                 setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build())
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 800, 800)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            },
+        )
+        if (nm.getNotificationChannel(QUIET) == null) nm.createNotificationChannel(
+            NotificationChannel(QUIET, context.getString(R.string.tg_call_channel_quiet), NotificationManager.IMPORTANCE_LOW).apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC },
+        )
+        // Rings on the alarm volume, so a silent phone still rings for the people chosen for emergencies.
+        if (nm.getNotificationChannel(EMERGENCY) == null) nm.createNotificationChannel(
+            NotificationChannel(EMERGENCY, context.getString(R.string.tg_call_channel_emergency), NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 800, 400, 800)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             },
         )
@@ -63,8 +112,9 @@ object CallNotice {
         val nm = context.getSystemService(NotificationManager::class.java)
         channels(nm, context)
         val ringing = call.phase == CallPhase.Incoming
+        val loud = ringing && !silenced && !CallExtras.quiet(context, Calls.session, call.userId)
         val who = name(context, call)
-        val b = Notification.Builder(context, if (ringing) RINGING else RUNNING).setSmallIcon(R.drawable.ic_notify).setCategory(Notification.CATEGORY_CALL)
+        val b = Notification.Builder(context, if (!ringing) RUNNING else if (!loud) QUIET else if (CallExtras.emergency(call.userId)) EMERGENCY else personal(nm, context, call.userId) ?: RINGING).setSmallIcon(R.drawable.ic_notify).setCategory(Notification.CATEGORY_CALL)
             .setOngoing(true).setContentIntent(screen(context, 2, null)).setVisibility(Notification.VISIBILITY_PUBLIC)
         if (ringing) b.setFullScreenIntent(screen(context, 3, null), true)
         val text = context.getString(
@@ -80,7 +130,7 @@ object CallNotice {
             if (ringing) b.addAction(Notification.Action.Builder(null, context.getString(R.string.tg_call_answer), screen(context, 4, CallActivity.ANSWER)).build())
         }
         // The ringtone goes on until the call is answered, refused or given up.
-        return b.build().apply { if (ringing) flags = flags or Notification.FLAG_INSISTENT }
+        return b.build().apply { if (loud) flags = flags or Notification.FLAG_INSISTENT }
     }
 
     @SuppressLint("MissingPermission")
@@ -104,12 +154,18 @@ class CallService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var type = 0
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var battery: BroadcastReceiver? = null
+    /** The buttons of a headset and of a car: answer while it rings, end the call afterwards. */
+    private var media: MediaSession? = null
+    private var projecting = false
+    private var turn: SensorEventListener? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         Telegram.use("call")
+        self = this
         val controller = Calls.controller
         val first = controller?.state?.value
         if (controller == null || first == null) {
@@ -120,14 +176,54 @@ class CallService : Service() {
         }
         front(CallNotice.build(this, first), phoneOnly = first.phase == CallPhase.Incoming)
         val audio = CallAudio(this).also { current = it }
+        audio.lostHeadphones = { scope.launch { if (controller.state.value?.micMuted == false) controller.toggleMic() } }
+        watchFaceDown(controller)
+        PlaybackTap.gain = (Calls.session?.store?.local?.data?.value?.calls?.get(first.userId)?.gain ?: 100) / 100f
+        var timed = false
         val cm = getSystemService(ConnectivityManager::class.java)
         networkCallback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) { scope.launch { controller.networkChanged() } }
         }.also { runCatching { cm.registerDefaultNetworkCallback(it) } }
+        battery = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) { controller.lowBattery(intent.action == Intent.ACTION_BATTERY_LOW) }
+        }.also { registerReceiver(it, IntentFilter().apply { addAction(Intent.ACTION_BATTERY_LOW); addAction(Intent.ACTION_BATTERY_OKAY) }) }
+        media = MediaSession(this, "call").apply {
+            setCallback(object : MediaSession.Callback() {
+                override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
+                    @Suppress("DEPRECATION")
+                    val key = mediaButtonIntent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT) ?: return false
+                    if (key.keyCode != KeyEvent.KEYCODE_HEADSETHOOK && key.keyCode != KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) return false
+                    if (key.action == KeyEvent.ACTION_UP) {
+                        if (controller.state.value?.phase == CallPhase.Incoming) startActivity(CallActivity.intent(this@CallService).setAction(CallActivity.ANSWER)) else controller.hangUp()
+                    }
+                    return true
+                }
+            })
+            setPlaybackState(PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY_PAUSE).setState(PlaybackState.STATE_PLAYING, 0, 1f).build())
+            isActive = true
+        }
+        var answeredQuietly = false
+        var captioning = false
         scope.launch {
             var shown: List<Any?> = emptyList()
             controller.state.collect { call ->
                 if (call == null || call.phase == CallPhase.Ended) return@collect finishUp(audio, call)
+                if (call.phase == CallPhase.Incoming && !answeredQuietly && call.person != null && CallPrefs.load(this@CallService).quietReply && CallExtras.quiet(this@CallService, Calls.session, call.userId)) {
+                    answeredQuietly = true
+                    Calls.session?.let { s -> Calls.run { CallExtras.message(s, call.userId, getString(R.string.tg_call_quiet_text)) } }
+                }
+                if (call.phase == CallPhase.Active && !captioning && CallPrefs.load(this@CallService).captions) {
+                    captioning = true
+                    CallCaptions.start(this@CallService)
+                }
+                val minutes = CallPrefs.load(this@CallService).timer
+                if (call.phase == CallPhase.Active && !timed && minutes > 0) {
+                    timed = true
+                    scope.launch {
+                        delay(minutes * 60_000L)
+                        getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createWaveform(longArrayOf(0, 200, 150, 200), -1))
+                    }
+                }
                 val talking = call.phase != CallPhase.Incoming && call.phase != CallPhase.Requesting || call.outgoing
                 if (talking) audio.start(call.video)
                 audio.tone(
@@ -138,13 +234,29 @@ class CallService : Service() {
                     },
                 )
                 // The notification is made again only when what it shows changes, or the ringtone would start over.
-                val look = listOf(call.phase == CallPhase.Incoming, call.person?.name, call.camera)
+                val look = listOf(call.phase == CallPhase.Incoming, call.person?.name, call.camera, CallNotice.silenced)
                 if (look != shown) {
                     shown = look
                     front(CallNotice.build(this@CallService, call), phoneOnly = call.phase == CallPhase.Incoming)
                 }
             }
         }
+    }
+
+    /** While it rings, turning the phone on its face stops the ringing. A phone that lies face down already is left ringing. */
+    private fun watchFaceDown(controller: CallController) {
+        val sensors = getSystemService(SensorManager::class.java)
+        val gravity = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+        var wasUp = false
+        turn = object : SensorEventListener {
+            override fun onSensorChanged(e: SensorEvent) {
+                if (controller.state.value?.phase != CallPhase.Incoming) { sensors.unregisterListener(this); return }
+                if (e.values[2] > -3) wasUp = true
+                else if (wasUp && e.values[2] < -8.5 && !CallNotice.silenced) silence()
+            }
+
+            override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {}
+        }.also { sensors.registerListener(it, gravity, SensorManager.SENSOR_DELAY_NORMAL) }
     }
 
     private fun finishUp(audio: CallAudio, call: CallUi?) {
@@ -163,6 +275,7 @@ class CallService : Service() {
         if (!phoneOnly && Build.VERSION.SDK_INT >= 30) {
             if (granted(Manifest.permission.RECORD_AUDIO)) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
             if (granted(Manifest.permission.CAMERA) && Calls.controller?.state?.value?.camera == true) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+            if (projecting) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
         }
         runCatching { startForeground(CallNotice.ID, n, t); type = t }
             // Adding the microphone from the background is refused: the type it already has stays.
@@ -171,6 +284,12 @@ class CallService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        CallCaptions.stop()
+        CallNotice.silenced = false
+        self = null
+        battery?.let { runCatching { unregisterReceiver(it) } }
+        media?.release()
+        turn?.let { getSystemService(SensorManager::class.java).unregisterListener(it) }
         current?.stop()
         current = null
         networkCallback?.let { runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } }
@@ -183,6 +302,26 @@ class CallService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_NOT_STICKY
 
     companion object {
+        @SuppressLint("StaticFieldLeak")
+        private var self: CallService? = null
+
+        /** Android wants the service declared as a screen capture before the capture starts. */
+        fun project(then: () -> Unit) {
+            val service = self ?: return
+            val call = Calls.controller?.state?.value ?: return
+            service.projecting = true
+            service.front(CallNotice.build(service, call), phoneOnly = false)
+            then()
+        }
+
+        /** Stops the ring of the incoming call, which goes on waiting. */
+        fun silence() {
+            val service = self ?: return
+            val call = Calls.controller?.state?.value ?: return
+            CallNotice.silenced = true
+            service.front(CallNotice.build(service, call), phoneOnly = true)
+        }
+
         /** The audio of the running call, for the button of the screen. */
         @Volatile
         @SuppressLint("StaticFieldLeak")

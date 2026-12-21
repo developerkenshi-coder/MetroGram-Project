@@ -56,8 +56,8 @@ android {
         }
     }
 
-    // ./gradlew assembleRelease -PabiSplit: one APK for each processor (about 20 MB each) next to the universal one (about 65 MB). Off by default: the release
-    // workflow and scripts/release.sh publish the universal APK only.
+    // ./gradlew assembleRelease -PabiSplit: one APK for each processor (about 20 MB each) next to the universal one (about 65 MB). Off by default: only
+    // scripts/release.sh (and so the release workflow) asks for it.
     splits {
         abi {
             isEnable = providers.gradleProperty("abiSplit").isPresent

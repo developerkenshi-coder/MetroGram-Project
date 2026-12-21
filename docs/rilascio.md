@@ -42,6 +42,8 @@ scripts/release.sh
 
 Lo script: controlla i due file (senza stamparne i valori), compila TDLib dai sorgenti se manca (`scripts/tdlib/build.sh`), lancia `assembleRelease` (R8 attivo; Gradle firma con la chiave di `keystore.properties`), verifica con `apksigner verify` (firma v2, un solo firmatario) e che le tre `libtdjni.so` (arm64-v8a, armeabi-v7a, x86_64) siano dentro, legge nome e versione con `aapt2 dump badging`, scrive `release/MetroGram-<versione>.apk` e `release/MetroGram-<versione>.apk.sha256`, e stampa **`Signing certificate SHA-256`**: è quell'impronta che il launcher confronta con il file scaricato. Deve essere sempre la stessa, a ogni release.
 
+Accanto all'APK universale scrive un APK per processore (`MetroGram-<versione>-<abi>.apk`, più il `.sha256`), molto più piccolo.
+
 ## 3. Compilare con GitHub (workflow)
 
 `.github/workflows/release.yml` parte con un tag `v*`. Nelle impostazioni del repository (Settings → Secrets and variables → Actions → New repository secret) vanno i **quattro segreti**:

@@ -199,7 +199,7 @@ NATIVE(jint, maxLayer)(JNIEnv *env, jclass) {
 }
 
 NATIVE(jlong, create)(JNIEnv *env, jclass, jstring version, jboolean outgoing, jbyteArray key, jboolean p2p, jint maxLayer, jstring customParameters, jobjectArray serverList,
-                      jstring logPath, jstring statePath, jint network, jboolean micMuted, jobject listener) {
+                      jstring logPath, jstring statePath, jint network, jboolean micMuted, jint dataSaving, jobject listener) {
   initialize(env);
   const auto secret = bytes(env, key);
   if (secret.size() != tgcalls::EncryptionKey::kSize) return 0;
@@ -221,6 +221,7 @@ NATIVE(jlong, create)(JNIEnv *env, jclass, jstring version, jboolean outgoing, j
   config.enableAGC = true;
   config.enableAEC = true;
   config.maxApiLayer = maxLayer;
+  config.dataSaving = static_cast<tgcalls::DataSaving>(dataSaving);
   config.customParameters = str(env, customParameters);
 
   tgcalls::Descriptor d{
@@ -242,6 +243,9 @@ NATIVE(jlong, create)(JNIEnv *env, jclass, jstring version, jboolean outgoing, j
     onListener(l, "onRemoteMedia", "(ZI)V", [audio, video](JNIEnv *e, jobject o, jmethodID m) {
       e->CallVoidMethod(o, m, (jboolean) (audio == tgcalls::AudioState::Muted), (jint) video);
     });
+  };
+  d.remoteBatteryLevelIsLowUpdated = [l](bool low) {
+    onListener(l, "onRemoteBattery", "(Z)V", [low](JNIEnv *e, jobject o, jmethodID m) { e->CallVoidMethod(o, m, (jboolean) low); });
   };
   d.signalingDataEmitted = [l](const std::vector<uint8_t> &data) {
     onListener(l, "onSignaling", "([B)V", [&data](JNIEnv *e, jobject o, jmethodID m) {
@@ -298,11 +302,12 @@ NATIVE(void, stop)(JNIEnv *, jclass, jlong ptr) {
   });
 }
 
-NATIVE(jlong, captureCreate)(JNIEnv *env, jclass, jboolean front) {
+// [device] is "front", "back" or "screen" (the screen is captured by the Java class with the permission it was given).
+NATIVE(jlong, captureCreate)(JNIEnv *env, jclass, jstring device, jboolean screen) {
   initialize(env);
-  auto platform = std::make_shared<tgcalls::AndroidContext>(env, nullptr, nullptr, false);
+  auto platform = std::make_shared<tgcalls::AndroidContext>(env, nullptr, nullptr, screen == JNI_TRUE);
   auto *c = new Capture();
-  c->capture = tgcalls::VideoCaptureInterface::Create(tgcalls::StaticThreads::getThreads(), front == JNI_TRUE ? "front" : "back", false, platform);
+  c->capture = tgcalls::VideoCaptureInterface::Create(tgcalls::StaticThreads::getThreads(), str(env, device), screen == JNI_TRUE, platform);
   return reinterpret_cast<jlong>(c);
 }
 

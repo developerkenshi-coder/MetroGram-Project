@@ -2,6 +2,13 @@ package com.metrowin.metrogram.telegram
 
 import android.content.Context
 import android.view.View
+import org.telegram.messenger.voip.PlaybackTap
+import com.metrowin.metrogram.call.zoneOfPhone
+import com.metrowin.metrogram.call.monthOf
+import com.metrowin.metrogram.call.CallMonth
+import androidx.compose.ui.test.onAllNodesWithTag
+import com.metrowin.metrogram.call.CallOptions
+import com.metrowin.metrogram.call.CallInfo
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -178,5 +185,87 @@ class CallTest {
         compose.onNodeWithTag("call:answer").performClick()
         compose.waitForIdle()
         assertEquals(1, answered)
+    }
+
+    @Test
+    fun strangersGoThroughTheServersAndTheVideoWaitsToBeShown() {
+        val missed = mutableListOf<CallUi>()
+        val shy = CallController(
+            CoroutineScope(Dispatchers.Unconfined),
+            td = { f -> sent += f; TdApi.Ok() },
+            person = { CallPerson("Eve", null) },
+            engine = { engine },
+            env = CallEnv(
+                { now }, { File("build/call-test.log") }, File("build/call-state"), { 6 },
+                options = { CallOptions(dataSaving = 2, previewFirst = true) },
+                info = { _, _ -> CallInfo(contact = false) },
+                ended = { missed += it },
+            ),
+            camera = { _, _ -> object : CallCamera { override fun flip(front: Boolean) {}; override fun preview(view: View?) {}; override fun close() {} } },
+        )
+        shy.onUpdate(TdApi.UpdateCall(TdApi.Call(9, 0, 42, false, true, TdApi.CallStatePending(true, false))))
+        shy.accept()
+        assertEquals(false, shy.state.value!!.sharing)
+        shy.onUpdate(TdApi.UpdateCall(TdApi.Call(9, 0, 42, false, true, ready())))
+        assertEquals(false, engine.config!!.p2p)
+        assertEquals(2, engine.config!!.dataSaving)
+        shy.show()
+        assertTrue(shy.state.value!!.sharing)
+        shy.onUpdate(TdApi.UpdateCall(TdApi.Call(9, 0, 42, false, true, TdApi.CallStateDiscarded(TdApi.CallDiscardReasonHungUp(), false, false, false))))
+        assertEquals(1, missed.size)
+    }
+
+    @Test
+    fun aMessageInsteadOfAnswering() {
+        val written = mutableListOf<String>()
+        val actions = CallActions({}, {}, {}, {}, {}, {}, { _, _, _ -> }, {}, message = { written += it })
+        compose.setContent { CallScreen(CallUi(1, 42, CallPerson("Ada", null), false, false, CallPhase.Incoming, info = CallInfo(secret = "Our dog?", reason = "dinner")), false, AudioRoute.Earpiece, { 0L }, null, actions) }
+        compose.onNodeWithTag("call:secret").assertExists()
+        compose.onNodeWithTag("call:reason").assertExists()
+        compose.onNodeWithTag("call:reply").performClick()
+        compose.onAllNodesWithTag("call:quick")[0].performClick()
+        compose.waitForIdle()
+        assertEquals(1, written.size)
+    }
+
+    @Test
+    fun whatIsKeptAboutAPersonSurvivesAndTheMonthAddsUp() {
+        val local = TgLocal()
+        local.addTodo(7, " the keys ")
+        local.addTodo(7, "the keys")
+        local.editCall(7) { it.copy(emergency = true, gain = 200) }
+        val back = TgLocalData.fromJson(local.data.value.toJson())
+        assertEquals(TgContactCall(listOf("the keys"), 0, true, 200), back.calls[7L])
+        local.removeTodo(7, "the keys")
+        local.editCall(7) { TgContactCall() }
+        assertTrue(local.data.value.calls.isEmpty())
+
+        fun talk(chat: Long, at: Int, seconds: Int) = TdApi.Message().apply { chatId = chat; date = at; content = TdApi.MessageCall(0, false, TdApi.CallDiscardReasonHungUp(), seconds) }
+        val month = monthOf(listOf(talk(1, 100, 60), talk(2, 100, 90), talk(1, 101, 60), talk(2, 5, 999)), since = 50)
+        assertEquals(CallMonth(3, 210, listOf(1L, 2L)), month)
+    }
+
+    @Test
+    fun theHourOfACountryIsSaidOnlyWhenItHasOne() {
+        assertEquals("Europe/Rome", zoneOfPhone("39 333 1234567")?.id)
+        assertEquals("Europe/Paris", zoneOfPhone("+33 6 12 34 56 78")?.id)
+        assertNull(zoneOfPhone("1 202 555 0100"))
+        assertNull(zoneOfPhone(""))
+    }
+
+    @Test
+    fun aVoiceIsHeardAndMadeLouder() {
+        val buffer = java.nio.ByteBuffer.allocateDirect(320).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        repeat(160) { buffer.putShort(it * 2, 20_000) }
+        PlaybackTap.reset()
+        PlaybackTap.muted = true
+        PlaybackTap.recorded(buffer, 320)
+        assertEquals(0, PlaybackTap.mine)
+        assertTrue(PlaybackTap.heard > 0)
+        PlaybackTap.gain = 2f
+        PlaybackTap.samples(buffer, 320, 16_000, 1)
+        assertEquals(1, PlaybackTap.theirs)
+        assertEquals(Short.MAX_VALUE, buffer.getShort(0))
+        PlaybackTap.reset()
     }
 }

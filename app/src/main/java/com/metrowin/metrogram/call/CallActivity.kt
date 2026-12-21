@@ -1,6 +1,11 @@
 package com.metrowin.metrogram.call
 
 import android.Manifest
+import android.view.KeyEvent
+import android.util.Rational
+import android.media.projection.MediaProjectionManager
+import android.content.res.Configuration
+import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -45,6 +50,34 @@ class CallActivity : MetroActivity() {
         } else if (needCamera && !granted(Manifest.permission.CAMERA)) {
             Toast.makeText(this, R.string.tg_call_need_camera, Toast.LENGTH_LONG).show()
         } else then?.invoke()
+    }
+
+    private val pip = MutableStateFlow(false)
+
+    private val screenPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val data = r.data
+        if (r.resultCode == RESULT_OK && data != null) CallService.project { Calls.controller?.shareScreen(this, data) }
+    }
+
+    /** Leaving the page of a video call keeps the video in a small window. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        val call = Calls.controller?.state?.value ?: return
+        if (call.phase == CallPhase.Active && (call.remoteVideo || call.camera)) runCatching { enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(9, 16)).build()) }
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        pip.value = isInPictureInPictureMode
+    }
+
+    /** The volume keys stop the ringing, as for a phone call. */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if ((keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP) && Calls.controller?.state?.value?.phase == CallPhase.Incoming) {
+            CallService.silence()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     private fun granted(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
@@ -108,6 +141,8 @@ class CallActivity : MetroActivity() {
                 views?.toList()?.forEach { v: View -> Calls.engine()?.releaseView(v) }
             }
         }
+        val captions by CallCaptions.text.collectAsState()
+        val small by pip.collectAsState()
         val call = state
         LaunchedEffect(call?.phase, call?.rate) {
             // The ended call stays a moment, then the screen goes; the question about the quality waits for the person.
@@ -125,7 +160,19 @@ class CallActivity : MetroActivity() {
                     camera = { if (call.camera) controller.toggleCamera() else withPermissions(true) { controller.toggleCamera() } },
                     flip = controller::flipCamera, route = { CallService.current?.next() },
                     rate = controller::rate, close = { controller.dismiss(); finish() },
+                    routes = { CallService.current?.routes().orEmpty() }, pick = { CallService.current?.pick(it) },
+                    retry = { Calls.keepTrying(call.userId, call.video); controller.dismiss(); finish() },
+                    show = controller::show, hideIp = controller::hideIp,
+                    screen = { screenPermission.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent()) },
+                    note = { text -> Calls.session?.let { CallExtras.note(it, call.userId, text) } },
+                    message = { text ->
+                        val to = call.userId
+                        controller.hangUp()
+                        Calls.session?.let { s -> Calls.run { CallExtras.message(s, to, text) } }
+                    },
                 ),
+                captions = captions, small = small, simple = remember { CallPrefs.load(context).simple },
+                tools = { close -> Calls.session?.let { CallToolsPanel(it, call, close) } },
             )
         }
     }

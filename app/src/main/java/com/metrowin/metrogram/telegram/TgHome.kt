@@ -303,8 +303,9 @@ private fun HomeList(
         }
         when (pager.currentPage) {
             0 -> AppBar(
-                listOf(
+                listOfNotNull(
                     AppBarItem(Mark.Add, stringResource(R.string.tg_g_new_title), onNew),
+                    if (com.metrowin.metrogram.call.Calls.available) AppBarItem(Mark.Phone, stringResource(R.string.tg_call_page)) { context.startActivity(com.metrowin.metrogram.call.CallsActivity.intent(context)) } else null,
                     AppBarItem(Mark.Search, stringResource(R.string.tg_search)) { searching = !searching; if (!searching) query = "" },
                 ),
             )

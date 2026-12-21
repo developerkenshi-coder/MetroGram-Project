@@ -195,5 +195,8 @@ Fuori da questo giro: chiamate di gruppo, bot a pagamento, storie, Premium.
 - Segnalazione con TDLib (`call/CallController`): richiesta, squillo, scambio delle chiavi, quattro emoji di verifica, chiusura, voto, log. I media stanno dietro l'interfaccia `CallEngine`.
 - Sistema: servizio in primo piano, notifica a schermo intero, uscite audio, sensore di prossimità, blocco dell'app (il nome si nasconde).
 - Motore (`TgCallsEngine`, `NativeCall`, `VideoCapturerDevice`): tgcalls + WebRTC da `scripts/calls/build.sh`. Provato su emulatore solo che ogni versione parte e si ferma e che la fotocamera si apre (`CallEngineTest`). Nessuna chiamata vera ancora.
+- `CallEngineTest` collega anche due motori nello stesso processo (ogni versione), senza server.
+- In più: pagina «chiamate» (`CallsActivity`: cronologia, opzioni, diagnostica), `CallExtras` (silenzio, chiamata persa, promemoria, motivo, carta di rischio), `CallContact` (sotto i pulsanti del profilo), `CallCaptions` + `PlaybackTap` (sottotitoli; `build.sh` aggiunge una riga a `WebRtcAudioTrack`), condivisione schermo, picture-in-picture, tasti cuffie via `MediaSession` (non Telecom).
+- Strumenti in chiamata (`CallTools`), effetti sulla propria fotocamera (`FrameEffects`), volume/parlato (`PlaybackTap`, due righe aggiunte da `build.sh` a WebRTC), dati per contatto in `TgLocal.calls`. L'ora «lì» è stimata dal prefisso, solo per paesi con un solo fuso.
 - Limiti: nel modo notifiche «solo quando è aperta» una chiamata non arriva ad app chiusa; niente picture-in-picture nella chiamata video.
 - Demo: scrivere `ring` o `ring video` in una chat privata fa arrivare una chiamata finta dopo 3 secondi.

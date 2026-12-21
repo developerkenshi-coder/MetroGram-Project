@@ -53,4 +53,40 @@ class CallEngineTest {
             camera.close()
         }
     }
+
+    /** Two engines of one process talk to each other: the signaling of one is handed to the other, with no server in between. */
+    @Test fun twoEnginesConnect() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.RECORD_AUDIO)
+        val engine = requireNotNull(TgCallsEngine.load(context))
+        val key = ByteArray(256) { (it * 7).toByte() }
+        for (version in engine.versions) {
+            val sessions = arrayOfNulls<com.metrowin.metrogram.call.CallSession>(2)
+            val early = Array(2) { mutableListOf<ByteArray>() }
+            val up = CountDownLatch(2)
+            fun deliver(to: Int, data: ByteArray) = synchronized(early) { sessions[to]?.signaling(data) ?: run { early[to].add(data) } }
+            fun events(me: Int) = object : CallEvents {
+                private var counted = false
+                override fun state(state: Int) { if (state == com.metrowin.metrogram.call.EngineState.ESTABLISHED && !counted) { counted = true; up.countDown() } }
+                override fun signalBars(bars: Int) {}
+                override fun remoteMedia(muted: Boolean, video: Boolean) {}
+                override fun signaling(data: ByteArray) { deliver(1 - me, data) }
+            }
+            for (me in 0..1) {
+                val session = engine.start(
+                    CallConfig(
+                        version, me == 0, key, true, engine.maxLayer, "", emptyList(),
+                        File(context.cacheDir, "loop$me.log").path, File(context.cacheDir, "loop$me.state").path, 6, false,
+                    ),
+                    events(me),
+                )
+                synchronized(early) { sessions[me] = session; early[me].forEach(session::signaling) }
+            }
+            val connected = up.await(25, TimeUnit.SECONDS)
+            val stopped = CountDownLatch(2)
+            sessions.forEach { it!!.stop { stopped.countDown() } }
+            stopped.await(15, TimeUnit.SECONDS)
+            assertTrue("$version did not connect", connected)
+            android.util.Log.i("CallLoop", "$version connected")
+        }
+    }
 }
