@@ -37,6 +37,14 @@ class TgMediaStoreTest {
     private fun last() = store.conv.value!!.bubbles.last()
     private fun temp(name: String = "p.jpg") = File.createTempFile("tgtest", name).apply { writeBytes(ByteArray(10)); deleteOnExit() }
 
+    @Test fun aFileOverTheAutomaticLimitSaysSoOnlyWhenTheDownloadIsOn() {
+        val doc = TgMedia.Doc(TgFile(1, 50L shl 20, null, false, false, 0, false, 0), "a.pdf", "application/pdf", null, null)
+        assertFalse(store.overAutoLimit(doc, doc.file.size))
+        policy = TgAuto.Always
+        assertTrue(store.overAutoLimit(doc, doc.file.size))
+        assertFalse(store.overAutoLimit(doc, 1000))
+    }
+
     @Test fun theProgressOfAFileReachesTheBubble() {
         open(photoMsg(5, 1))
         val shown = { photoOf(last()).shown()!!.file }

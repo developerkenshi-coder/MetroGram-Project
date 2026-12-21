@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -112,7 +113,7 @@ class TgChatsScreenTest {
         rule.onAllNodesWithTag("tg:chat").assertCountEquals(4)
         rule.onNodeWithText("hello there").assertIsDisplayed()
         rule.onNodeWithText("see you at 8").assertIsDisplayed()
-        rule.onNodeWithText("3").assertIsDisplayed()
+        rule.onNodeWithContentDescription("3 unread messages").assertIsDisplayed()
         // A photo is named, not shown; the kind of the chat is said in words.
         rule.onNodeWithText(str(R.string.tg_k_photo)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.tg_kind_group)).assertIsDisplayed()

@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import android.content.Intent
 import android.content.Context
 import android.widget.Toast
@@ -720,7 +722,7 @@ private fun ThreadTitle(title: String, secret: Boolean, typing: String?, face: T
                 }
                 MetroText(title.lowercase(currentLocale()), size = 36.sp, maxLines = 1, modifier = Modifier.testTag("tg:title"))
             }
-            typing?.let { MetroText(it, size = 13.sp, weight = FontWeight.Normal, color = LocalAccent.current, maxLines = 1, modifier = Modifier.testTag("tg:typing")) }
+            typing?.let { MetroText(it, size = 13.sp, weight = FontWeight.Normal, color = LocalAccent.current, maxLines = 1, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("tg:typing")) }
         }
         if (onCall != null) listOf(false to R.string.tg_call_voice, true to R.string.tg_call_video).forEach { (video, label) ->
             val description = stringResource(label)
@@ -819,7 +821,7 @@ private fun Bubbles(
             // The jump to the last message, with the number of the ones that came while the person was reading above.
             MetroButton(
                 if (fresh > 0) stringResource(R.string.tg_new_messages, fresh) else stringResource(R.string.tg_jump),
-                Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp).testTag("tg:jump"),
+                Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp).background(LocalMetroColors.current.background).testTag("tg:jump"),
             ) { scope.launch { listState.animateScrollToItem(0) } }
         }
     }

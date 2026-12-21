@@ -2,4 +2,11 @@
 <resources>
     <string name="tg_a11y_close">Cerrar</string>
     <string name="tg_a11y_remove">Quitar</string>
+    <string name="tg_m_now">%s (en uso ahora)</string>
+    <plurals name="tg_a11y_unread">
+        <item quantity="one">%d mensaje sin leer</item>
+        <item quantity="many">%d mensajes sin leer</item>
+        <item quantity="other">%d mensajes sin leer</item>
+    </plurals>
+    <string name="tg_m_over_limit">supera el límite automático</string>
 </resources>
