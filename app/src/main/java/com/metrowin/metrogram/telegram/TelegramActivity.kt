@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
@@ -133,9 +135,11 @@ class TelegramActivity : MetroActivity() {
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
             LockGate(onForgot = { LocalData.wipe(it) }) {
                 CompositionLocalProvider(LocalAskNotifications provides true) {
-                    val call = com.metrowin.metrogram.call.Calls.controller?.state?.collectAsState()?.value
+                    val call = com.metrowin.metrogram.call.Calls.current.collectAsState().value
                     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize()) {
-                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) { TelegramScreen { Telegram.session(context) } }
+                        // The banner takes the place of the navigation bar's inset: the page above must not leave room for it too.
+                        val calling = call != null && call.phase != com.metrowin.metrogram.call.CallPhase.Ended
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f).then(if (calling) androidx.compose.ui.Modifier.consumeWindowInsets(androidx.compose.foundation.layout.WindowInsets.navigationBars) else androidx.compose.ui.Modifier)) { TelegramScreen { Telegram.session(context) } }
                         com.metrowin.metrogram.call.CallBanner(call)
                     }
                 }

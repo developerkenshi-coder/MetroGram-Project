@@ -10,6 +10,7 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -36,6 +37,9 @@ object Calls {
         private set
 
     val available get() = controller?.available == true
+
+    /** The call on the line, for screens that may be drawn before there is any account. */
+    val current = MutableStateFlow<CallUi?>(null)
 
     /** The account the calls belong to, for the screens of the calls. */
     @Volatile
@@ -86,6 +90,7 @@ object Calls {
             }
         }
         watching = scope.launch {
+            launch { c.state.collect { current.value = it } }
             // The service shows the call (ringing included) and holds what a running call needs; it ends itself when the call is over.
             c.state.map { it != null && it.phase != CallPhase.Ended }.distinctUntilChanged().collect { on ->
                 // With the app in front the page of the call opens by itself; behind, the full screen notification does it.

@@ -319,6 +319,7 @@ class CallController(
         session?.camera(null)
         cam?.close()
         cam = screen
+        screen.preview(localView)
         edit { it.copy(camera = true, screen = true, sharing = true) }
         session?.camera(screen)
     }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,5 +61,5 @@ fun CallContact(s: TgSession, userId: Long, name: String) {
 fun CallBanner(call: CallUi?) {
     val context = LocalContext.current
     if (call == null || call.phase == CallPhase.Ended) return
-    MetroButton(stringResource(R.string.tg_call_return), Modifier.fillMaxWidth().testTag("call:banner"), ButtonRole.Primary) { context.startActivity(CallActivity.intent(context)) }
+    MetroButton(stringResource(R.string.tg_call_return), Modifier.fillMaxWidth().navigationBarsPadding().testTag("call:banner"), ButtonRole.Primary) { context.startActivity(CallActivity.intent(context)) }
 }
