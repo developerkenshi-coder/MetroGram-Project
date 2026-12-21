@@ -333,6 +333,9 @@ class TgDemo : TdGateway {
             val words = (function.inputMessageContent as? TdApi.InputMessageText)?.text?.text.orEmpty()
             if (words.startsWith("ring") && function.chatId > 0) scope.launch { delay(3_000); newCall(function.chatId, false, "video" in words) }
         }
+        is TdApi.SearchCallMessages -> TdApi.FoundMessages(2, listOf(false to TdApi.CallDiscardReasonMissed(), true to TdApi.CallDiscardReasonHungUp()).mapIndexed { i, (out, why) ->
+            TdApi.Message().apply { id = 900L + i; chatId = 7L + i; isOutgoing = out; date = (System.currentTimeMillis() / 1000).toInt() - 3600 * (i + 1); content = TdApi.MessageCall(0, i == 1, why, if (out) 75 else 0) }
+        }.filter { !function.onlyMissed || !it.isOutgoing }.toTypedArray(), "")
         is TdApi.CreateCall -> TdApi.CallId((call?.id ?: 0) + 1).also {
             scope.launch { delay(300); newCall(function.userId, true, function.isVideo); delay(1_200); say(TdApi.CallStatePending(true, true)); delay(2_500); connect() }
         }
