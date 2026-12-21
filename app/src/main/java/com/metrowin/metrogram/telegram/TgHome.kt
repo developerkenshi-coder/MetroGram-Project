@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -50,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -544,6 +547,9 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
     val markedUnread = stringResource(R.string.tg_o_marked_unread)
     val autoDeleteDesc = stringResource(R.string.tg_l11_autodelete_desc)
     val reactionDesc = stringResource(R.string.tg_l11_reaction_desc)
+    // With big text the date at the side would leave no room for the name: it goes on a line of its own.
+    val big = LocalDensity.current.fontScale >= 1.3f
+    val date: @Composable () -> Unit = { if (row.date > 0) MetroText(whenText(row.date * 1000L), size = listSp(14), weight = FontWeight.Normal, color = colors.subtle, maxLines = 1) }
     Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         TgAvatar(row.title, 56.dp, face = row.face)
         Box(Modifier.size(10.dp))
@@ -555,11 +561,12 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
                 kind?.let { MetroText(it, Modifier.padding(start = 6.dp).testTag("tg:kind"), size = listSp(14), weight = FontWeight.SemiBold, color = accent, maxLines = 1) }
                 labels.take(2).forEach { l -> MetroText("#" + l.name, Modifier.padding(start = 6.dp).testTag("tg:rowlabel"), size = listSp(14), weight = FontWeight.SemiBold, color = labelColor(l.color), maxLines = 1) }
             }
+            if (big) date()
             // The privacy screen blurs the last words of a chat in the list (what is typed now, or being written, is not a message).
             MetroText(line.first, Modifier.covered(TgSafe.privacy && !line.second, stringResource(R.string.tg_l8_priv_line)), size = listSp(17), weight = FontWeight.Normal, color = if (line.second) accent else colors.subtle, maxLines = 2)
         }
         Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
-            if (row.date > 0) MetroText(whenText(row.date * 1000L), size = listSp(14), weight = FontWeight.Normal, color = colors.subtle, maxLines = 1)
+            if (!big) date()
             Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (row.muted) MarkIcon(Mark.Moon, 18.dp, Modifier.semantics { contentDescription = muted }, colors.subtle)
                 if (row.pinned) MarkIcon(Mark.Pin, 18.dp, Modifier.semantics { contentDescription = pinned }, colors.subtle)
@@ -621,11 +628,11 @@ private fun LookSettings() {
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
     PageNote(stringResource(R.string.ui_theme))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(Look.SYSTEM to R.string.ui_theme_system, Look.DARK to R.string.ui_theme_dark, Look.LIGHT to R.string.ui_theme_light, Look.NIGHT to R.string.tg_l7_theme_night).forEach { (mode, label) ->
             val on = Look.theme == mode
             Box(
-                Modifier.weight(1f).metroPress(onClick = { Look.chooseTheme(context, mode) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
+                Modifier.weight(1f).fillMaxHeight().metroPress(onClick = { Look.chooseTheme(context, mode) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
                     .padding(vertical = 8.dp).testTag("tg:theme:$mode"),
                 contentAlignment = Alignment.Center,
             ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }

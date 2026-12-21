@@ -162,11 +162,11 @@ fun NotifyPage(says: StateFlow<Map<NKind, TdApi.ScopeNotificationSettings>> = Te
             stringResource(when (o.mode) { RecvMode.OpenOnly -> R.string.tg_n_mode_open_note; RecvMode.Periodic -> R.string.tg_n_mode_periodic_note; RecvMode.Realtime -> R.string.tg_n_mode_realtime_note }),
             Modifier.testTag("tg:n:modenote"),
         )
-        PageNote(
+        // With "only while open" the note above already says that nothing runs.
+        if (o.mode != RecvMode.OpenOnly) PageNote(
             stringResource(
                 when (o.mode) {
-                    RecvMode.OpenOnly -> R.string.tg_n_status_none
-                    RecvMode.Periodic -> if (context.getSystemService(JobScheduler::class.java).getPendingJob(NotifyControl.JOB_ID) != null) R.string.tg_n_status_job else R.string.tg_n_status_none
+                    RecvMode.OpenOnly, RecvMode.Periodic -> if (context.getSystemService(JobScheduler::class.java).getPendingJob(NotifyControl.JOB_ID) != null) R.string.tg_n_status_job else R.string.tg_n_status_none
                     RecvMode.Realtime -> if (NotifyService.running) R.string.tg_n_status_svc_on else R.string.tg_n_status_svc_off
                 },
             ),

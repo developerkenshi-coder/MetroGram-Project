@@ -807,7 +807,7 @@ private fun Bubbles(
             // The jump to the last message, with the number of the ones that came while the person was reading above.
             MetroButton(
                 if (fresh > 0) stringResource(R.string.tg_new_messages, fresh) else stringResource(R.string.tg_jump),
-                Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp).testTag("tg:jump"),
+                Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp).background(LocalMetroColors.current.background).testTag("tg:jump"),
             ) { scope.launch { listState.animateScrollToItem(0) } }
         }
     }
