@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.ui
 
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -63,11 +64,13 @@ fun PivotHeader(titles: List<String>, pagerState: PagerState, modifier: Modifier
     val fraction = (position - lower).coerceIn(0f, 1f)
     val shift = leftOf(lower) + (leftOf(upper) - leftOf(lower)) * fraction
 
+    // A short window (a phone lying down): smaller titles and no name of the app, or the header leaves two rows to the list.
+    val short = LocalWindowInfo.current.containerDpSize.height < 480.dp
     BoxWithConstraints(modifier) {
         // A title longer than the page (German, French) is drawn smaller to fit it, not run off the edge.
         val room = maxWidth
         Column {
-            AppTitleLine()
+            if (!short) AppTitleLine()
             Row(
                 Modifier.clipToBounds().wrapContentWidth(Alignment.Start, unbounded = true).offset { IntOffset(-shift.roundToInt(), 0) },
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -76,7 +79,7 @@ fun PivotHeader(titles: List<String>, pagerState: PagerState, modifier: Modifier
                     val away = abs(position - index).coerceIn(0f, 1f)
                     MetroText(
                         text = title.lowercase(currentLocale()),
-                        size = MetroType.Pivot,
+                        size = if (short) 32.sp else MetroType.Pivot,
                         maxLines = 1,
                         // The same ink, fainter (as Windows Phone does).
                         color = colors.foreground.copy(alpha = 1f - (1f - MetroType.PivotIdleAlpha) * away),
