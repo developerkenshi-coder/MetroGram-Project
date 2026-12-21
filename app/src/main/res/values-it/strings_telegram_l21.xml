@@ -2,7 +2,11 @@
 <resources>
     <string name="tg_l21_group_stickers">Adesivi del gruppo</string>
     <string name="tg_l21_group_stickers_note">Il pacchetto che i membri del gruppo vedono per primo. Si scelgono solo pacchetti che hai installato; Telegram può chiedere di più al gruppo.</string>
-    <string name="tg_l21_set_count">%1$d adesivi</string>
+    <plurals name="tg_l21_set_count">
+        <item quantity="one">%1$d adesivo</item>
+        <item quantity="many">%1$d adesivi</item>
+        <item quantity="other">%1$d adesivi</item>
+    </plurals>
     <string name="tg_l21_trending">Pacchetti di tendenza</string>
     <string name="tg_l21_unsupported">Questo link porta a qualcosa che l\'app non sa aprire.</string>
     <string name="tg_l21_proxy_title">Aggiungi un proxy</string>

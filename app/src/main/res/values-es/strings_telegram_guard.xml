@@ -51,7 +51,6 @@
     <string name="tg_l8_req_accept">Aceptar</string>
     <string name="tg_l8_req_block">Bloquear</string>
     <string name="tg_l8_req_peek">Vista previa</string>
-    <string name="tg_l8_req_open">Abrir</string>
     <string name="tg_l8_peek">Vista previa</string>
     <string name="tg_l8_peek_note">Un vistazo a los últimos mensajes sin abrir el chat. No se marcan como leídos: quien los escribió los sigue viendo como no leídos hasta que abras el chat. No es un modo fantasma: las marcas de lectura y de escritura son siempre las verdaderas.</string>
     <string name="tg_l8_peek_empty">Nada que mostrar.</string>
@@ -88,7 +87,11 @@
     <string name="tg_l8_clip_off">Nunca</string>
     <string name="tg_l8_clip_s">%1$d s</string>
     <string name="tg_l8_clip_note">Un código de acceso o de verificación copiado sale del portapapeles pasado este tiempo, si entretanto no se copió otra cosa. Android solo deja tocar el portapapeles a la app en primer plano: si el tiempo se cumplió mientras estabas en otra app, se vacía en cuanto vuelvas aquí. Desde Android 13 el código copiado también se oculta en la vista previa.</string>
-    <string name="tg_l8_clip_toast">El código sale del portapapeles en %1$d segundos</string>
+    <plurals name="tg_l8_clip_toast">
+        <item quantity="one">El código sale del portapapeles en %1$d segundo</item>
+        <item quantity="many">El código sale del portapapeles en %1$d segundos</item>
+        <item quantity="other">El código sale del portapapeles en %1$d segundos</item>
+    </plurals>
     <string name="tg_l8_forget_h">Olvidar en este teléfono</string>
     <string name="tg_l8_forget_off">Nunca</string>
     <string name="tg_l8_forget_day">1 día</string>

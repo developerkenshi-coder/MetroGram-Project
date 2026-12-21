@@ -331,7 +331,7 @@ class TgRichScreenTest {
         rule.onNodeWithText("one").performClick(); rule.waitForIdle()
         click("tg:act:select")
         rule.onNodeWithText("four").performTouchInput { longClick() }; rule.waitForIdle()
-        rule.onNodeWithTag("tg:selbar:count").assertTextContains(str(R.string.tg_c_picked, 4))
+        rule.onNodeWithTag("tg:selbar:count").assertTextContains(context.resources.getQuantityString(R.plurals.tg_c_picked, 4, 4))
     }
 
     // ---- bots

@@ -38,6 +38,7 @@ import com.metrowin.metrogram.ui.PageNote
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
+import com.metrowin.metrogram.ui.currentLocale
 
 private fun hhmm(min: Int) = "%02d:%02d".format(min / 60, min % 60)
 
@@ -77,7 +78,7 @@ fun CalmPage(local: TgLocal, nameOf: (Long) -> String = { "" }) {
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) change(c.copy(calendar = true)) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(R.string.tg_l9_title).lowercase(Locale.getDefault()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:c:title"))
+        MetroText(stringResource(R.string.tg_l9_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:c:title"))
         PageNote(stringResource(R.string.tg_l9_intro))
 
         // ---- 56: focus hours and VIP
@@ -88,7 +89,7 @@ fun CalmPage(local: TgLocal, nameOf: (Long) -> String = { "" }) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 (1..7).forEach { d ->
                     val bit = 1 shl (d - 1)
-                    Toggle(DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(3), c.days and bit != 0, "tg:c:day:$d", Modifier.weight(1f)) { change(c.copy(days = c.days xor bit)) }
+                    Toggle(DayOfWeek.of(d).getDisplayName(TextStyle.SHORT, currentLocale()).take(3), c.days and bit != 0, "tg:c:day:$d", Modifier.weight(1f)) { change(c.copy(days = c.days xor bit)) }
                 }
             }
             Stepper(stringResource(R.string.tg_l9_from), hhmm(c.from), "tg:c:from", { change(c.copy(from = (c.from + 1410) % 1440)) }, { change(c.copy(from = (c.from + 30) % 1440)) })

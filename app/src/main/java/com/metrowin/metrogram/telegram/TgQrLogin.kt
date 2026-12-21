@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.core.graphics.scale
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.google.zxing.BinaryBitmap
@@ -28,7 +29,7 @@ object TgQrLogin {
 
     fun decode(bitmap: Bitmap): String? {
         // A photo of a phone screen is big: a smaller copy reads as well and takes far less memory.
-        val scaled = if (maxOf(bitmap.width, bitmap.height) > 1600) Bitmap.createScaledBitmap(bitmap, bitmap.width * 1600 / maxOf(bitmap.width, bitmap.height), bitmap.height * 1600 / maxOf(bitmap.width, bitmap.height), true) else bitmap
+        val scaled = if (maxOf(bitmap.width, bitmap.height) > 1600) bitmap.scale(bitmap.width * 1600 / maxOf(bitmap.width, bitmap.height), bitmap.height * 1600 / maxOf(bitmap.width, bitmap.height)) else bitmap
         val px = IntArray(scaled.width * scaled.height)
         scaled.getPixels(px, 0, scaled.width, 0, 0, scaled.width, scaled.height)
         return decode(scaled.width, scaled.height, px)

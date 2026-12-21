@@ -30,7 +30,10 @@
     <string name="tg_a_link_make">Link erstellen</string>
     <string name="tg_a_limit_n">%1$d</string>
     <string name="tg_a_link_expires">Läuft ab %1$s</string>
-    <string name="tg_a_link_limited">Grenze %1$d Personen</string>
+    <plurals name="tg_a_link_limited">
+        <item quantity="one">Grenze %1$d Person</item>
+        <item quantity="other">Grenze %1$d Personen</item>
+    </plurals>
     <string name="tg_a_link_request">Braucht Genehmigung</string>
     <string name="tg_a_link_waiting">%1$d wartend</string>
     <string name="tg_a_req_title">Beitrittsanfragen</string>

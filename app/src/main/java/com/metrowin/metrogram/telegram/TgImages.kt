@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.core.graphics.scale
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
@@ -66,7 +67,7 @@ internal fun videoFrame(path: String, max: Int): ImageBitmap? {
         r.setDataSource(path)
         val raw = r.getFrameAtTime(0, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: return null
         val k = max.toFloat() / maxOf(raw.width, raw.height)
-        val bmp = (if (k < 1f) android.graphics.Bitmap.createScaledBitmap(raw, (raw.width * k).toInt().coerceAtLeast(1), (raw.height * k).toInt().coerceAtLeast(1), true) else raw).asImageBitmap()
+        val bmp = (if (k < 1f) raw.scale((raw.width * k).toInt().coerceAtLeast(1), (raw.height * k).toInt().coerceAtLeast(1)) else raw).asImageBitmap()
         TgBitmaps.keep(key, bmp)
         bmp
     } catch (_: Exception) { null } finally { runCatching { r.release() } }

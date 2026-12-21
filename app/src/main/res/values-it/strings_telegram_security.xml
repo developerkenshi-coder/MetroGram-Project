@@ -10,7 +10,11 @@
     <string name="tg_lock_wait">Troppi tentativi sbagliati. Aspetta %1$s prima del prossimo.</string>
     <string name="tg_lock_ok">OK</string>
     <string name="tg_lock_delete">Cancella l’ultima cifra</string>
-    <string name="tg_lock_digits">%1$d cifre digitate</string>
+    <plurals name="tg_lock_digits">
+        <item quantity="one">%1$d cifra digitata</item>
+        <item quantity="many">%1$d cifre digitate</item>
+        <item quantity="other">%1$d cifre digitate</item>
+    </plurals>
     <string name="tg_lock_bio">Usa impronta o volto</string>
     <string name="tg_lock_bio_title">Apri MetroGram</string>
     <string name="tg_lock_forgot">Ho dimenticato il codice</string>
@@ -52,7 +56,6 @@
     <string name="tg_sec_notify_note">Spenti di default: con un blocco impostato, una notifica dice solo che c’è un nuovo messaggio e non si risponde senza aprire l’app. Le chat segrete non mostrano mai le parole.</string>
     <string name="tg_sec_secure">Nascondi l’app da schermate e ultimi usati</string>
     <string name="tg_sec_secure_note">Spento di default: le schermate sono permesse. Le chat segrete sono sempre nascoste e, con il blocco chiuso o con l’app fuori vista e un blocco impostato, la finestra è nascosta comunque tu scelga.</string>
-    <string name="tg_sec_on">Sì</string>
     <string name="tg_sec_sessions">Sessioni attive</string>
     <string name="tg_sec_twostep">Verifica in due passaggi</string>
     <string name="tg_sec_privacy">Privacy</string>
@@ -65,7 +68,6 @@
     <string name="tg_sc_start_title">Chat segreta</string>
     <string name="tg_sc_start_text">Una chat segreta è cifrata da un capo all’altro ed esiste solo su questo telefono: non è sugli altri tuoi dispositivi e, se esci o cancelli l’app, sparisce per sempre. I messaggi non si possono inoltrare né copiare e lo schermo è protetto.</string>
     <string name="tg_sc_start_go">Avvia</string>
-    <string name="tg_sc_failed">Non è stato possibile avviare la chat segreta.</string>
     <string name="tg_sc_lock_desc">Chat segreta</string>
     <string name="tg_sc_pending">In attesa che l’altra persona sia online per avviare la chat segreta.</string>
     <string name="tg_sc_ready">Chat segreta: cifrata da un capo all’altro, solo su questo telefono.</string>
@@ -81,5 +83,4 @@
     <string name="tg_sc_timer_1d">1 giorno</string>
     <string name="tg_sc_timer_1w">1 settimana</string>
     <string name="tg_sc_timer_note">I nuovi messaggi spariscono da entrambi i telefoni dopo questo tempo.</string>
-    <string name="tg_sc_info">Dettagli della chat segreta</string>
 </resources>

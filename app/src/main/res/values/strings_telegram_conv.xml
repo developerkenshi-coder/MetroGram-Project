@@ -5,7 +5,6 @@
     <string name="tg_l11_nobody">Nobody to show.</string>
     <string name="tg_l11_report_reaction">Report</string>
     <string name="tg_l11_reported">Reported.</string>
-    <string name="tg_l11_quick">Use as quick reaction</string>
     <string name="tg_l11_quick_done">%s is now your quick reaction.</string>
     <string name="tg_l11_who_saw">Who saw it</string>
     <string name="tg_l11_read_all">Mark all as read</string>

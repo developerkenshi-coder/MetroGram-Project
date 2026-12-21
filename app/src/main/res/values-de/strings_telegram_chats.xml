@@ -8,7 +8,10 @@
     <string name="tg_new">Neuer Chat</string>
     <string name="tg_no_results">Nichts gefunden.</string>
     <string name="tg_archive">Archiv</string>
-    <string name="tg_archive_count">%1$d archivierte Chats</string>
+    <plurals name="tg_archive_count">
+        <item quantity="one">%1$d archivierter Chat</item>
+        <item quantity="other">%1$d archivierte Chats</item>
+    </plurals>
     <string name="tg_kind_group">Gruppe</string>
     <string name="tg_kind_channel">Kanal</string>
     <string name="tg_kind_bot">Bot</string>

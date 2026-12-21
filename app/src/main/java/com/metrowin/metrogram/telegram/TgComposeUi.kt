@@ -255,7 +255,7 @@ internal fun TemplatesDialog(start: String, fill: (String) -> String, onPick: (S
                 list.forEach { t ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         MetroText(t.text.replace('\n', ' '), Modifier.weight(1f).metroPress(onClick = { onPick(fill(t.text)) }).padding(vertical = 10.dp).testTag("tg:tpl:item"), size = 17.sp, weight = FontWeight.Normal, maxLines = 2)
-                        MetroText("✕", Modifier.metroPress(onClick = { book.remove(t.id); refresh++ }).padding(12.dp).testTag("tg:tpl:remove"), size = 18.sp, weight = FontWeight.SemiBold)
+                        MetroText("✕", Modifier.metroPress(onClick = { book.remove(t.id); refresh++ }).padding(12.dp).label(R.string.tg_a11y_remove).testTag("tg:tpl:remove"), size = 18.sp, weight = FontWeight.SemiBold)
                     }
                 }
             }

@@ -48,7 +48,11 @@
     <string name="tg_m_gal_failed">Telegram n’a pas répondu. Réessayez.</string>
     <string name="tg_m_sp_total">%1$s de fichiers</string>
     <string name="tg_m_sp_days_off">Nettoyer les vieux fichiers : non</string>
-    <string name="tg_m_sp_days">Nettoyer les fichiers non ouverts depuis %1$d jours</string>
+    <plurals name="tg_m_sp_days">
+        <item quantity="one">Nettoyer les fichiers non ouverts depuis %1$d jour</item>
+        <item quantity="many">Nettoyer les fichiers non ouverts depuis %1$d jours</item>
+        <item quantity="other">Nettoyer les fichiers non ouverts depuis %1$d jours</item>
+    </plurals>
     <string name="tg_m_sp_keep">Garder les discussions favorites</string>
     <string name="tg_m_sp_clean">Nettoyer</string>
     <string name="tg_m_sp_confirm_title">Nettoyer cette discussion ?</string>

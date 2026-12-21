@@ -2,7 +2,11 @@
 <resources>
     <string name="tg_l15_heard">Segna come ascoltato</string>
     <string name="tg_l15_album">Scarica tutto l\'album</string>
-    <string name="tg_l15_album_started">Scaricamento avviato per %d file</string>
+    <plurals name="tg_l15_album_started">
+        <item quantity="one">Scaricamento avviato per %d file</item>
+        <item quantity="many">Scaricamento avviato per %d file</item>
+        <item quantity="other">Scaricamento avviato per %d file</item>
+    </plurals>
     <string name="tg_l15_photo_copy">Copia l\'immagine</string>
     <string name="tg_l15_photo_copied">Immagine copiata</string>
     <string name="tg_l15_photo_copy_fail">Non sono riuscito a copiare l\'immagine</string>

@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.metrowin.metrogram.R
@@ -29,12 +30,13 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.metrowin.metrogram.ui.currentLocale
 
 /** The page of data and integrations (L10): the doors to the search in all chats, the statistics, the diagnostics, the backup and what the app offers to other apps and to the launcher. */
 @Composable
 internal fun TgToolsPage(onRoute: (TgRoute) -> Unit, extra: @Composable () -> Unit = {}) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(R.string.tg_l10_title).lowercase(Locale.getDefault()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:tools:title"))
+        MetroText(stringResource(R.string.tg_l10_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:tools:title"))
         PageNote(stringResource(R.string.tg_l10_intro))
         MetroButton(stringResource(R.string.tg_l10_sa_title), Modifier.fillMaxWidth().testTag("tg:tools:search")) { onRoute(TgRoute.SearchAll) }
         MetroButton(stringResource(R.string.tg_l10_act_title), Modifier.fillMaxWidth().testTag("tg:tools:activity")) { onRoute(TgRoute.Activity) }
@@ -67,11 +69,11 @@ internal fun TgBackupPage(local: TgLocal, now: () -> Long = { System.currentTime
         },
     )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(R.string.tg_l10_backup_title).lowercase(Locale.getDefault()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:bak:title"))
+        MetroText(stringResource(R.string.tg_l10_backup_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:bak:title"))
         PageNote(stringResource(R.string.tg_l10_backup_intro))
         PageNote(stringResource(R.string.tg_l10_backup_what))
         MetroTextField(pass, { pass = it.take(128); status = null }, stringResource(R.string.tg_l10_pass_hint), Modifier.testTag("tg:bak:pass"), password = true)
-        if (pass.isNotEmpty() && !PassCrypt.acceptable(pass)) PageNote(stringResource(R.string.tg_l10_pass_short, PassCrypt.MIN_PASSPHRASE), Modifier.testTag("tg:bak:short"))
+        if (pass.isNotEmpty() && !PassCrypt.acceptable(pass)) PageNote(pluralStringResource(R.plurals.tg_l10_pass_short, PassCrypt.MIN_PASSPHRASE, PassCrypt.MIN_PASSPHRASE), Modifier.testTag("tg:bak:short"))
         val ok = PassCrypt.acceptable(pass) && !busy
         MetroButton(stringResource(R.string.tg_l10_backup_save), Modifier.fillMaxWidth().testTag("tg:bak:save")) {
             if (ok) scope.launch {

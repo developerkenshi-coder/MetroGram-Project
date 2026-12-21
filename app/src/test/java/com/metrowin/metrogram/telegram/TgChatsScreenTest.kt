@@ -207,6 +207,16 @@ class TgChatsScreenTest {
     }
 
     @Test
+    fun theTicksAreOnlyOnMyOwnMessagesNeverOnAnotherPersonsEvenBelowTheReadMark() {
+        history = listOf(textMsg(3, 5, "theirs", from = 20), textMsg(2, 5, "mine", outgoing = true))
+        start()
+        push(TdApi.UpdateUser(userOf(20, "Bob", "Stone")))
+        chat(chatOf(5, "Team", type = TdApi.ChatTypeSupergroup(5, false)).apply { lastReadOutboxMessageId = 10 })
+        open("Team")
+        rule.onAllNodesWithText("✓", substring = true).assertCountEquals(1)
+    }
+
+    @Test
     fun aReplyToAPhotoShowsWhichPhotoItAnswersInTheQuote() {
         history = listOf(
             textMsg(8, 5, "nice one", from = 20).apply { replyTo = TdApi.MessageReplyToMessage(5, 7, null, 0, null, null, 0, photoContent(photo(size("m", tdFile(11, 20_000), 320, 240)), "")) },

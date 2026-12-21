@@ -7,7 +7,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.location.Location
 import android.location.LocationManager
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import android.media.MediaMetadataRetriever
 import android.media.MediaRecorder
 import android.net.Uri
@@ -134,7 +134,7 @@ object TgOut {
         GPS.forEach { exif.setAttribute(it, null) }
         exif.saveAttributes()
         val after = ExifInterface(file.path)
-        !after.getLatLong(FloatArray(2)) && GPS.none { after.getAttribute(it) != null }
+        after.latLong == null && GPS.none { after.getAttribute(it) != null }
     }.getOrDefault(false)
 
     /**

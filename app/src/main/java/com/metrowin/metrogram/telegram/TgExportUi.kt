@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.metrowin.metrogram.R
@@ -30,6 +31,7 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.metrowin.metrogram.ui.currentLocale
 
 /** The export of one chat to a file: the format, the passphrase if the file is to be sealed, and a button; the file goes where the person chooses through [io]. */
 @Composable
@@ -45,7 +47,7 @@ internal fun TgExportPage(chatId: Long, s: TgSession, io: @Composable (onSaved: 
     val files = io({ ok -> busy = false; status = if (ok) R.string.tg_l10_export_done else R.string.tg_l10_backup_not_saved }, {})
     val me = stringResource(R.string.tg_l10_export_me)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(R.string.tg_l10_export_title).lowercase(Locale.getDefault()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:xp:title"))
+        MetroText(stringResource(R.string.tg_l10_export_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:xp:title"))
         MetroText(title, Modifier.testTag("tg:xp:chat"))
         PageNote(stringResource(R.string.tg_l10_export_intro))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -54,7 +56,7 @@ internal fun TgExportPage(chatId: Long, s: TgSession, io: @Composable (onSaved: 
         Toggle(stringResource(R.string.tg_l10_export_seal), seal, "tg:xp:seal", Modifier.fillMaxWidth()) { seal = !seal }
         if (seal) {
             MetroTextField(pass, { pass = it.take(128) }, stringResource(R.string.tg_l10_pass_hint), Modifier.testTag("tg:xp:pass"), password = true)
-            if (!PassCrypt.acceptable(pass)) PageNote(stringResource(R.string.tg_l10_pass_short, PassCrypt.MIN_PASSPHRASE), Modifier.testTag("tg:xp:short"))
+            if (!PassCrypt.acceptable(pass)) PageNote(pluralStringResource(R.plurals.tg_l10_pass_short, PassCrypt.MIN_PASSPHRASE, PassCrypt.MIN_PASSPHRASE), Modifier.testTag("tg:xp:short"))
             PageNote(stringResource(R.string.tg_l10_backup_lost))
         }
         val ready = !busy && (!seal || PassCrypt.acceptable(pass))
@@ -69,7 +71,7 @@ internal fun TgExportPage(chatId: Long, s: TgSession, io: @Composable (onSaved: 
                 if (r.truncated) status = R.string.tg_l10_export_cut
             }
         }
-        if (busy) PageNote(stringResource(R.string.tg_l10_export_progress, read), Modifier.testTag("tg:xp:progress"))
+        if (busy) PageNote(pluralStringResource(R.plurals.tg_l10_export_progress, read, read), Modifier.testTag("tg:xp:progress"))
         status?.let { PageNote(stringResource(it), Modifier.testTag("tg:xp:status")) }
         PageNote(stringResource(R.string.tg_l10_export_note))
     }

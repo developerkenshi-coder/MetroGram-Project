@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,7 @@ import com.metrowin.metrogram.ui.onAccent
 import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.metrowin.metrogram.ui.currentLocale
 
 private fun TgStore.titleOf(chat: Long): String = chatOf(chat)?.title.orEmpty()
 
@@ -178,7 +180,7 @@ internal fun TgSpacePage(s: TgSession) {
         rows?.error?.let { e -> errorText(e)?.let { ErrorText(it, "tg:space:error") } }
         rows?.value?.let { l -> MetroText(stringResource(R.string.tg_m_sp_total, Formatter.formatShortFileSize(context, l.sumOf { it.size })), Modifier.testTag("tg:space:total"), size = 30.sp, weight = FontWeight.Light) }
         MetroButton(
-            if (data.spaceDays == 0) stringResource(R.string.tg_m_sp_days_off) else stringResource(R.string.tg_m_sp_days, data.spaceDays), Modifier.fillMaxWidth().testTag("tg:space:days"),
+            if (data.spaceDays == 0) stringResource(R.string.tg_m_sp_days_off) else pluralStringResource(R.plurals.tg_m_sp_days, data.spaceDays, data.spaceDays), Modifier.fillMaxWidth().testTag("tg:space:days"),
             if (data.spaceDays == 0) ButtonRole.Normal else ButtonRole.Primary,
         ) { s.store.box.setSpace(TgSpace.nextDays(data.spaceDays), data.keepFavorites) }
         MetroButton(
@@ -263,7 +265,7 @@ internal fun TgGalleryPage(s: TgSession) {
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroText(stringResource(R.string.tg_m_gallery).lowercase(Locale.getDefault()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:gal:title"))
+            MetroText(stringResource(R.string.tg_m_gallery).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:gal:title"))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(TgGalleryKind.All to R.string.tg_m_gal_all, TgGalleryKind.Photos to R.string.tg_m_gal_photos, TgGalleryKind.Videos to R.string.tg_m_gal_videos).forEach { (k, label) ->
                     Chip(stringResource(label), "tg:gal:" + k.name, kind == k) { kind = k }
@@ -277,7 +279,7 @@ internal fun TgGalleryPage(s: TgSession) {
             var month = ""
             bubbles.forEachIndexed { i, b ->
                 val m = DateUtils.formatDateTime(context, b.date * 1000L, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_MONTH_DAY or DateUtils.FORMAT_SHOW_YEAR)
-                if (m != month) { month = m; item(span = { GridItemSpan(maxLineSpan) }, key = "h$i") { MetroText(m.lowercase(Locale.getDefault()), Modifier.padding(start = 24.dp, top = 12.dp, bottom = 4.dp).testTag("tg:gal:month"), size = 22.sp, color = LocalAccent.current) } }
+                if (m != month) { month = m; item(span = { GridItemSpan(maxLineSpan) }, key = "h$i") { MetroText(m.lowercase(currentLocale()), Modifier.padding(start = 24.dp, top = 12.dp, bottom = 4.dp).testTag("tg:gal:month"), size = 22.sp, color = LocalAccent.current) } }
                 item(key = "t$i") { Tile(b, store) { viewing = i } }
             }
             if (next != null) item(span = { GridItemSpan(maxLineSpan) }, key = "more") {

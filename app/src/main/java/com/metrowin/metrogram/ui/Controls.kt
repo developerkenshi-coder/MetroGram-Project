@@ -75,7 +75,7 @@ fun MetroButton(text: String, modifier: Modifier = Modifier, role: ButtonRole = 
         role == ButtonRole.Primary || pressed -> onAccent()
         else -> colors.foreground
     }
-    val label = if (LocalInDialog.current) text.lowercase(Locale.getDefault()) else text
+    val label = if (LocalInDialog.current) text.lowercase(currentLocale()) else text
     Box(surface.padding(horizontal = 16.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
         MetroText(label, size = 17.sp, weight = FontWeight.SemiBold, color = ink, textAlign = TextAlign.Center)
     }

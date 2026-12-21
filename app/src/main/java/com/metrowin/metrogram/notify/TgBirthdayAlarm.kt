@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import androidx.core.net.toUri
 import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -36,7 +37,7 @@ object TgBirthdayAlarm {
     fun nextAt(now: LocalDateTime): LocalDateTime = now.toLocalDate().atTime(HOUR, 0).let { if (it.isAfter(now)) it else it.plusDays(1) }
 
     private fun intent(context: Context) = PendingIntent.getBroadcast(
-        context, 0, Intent(context, BirthdayReceiver::class.java).setAction(ACTION).setData(Uri.parse("metrogram-birthday://daily")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        context, 0, Intent(context, BirthdayReceiver::class.java).setAction(ACTION).setData("metrogram-birthday://daily".toUri()), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
     /** Sets the alarm of the next morning when the reminder is on, and takes it away when it is off. */
@@ -62,13 +63,11 @@ object TgBirthdayAlarm {
         if (todays.isEmpty()) return
         val app = context.getString(R.string.app_name)
         val named = TgReminders.showsTitle(NotifyPrefs.load(context), AppLock.enabled(context) && !SecurityPrefs.notifyContent(context))
-        if (Build.VERSION.SDK_INT >= 26) {
-            val nm = context.getSystemService(NotificationManager::class.java)
-            if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.tg_bd_channel), NotificationManager.IMPORTANCE_DEFAULT))
-        }
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.tg_bd_channel), NotificationManager.IMPORTANCE_DEFAULT))
         for (b in todays) {
             val open = PendingIntent.getActivity(
-                context, b.userId.hashCode(), Intent(context, TelegramActivity::class.java).setAction(NotifyIds.ACTION_OPEN).setData(Uri.parse("metrogram-open://birthday/${b.userId}"))
+                context, b.userId.hashCode(), Intent(context, TelegramActivity::class.java).setAction(NotifyIds.ACTION_OPEN).setData("metrogram-open://birthday/${b.userId}".toUri())
                     .putExtra(NotifyIds.EXTRA_CHAT, b.userId).putExtra(NotifyIds.EXTRA_GREET, true),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )

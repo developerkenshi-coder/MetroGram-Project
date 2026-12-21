@@ -10,7 +10,10 @@
     <string name="tg_lock_wait">Zu viele falsche Versuche. Warte %1$s bis zum nächsten.</string>
     <string name="tg_lock_ok">OK</string>
     <string name="tg_lock_delete">Letzte Ziffer löschen</string>
-    <string name="tg_lock_digits">%1$d Ziffern eingegeben</string>
+    <plurals name="tg_lock_digits">
+        <item quantity="one">%1$d Ziffer eingegeben</item>
+        <item quantity="other">%1$d Ziffern eingegeben</item>
+    </plurals>
     <string name="tg_lock_bio">Fingerabdruck oder Gesicht verwenden</string>
     <string name="tg_lock_bio_title">MetroGram öffnen</string>
     <string name="tg_lock_forgot">Ich habe den Code vergessen</string>
@@ -52,7 +55,6 @@
     <string name="tg_sec_notify_note">Standardmäßig aus: Bei gesetzter Sperre meldet eine Benachrichtigung nur eine neue Nachricht und lässt sich nicht beantworten, ohne die App zu öffnen. Geheime Chats zeigen nie Text.</string>
     <string name="tg_sec_secure">App in Screenshots und zuletzt verwendeten Apps verbergen</string>
     <string name="tg_sec_secure_note">Standardmäßig aus: Screenshots sind erlaubt. Geheime Chats sind immer verborgen, und bei geschlossener Sperre oder aus dem Blick geratener App mit gesetzter Sperre ist das Fenster verborgen, was du hier auch wählst.</string>
-    <string name="tg_sec_on">An</string>
     <string name="tg_sec_sessions">Aktive Sitzungen</string>
     <string name="tg_sec_twostep">Bestätigung in zwei Schritten</string>
     <string name="tg_sec_privacy">Privatsphäre</string>
@@ -65,7 +67,6 @@
     <string name="tg_sc_start_title">Geheimer Chat</string>
     <string name="tg_sc_start_text">Ein geheimer Chat ist Ende-zu-Ende-verschlüsselt und existiert nur auf diesem Telefon: Er ist nicht auf deinen anderen Geräten, und wenn du dich abmeldest oder die App löschst, ist er für immer weg. Nachrichten lassen sich nicht weiterleiten oder kopieren, und der Bildschirm ist geschützt.</string>
     <string name="tg_sc_start_go">Starten</string>
-    <string name="tg_sc_failed">Der geheime Chat konnte nicht gestartet werden.</string>
     <string name="tg_sc_lock_desc">Geheimer Chat</string>
     <string name="tg_sc_pending">Warte darauf, dass die andere Person online kommt, um den geheimen Chat einzurichten.</string>
     <string name="tg_sc_ready">Geheimer Chat: Ende-zu-Ende-verschlüsselt, nur auf diesem Telefon.</string>
@@ -81,5 +82,4 @@
     <string name="tg_sc_timer_1d">1 Tag</string>
     <string name="tg_sc_timer_1w">1 Woche</string>
     <string name="tg_sc_timer_note">Neue Nachrichten verschwinden nach dieser Zeit von beiden Telefonen.</string>
-    <string name="tg_sc_info">Details des geheimen Chats</string>
 </resources>

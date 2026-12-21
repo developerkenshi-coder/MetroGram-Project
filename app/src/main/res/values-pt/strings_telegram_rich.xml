@@ -50,7 +50,11 @@
     <string name="tg_r_poll_close_ask">Depois ninguém poderá votar, e não dá para desfazer.</string>
     <string name="tg_r_live_title">Localização em tempo real</string>
     <string name="tg_r_live_channel">Compartilhar localização</string>
-    <string name="tg_r_live_count">Compartilhando seu local com %1$d conversa(s)</string>
+    <plurals name="tg_r_live_count">
+        <item quantity="one">Compartilhando seu local com %1$d conversa</item>
+        <item quantity="many">Compartilhando seu local com %1$d conversas</item>
+        <item quantity="other">Compartilhando seu local com %1$d conversas</item>
+    </plurals>
     <string name="tg_r_live_dialog">Compartilhar localização em tempo real</string>
     <string name="tg_r_live_15m">15 minutos</string>
     <string name="tg_r_live_1h">1 hora</string>

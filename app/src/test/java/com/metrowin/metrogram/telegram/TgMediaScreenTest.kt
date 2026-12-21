@@ -145,6 +145,7 @@ class TgMediaScreenTest {
         val big = td.sent.filterIsInstance<TdApi.DownloadFile>().single()
         assertEquals(12, big.fileId)
         assertEquals(32, big.priority)
+        assertEquals(listOf(str(R.string.tg_a11y_close)), node("tg:viewer:close").fetchSemanticsNode().config[SemanticsProperties.ContentDescription])
         click("tg:viewer:close")
         all("tg:viewer").assertCountEquals(0)
     }

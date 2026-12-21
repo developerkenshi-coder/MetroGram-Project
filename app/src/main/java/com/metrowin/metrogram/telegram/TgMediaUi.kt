@@ -43,6 +43,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -79,7 +80,7 @@ internal fun Ring(file: TgFile?, upload: Boolean, size: Dp, tint: Color, onClick
         if (busy) Canvas(Modifier.size(size - 6.dp)) {
             val w = 3.dp.toPx()
             drawArc(tint.copy(alpha = 0.3f), 0f, 360f, false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w), style = Stroke(w))
-            drawArc(tint, -90f, 360f * (file?.progress ?: 0f).coerceAtLeast(0.03f), false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w), style = Stroke(w, cap = StrokeCap.Butt))
+            drawArc(tint, -90f, 360f * file.progress.coerceAtLeast(0.03f), false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w), style = Stroke(w, cap = StrokeCap.Butt))
         }
         MetroText(if (busy) "✕" else "↓", size = (size.value * 0.42f).sp, weight = FontWeight.SemiBold, color = tint)
     }
@@ -165,7 +166,7 @@ private fun Thumb(b: TgBubble, store: TgStore?, onView: (Long) -> Unit, onLong: 
     // A video that Telegram lets play while it comes down opens at once; the download starts with the touch (on the ring as well).
     val streamTap = m is TgMedia.Clip && m.kind == ClipKind.Video && !sending && !m.file.done
     val tap = {
-        if (streamTap) { (m as TgMedia.Clip).file.let { f -> if (!f.loading) store?.download(f.id, 32) }; onView(b.id) }
+        if (streamTap) { m.file.let { f -> if (!f.loading) store?.download(f.id, 32) }; onView(b.id) }
         else tapFile(store, if (sending) null else gate) { onView(b.id) }
     }
     // Seen once: nothing of the picture shows in the chat, only a tile; the one who sent it cannot open it again.
@@ -440,7 +441,7 @@ private fun GameCard(b: TgBubble, m: TgMedia.Game, ink: Color, faint: Color) {
         if (m.description.isNotBlank()) MetroText(m.description, size = 13.sp, weight = FontWeight.Normal, color = faint, maxLines = 3)
         if (content != null && b.id > 0) {
             MetroButton(stringResource(R.string.tg_l23_game_play), Modifier.fillMaxWidth().testTag("tg:game:play")) {
-                scope.launch { content.gameUrl(b.id, m.short)?.let { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(it)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
+                scope.launch { content.gameUrl(b.id, m.short)?.let { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, it.toUri()).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
             }
             MetroButton(stringResource(R.string.tg_l23_game_scores), Modifier.fillMaxWidth().testTag("tg:game:scores")) { scope.launch { scores = content.gameScores(b.id) } }
             scores?.let { l -> if (l.isEmpty()) MetroText(stringResource(R.string.tg_l23_game_none), size = 13.sp, weight = FontWeight.Normal, color = faint, modifier = Modifier.testTag("tg:game:empty")) else l.take(10).forEach { MetroText(it, size = 13.sp, weight = FontWeight.Normal, color = ink, maxLines = 1, modifier = Modifier.testTag("tg:game:score")) } }
@@ -484,7 +485,7 @@ private fun PollBlock(b: TgBubble, m: TgMedia.Poll, store: TgStore?, ink: Color,
         if (m.closeDate > 0 && !m.closed) MetroText(stringResource(R.string.tg_l23_closes, java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(m.closeDate * 1000L))), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:poll:until"))
         if (m.multiple && !m.voted && !m.closed && ticked.isNotEmpty()) MetroButton(stringResource(R.string.tg_poll_vote), Modifier.fillMaxWidth().testTag("tg:poll:vote"), ButtonRole.Primary) { store?.vote(b.id, ticked.sorted().toIntArray()) }
         MetroText(
-            stringResource(R.string.tg_poll_votes, m.total) + if (m.closed) " · " + stringResource(R.string.tg_poll_closed) else if (m.anonymous) " · " + stringResource(R.string.tg_poll_anonymous) else "",
+            pluralStringResource(R.plurals.tg_poll_votes, m.total, m.total) + if (m.closed) " · " + stringResource(R.string.tg_poll_closed) else if (m.anonymous) " · " + stringResource(R.string.tg_poll_anonymous) else "",
             size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1,
         )
         if (m.quiz) MetroText(stringResource(R.string.tg_r_poll_quiz), size = 12.sp, weight = FontWeight.SemiBold, color = faint, maxLines = 1)

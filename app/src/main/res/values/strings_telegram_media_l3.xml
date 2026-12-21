@@ -48,7 +48,10 @@
     <string name="tg_m_gal_failed">Telegram did not answer. Try again.</string>
     <string name="tg_m_sp_total">%1$s in files</string>
     <string name="tg_m_sp_days_off">Clean old files: off</string>
-    <string name="tg_m_sp_days">Clean files not opened for %1$d days</string>
+    <plurals name="tg_m_sp_days">
+        <item quantity="one">Clean files not opened for %1$d day</item>
+        <item quantity="other">Clean files not opened for %1$d days</item>
+    </plurals>
     <string name="tg_m_sp_keep">Keep favorite chats</string>
     <string name="tg_m_sp_clean">Clean</string>
     <string name="tg_m_sp_confirm_title">Clean this chat?</string>

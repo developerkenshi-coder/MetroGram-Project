@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -40,7 +41,7 @@ internal fun StickerSetDialog(set: TgStickerSet, s: TgSession, onClose: () -> Un
     val stickers by produceState(emptyList<TgSticker>(), set.id) { value = s.content.setStickers(set.id).take(24) }
     DialogFrame(onClose, title = set.title) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroText(stringResource(R.string.tg_l21_set_count, set.count), size = 14.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:set:count"))
+            MetroText(pluralStringResource(R.plurals.tg_l21_set_count, set.count, set.count), size = 14.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:set:count"))
             stickers.chunked(4).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { row.forEach { TgThumb(it.thumb ?: it.file, 64.dp, it.emoji.ifEmpty { "🙂" }) } }
             }

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import androidx.core.content.edit
 import android.content.Context
 import java.time.LocalDateTime
 
@@ -180,14 +181,11 @@ object CalmPrefs {
     }
 
     fun save(context: Context, o: CalmOptions) {
-        prefs(context).edit().putBoolean("focus", o.focus).putInt("days", o.days).putInt("from", o.from).putInt("to", o.to).putBoolean("calendar", o.calendar)
-            .putBoolean("smart", o.smart).putInt("smartCount", o.smartCount).putInt("smartWindow", o.smartWindow).putInt("smartQuiet", o.smartQuiet)
-            .putBoolean("morning", o.morning).putInt("morningAt", o.morningAt).putBoolean("voice", o.voice).putBoolean("voiceHeadset", o.voiceHeadset)
-            .putBoolean("batteryAuto", o.batteryAuto).putInt("batteryLow", o.batteryLow).putInt("batteryHigh", o.batteryHigh).apply()
+        prefs(context).edit { putBoolean("focus", o.focus); putInt("days", o.days); putInt("from", o.from); putInt("to", o.to); putBoolean("calendar", o.calendar); putBoolean("smart", o.smart); putInt("smartCount", o.smartCount); putInt("smartWindow", o.smartWindow); putInt("smartQuiet", o.smartQuiet); putBoolean("morning", o.morning); putInt("morningAt", o.morningAt); putBoolean("voice", o.voice); putBoolean("voiceHeadset", o.voiceHeadset); putBoolean("batteryAuto", o.batteryAuto); putInt("batteryLow", o.batteryLow); putInt("batteryHigh", o.batteryHigh) }
     }
 
     /** The mode the battery rule ran last (to keep the margin of [CalmRules.HYSTERESIS]); -1 when none. */
     fun lastMode(context: Context): RecvMode? = RecvMode.entries.getOrNull(prefs(context).getInt("batteryLast", -1))
 
-    fun setLastMode(context: Context, m: RecvMode?) { prefs(context).edit().putInt("batteryLast", m?.ordinal ?: -1).apply() }
+    fun setLastMode(context: Context, m: RecvMode?) { prefs(context).edit { putInt("batteryLast", m?.ordinal ?: -1) } }
 }

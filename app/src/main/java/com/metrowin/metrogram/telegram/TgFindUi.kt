@@ -37,6 +37,7 @@ import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.coroutines.launch
+import com.metrowin.metrogram.ui.currentLocale
 
 /** One message as a line to read: who, when, what (read only; nothing here changes a message). */
 @Composable
@@ -78,7 +79,7 @@ internal fun TgTimelinePage(chatId: Long, startDay: Long, s: TgSession, onFind: 
 
         PageNote(stringResource(R.string.tg_o_date_go))
         Stepper(picked.dayOfMonth.toString(), "tg:tl:day", { picked = picked.minusDays(1) }, { if (picked < today) picked = picked.plusDays(1) })
-        Stepper(picked.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()), "tg:tl:month", { picked = picked.minusMonths(1) }, { if (picked.plusMonths(1) <= today) picked = picked.plusMonths(1) })
+        Stepper(picked.month.getDisplayName(TextStyle.FULL_STANDALONE, currentLocale()), "tg:tl:month", { picked = picked.minusMonths(1) }, { if (picked.plusMonths(1) <= today) picked = picked.plusMonths(1) })
         Stepper(picked.year.toString(), "tg:tl:year", { picked = picked.minusYears(1) }, { if (picked.plusYears(1) <= today) picked = picked.plusYears(1) })
         MetroButton(stringResource(R.string.tg_o_date_open, fmt(picked)), Modifier.fillMaxWidth().testTag("tg:tl:go"), ButtonRole.Primary) { shown = picked }
 

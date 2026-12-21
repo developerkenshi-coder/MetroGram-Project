@@ -48,7 +48,11 @@
     <string name="tg_m_gal_failed">Telegram no respondió. Inténtalo de nuevo.</string>
     <string name="tg_m_sp_total">%1$s en archivos</string>
     <string name="tg_m_sp_days_off">Limpiar archivos viejos: no</string>
-    <string name="tg_m_sp_days">Limpiar archivos sin abrir desde hace %1$d días</string>
+    <plurals name="tg_m_sp_days">
+        <item quantity="one">Limpiar archivos sin abrir desde hace %1$d día</item>
+        <item quantity="many">Limpiar archivos sin abrir desde hace %1$d días</item>
+        <item quantity="other">Limpiar archivos sin abrir desde hace %1$d días</item>
+    </plurals>
     <string name="tg_m_sp_keep">Conservar chats favoritos</string>
     <string name="tg_m_sp_clean">Limpiar</string>
     <string name="tg_m_sp_confirm_title">¿Limpiar este chat?</string>

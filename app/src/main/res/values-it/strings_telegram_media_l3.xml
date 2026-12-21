@@ -48,7 +48,11 @@
     <string name="tg_m_gal_failed">Telegram non ha risposto. Riprova.</string>
     <string name="tg_m_sp_total">%1$s di file</string>
     <string name="tg_m_sp_days_off">Pulisci i file vecchi: no</string>
-    <string name="tg_m_sp_days">Pulisci i file non aperti da %1$d giorni</string>
+    <plurals name="tg_m_sp_days">
+        <item quantity="one">Pulisci i file non aperti da %1$d giorno</item>
+        <item quantity="many">Pulisci i file non aperti da %1$d giorni</item>
+        <item quantity="other">Pulisci i file non aperti da %1$d giorni</item>
+    </plurals>
     <string name="tg_m_sp_keep">Tieni le chat preferite</string>
     <string name="tg_m_sp_clean">Pulisci</string>
     <string name="tg_m_sp_confirm_title">Pulire questa chat?</string>

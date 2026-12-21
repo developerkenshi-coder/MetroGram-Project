@@ -313,8 +313,7 @@ class TgLookScreenTest {
             val g = 9.80665f
             clock += 5000
             listOf(clock to 3 * g, clock + 250 to -3 * g, clock + 500 to 3 * g).forEach { (ms, v) ->
-                val e = org.robolectric.shadows.ShadowSensorManager.createSensorEvent(3)
-                e.values[0] = v; e.values[1] = 0f; e.values[2] = 0f; e.timestamp = ms * 1_000_000L; e.sensor = sensor
+                val e = org.robolectric.shadows.SensorEventBuilder.newBuilder(sensor, floatArrayOf(v, 0f, 0f)).setTimestamp(ms * 1_000_000L).build()
                 rule.runOnIdle { shadowOf(manager).sendSensorEventToListeners(e) }
             }
             rule.waitForIdle()

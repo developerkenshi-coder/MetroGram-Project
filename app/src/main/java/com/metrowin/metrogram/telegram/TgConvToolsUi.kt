@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.core.net.toUri
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -144,7 +145,7 @@ internal fun PhoneDialog(number: String, s: TgSession, onOpenChat: (Long) -> Uni
 }
 
 private fun dial(context: Context, number: String) {
-    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, ("tel:" + Uri.encode(number)).toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 /** A card number in a message: what Telegram knows of it (its bank or network); the number is only shown, never kept. */
@@ -243,6 +244,6 @@ internal fun PurgeDialog(chatId: Long, s: TgSession, onClose: () -> Unit) {
         }
     } else ConfirmDialog(
         stringResource(R.string.tg_l11_purge), stringResource(R.string.tg_l11_purge_ask), stringResource(R.string.tg_delete), "tg:purge:ask",
-        { val (a, b) = pick!!; onClose(); scope.launch { s.conv.deleteByDate(chatId, a, b, true) } }, onClose,
+        { pick?.let { (a, b) -> onClose(); scope.launch { s.conv.deleteByDate(chatId, a, b, true) } } }, onClose,
     )
 }

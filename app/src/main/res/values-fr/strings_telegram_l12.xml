@@ -13,7 +13,11 @@
     <string name="tg_l12_add_phone">Ou écris un numéro avec le +, comme +33…</string>
     <string name="tg_l12_add_share">Partager mon numéro avec eux</string>
     <string name="tg_l12_remove_title">Retirer des contacts</string>
-    <string name="tg_l12_remove_text">%d contacts seront retirés de ta liste. Les discussions restent.</string>
+    <plurals name="tg_l12_remove_text">
+        <item quantity="one">%d contact sera retiré de ta liste. La discussion reste.</item>
+        <item quantity="many">%d contacts seront retirés de ta liste. Les discussions restent.</item>
+        <item quantity="other">%d contacts seront retirés de ta liste. Les discussions restent.</item>
+    </plurals>
     <string name="tg_l12_remove_yes">Retirer</string>
     <string name="tg_l12_sort_chats">Ordre : dernière discussion</string>
     <string name="tg_l12_sort_name">Ordre : nom</string>

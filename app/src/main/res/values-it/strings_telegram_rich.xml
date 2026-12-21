@@ -50,7 +50,11 @@
     <string name="tg_r_poll_close_ask">Dopo nessuno potrà più votare, e non si può annullare.</string>
     <string name="tg_r_live_title">Posizione in tempo reale</string>
     <string name="tg_r_live_channel">Condivisione della posizione</string>
-    <string name="tg_r_live_count">Stai condividendo la posizione con %1$d chat</string>
+    <plurals name="tg_r_live_count">
+        <item quantity="one">Stai condividendo la posizione con %1$d chat</item>
+        <item quantity="many">Stai condividendo la posizione con %1$d chat</item>
+        <item quantity="other">Stai condividendo la posizione con %1$d chat</item>
+    </plurals>
     <string name="tg_r_live_dialog">Condividi la posizione in tempo reale</string>
     <string name="tg_r_live_15m">15 minuti</string>
     <string name="tg_r_live_1h">1 ora</string>

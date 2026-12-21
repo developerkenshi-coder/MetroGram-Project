@@ -48,7 +48,11 @@
     <string name="tg_m_gal_failed">O Telegram não respondeu. Tente de novo.</string>
     <string name="tg_m_sp_total">%1$s em arquivos</string>
     <string name="tg_m_sp_days_off">Limpar arquivos antigos: não</string>
-    <string name="tg_m_sp_days">Limpar arquivos não abertos há %1$d dias</string>
+    <plurals name="tg_m_sp_days">
+        <item quantity="one">Limpar arquivos não abertos há %1$d dia</item>
+        <item quantity="many">Limpar arquivos não abertos há %1$d dias</item>
+        <item quantity="other">Limpar arquivos não abertos há %1$d dias</item>
+    </plurals>
     <string name="tg_m_sp_keep">Manter conversas favoritas</string>
     <string name="tg_m_sp_clean">Limpar</string>
     <string name="tg_m_sp_confirm_title">Limpar esta conversa?</string>

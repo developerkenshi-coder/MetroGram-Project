@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.core.graphics.createBitmap
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -46,7 +47,7 @@ class TgDemo : TdGateway {
         val w = if (id % 2 == 0) 1280 else 320
         val h = w * 3 / 4
         val colors = intArrayOf(Color.rgb(40 + id * 37 % 180, 90 + id * 59 % 140, 160 + id * 13 % 90), Color.rgb(250 - id * 17 % 120, 140 + id * 23 % 100, 40 + id * 41 % 100))
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         c.drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), colors[0], colors[1], Shader.TileMode.CLAMP) })
         c.drawText("demo $id", w * 0.1f, h * 0.55f, Paint().apply { color = Color.WHITE; textSize = h / 5f; isAntiAlias = true })
@@ -95,7 +96,7 @@ class TgDemo : TdGateway {
 
     /** A tiny JPEG of two colours, the blurred preview that comes inside a message. */
     private fun miniBytes(seed: Int): ByteArray {
-        val bmp = Bitmap.createBitmap(8, 6, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(8, 6)
         bmp.eraseColor(Color.rgb(40 + seed * 37 % 180, 90 + seed * 59 % 140, 160 + seed * 13 % 90))
         return java.io.ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 50, it) }.toByteArray()
     }

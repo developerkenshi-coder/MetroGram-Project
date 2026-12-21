@@ -57,7 +57,8 @@ object TgWebGuard {
 class TgWebAppActivity : ComponentActivity() {
     private var web: WebView? = null
 
-    @SuppressLint("SetJavaScriptEnabled")
+    // SetTextI18n: the bar shows a name and an address as they are, not a sentence to translate.
+    @SuppressLint("SetJavaScriptEnabled", "SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
@@ -73,12 +74,15 @@ class TgWebAppActivity : ComponentActivity() {
             domStorageEnabled = true
             allowFileAccess = false
             allowContentAccess = false
-            @Suppress("DEPRECATION") allowFileAccessFromFileURLs = false
-            @Suppress("DEPRECATION") allowUniversalAccessFromFileURLs = false
+            @Suppress("DEPRECATION")
+            allowFileAccessFromFileURLs = false
+            @Suppress("DEPRECATION")
+            allowUniversalAccessFromFileURLs = false
             setGeolocationEnabled(false)
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
-            @Suppress("DEPRECATION") saveFormData = false
+            @Suppress("DEPRECATION")
+            saveFormData = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             mediaPlaybackRequiresUserGesture = true
             safeBrowsingEnabled = true

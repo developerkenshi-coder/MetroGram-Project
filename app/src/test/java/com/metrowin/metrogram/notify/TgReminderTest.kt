@@ -91,6 +91,15 @@ class TgReminderTest {
     }
 
     @Test
+    fun anIntentThatIsNotFromTheSystemDoesNotSetAnythingAgain() {
+        local.readLater(1, 0, 2_000_000_000L, "A")
+        BootReceiver().onReceive(context, Intent("made.up.by.another.app"))
+        assertEquals(0, alarms.scheduledAlarms.size)
+        BootReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        assertEquals(1, alarms.scheduledAlarms.size)
+    }
+
+    @Test
     fun theWipeOfTheLocalDataRemovesTheNotesTheLabelsAndTheAlarms() {
         local.setNote(1, "private")
         val l = local.readLater(1, 0, 2_000_000_000L, "A")

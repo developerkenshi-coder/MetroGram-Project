@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -95,6 +96,7 @@ import com.metrowin.metrogram.lock.SecurityPage
 import com.metrowin.metrogram.notify.TgOpen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalResources
 
 /**
  * The account once it is ready: a pivot of chats, contacts and settings, and a conversation that takes the place of the list when a chat is opened.
@@ -119,6 +121,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     }
     // The account is ready: the background mode the person chose (if any) is put in place; and a tap on a notification or a shortcut goes to its chat.
     val context = LocalContext.current
+    val resources = LocalResources.current
     LaunchedEffect(Unit) { NotifyControl.apply(context) }
     // The line of big downloads looks again every half minute (the phone may have been plugged in); the cleaning of old files runs once a day if the person chose it.
     LaunchedEffect(Unit) { TgSpace.runIfDue(s.account, s.store.box, System.currentTimeMillis() / 1000, context.cacheDir); while (true) { delay(30_000); s.store.tick(); TgSpace.runIfDue(s.account, s.store.box, System.currentTimeMillis() / 1000, context.cacheDir) } }
@@ -134,7 +137,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
         if (TgOpen.greet.value == id) {
             TgOpen.greet.value = 0
             val name = s.store.local.data.value.birthdays[id]?.name ?: s.store.nameOf(id)
-            s.birthdays.prepareGreeting(id, TgBirthdays.greeting(context.getString(R.string.tg_bd_message), name))
+            s.birthdays.prepareGreeting(id, TgBirthdays.greeting(resources.getString(R.string.tg_bd_message), name))
         }
         jump(id)
     }
@@ -149,6 +152,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     LaunchedEffect(Unit) { TgLiveService.ensure(liveContext) }
     Box(Modifier.fillMaxSize()) {
     PageSwitch(
+        modifier = Modifier.fillMaxSize(),
         page = stack.lastOrNull(),
         onBack = { set(stack.dropLast(1)) },
         list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onOrganize = { push(TgRoute.Organize) }, onLater = { push(TgRoute.Later) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }, onMedia = { push(TgRoute.Media) }, onRich = { push(TgRoute.Rich) }, onProfile = { push(TgRoute.Profile) }, onBirthdays = { push(TgRoute.Birthdays) }, onLook = { push(TgRoute.Look) }, onRequests = { push(TgRoute.MsgRequests) }, onTools = { push(TgRoute.Tools) }, onSearchAll = { push(TgRoute.SearchAll) }, onRoute = ::push) } },
@@ -505,7 +509,7 @@ private fun ArchiveRow(unread: Int, count: Int, modifier: Modifier) {
     Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             MetroText(stringResource(R.string.tg_archive), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
-            MetroText(stringResource(R.string.tg_archive_count, count), size = listSp(16), weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
+            MetroText(pluralStringResource(R.plurals.tg_archive_count, count, count), size = listSp(16), weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
         }
         if (unread > 0) Badge(unread)
     }
@@ -554,7 +558,7 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
             // The privacy screen blurs the last words of a chat in the list (what is typed now, or being written, is not a message).
             MetroText(line.first, Modifier.covered(TgSafe.privacy && !line.second, stringResource(R.string.tg_l8_priv_line)), size = listSp(17), weight = FontWeight.Normal, color = if (line.second) accent else colors.subtle, maxLines = 2)
         }
-        Column(horizontalAlignment = Alignment.End) {
+        Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
             if (row.date > 0) MetroText(whenText(row.date * 1000L), size = listSp(14), weight = FontWeight.Normal, color = colors.subtle, maxLines = 1)
             Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (row.muted) MarkIcon(Mark.Moon, 18.dp, Modifier.semantics { contentDescription = muted }, colors.subtle)
@@ -572,9 +576,10 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
 @Composable
 private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -> Unit, onSecurity: () -> Unit, onOrganize: () -> Unit, onMedia: () -> Unit, onRich: () -> Unit, onProfile: () -> Unit, onBirthdays: () -> Unit, onLook: () -> Unit, onTools: () -> Unit, onRoute: (TgRoute) -> Unit = {}) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var query by rememberSaveable { mutableStateOf("") }
     // The words of every setting, read once in the language of the app.
-    val texts = remember { TG_SETTINGS.map { TgSettingText(it, context.getString(it.label), context.getString(it.page), if (it.keys != 0) context.getString(it.keys) else "") } }
+    val texts = remember { TG_SETTINGS.map { TgSettingText(it, resources.getString(it.label), resources.getString(it.page), if (it.keys != 0) resources.getString(it.keys) else "") } }
     val found = remember(query) { matchSettings(query, texts) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         MetroTextField(query, { query = it.take(60) }, stringResource(R.string.tg_l28_search), Modifier.testTag("tg:setsearch"))
@@ -662,7 +667,7 @@ private fun NightHours() {
     }
 }
 
-/** What may come down without a tap: nothing (the default: the tiny preview is in the message, the file comes at a touch), on Wi-Fi only, or always. Small files only, never video or music. */
+/** What may come down without a tap: nothing (the default: the tiny preview is in the message, the file comes at a touch), on Wi-Fi only, or always. Only what is not too big (see [autoLimit]); video and music too. */
 @Composable
 private fun MediaSettings() {
     val context = LocalContext.current

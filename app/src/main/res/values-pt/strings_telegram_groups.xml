@@ -20,8 +20,16 @@
     <string name="tg_g_mute_forever">para sempre</string>
     <string name="tg_g_muted_until">Silenciado até %1$s.</string>
     <string name="tg_g_loading">A carregar…</string>
-    <string name="tg_g_subscribers">%1$d inscritos</string>
-    <string name="tg_g_members_n">%1$d membros</string>
+    <plurals name="tg_g_subscribers">
+        <item quantity="one">%1$d inscrito</item>
+        <item quantity="many">%1$d inscritos</item>
+        <item quantity="other">%1$d inscritos</item>
+    </plurals>
+    <plurals name="tg_g_members_n">
+        <item quantity="one">%1$d membro</item>
+        <item quantity="many">%1$d membros</item>
+        <item quantity="other">%1$d membros</item>
+    </plurals>
     <string name="tg_g_copy_link">Copiar link</string>
     <string name="tg_g_protected">O conteúdo deste chat está protegido: não pode ser copiado, guardado nem reencaminhado.</string>
     <string name="tg_g_join">Entrar</string>
@@ -80,10 +88,21 @@
     <string name="tg_g_pinned">Mensagem afixada</string>
     <string name="tg_g_mentions">Menções</string>
     <string name="tg_g_unpin">Desafixar</string>
-    <string name="tg_g_pin">Afixar</string>
-    <string name="tg_g_comments">%1$d comentários</string>
-    <string name="tg_g_replies">%1$d respostas</string>
-    <string name="tg_g_views">%1$d visualizações</string>
+    <plurals name="tg_g_comments">
+        <item quantity="one">%1$d comentário</item>
+        <item quantity="many">%1$d comentários</item>
+        <item quantity="other">%1$d comentários</item>
+    </plurals>
+    <plurals name="tg_g_replies">
+        <item quantity="one">%1$d resposta</item>
+        <item quantity="many">%1$d respostas</item>
+        <item quantity="other">%1$d respostas</item>
+    </plurals>
+    <plurals name="tg_g_views">
+        <item quantity="one">%1$d visualização</item>
+        <item quantity="many">%1$d visualizações</item>
+        <item quantity="other">%1$d visualizações</item>
+    </plurals>
     <string name="tg_g_noauthor">Sem o autor</string>
     <string name="tg_g_send_n">Enviar (%1$d)</string>
     <string name="tg_g_sponsored">Patrocinado</string>

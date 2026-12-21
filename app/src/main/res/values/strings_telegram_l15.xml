@@ -2,7 +2,10 @@
 <resources>
     <string name="tg_l15_heard">Mark as heard</string>
     <string name="tg_l15_album">Download the whole album</string>
-    <string name="tg_l15_album_started">Download started for %d files</string>
+    <plurals name="tg_l15_album_started">
+        <item quantity="one">Download started for %d file</item>
+        <item quantity="other">Download started for %d files</item>
+    </plurals>
     <string name="tg_l15_photo_copy">Copy the picture</string>
     <string name="tg_l15_photo_copied">Picture copied</string>
     <string name="tg_l15_photo_copy_fail">The picture could not be copied</string>

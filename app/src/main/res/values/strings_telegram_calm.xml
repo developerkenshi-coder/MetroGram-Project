@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Focus and alerts (batch L9). -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="tg_l9_title">Focus and alerts</string>
     <string name="tg_l9_intro">All of this is decided on this phone. Nothing is sent to Telegram.</string>
     <string name="tg_l9_less">Less</string>
@@ -55,7 +55,7 @@
     <string name="tg_l9_pat_4">Triple</string>
     <string name="tg_l9_pat_5">Long-short-long</string>
     <string name="tg_l9_morning_channel">Summary of the morning</string>
-    <string name="tg_l9_morning_text">%1$d unread · %2$d chats</string>
+    <string name="tg_l9_morning_text" tools:ignore="PluralsCandidate">%1$d unread · %2$d chats</string>
     <string name="tg_l9_kw_channel">Watched words</string>
     <string name="tg_l9_kw_notice">A word you watch came up</string>
     <string name="tg_l9_voice_btn">Read aloud</string>

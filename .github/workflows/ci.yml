@@ -1,0 +1,54 @@
+# Tests and lint on every push to main and every pull request (the same steps as the "test" job of release.yml).
+# Not proven on GitHub yet: it was only checked as YAML.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Nothing by default; the job asks for what it needs.
+permissions: {}
+
+env:
+  NDK_VERSION: 27.2.12479018
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - name: TDLib from cache
+        id: tdlib
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            app/src/main/jniLibs
+            app/src/main/java/org/drinkless
+          key: tdlib-${{ hashFiles('scripts/tdlib/build.sh') }}
+      - name: Build TDLib (only when it is not in the cache)
+        if: steps.tdlib.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gperf ninja-build libssl-dev
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "cmake;3.22.1" > /dev/null
+          HOST_OPENSSL=/usr JOBS=4 scripts/tdlib/build.sh
+      # The tests use a made-up TDLib: no Telegram keys here.
+      - name: Tests and lint
+        run: ./gradlew testDebugUnitTest lintDebug --no-daemon

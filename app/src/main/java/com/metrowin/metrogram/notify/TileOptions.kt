@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import androidx.core.content.edit
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +31,7 @@ object TilePrefs {
 
     fun save(context: Context, o: TileOptions) {
         val clean = o.copy(title = o.title.filter { it >= ' ' }.trim().take(MAX_TITLE))
-        prefs(context).edit().putLong("chat", clean.chatId).putString("title", clean.title).putBoolean("muted", clean.withMuted).apply()
+        prefs(context).edit { putLong("chat", clean.chatId); putString("title", clean.title); putBoolean("muted", clean.withMuted) }
         loaded = true
         state.value = clean
     }

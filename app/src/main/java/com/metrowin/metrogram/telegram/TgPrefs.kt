@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.core.content.edit
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -11,12 +12,12 @@ object TgPrefs {
 
     fun auto(context: Context): TgAuto = TgAuto.entries.getOrNull(prefs(context).getInt("auto", 0)) ?: TgAuto.Tap
 
-    fun chooseAuto(context: Context, auto: TgAuto) { prefs(context).edit().putInt("auto", auto.ordinal).apply() }
+    fun chooseAuto(context: Context, auto: TgAuto) { prefs(context).edit { putInt("auto", auto.ordinal) } }
 
     /** The proxy changes by itself when the one in use is blocked (off until the person turns it on, in the page of the proxies). */
     fun rotateProxy(context: Context): Boolean = context.applicationContext.getSharedPreferences("tgproxy", Context.MODE_PRIVATE).getBoolean("rotate", false)
 
-    fun chooseRotateProxy(context: Context, on: Boolean) { context.applicationContext.getSharedPreferences("tgproxy", Context.MODE_PRIVATE).edit().putBoolean("rotate", on).apply() }
+    fun chooseRotateProxy(context: Context, on: Boolean) { context.applicationContext.getSharedPreferences("tgproxy", Context.MODE_PRIVATE).edit { putBoolean("rotate", on) } }
 
     /** Telegram API keys: from BuildConfig (local.properties) if present, or from SharedPreferences ("tgkeys") if user saved them in-app. */
     fun apiId(context: Context): Int {
@@ -30,17 +31,11 @@ object TgPrefs {
     }
 
     fun saveApiKeys(context: Context, apiId: Int, apiHash: String) {
-        context.applicationContext.getSharedPreferences("tgkeys", Context.MODE_PRIVATE).edit()
-            .putInt("api_id", apiId)
-            .putString("api_hash", apiHash.trim())
-            .apply()
+        context.applicationContext.getSharedPreferences("tgkeys", Context.MODE_PRIVATE).edit { putInt("api_id", apiId); putString("api_hash", apiHash.trim()) }
     }
 
     fun clearApiKeys(context: Context) {
-        context.applicationContext.getSharedPreferences("tgkeys", Context.MODE_PRIVATE).edit()
-            .remove("api_id")
-            .remove("api_hash")
-            .apply()
+        context.applicationContext.getSharedPreferences("tgkeys", Context.MODE_PRIVATE).edit { remove("api_id"); remove("api_hash") }
     }
 
     /** True when the phone is on Wi-Fi (or a wired link) and the link is not marked as metered. Needs only the permission to look at the network state, which asks nothing. */

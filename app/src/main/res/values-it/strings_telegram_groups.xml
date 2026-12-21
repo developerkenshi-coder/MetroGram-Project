@@ -20,8 +20,16 @@
     <string name="tg_g_mute_forever">per sempre</string>
     <string name="tg_g_muted_until">Silenziata fino a %1$s.</string>
     <string name="tg_g_loading">Caricamento…</string>
-    <string name="tg_g_subscribers">%1$d iscritti</string>
-    <string name="tg_g_members_n">%1$d membri</string>
+    <plurals name="tg_g_subscribers">
+        <item quantity="one">%1$d iscritto</item>
+        <item quantity="many">%1$d iscritti</item>
+        <item quantity="other">%1$d iscritti</item>
+    </plurals>
+    <plurals name="tg_g_members_n">
+        <item quantity="one">%1$d membro</item>
+        <item quantity="many">%1$d membri</item>
+        <item quantity="other">%1$d membri</item>
+    </plurals>
     <string name="tg_g_copy_link">Copia il link</string>
     <string name="tg_g_protected">Il contenuto di questa chat è protetto: non si può copiare, salvare né inoltrare.</string>
     <string name="tg_g_join">Unisciti</string>
@@ -80,10 +88,21 @@
     <string name="tg_g_pinned">Messaggio fissato</string>
     <string name="tg_g_mentions">Menzioni</string>
     <string name="tg_g_unpin">Stacca</string>
-    <string name="tg_g_pin">Fissa</string>
-    <string name="tg_g_comments">%1$d commenti</string>
-    <string name="tg_g_replies">%1$d risposte</string>
-    <string name="tg_g_views">%1$d visualizzazioni</string>
+    <plurals name="tg_g_comments">
+        <item quantity="one">%1$d commento</item>
+        <item quantity="many">%1$d commenti</item>
+        <item quantity="other">%1$d commenti</item>
+    </plurals>
+    <plurals name="tg_g_replies">
+        <item quantity="one">%1$d risposta</item>
+        <item quantity="many">%1$d risposte</item>
+        <item quantity="other">%1$d risposte</item>
+    </plurals>
+    <plurals name="tg_g_views">
+        <item quantity="one">%1$d visualizzazione</item>
+        <item quantity="many">%1$d visualizzazioni</item>
+        <item quantity="other">%1$d visualizzazioni</item>
+    </plurals>
     <string name="tg_g_noauthor">Senza autore</string>
     <string name="tg_g_send_n">Invia (%1$d)</string>
     <string name="tg_g_sponsored">Sponsorizzato</string>

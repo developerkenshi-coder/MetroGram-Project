@@ -8,7 +8,11 @@
     <string name="tg_new">Nova conversa</string>
     <string name="tg_no_results">Nada encontrado.</string>
     <string name="tg_archive">Arquivo</string>
-    <string name="tg_archive_count">%1$d conversas arquivadas</string>
+    <plurals name="tg_archive_count">
+        <item quantity="one">%1$d conversa arquivada</item>
+        <item quantity="many">%1$d conversas arquivadas</item>
+        <item quantity="other">%1$d conversas arquivadas</item>
+    </plurals>
     <string name="tg_kind_group">grupo</string>
     <string name="tg_kind_channel">canal</string>
     <string name="tg_kind_bot">bot</string>

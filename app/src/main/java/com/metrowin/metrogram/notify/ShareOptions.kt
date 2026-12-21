@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import androidx.core.content.edit
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +25,7 @@ object SharePrefs {
 
     fun save(context: Context, o: ShareOptions) {
         val clean = o.copy(max = o.max.coerceIn(1, 4))
-        prefs(context).edit().putBoolean("direct", clean.direct).putInt("max", clean.max).apply()
+        prefs(context).edit { putBoolean("direct", clean.direct); putInt("max", clean.max) }
         loaded = true
         state.value = clean
     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Notifications, the background modes, the number for the tile and the shortcuts (stage 6). -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="tg_n_title">Notifications</string>
     <string name="tg_n_ch_private">Private chats</string>
     <string name="tg_n_ch_group">Groups</string>
@@ -15,7 +15,7 @@
     <string name="tg_n_you">You</string>
     <string name="tg_n_reply">Reply</string>
     <string name="tg_n_read">Mark as read</string>
-    <string name="tg_n_summary">%1$d chats with new messages</string>
+    <string name="tg_n_summary" tools:ignore="PluralsCandidate">%1$d chats with new messages</string>
     <string name="tg_n_secret_new">New secret chat</string>
     <string name="tg_n_service_text">Connected to Telegram</string>
     <string name="tg_n_ask_text">MetroGram can tell you about new messages. Android asks you once. The words of a message stay hidden on the lock screen unless you change that, and you can turn notifications off at any time.</string>

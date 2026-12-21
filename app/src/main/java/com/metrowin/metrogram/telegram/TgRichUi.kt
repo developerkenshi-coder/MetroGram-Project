@@ -164,7 +164,7 @@ internal fun TgThumb(file: TgFile?, size: Dp, fallback: String, modifier: Modifi
     // A GIF with no thumbnail, or one of a kind that cannot be drawn: the GIF itself (a short video) comes down and gives its first picture.
     val wantVideo = video != null && image == null && (file == null || read)
     val videoPath by produceState<String?>(null, wantVideo, video?.id) {
-        if (!wantVideo || video == null) return@produceState
+        if (!wantVideo) return@produceState
         var cur: TgFile = video
         if (!cur.done && !cur.loading) store?.download(cur.id, 4)
         var n = 0
@@ -538,8 +538,9 @@ internal fun DiceDialog(onThrow: (String) -> Unit, onClose: () -> Unit) {
 internal fun VotersDialog(content: TgContent, messageId: Long, option: Int, text: String, onClose: () -> Unit) {
     val names by produceState<List<String>?>(null, messageId, option) { value = content.voters(messageId, option) }
     DialogFrame(onClose, title = text) {
-        if (names == null) PageNote(stringResource(R.string.tg_r_loading), Modifier.testTag("tg:voters:wait"))
-        else if (names!!.isEmpty()) PageNote(stringResource(R.string.tg_r_poll_nobody), Modifier.testTag("tg:voters:none"))
+        val who = names
+        if (who == null) PageNote(stringResource(R.string.tg_r_loading), Modifier.testTag("tg:voters:wait"))
+        else if (who.isEmpty()) PageNote(stringResource(R.string.tg_r_poll_nobody), Modifier.testTag("tg:voters:none"))
         Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()).testTag("tg:voters")) {
             names.orEmpty().forEach { MetroText(it, Modifier.padding(vertical = 6.dp).testTag("tg:voters:name"), size = 17.sp, weight = FontWeight.Normal, maxLines = 1) }
         }

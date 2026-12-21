@@ -2,7 +2,11 @@
 <resources>
     <string name="tg_l15_heard">Marcar como ouvido</string>
     <string name="tg_l15_album">Transferir o álbum todo</string>
-    <string name="tg_l15_album_started">Transferência iniciada para %d ficheiros</string>
+    <plurals name="tg_l15_album_started">
+        <item quantity="one">Transferência iniciada para %d ficheiro</item>
+        <item quantity="many">Transferência iniciada para %d ficheiros</item>
+        <item quantity="other">Transferência iniciada para %d ficheiros</item>
+    </plurals>
     <string name="tg_l15_photo_copy">Copiar a imagem</string>
     <string name="tg_l15_photo_copied">Imagem copiada</string>
     <string name="tg_l15_photo_copy_fail">Não foi possível copiar a imagem</string>

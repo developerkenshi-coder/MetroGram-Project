@@ -4,7 +4,11 @@
     <string name="tg_l10_intro">Tout reste sur ce téléphone. Rien n\'est envoyé à personne, sauf là où tu choisis un fichier ou une autre appli.</string>
     <string name="tg_l10_working">Un instant…</string>
     <string name="tg_l10_pass_hint">Phrase secrète</string>
-    <string name="tg_l10_pass_short">Au moins %d caractères.</string>
+    <plurals name="tg_l10_pass_short">
+        <item quantity="one">Au moins %d caractère.</item>
+        <item quantity="many">Au moins %d caractères.</item>
+        <item quantity="other">Au moins %d caractères.</item>
+    </plurals>
     <string name="tg_l10_backup_title">Sauvegarde des choix</string>
     <string name="tg_l10_backup_intro">Un fichier avec tes réglages, étiquettes et notes privées, chiffré par une phrase secrète (AES-256, clé issue de PBKDF2 avec 600 000 tours). Garde-le où tu veux.</string>
     <string name="tg_l10_backup_what">Ne contient pas : le code de verrouillage, les choix de sécurité, les proxys, ni les messages et fichiers de tes discussions (Telegram les garde).</string>
@@ -22,7 +26,11 @@
     <string name="tg_l10_export_seal">Chiffrer le fichier avec une phrase secrète</string>
     <string name="tg_l10_export_go">Exporter</string>
     <string name="tg_l10_export_me">Moi</string>
-    <string name="tg_l10_export_progress">%d messages lus…</string>
+    <plurals name="tg_l10_export_progress">
+        <item quantity="one">%d message lu…</item>
+        <item quantity="many">%d messages lus…</item>
+        <item quantity="other">%d messages lus…</item>
+    </plurals>
     <string name="tg_l10_export_done">Le fichier est écrit.</string>
     <string name="tg_l10_export_cut">Cette discussion dépasse 20 000 messages : seuls les 20 000 derniers sont dans le fichier.</string>
     <string name="tg_l10_export_refused">Telegram n\'autorise pas l\'enregistrement de cette discussion (contenu protégé ou discussion secrète). Rien n\'a été exporté.</string>
@@ -45,7 +53,11 @@
     <string name="tg_l10_act_off">Désactivé : rien n\'est compté. Active-le et le compte commence au prochain message.</string>
     <string name="tg_l10_act_empty">Rien de compté pour l\'instant.</string>
     <string name="tg_l10_act_totals">%1$d reçus, %2$d envoyés</string>
-    <string name="tg_l10_act_days">Messages par jour, %d derniers jours</string>
+    <plurals name="tg_l10_act_days">
+        <item quantity="one">Messages par jour, %d dernier jour</item>
+        <item quantity="many">Messages par jour, %d derniers jours</item>
+        <item quantity="other">Messages par jour, %d derniers jours</item>
+    </plurals>
     <string name="tg_l10_act_today">Aujourd\'hui : %d</string>
     <string name="tg_l10_act_chats">Discussions les plus actives</string>
     <string name="tg_l10_act_hours">Heures de la journée</string>

@@ -14,7 +14,6 @@
     <string name="tg_pe_add">Add by name</string>
     <string name="tg_pe_add_hint">Public name, for example @ada</string>
     <string name="tg_pe_add_go">add</string>
-    <string name="tg_pe_added">Added to your contacts.</string>
     <string name="tg_pe_add_fail">No person has this name.</string>
     <string name="tg_pe_qr">My code</string>
     <string name="tg_pe_qr_title">My profile code</string>
@@ -28,7 +27,6 @@
     <string name="tg_pe_write">write</string>
     <string name="tg_pe_voice">voice</string>
     <string name="tg_pe_call">call</string>
-    <string name="tg_pe_in_book">In your phone book</string>
     <string name="tg_pf_open">My profile</string>
     <string name="tg_pf_title">My profile</string>
     <string name="tg_pf_photos">Photos</string>
@@ -48,14 +46,12 @@
     <string name="tg_pf_birthday_remove">remove</string>
     <string name="tg_pf_birthday_note">Who sees it is chosen in the privacy settings of Telegram.</string>
     <string name="tg_pf_saved">Saved.</string>
-    <string name="tg_pf_bad">This is not valid.</string>
     <string name="tg_pf_photo_desc">Photo of the profile</string>
     <string name="tg_ac_title">Accounts</string>
     <string name="tg_ac_note">Each account has its own database and its own key on this phone. Notifications come for the open account only. Deleting the data deletes all of them.</string>
     <string name="tg_ac_add">Add an account</string>
     <string name="tg_ac_full">This phone holds 3 accounts.</string>
     <string name="tg_ac_new">New account (not signed in)</string>
-    <string name="tg_ac_open">open</string>
     <string name="tg_lk_open">Link another device</string>
     <string name="tg_lk_title">Link a device</string>
     <string name="tg_lk_note">On the other device choose to sign in with a QR code, then show it to this phone: photograph it or pick a picture of it.</string>

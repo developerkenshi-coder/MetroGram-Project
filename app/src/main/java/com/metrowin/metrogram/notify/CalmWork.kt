@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import androidx.core.net.toUri
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlarmManager
@@ -97,7 +98,7 @@ object MorningAlarm {
     private const val TAG = "tgm"
 
     private fun intent(context: Context) = PendingIntent.getBroadcast(
-        context, 0, Intent(context, MorningReceiver::class.java).setAction(ACTION).setData(Uri.parse("metrogram-morning://daily")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        context, 0, Intent(context, MorningReceiver::class.java).setAction(ACTION).setData("metrogram-morning://daily".toUri()), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
     /** Sets the alarm of the next morning when the summary is on, and takes it away when it is off. */
@@ -220,7 +221,7 @@ object KeywordAlert {
         val channel = if (quiet) NotifyChannels.ensure(context, NKind.Other, sound = false, vibration = false) else CHANNEL
         val text = context.getString(R.string.tg_l9_kw_notice)
         val open = PendingIntent.getActivity(
-            context, 0, Intent(context, TelegramActivity::class.java).setAction(NotifyIds.ACTION_OPEN).setData(Uri.parse("metrogram-open://keyword/$chatId")).putExtra(NotifyIds.EXTRA_CHAT, chatId),
+            context, 0, Intent(context, TelegramActivity::class.java).setAction(NotifyIds.ACTION_OPEN).setData("metrogram-open://keyword/$chatId".toUri()).putExtra(NotifyIds.EXTRA_CHAT, chatId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_notify).setContentTitle(title?.takeIf { it.isNotBlank() } ?: app).setContentText(text)

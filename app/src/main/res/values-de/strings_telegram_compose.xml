@@ -43,7 +43,10 @@
     <string name="tg_c_saved_note">Notizen und Nachrichten für dich selbst</string>
     <string name="tg_c_saved_done">Gespeichert.</string>
     <string name="tg_c_select">Auswählen</string>
-    <string name="tg_c_picked">%1$d ausgewählt</string>
+    <plurals name="tg_c_picked">
+        <item quantity="one">%1$d ausgewählt</item>
+        <item quantity="other">%1$d ausgewählt</item>
+    </plurals>
     <string name="tg_c_delete_n">%1$d Nachrichten werden gelöscht.</string>
     <string name="tg_c_tpl_empty">Noch keine Schnellantworten.</string>
     <string name="tg_c_tpl_help">Nutze {name}, {datum} und {zeit}: Sie werden beim Verwenden ausgefüllt. Nur auf diesem Telefon, nie irgendwohin gesendet.</string>

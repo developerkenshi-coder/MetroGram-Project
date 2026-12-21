@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,7 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.metrowin.metrogram.ui.currentLocale
 
 /** The words for a number of seconds: the ones the app has for the choices, or minutes and seconds; [zero] says what 0 means where it is used (off, no limit, for good). */
 @Composable
@@ -199,7 +201,7 @@ internal fun NewLinkDialog(chatId: Long, s: TgSession, onClose: () -> Unit, edit
 @Composable
 internal fun inviteDetail(i: TgInvite): String = listOfNotNull(
     i.expires.takeIf { it > 0 }?.let { stringResource(R.string.tg_a_link_expires, dateText(it)) },
-    i.limit.takeIf { it > 0 }?.let { stringResource(R.string.tg_a_link_limited, it) },
+    i.limit.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.tg_a_link_limited, it, it) },
     stringResource(R.string.tg_a_link_request).takeIf { i.request },
     i.pending.takeIf { it > 0 }?.let { stringResource(R.string.tg_a_link_waiting, it) },
 ).joinToString(" · ")
@@ -387,7 +389,7 @@ internal fun TgStatsPage(chatId: Long, s: TgSession) {
                     MetroText(statLabel(n.key), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         MetroText(numberText(n), size = 30.sp)
-                        n.growth?.takeIf { it != 0.0 }?.let { g -> MetroText(String.format(Locale.getDefault(), "%+.1f%%", g), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current) }
+                        n.growth?.takeIf { it != 0.0 }?.let { g -> MetroText(String.format(currentLocale(), "%+.1f%%", g), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current) }
                     }
                 }
             }

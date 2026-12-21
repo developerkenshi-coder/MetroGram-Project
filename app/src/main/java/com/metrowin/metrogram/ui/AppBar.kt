@@ -54,7 +54,7 @@ fun AppBar(items: List<AppBarItem>, modifier: Modifier = Modifier) {
                         Modifier.size(40.dp).border(2.25.dp, ink, CircleShape).clip(CircleShape).background(if (pressed) ink else Color.Transparent),
                         contentAlignment = Alignment.Center,
                     ) { MarkIcon(item.mark, 20.dp, color = if (pressed) colors.background else ink) }
-                    MetroText(item.label.replaceFirstChar { it.titlecase(Locale.getDefault()) }, size = 11.sp, weight = FontWeight.Light, color = colors.subtle, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                    MetroText(item.label.replaceFirstChar { it.titlecase(currentLocale()) }, size = 11.sp, weight = FontWeight.Light, color = colors.subtle, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
                 }
             }
         }

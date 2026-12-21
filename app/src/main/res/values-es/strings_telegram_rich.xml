@@ -50,7 +50,11 @@
     <string name="tg_r_poll_close_ask">Después nadie podrá votar, y no se puede deshacer.</string>
     <string name="tg_r_live_title">Ubicación en tiempo real</string>
     <string name="tg_r_live_channel">Compartir ubicación</string>
-    <string name="tg_r_live_count">Compartiendo tu ubicación con %1$d chat(s)</string>
+    <plurals name="tg_r_live_count">
+        <item quantity="one">Compartiendo tu ubicación con %1$d chat</item>
+        <item quantity="many">Compartiendo tu ubicación con %1$d chats</item>
+        <item quantity="other">Compartiendo tu ubicación con %1$d chats</item>
+    </plurals>
     <string name="tg_r_live_dialog">Compartir ubicación en tiempo real</string>
     <string name="tg_r_live_15m">15 minutos</string>
     <string name="tg_r_live_1h">1 hora</string>

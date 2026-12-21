@@ -14,7 +14,6 @@
     <string name="tg_pe_add">Añadir por nombre</string>
     <string name="tg_pe_add_hint">Nombre público, por ejemplo @ada</string>
     <string name="tg_pe_add_go">añadir</string>
-    <string name="tg_pe_added">Añadido a tus contactos.</string>
     <string name="tg_pe_add_fail">Ninguna persona tiene este nombre.</string>
     <string name="tg_pe_qr">Mi código</string>
     <string name="tg_pe_qr_title">Código de mi perfil</string>
@@ -28,7 +27,6 @@
     <string name="tg_pe_write">escribir</string>
     <string name="tg_pe_voice">voz</string>
     <string name="tg_pe_call">llamar</string>
-    <string name="tg_pe_in_book">En tu agenda</string>
     <string name="tg_pf_open">Mi perfil</string>
     <string name="tg_pf_title">Mi perfil</string>
     <string name="tg_pf_photos">Fotos</string>
@@ -48,14 +46,12 @@
     <string name="tg_pf_birthday_remove">quitar</string>
     <string name="tg_pf_birthday_note">Quién lo ve se elige en los ajustes de privacidad de Telegram.</string>
     <string name="tg_pf_saved">Guardado.</string>
-    <string name="tg_pf_bad">No es válido.</string>
     <string name="tg_pf_photo_desc">Foto del perfil</string>
     <string name="tg_ac_title">Cuentas</string>
     <string name="tg_ac_note">Cada cuenta tiene su propia base de datos y su propia clave en este teléfono. Las notificaciones llegan solo para la cuenta abierta. Borrar los datos las borra todas.</string>
     <string name="tg_ac_add">Añadir una cuenta</string>
     <string name="tg_ac_full">Este teléfono guarda 3 cuentas.</string>
     <string name="tg_ac_new">Cuenta nueva (sin iniciar sesión)</string>
-    <string name="tg_ac_open">abrir</string>
     <string name="tg_lk_open">Vincular otro dispositivo</string>
     <string name="tg_lk_title">Vincular un dispositivo</string>
     <string name="tg_lk_note">En el otro dispositivo elige iniciar sesión con un código QR y enséñalo a este teléfono: fotografíalo o elige una imagen suya.</string>

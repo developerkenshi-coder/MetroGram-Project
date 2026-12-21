@@ -98,7 +98,7 @@ internal fun TgViewer(items: List<TgBubble>, startId: Long, store: TgStore, onFo
         val pip by TgPip.active.collectAsState()
         if (chrome && !pip) {
             Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                MetroText("✕", Modifier.metroPress(onClick = onClose).padding(8.dp).testTag("tg:viewer:close"), size = 22.sp, weight = FontWeight.SemiBold, color = Color.White)
+                MetroText("✕", Modifier.metroPress(onClick = onClose).padding(8.dp).label(R.string.tg_a11y_close).testTag("tg:viewer:close"), size = 22.sp, weight = FontWeight.SemiBold, color = Color.White)
                 MetroText("${pager.currentPage + 1} / ${items.size}", Modifier.weight(1f).padding(start = 8.dp).testTag("tg:viewer:count"), size = 16.sp, weight = FontWeight.Normal, color = Color.White, maxLines = 1)
             }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.5f)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -106,12 +106,11 @@ internal fun TgViewer(items: List<TgBubble>, startId: Long, store: TgStore, onFo
                 if (current != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     // A chat with protected content: no saving to the gallery and no forwarding.
                     val blocked = locked || lockedOf(current)
-                    val whole = !blocked && pathOf(current) != null
-                    if (whole) MetroButton(stringResource(R.string.tg_save), Modifier.weight(1f).testTag("tg:viewer:save")) {
-                        val src = pathOf(current)!!
+                    val whole = if (blocked) null else pathOf(current)
+                    if (whole != null) MetroButton(stringResource(R.string.tg_save), Modifier.weight(1f).testTag("tg:viewer:save")) {
                         val mime = if (current.media is TgMedia.Clip) "video/mp4" else "image/jpeg"
                         if (Build.VERSION.SDK_INT >= 29) scope.launch {
-                            val ok = withContext(Dispatchers.IO) { TgOut.saveToGallery(context, File(src), nameOf(current), mime) }
+                            val ok = withContext(Dispatchers.IO) { TgOut.saveToGallery(context, File(whole), nameOf(current), mime) }
                             Toast.makeText(context, if (ok) R.string.tg_saved else R.string.tg_save_failed, Toast.LENGTH_SHORT).show()
                         } else { toSave = current; picker.launch(nameOf(current)) }
                     }

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.core.graphics.createBitmap
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -50,7 +51,7 @@ object TgPhotoEdit {
 
     fun render(src: Bitmap, e: PhotoEdit): Bitmap {
         val base = turn(src, e.turns)
-        val canvas = Bitmap.createBitmap(base.width, base.height, Bitmap.Config.ARGB_8888)
+        val canvas = createBitmap(base.width, base.height)
         val c = Canvas(canvas)
         c.drawBitmap(base, 0f, 0f, null)
         val w = base.width.toFloat(); val h = base.height.toFloat(); val short = minOf(w, h)

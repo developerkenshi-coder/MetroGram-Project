@@ -67,6 +67,8 @@ data class TgLocalData(
     val vips: Set<Long> = emptySet(),
     val keywords: List<String> = emptyList(),
     val personal: Map<Long, TgPersonal> = emptyMap(),
+    /** Ghost mode: the incoming messages seen in each chat while nobody was told, so that the number on the list keeps going down (Telegram keeps its own count). */
+    val ghostSeen: Map<Long, Set<Long>> = emptyMap(),
 ) {
     fun toJson(): String = JSONObject().apply {
         put("v", 1)
@@ -91,6 +93,7 @@ data class TgLocalData(
         put("vips", JSONArray(vips.toList()))
         put("keywords", JSONArray(keywords))
         put("personal", JSONObject().also { o -> personal.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(v.sound, v.vib, v.name))) } })
+        put("ghostSeen", JSONObject().also { o -> ghostSeen.forEach { (k, v) -> o.put(k.toString(), JSONArray(v.toList())) } })
     }.toString()
 
     companion object {
@@ -121,6 +124,7 @@ data class TgLocalData(
                 vips = j.optJSONArray("vips")?.longs()?.toSet().orEmpty(),
                 keywords = j.optJSONArray("keywords")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
                 personal = j.each("personal") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgPersonal(a.getString(0), a.getInt(1), a.getString(2)) } }.toMap(),
+                ghostSeen = j.each("ghostSeen") { k, v -> k.toLong() to (v as JSONArray).longs().toSet() }.toMap(),
             )
         }
     }

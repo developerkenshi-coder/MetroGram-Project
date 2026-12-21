@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import androidx.core.net.toUri
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -37,7 +38,6 @@ internal object NotifyChannels {
 
     fun ensure(context: Context, kind: NKind, sound: Boolean, vibration: Boolean): String {
         val id = "tg_${kind.name.lowercase()}_${if (sound) 1 else 0}${if (vibration) 1 else 0}"
-        if (Build.VERSION.SDK_INT < 26) return id
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(id) != null) return id
         val name = context.getString(when (kind) { NKind.Private -> R.string.tg_n_ch_private; NKind.Group -> R.string.tg_n_ch_group; NKind.Channel -> R.string.tg_n_ch_channel; NKind.Other -> R.string.tg_n_ch_other }) +
@@ -61,7 +61,7 @@ internal object NotifyChannels {
         if (nm.getNotificationChannel(id) != null) return id
         nm.notificationChannels.filter { it.id.startsWith(CalmRules.personalPrefix(chat)) }.forEach { nm.deleteNotificationChannel(it.id) }
         val c = NotificationChannel(id, p.name.ifBlank { context.getString(R.string.tg_n_ch_private) }, NotificationManager.IMPORTANCE_HIGH)
-        if (p.sound.isNotEmpty()) c.setSound(Uri.parse(p.sound), android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+        if (p.sound.isNotEmpty()) c.setSound((p.sound).toUri(), android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
         val pattern = CalmRules.PATTERNS.getOrNull(p.vib)
         c.enableVibration(true)
         if (pattern != null && pattern.isNotEmpty()) c.vibrationPattern = pattern
@@ -79,11 +79,9 @@ internal object NotifyChannels {
     }
 
     fun service(context: Context): String {
-        if (Build.VERSION.SDK_INT >= 26) {
-            val nm = context.getSystemService(NotificationManager::class.java)
-            if (nm.getNotificationChannel(SERVICE) == null) {
-                nm.createNotificationChannel(NotificationChannel(SERVICE, context.getString(R.string.tg_n_ch_service), NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_SECRET })
-            }
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(SERVICE) == null) {
+            nm.createNotificationChannel(NotificationChannel(SERVICE, context.getString(R.string.tg_n_ch_service), NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false); lockscreenVisibility = android.app.Notification.VISIBILITY_SECRET })
         }
         return SERVICE
     }
@@ -304,12 +302,12 @@ class TgNotifier(
         val maxId = g.items.keys.max()
         val ids = g.items.values.mapNotNull { it.message?.id }.toLongArray()
         val open = PendingIntent.getActivity(
-            context, 0, Intent(context, TelegramActivity::class.java).setAction(NotifyIds.ACTION_OPEN).setData(Uri.parse("metrogram-open://${g.id}")).putExtra(NotifyIds.EXTRA_CHAT, g.chatId),
+            context, 0, Intent(context, TelegramActivity::class.java).setAction(NotifyIds.ACTION_OPEN).setData("metrogram-open://${g.id}".toUri()).putExtra(NotifyIds.EXTRA_CHAT, g.chatId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         fun receiver(action: String, mutable: Boolean = false) = PendingIntent.getBroadcast(
             context, 0,
-            Intent(context, NotifyReceiver::class.java).setAction(action).setData(Uri.parse("metrogram-notify://$action/${g.id}"))
+            Intent(context, NotifyReceiver::class.java).setAction(action).setData("metrogram-notify://$action/${g.id}".toUri())
                 .putExtra(NotifyIds.EXTRA_CHAT, g.chatId).putExtra(NotifyIds.EXTRA_GROUP, g.id).putExtra(NotifyIds.EXTRA_MAX, maxId)
                 .putExtra(NotifyIds.EXTRA_MESSAGES, ids).putExtra(NotifyIds.EXTRA_REPLY_TO, if (kind == NKind.Private) 0L else ids.lastOrNull() ?: 0L),
             PendingIntent.FLAG_UPDATE_CURRENT or if (mutable && Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE,

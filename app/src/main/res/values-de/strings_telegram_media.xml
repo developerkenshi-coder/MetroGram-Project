@@ -9,7 +9,10 @@
     <string name="tg_open_map">In der Karte öffnen</string>
     <string name="tg_save_contact">Kontakt speichern</string>
     <string name="tg_poll_vote">Abstimmen</string>
-    <string name="tg_poll_votes">%1$d Stimmen</string>
+    <plurals name="tg_poll_votes">
+        <item quantity="one">%1$d Stimme</item>
+        <item quantity="other">%1$d Stimmen</item>
+    </plurals>
     <string name="tg_poll_closed">beendet</string>
     <string name="tg_poll_anonymous">anonym</string>
     <string name="tg_saved">In der Galerie gespeichert.</string>

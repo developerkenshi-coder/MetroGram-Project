@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -367,7 +368,7 @@ internal fun TgLinkDialog(link: TgTme, shown: String, s: TgSession, onOpenChat: 
     } else {
         DialogFrame(onClose, title = c.title.orEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetroText(stringResource(R.string.tg_g_members_n, c.memberCount), size = 14.sp, weight = FontWeight.Normal, color = LocalAccent.current, modifier = Modifier.testTag("tg:tme:count"))
+                MetroText(pluralStringResource(R.plurals.tg_g_members_n, c.memberCount, c.memberCount), size = 14.sp, weight = FontWeight.Normal, color = LocalAccent.current, modifier = Modifier.testTag("tg:tme:count"))
                 if (c.description.orEmpty().isNotBlank()) MetroText(c.description, size = 16.sp, weight = FontWeight.Normal)
                 if (c.createsJoinRequest) PageNote(stringResource(R.string.tg_g_join_request))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -411,7 +412,9 @@ internal fun TgTopicsPage(chatId: Long, s: TgSession, onPick: (Long) -> Unit, on
     val title = s.store.chatOf(chatId)?.title.orEmpty()
     val manage = s.store.rightsIn(chatId).canTopics
     val canNew = s.organize.canCreateTopic(chatId)
-    LaunchedEffect(chatId, reload) { topics = s.store.topics(chatId) }
+    // The topics are asked again when the forum says something changed (a message came, a topic was read).
+    val tick by s.store.topicsTick.collectAsState()
+    LaunchedEffect(chatId, reload, tick) { topics = s.store.topics(chatId) }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxWidth().metroPress(onClick = onInfo).padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp).testTag("tg:topics:titlebar")) {

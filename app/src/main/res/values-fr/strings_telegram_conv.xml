@@ -5,7 +5,6 @@
     <string name="tg_l11_nobody">Personne à afficher.</string>
     <string name="tg_l11_report_reaction">Signaler</string>
     <string name="tg_l11_reported">Signalé.</string>
-    <string name="tg_l11_quick">Utiliser comme réaction rapide</string>
     <string name="tg_l11_quick_done">%s est maintenant ta réaction rapide.</string>
     <string name="tg_l11_who_saw">Qui l\'a vu</string>
     <string name="tg_l11_read_all">Tout marquer comme lu</string>

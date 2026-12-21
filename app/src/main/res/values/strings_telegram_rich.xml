@@ -50,7 +50,10 @@
     <string name="tg_r_poll_close_ask">Nobody will be able to vote after this, and it cannot be undone.</string>
     <string name="tg_r_live_title">Live location</string>
     <string name="tg_r_live_channel">Live location sharing</string>
-    <string name="tg_r_live_count">Sharing your place with %1$d chat(s)</string>
+    <plurals name="tg_r_live_count">
+        <item quantity="one">Sharing your place with %1$d chat</item>
+        <item quantity="other">Sharing your place with %1$d chats</item>
+    </plurals>
     <string name="tg_r_live_dialog">Share live location</string>
     <string name="tg_r_live_15m">15 minutes</string>
     <string name="tg_r_live_1h">1 hour</string>

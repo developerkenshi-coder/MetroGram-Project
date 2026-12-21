@@ -2,7 +2,11 @@
 <resources>
     <string name="tg_l21_group_stickers">Stickers del grupo</string>
     <string name="tg_l21_group_stickers_note">El paquete que los miembros del grupo ven primero. Solo se pueden elegir paquetes que hayas instalado; Telegram puede pedir más al grupo.</string>
-    <string name="tg_l21_set_count">%1$d stickers</string>
+    <plurals name="tg_l21_set_count">
+        <item quantity="one">%1$d sticker</item>
+        <item quantity="many">%1$d stickers</item>
+        <item quantity="other">%1$d stickers</item>
+    </plurals>
     <string name="tg_l21_trending">Paquetes en tendencia</string>
     <string name="tg_l21_unsupported">Este enlace lleva a algo que la app no puede abrir.</string>
     <string name="tg_l21_proxy_title">Añadir un proxy</string>

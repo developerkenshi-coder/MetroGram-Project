@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import androidx.core.net.toUri
 import android.app.job.JobScheduler
 import android.content.Context
 import android.content.Intent
@@ -58,6 +59,7 @@ import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.drinkless.tdlib.TdApi
+import com.metrowin.metrogram.ui.currentLocale
 
 /** True where the screen is the real one (not in a test): the first time, it explains and asks for the permission to notify. */
 val LocalAskNotifications = staticCompositionLocalOf { false }
@@ -141,7 +143,7 @@ fun NotifyPage(says: StateFlow<Map<NKind, TdApi.ScopeNotificationSettings>> = Te
     }
     val allow = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(R.string.tg_n_title).lowercase(Locale.getDefault()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:n:title"))
+        MetroText(stringResource(R.string.tg_n_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("tg:n:title"))
 
         // tick makes the state below read again after a change.
         val on = tick >= 0 && enabled(context)
@@ -178,7 +180,7 @@ fun NotifyPage(says: StateFlow<Map<NKind, TdApi.ScopeNotificationSettings>> = Te
             val ignoring = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
             PageNote(stringResource(if (ignoring) R.string.tg_n_battery_done else R.string.tg_n_battery_note))
             if (!ignoring) MetroButton(stringResource(R.string.tg_n_battery_btn), Modifier.fillMaxWidth().testTag("tg:n:battery")) {
-                runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${context.packageName}".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
         }
 

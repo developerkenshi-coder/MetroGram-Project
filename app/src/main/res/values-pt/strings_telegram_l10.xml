@@ -4,7 +4,11 @@
     <string name="tg_l10_intro">Tudo aqui fica neste telefone. Nada é enviado a ninguém, exceto onde você escolhe um arquivo ou outro app.</string>
     <string name="tg_l10_working">Um momento…</string>
     <string name="tg_l10_pass_hint">Frase secreta</string>
-    <string name="tg_l10_pass_short">Pelo menos %d caracteres.</string>
+    <plurals name="tg_l10_pass_short">
+        <item quantity="one">Pelo menos %d caractere.</item>
+        <item quantity="many">Pelo menos %d caracteres.</item>
+        <item quantity="other">Pelo menos %d caracteres.</item>
+    </plurals>
     <string name="tg_l10_backup_title">Backup das escolhas</string>
     <string name="tg_l10_backup_intro">Um arquivo com suas configurações, etiquetas e notas privadas, cifrado com uma frase secreta (AES-256, chave de PBKDF2 com 600.000 voltas). Guarde onde quiser.</string>
     <string name="tg_l10_backup_what">Não inclui: o código de bloqueio, as escolhas de segurança, os proxies, nem as mensagens e arquivos das conversas (o Telegram guarda).</string>
@@ -22,7 +26,11 @@
     <string name="tg_l10_export_seal">Cifrar o arquivo com uma frase secreta</string>
     <string name="tg_l10_export_go">Exportar</string>
     <string name="tg_l10_export_me">Eu</string>
-    <string name="tg_l10_export_progress">%d mensagens lidas…</string>
+    <plurals name="tg_l10_export_progress">
+        <item quantity="one">%d mensagem lida…</item>
+        <item quantity="many">%d mensagens lidas…</item>
+        <item quantity="other">%d mensagens lidas…</item>
+    </plurals>
     <string name="tg_l10_export_done">O arquivo foi gravado.</string>
     <string name="tg_l10_export_cut">Esta conversa tem mais de 20.000 mensagens: só as últimas 20.000 estão no arquivo.</string>
     <string name="tg_l10_export_refused">O Telegram não permite salvar esta conversa (conteúdo protegido ou conversa secreta). Nada foi exportado.</string>
@@ -45,7 +53,11 @@
     <string name="tg_l10_act_off">Desligado: nada é contado. Ligue e a contagem começa na próxima mensagem.</string>
     <string name="tg_l10_act_empty">Nada contado ainda.</string>
     <string name="tg_l10_act_totals">%1$d recebidas, %2$d enviadas</string>
-    <string name="tg_l10_act_days">Mensagens por dia, últimos %d dias</string>
+    <plurals name="tg_l10_act_days">
+        <item quantity="one">Mensagens por dia, último %d dia</item>
+        <item quantity="many">Mensagens por dia, últimos %d dias</item>
+        <item quantity="other">Mensagens por dia, últimos %d dias</item>
+    </plurals>
     <string name="tg_l10_act_today">Hoje: %d</string>
     <string name="tg_l10_act_chats">Conversas mais ativas</string>
     <string name="tg_l10_act_hours">Horas do dia</string>

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.core.content.edit
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -65,7 +66,7 @@ object TgSafe {
         ghost = p.getBoolean("ghost", false)
     }
 
-    private fun put(context: Context, f: android.content.SharedPreferences.Editor.() -> Unit) = prefs(context).edit().apply(f).apply()
+    private fun put(context: Context, f: android.content.SharedPreferences.Editor.() -> Unit) = prefs(context).edit { f() }
 
     fun choosePrivacy(context: Context, on: Boolean) { privacy = on; put(context) { putBoolean("privacy", on) } }
     fun chooseCleanLinks(context: Context, on: Boolean) { cleanLinks = on; put(context) { putBoolean("clean", on) } }
@@ -93,7 +94,7 @@ object TgSafe {
 
     /** Takes every choice away (the data of the app are wiped). */
     fun wipe(context: Context) {
-        prefs(context).edit().clear().apply()
+        prefs(context).edit { clear() }
         load(context)
         TgCover.hideAll()
     }

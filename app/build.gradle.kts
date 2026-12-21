@@ -3,18 +3,17 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "com.metrowin.metrogram"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.metrowin.metrogram"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 2
         versionName = "0.2.0"
@@ -39,7 +38,11 @@ android {
     }
 
     buildTypes {
-        debug { if (official != null) signingConfig = official }
+        // ./gradlew -Pcoverage createDebugUnitTestCoverageReport: the report of what the unit tests run (app/build/reports/coverage). Off by default.
+        debug {
+            if (official != null) signingConfig = official
+            enableUnitTestCoverage = providers.gradleProperty("coverage").isPresent
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -47,6 +50,17 @@ android {
             if (official != null) signingConfig = official
             // AGP writes the hash of the git commit into the APK: a build from a checkout of the tag and one from the working tree would differ.
             vcsInfo.include = false
+        }
+    }
+
+    // ./gradlew assembleRelease -PabiSplit: one APK for each processor (about 20 MB each) next to the universal one (about 65 MB). Off by default: the release
+    // workflow and scripts/release.sh publish the universal APK only.
+    splits {
+        abi {
+            isEnable = providers.gradleProperty("abiSplit").isPresent
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = true
         }
     }
 
@@ -71,7 +85,11 @@ android {
             isReturnDefaultValues = true
             // Robolectric needs the merged resources and manifest for the screen tests.
             isIncludeAndroidResources = true
-            all { it.maxHeapSize = "2g" }
+            all {
+                it.maxHeapSize = "2g"
+                // Robolectric loads its own classes: the agent must see them too.
+                it.extensions.findByType(org.gradle.testing.jacoco.plugins.JacocoTaskExtension::class.java)?.let { j -> j.isIncludeNoLocationClasses = true; j.excludes = listOf("jdk.internal.*") }
+            }
         }
     }
 }
@@ -79,12 +97,16 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_17
+        // The code ends many best-effort calls with runCatching { } and drops the result on purpose; Kotlin 2.5 warns about each one.
+        freeCompilerArgs.add("-Xreturn-value-checker=disable")
     }
 }
 
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
+    // Reads and rewrites the tags of a photo (turn, position) the same on every version of Android.
+    implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.compose.ui)

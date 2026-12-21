@@ -1,10 +1,10 @@
 package com.metrowin.metrogram.ui
 
+import androidx.core.graphics.drawable.toDrawable
 import android.app.ActivityManager
 import android.graphics.Bitmap
 import android.content.res.Configuration
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -35,7 +35,7 @@ abstract class MetroActivity : ComponentActivity() {
         // The window shows before the first frame: it follows the choice of the app (not only the theme of Android), or it flashes white on a black page.
         val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val dark = Look.dark(night, LocalTime.now().hour)
-        window.setBackgroundDrawable(ColorDrawable((if (dark) DarkColors else LightColors).background.toArgb()))
+        window.setBackgroundDrawable((if (dark) DarkColors else LightColors).background.toArgb().toDrawable())
         // 0 in the animation scale of the developer options (or the "remove animations" of Android): the pages just appear.
         val reduce = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         setContent {

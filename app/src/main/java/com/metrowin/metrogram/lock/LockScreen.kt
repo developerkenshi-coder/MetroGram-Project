@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -56,6 +57,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.metrowin.metrogram.ui.currentLocale
 
 /** The way the person's fingerprint or face is asked for; the tests put a made-up one. */
 internal var biometrics: Biometrics = FrameworkBiometrics
@@ -105,9 +107,9 @@ fun LockScreen(onUnlocked: () -> Unit, onForgot: () -> Unit) {
     MetroFrame(ime = true, modifier = Modifier.testTag("tg:lock")) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).pageSide(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             LocalAppTitle.current?.let {
-                MetroText(it.uppercase(Locale.getDefault()), size = MetroType.AppTitle, weight = FontWeight.SemiBold, maxLines = 1, letterSpacing = 1.sp, modifier = Modifier.padding(top = 12.dp))
+                MetroText(it.uppercase(currentLocale()), size = MetroType.AppTitle, weight = FontWeight.SemiBold, maxLines = 1, letterSpacing = 1.sp, modifier = Modifier.padding(top = 12.dp))
             }
-            MetroText(stringResource(R.string.tg_lock_title).lowercase(Locale.getDefault()), size = MetroType.Pivot, modifier = Modifier.padding(bottom = 8.dp))
+            MetroText(stringResource(R.string.tg_lock_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.padding(bottom = 8.dp))
             when {
                 broken -> PageNote(stringResource(R.string.tg_lock_broken), Modifier.testTag("tg:lock:broken"))
                 waiting > 0 -> MetroText(stringResource(R.string.tg_lock_wait, duration(waiting)), size = MetroType.Note, weight = FontWeight.Normal, color = Danger, modifier = Modifier.testTag("tg:lock:wait"))
@@ -142,7 +144,7 @@ fun LockScreen(onUnlocked: () -> Unit, onForgot: () -> Unit) {
 @Composable
 private fun Dots(n: Int) {
     val ink = LocalMetroColors.current.foreground
-    val description = stringResource(R.string.tg_lock_digits, n)
+    val description = pluralStringResource(R.plurals.tg_lock_digits, n, n)
     Row(Modifier.fillMaxWidth().height(28.dp).semantics { contentDescription = description }.testTag("tg:lock:dots"), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(n) { Box(Modifier.size(14.dp).background(ink)) }
     }
@@ -158,7 +160,7 @@ private fun Keypad(onDigit: (String) -> Unit, onDelete: () -> Unit, onOk: () -> 
                 row.forEach { k ->
                     when (k) {
                         "<" -> Key("←", Modifier.weight(1f).testTag("tg:lock:del"), delete) { onDelete() }
-                        ">" -> Key(ok.lowercase(Locale.getDefault()), Modifier.weight(1f).testTag("tg:lock:ok"), ok, primary = true) { onOk() }
+                        ">" -> Key(ok.lowercase(currentLocale()), Modifier.weight(1f).testTag("tg:lock:ok"), ok, primary = true) { onOk() }
                         else -> Key(k, Modifier.weight(1f).testTag("tg:lock:key:$k"), k) { onDigit(k) }
                     }
                 }

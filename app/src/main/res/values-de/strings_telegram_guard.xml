@@ -51,7 +51,6 @@
     <string name="tg_l8_req_accept">Annehmen</string>
     <string name="tg_l8_req_block">Blockieren</string>
     <string name="tg_l8_req_peek">Vorschau</string>
-    <string name="tg_l8_req_open">Öffnen</string>
     <string name="tg_l8_peek">Vorschau</string>
     <string name="tg_l8_peek_note">Ein Blick auf die letzten Nachrichten, ohne den Chat zu öffnen. Sie werden nicht als gelesen markiert: Absender sehen sie weiter als ungelesen, bis du den Chat öffnest. Das ist kein Geistermodus: Lese- und Schreibstatus sind immer die echten.</string>
     <string name="tg_l8_peek_empty">Nichts anzuzeigen.</string>
@@ -88,7 +87,10 @@
     <string name="tg_l8_clip_off">Nie</string>
     <string name="tg_l8_clip_s">%1$d s</string>
     <string name="tg_l8_clip_note">Ein kopierter Anmelde- oder Bestätigungscode verlässt die Zwischenablage nach dieser Zeit, wenn inzwischen nichts anderes kopiert wurde. Android lässt nur die App im Vordergrund an die Zwischenablage: war die Zeit in einer anderen App abgelaufen, wird sie geleert, sobald du hierher zurückkehrst. Ab Android 13 wird der kopierte Code auch in der Vorschau verborgen.</string>
-    <string name="tg_l8_clip_toast">Der Code verlässt die Zwischenablage in %1$d Sekunden</string>
+    <plurals name="tg_l8_clip_toast">
+        <item quantity="one">Der Code verlässt die Zwischenablage in %1$d Sekunde</item>
+        <item quantity="other">Der Code verlässt die Zwischenablage in %1$d Sekunden</item>
+    </plurals>
     <string name="tg_l8_forget_h">Auf diesem Telefon vergessen</string>
     <string name="tg_l8_forget_off">Nie</string>
     <string name="tg_l8_forget_day">1 Tag</string>

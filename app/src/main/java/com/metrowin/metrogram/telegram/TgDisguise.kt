@@ -11,7 +11,7 @@ import com.metrowin.metrogram.R
  * ([plan] switches the new one on before the others go off, so that the app never lacks an icon). What the system draws elsewhere (the header of a notification, the list of apps in
  * its settings) is the name of the app itself and stays "MetroGram".
  */
-enum class TgDisguise(val alias: String, @StringRes val label: Int, val onByDefault: Boolean = false) {
+enum class TgDisguise(val alias: String, @param:StringRes val label: Int, val onByDefault: Boolean = false) {
     Plain("AliasPlain", R.string.app_name, true),
     Notes("AliasNotes", R.string.tg_l7_dis_notes),
     Calculator("AliasCalc", R.string.tg_l7_dis_calc),

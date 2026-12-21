@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="tg_tab_chats">chats</string>
     <string name="tg_tab_contacts">contacts</string>
     <string name="tg_tab_settings">settings</string>
@@ -8,7 +8,10 @@
     <string name="tg_new">New chat</string>
     <string name="tg_no_results">Nothing found.</string>
     <string name="tg_archive">Archive</string>
-    <string name="tg_archive_count">%1$d archived chats</string>
+    <plurals name="tg_archive_count">
+        <item quantity="one">%1$d archived chat</item>
+        <item quantity="other">%1$d archived chats</item>
+    </plurals>
     <string name="tg_kind_group">group</string>
     <string name="tg_kind_channel">channel</string>
     <string name="tg_kind_bot">bot</string>
@@ -54,7 +57,7 @@
     <string name="tg_edited">edited</string>
     <string name="tg_sending">sending…</string>
     <string name="tg_not_sent">not sent</string>
-    <string name="tg_new_messages">%1$d new</string>
+    <string name="tg_new_messages" tools:ignore="PluralsCandidate">%1$d new</string>
     <string name="tg_jump">Last message</string>
     <string name="tg_cannot_write">You cannot write in this chat.</string>
     <string name="tg_search_in">Search in this chat</string>

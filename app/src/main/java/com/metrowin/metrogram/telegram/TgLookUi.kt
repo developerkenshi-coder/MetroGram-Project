@@ -49,10 +49,11 @@ import com.metrowin.metrogram.ui.PageNote
 import com.metrowin.metrogram.ui.metroPress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.platform.LocalResources
 
 /** What is drawn behind the bubbles for [bg]: nothing (the page), a faint tint, or the picture of the person under a veil of the page colour so that the text stays readable. */
 @Composable
-internal fun ChatBackdrop(bg: TgBg, modifier: Modifier = Modifier.fillMaxSize()) {
+internal fun ChatBackdrop(bg: TgBg, modifier: Modifier = Modifier) {
     val colors = LocalMetroColors.current
     val tint = bg.tint(colors.background, LocalAccent.current)
     if (tint != null) Box(modifier.background(tint).testTag("tg:bg:tint"))
@@ -80,6 +81,7 @@ internal fun rememberBackground(chat: Long, local: TgLocal): TgBg {
 @Composable
 internal fun BackgroundChooser(current: TgBg?, tag: String, general: Boolean, onPick: (TgBg?) -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) { if (TgLook.savePicture(context, uri)) onPick(TgBg(TgBgKind.Picture)) else Toast.makeText(context, R.string.tg_l7_bg_bad, Toast.LENGTH_SHORT).show() }
     }
@@ -119,7 +121,7 @@ internal fun BackgroundChooser(current: TgBg?, tag: String, general: Boolean, on
         }
         // A small sample: the background with a bubble of each side.
         val shown = current ?: TgLook.background
-        Box(Modifier.fillMaxWidth().height(110.dp).semantics { contentDescription = context.getString(R.string.tg_l7_bg_preview) }.testTag("$tag:preview")) {
+        Box(Modifier.fillMaxWidth().height(110.dp).semantics { contentDescription = resources.getString(R.string.tg_l7_bg_preview) }.testTag("$tag:preview")) {
             ChatBackdrop(shown, Modifier.fillMaxSize())
             Sample(Modifier.padding(8.dp))
         }

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.core.content.edit
 import android.content.Context
 import com.metrowin.metrogram.security.PassCrypt
 import com.metrowin.metrogram.ui.Look
@@ -59,7 +60,7 @@ object TgBackup {
         val (data, prefs) = read
         local.update { now -> data.copy(later = now.later) }
         prefs.forEach { (name, values) ->
-            context.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE).edit().apply {
+            context.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE).edit {
                 clear()
                 values.forEach { (k, a) ->
                     when (a.getString(0)) {
@@ -71,7 +72,7 @@ object TgBackup {
                         "z" -> putStringSet(k, a.getJSONArray(1).let { z -> (0 until z.length()).map { z.getString(it) }.toSet() })
                     }
                 }
-            }.apply()
+            }
         }
         // What the app read at the start is read again.
         Look.load(context)

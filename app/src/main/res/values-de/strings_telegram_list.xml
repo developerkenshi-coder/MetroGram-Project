@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tg_l11_pin_limit" formatted="true">Es können nur %d Chats angeheftet werden. Löse zuerst einen.</string>
+    <plurals name="tg_l11_pin_limit">
+        <item quantity="one">Es kann nur %d Chat angeheftet werden. Löse zuerst einen.</item>
+        <item quantity="other">Es können nur %d Chats angeheftet werden. Löse zuerst einen.</item>
+    </plurals>
     <string name="tg_l11_pin_limit0">Telegram lehnt ab: zu viele angeheftete Chats. Löse zuerst einen.</string>
     <string name="tg_l11_only_unread">Nur ungelesene</string>
     <string name="tg_l11_recent">Zuletzt</string>

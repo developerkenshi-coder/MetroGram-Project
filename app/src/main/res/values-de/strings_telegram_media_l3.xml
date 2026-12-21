@@ -48,7 +48,10 @@
     <string name="tg_m_gal_failed">Telegram hat nicht geantwortet. Versuche es erneut.</string>
     <string name="tg_m_sp_total">%1$s an Dateien</string>
     <string name="tg_m_sp_days_off">Alte Dateien löschen: aus</string>
-    <string name="tg_m_sp_days">Dateien löschen, die %1$d Tage nicht geöffnet wurden</string>
+    <plurals name="tg_m_sp_days">
+        <item quantity="one">Dateien löschen, die %1$d Tag nicht geöffnet wurden</item>
+        <item quantity="other">Dateien löschen, die %1$d Tage nicht geöffnet wurden</item>
+    </plurals>
     <string name="tg_m_sp_keep">Favoriten-Chats behalten</string>
     <string name="tg_m_sp_clean">Löschen</string>
     <string name="tg_m_sp_confirm_title">Diesen Chat bereinigen?</string>

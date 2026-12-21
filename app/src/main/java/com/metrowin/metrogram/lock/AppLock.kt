@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.lock
 
+import androidx.core.content.edit
 import android.content.Context
 import android.os.SystemClock
 import com.metrowin.metrogram.security.KeystoreCrypt
@@ -14,21 +15,21 @@ object SecurityPrefs {
 
     /** The window is kept out of screenshots and of the list of recent apps. On unless the person turns it off. */
     fun secure(context: Context) = prefs(context).getBoolean("secure", false)
-    fun setSecure(context: Context, on: Boolean) { prefs(context).edit().putBoolean("secure", on).apply() }
+    fun setSecure(context: Context, on: Boolean) { prefs(context).edit { putBoolean("secure", on) } }
 
     fun autoLock(context: Context): AutoLock = AutoLock.entries.getOrNull(prefs(context).getInt("autolock", AutoLock.Minute.ordinal)) ?: AutoLock.Minute
-    fun setAutoLock(context: Context, a: AutoLock) { prefs(context).edit().putInt("autolock", a.ordinal).apply() }
+    fun setAutoLock(context: Context, a: AutoLock) { prefs(context).edit { putInt("autolock", a.ordinal) } }
 
     fun biometric(context: Context) = prefs(context).getBoolean("biometric", false)
-    fun setBiometric(context: Context, on: Boolean) { prefs(context).edit().putBoolean("biometric", on).apply() }
+    fun setBiometric(context: Context, on: Boolean) { prefs(context).edit { putBoolean("biometric", on) } }
 
     /** With the lock on, notifications show words only if the person allows it; off by default. */
     fun notifyContent(context: Context) = prefs(context).getBoolean("notify_content", false)
-    fun setNotifyContent(context: Context, on: Boolean) { prefs(context).edit().putBoolean("notify_content", on).apply() }
+    fun setNotifyContent(context: Context, on: Boolean) { prefs(context).edit { putBoolean("notify_content", on) } }
 
     /** With the lock on, the answer from a notification is offered only if the person allows it; off by default. */
     fun quickReply(context: Context) = prefs(context).getBoolean("quick_reply", false)
-    fun setQuickReply(context: Context, on: Boolean) { prefs(context).edit().putBoolean("quick_reply", on).apply() }
+    fun setQuickReply(context: Context, on: Boolean) { prefs(context).edit { putBoolean("quick_reply", on) } }
 }
 
 /**

@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tg_l11_pin_limit" formatted="true">Si possono fissare solo %d chat. Prima togline una.</string>
+    <plurals name="tg_l11_pin_limit">
+        <item quantity="one">Si può fissare solo %d chat. Prima togline una.</item>
+        <item quantity="many">Si possono fissare solo %d chat. Prima togline una.</item>
+        <item quantity="other">Si possono fissare solo %d chat. Prima togline una.</item>
+    </plurals>
     <string name="tg_l11_pin_limit0">Telegram rifiuta: troppe chat fissate. Prima togline una.</string>
     <string name="tg_l11_only_unread">Solo non lette</string>
     <string name="tg_l11_recent">Recenti</string>

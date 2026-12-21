@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="tg_l10_title">Data and integrations</string>
     <string name="tg_l10_intro">Everything here stays on this phone. Nothing is sent to anyone except where you choose a file or another app.</string>
     <string name="tg_l10_working">Working…</string>
     <string name="tg_l10_pass_hint">Passphrase</string>
-    <string name="tg_l10_pass_short">At least %d characters.</string>
+    <plurals name="tg_l10_pass_short">
+        <item quantity="one">At least %d character.</item>
+        <item quantity="other">At least %d characters.</item>
+    </plurals>
     <string name="tg_l10_backup_title">Backup of choices</string>
     <string name="tg_l10_backup_intro">One file with your settings, labels and private notes, sealed with a passphrase (AES-256, key from PBKDF2 with 600,000 rounds). Keep it where you like.</string>
     <string name="tg_l10_backup_what">Not in it: the lock code, the safety choices, the proxies, and the messages and files of your chats (Telegram keeps those).</string>
@@ -22,7 +25,10 @@
     <string name="tg_l10_export_seal">Seal the file with a passphrase</string>
     <string name="tg_l10_export_go">Export</string>
     <string name="tg_l10_export_me">Me</string>
-    <string name="tg_l10_export_progress">%d messages read…</string>
+    <plurals name="tg_l10_export_progress">
+        <item quantity="one">%d message read…</item>
+        <item quantity="other">%d messages read…</item>
+    </plurals>
     <string name="tg_l10_export_done">The file is written.</string>
     <string name="tg_l10_export_cut">This chat is longer than 20,000 messages: only the newest 20,000 are in the file.</string>
     <string name="tg_l10_export_refused">Telegram does not allow saving this chat (protected content or a secret chat). Nothing was exported.</string>
@@ -44,8 +50,11 @@
     <string name="tg_l10_act_on">Count my messages</string>
     <string name="tg_l10_act_off">Off: nothing is counted. Turn it on and the counting starts from the next message.</string>
     <string name="tg_l10_act_empty">Nothing counted yet.</string>
-    <string name="tg_l10_act_totals">%1$d received, %2$d sent</string>
-    <string name="tg_l10_act_days">Messages a day, last %d days</string>
+    <string name="tg_l10_act_totals" tools:ignore="PluralsCandidate">%1$d received, %2$d sent</string>
+    <plurals name="tg_l10_act_days">
+        <item quantity="one">Messages a day, last %d day</item>
+        <item quantity="other">Messages a day, last %d days</item>
+    </plurals>
     <string name="tg_l10_act_today">Today: %d</string>
     <string name="tg_l10_act_chats">Busiest chats</string>
     <string name="tg_l10_act_hours">Hours of the day</string>
@@ -60,7 +69,7 @@
     <string name="tg_l10_diag_tdlib">TDLib</string>
     <string name="tg_l10_diag_queues">Queues</string>
     <string name="tg_l10_diag_outbox">Outbox: %1$d (failed %2$d)</string>
-    <string name="tg_l10_diag_downloads">Downloads: %1$d running, %2$d waiting, %3$d paused, %4$d failed</string>
+    <string name="tg_l10_diag_downloads" tools:ignore="PluralsCandidate">Downloads: %1$d running, %2$d waiting, %3$d paused, %4$d failed</string>
     <string name="tg_l10_diag_drafts">Drafts: %d</string>
     <string name="tg_l10_diag_log">Last events</string>
     <string name="tg_l10_diag_log_empty">Nothing yet.</string>
@@ -85,7 +94,7 @@
     <string name="tg_l10_share_max">How many chats</string>
     <string name="tg_l10_share_direct_note">The latest chats show by name in the share sheet of every app. The names go away from the phone when the app is locked, when you turn this off and when you sign out.</string>
     <string name="tg_l10_share_title">Share to a chat</string>
-    <string name="tg_l10_share_what">Shared with you: %1$d files, %2$d characters of text.</string>
+    <string name="tg_l10_share_what" tools:ignore="PluralsCandidate">Shared with you: %1$d files, %2$d characters of text.</string>
     <string name="tg_l10_share_asfile">Send pictures as files</string>
     <string name="tg_l10_share_ask">Send to %s?</string>
     <string name="tg_l10_widget_section">Widget and quick tile</string>
@@ -95,9 +104,9 @@
     <string name="tg_l10_widget_desc">Unread chats of MetroGram; names only if you allow them.</string>
     <string name="tg_l10_widget_locked">MetroGram: locked</string>
     <string name="tg_l10_widget_empty">Nothing to read</string>
-    <string name="tg_l10_widget_count">%1$d unread in %2$d chats</string>
+    <string name="tg_l10_widget_count" tools:ignore="PluralsCandidate">%1$d unread in %2$d chats</string>
     <string name="tg_l10_widget_head">Unread chats</string>
-    <string name="tg_l10_widget_head_more">Unread chats (+%1$d more)</string>
+    <string name="tg_l10_widget_head_more" tools:ignore="PluralsCandidate">Unread chats (+%1$d more)</string>
     <string name="tg_l10_qs_label">Saved messages</string>
     <string name="tg_l10_qs_note">Quick settings: edit the panel and add \"Saved messages\" to open that chat in one tap. The tile has a fixed title and shows no content.</string>
 </resources>

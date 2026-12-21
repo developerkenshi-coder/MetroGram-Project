@@ -10,7 +10,11 @@
     <string name="tg_lock_wait">Demasiados intentos fallidos. Espera %1$s antes del siguiente.</string>
     <string name="tg_lock_ok">OK</string>
     <string name="tg_lock_delete">Borrar la última cifra</string>
-    <string name="tg_lock_digits">%1$d cifras escritas</string>
+    <plurals name="tg_lock_digits">
+        <item quantity="one">%1$d cifra escrita</item>
+        <item quantity="many">%1$d cifras escritas</item>
+        <item quantity="other">%1$d cifras escritas</item>
+    </plurals>
     <string name="tg_lock_bio">Usar huella o rostro</string>
     <string name="tg_lock_bio_title">Abrir MetroGram</string>
     <string name="tg_lock_forgot">He olvidado el código</string>
@@ -52,7 +56,6 @@
     <string name="tg_sec_notify_note">Desactivados por defecto: con un bloqueo, una notificación solo dice que hay un mensaje nuevo y no se responde sin abrir la app. Los chats secretos nunca muestran texto.</string>
     <string name="tg_sec_secure">Ocultar la app de capturas y apps recientes</string>
     <string name="tg_sec_secure_note">Desactivado por defecto: las capturas están permitidas. Los chats secretos siempre están ocultos y, con el bloqueo cerrado o la app fuera de vista con un bloqueo, la ventana se oculta elijas lo que elijas.</string>
-    <string name="tg_sec_on">Sí</string>
     <string name="tg_sec_sessions">Sesiones activas</string>
     <string name="tg_sec_twostep">Verificación en dos pasos</string>
     <string name="tg_sec_privacy">Privacidad</string>
@@ -65,7 +68,6 @@
     <string name="tg_sc_start_title">Chat secreto</string>
     <string name="tg_sc_start_text">Un chat secreto está cifrado de extremo a extremo y existe solo en este teléfono: no está en tus otros dispositivos y, si cierras sesión o borras la app, desaparece para siempre. Los mensajes no se pueden reenviar ni copiar y la pantalla está protegida.</string>
     <string name="tg_sc_start_go">Iniciar</string>
-    <string name="tg_sc_failed">No se pudo iniciar el chat secreto.</string>
     <string name="tg_sc_lock_desc">Chat secreto</string>
     <string name="tg_sc_pending">Esperando a que la otra persona se conecte para iniciar el chat secreto.</string>
     <string name="tg_sc_ready">Chat secreto: cifrado de extremo a extremo, solo en este teléfono.</string>
@@ -81,5 +83,4 @@
     <string name="tg_sc_timer_1d">1 día</string>
     <string name="tg_sc_timer_1w">1 semana</string>
     <string name="tg_sc_timer_note">Los mensajes nuevos desaparecen de los dos teléfonos tras este tiempo.</string>
-    <string name="tg_sc_info">Detalles del chat secreto</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import com.metrowin.metrogram.telegram.open
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context

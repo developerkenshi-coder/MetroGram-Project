@@ -10,7 +10,10 @@
     <string name="tg_lock_wait">Too many wrong tries. Wait %1$s before the next one.</string>
     <string name="tg_lock_ok">OK</string>
     <string name="tg_lock_delete">Delete the last digit</string>
-    <string name="tg_lock_digits">%1$d digits typed</string>
+    <plurals name="tg_lock_digits">
+        <item quantity="one">%1$d digit typed</item>
+        <item quantity="other">%1$d digits typed</item>
+    </plurals>
     <string name="tg_lock_bio">Use fingerprint or face</string>
     <string name="tg_lock_bio_title">Open MetroGram</string>
     <string name="tg_lock_forgot">I forgot the code</string>
@@ -52,7 +55,6 @@
     <string name="tg_sec_notify_note">Off by default: with a lock set, a notification only says that there is a new message, and cannot be answered without opening the app. Secret chats never show words.</string>
     <string name="tg_sec_secure">Hide the app from screenshots and recent apps</string>
     <string name="tg_sec_secure_note">Off by default: screenshots are allowed. Secret chats are always hidden, and while the lock is closed or the app is out of sight with a lock set, the window is hidden whatever you choose here.</string>
-    <string name="tg_sec_on">On</string>
     <string name="tg_sec_sessions">Active sessions</string>
     <string name="tg_sec_twostep">Two-step verification</string>
     <string name="tg_sec_privacy">Privacy</string>
@@ -65,7 +67,6 @@
     <string name="tg_sc_start_title">Secret chat</string>
     <string name="tg_sc_start_text">A secret chat is end-to-end encrypted and exists only on this phone: it is not on your other devices, and if you sign out or delete the app it is gone for good. Messages cannot be forwarded or copied, and the screen is protected.</string>
     <string name="tg_sc_start_go">Start</string>
-    <string name="tg_sc_failed">The secret chat could not be started.</string>
     <string name="tg_sc_lock_desc">Secret chat</string>
     <string name="tg_sc_pending">Waiting for the other person to come online to set up the secret chat.</string>
     <string name="tg_sc_ready">Secret chat: end-to-end encrypted, only on this phone.</string>
@@ -81,5 +82,4 @@
     <string name="tg_sc_timer_1d">1 day</string>
     <string name="tg_sc_timer_1w">1 week</string>
     <string name="tg_sc_timer_note">New messages disappear from both phones after this time.</string>
-    <string name="tg_sc_info">Secret chat details</string>
 </resources>

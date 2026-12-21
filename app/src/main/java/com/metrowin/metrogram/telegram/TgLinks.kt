@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.core.net.toUri
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -20,7 +21,7 @@ object TgLinks {
 
     /** The intent that opens [url] in a tab of [provider] with the toolbar in [toolbar] (an ARGB colour); null for an address that is not http or https. */
     fun tabIntent(url: String, provider: String?, toolbar: Int): Intent? {
-        val uri = Uri.parse(url)
+        val uri = url.toUri()
         if (uri.scheme != "https" && uri.scheme != "http") return null
         return Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply {
             provider?.let { setPackage(it) }
@@ -35,10 +36,10 @@ object TgLinks {
         val pm = context.packageManager
         if (inTab) {
             val providers = runCatching { pm.queryIntentServices(Intent(SERVICE_ACTION), 0).map { it.serviceInfo.packageName } }.getOrDefault(emptyList())
-            val default = runCatching { pm.resolveActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://")), 0)?.activityInfo?.packageName }.getOrNull()
+            val default = runCatching { pm.resolveActivity(Intent(Intent.ACTION_VIEW, "https://".toUri()), 0)?.activityInfo?.packageName }.getOrNull()
             val provider = pickProvider(providers, default)
             if (provider != null) tabIntent(url, provider, toolbar)?.let { if (runCatching { context.startActivity(it) }.isSuccess) return true }
         }
-        return runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        return runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
     }
 }

@@ -21,7 +21,8 @@ class TgMediaStoreTest {
     private var answer: (TdApi.Function<*>) -> TdApi.Object = { TdApi.Ok() }
     private var policy = TgAuto.Tap
     private var wifi = false
-    private val store = TgStore(scope, { f -> sent += f; answer(f) }, auto = { policy }, wifi = { wifi })
+    private var charging = false
+    private val store = TgStore(scope, { f -> sent += f; answer(f) }, auto = { policy }, wifi = { wifi }, charging = { charging })
 
     @After fun end() = scope.cancel()
 
@@ -108,6 +109,54 @@ class TgMediaStoreTest {
         store.onUpdate(TdApi.UpdateNewChat(chatOf(2, "Other")))
         store.onUpdate(TdApi.UpdateNewMessage(photoMsg(9, 2, small = 21, big = 22)))
         assertEquals(listOf(21), all<TdApi.DownloadFile>().map { it.fileId })
+    }
+
+    private fun videoArrives(n: Int) = store.onUpdate(TdApi.UpdateNewMessage(media(n.toLong(), 2, videoContent(tdFile(100 + n, 2L shl 20)))))
+
+    @Test fun aVideoThatTdlibSaysIsAlreadyDownDoesNotKeepASlotOfTheLineForEver() {
+        policy = TgAuto.Always
+        store.onUpdate(TdApi.UpdateNewChat(chatOf(2, "Other")))
+        // The answer of the start says "whole" and no update follows: the slot must be free again, or after eight of them no video ever starts.
+        answer = { if (it is TdApi.DownloadFile) tdFile(it.fileId, 2L shl 20, "/data/v${it.fileId}.mp4", done = true) else TdApi.Ok() }
+        (1..9).forEach(::videoArrives)
+        assertEquals((101..109).toList(), all<TdApi.DownloadFile>().map { it.fileId })
+    }
+
+    @Test fun aVideoThatStopsWithoutEndingDoesNotKeepASlotOfTheLineForEver() {
+        policy = TgAuto.Always
+        store.onUpdate(TdApi.UpdateNewChat(chatOf(2, "Other")))
+        answer = { if (it is TdApi.DownloadFile) tdFile(it.fileId, 2L shl 20, loading = true) else TdApi.Ok() }
+        (1..8).forEach(::videoArrives)
+        // TDLib gives up on each (no network, file gone): not whole, not moving. The line is full of them until this is seen.
+        (1..8).forEach { store.onUpdate(TdApi.UpdateFile(tdFile(100 + it, 2L shl 20))) }
+        videoArrives(9)
+        assertTrue(109 in all<TdApi.DownloadFile>().map { it.fileId })
+    }
+
+    @Test fun aSmartDownloadStartsWhenTheChargerComesAndTheLineIsLookedAtAgain() {
+        wifi = true
+        store.box.setSmart(true)
+        store.box.favorite(2, true)
+        store.onUpdate(TdApi.UpdateNewChat(chatOf(2, "Other")))
+        videoArrives(1)
+        // On Wi-Fi but not charging: it waits.
+        assertTrue(all<TdApi.DownloadFile>().isEmpty())
+        charging = true
+        store.tick()
+        assertEquals(listOf(101), all<TdApi.DownloadFile>().map { it.fileId })
+    }
+
+    @Test fun aDownloadThatStoppedIsTriedAgainAtTheNextLookButOnlyThreeTimes() {
+        policy = TgAuto.Always
+        store.onUpdate(TdApi.UpdateNewChat(chatOf(2, "Other")))
+        answer = { if (it is TdApi.DownloadFile) tdFile(it.fileId, 2L shl 20, loading = true) else TdApi.Ok() }
+        videoArrives(1)
+        repeat(5) {
+            // TDLib gives up (the network went), then the next look at the line.
+            store.onUpdate(TdApi.UpdateFile(tdFile(101, 2L shl 20)))
+            store.tick()
+        }
+        assertEquals(4, all<TdApi.DownloadFile>().count { it.fileId == 101 })
     }
 
     @Test fun theCommandSaveToThePhoneSavesAnyFileAVoiceTooAndADoneFileAtOnce() {

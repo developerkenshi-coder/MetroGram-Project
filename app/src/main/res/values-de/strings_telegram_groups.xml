@@ -20,8 +20,14 @@
     <string name="tg_g_mute_forever">für immer</string>
     <string name="tg_g_muted_until">Stumm bis %1$s.</string>
     <string name="tg_g_loading">Wird geladen …</string>
-    <string name="tg_g_subscribers">%1$d Abonnenten</string>
-    <string name="tg_g_members_n">%1$d Mitglieder</string>
+    <plurals name="tg_g_subscribers">
+        <item quantity="one">%1$d Abonnent</item>
+        <item quantity="other">%1$d Abonnenten</item>
+    </plurals>
+    <plurals name="tg_g_members_n">
+        <item quantity="one">%1$d Mitglied</item>
+        <item quantity="other">%1$d Mitglieder</item>
+    </plurals>
     <string name="tg_g_copy_link">Link kopieren</string>
     <string name="tg_g_protected">Der Inhalt dieses Chats ist geschützt: Er kann nicht kopiert, gespeichert oder weitergeleitet werden.</string>
     <string name="tg_g_join">Beitreten</string>
@@ -80,10 +86,18 @@
     <string name="tg_g_pinned">Angeheftete Nachricht</string>
     <string name="tg_g_mentions">Erwähnungen</string>
     <string name="tg_g_unpin">Lösen</string>
-    <string name="tg_g_pin">Anheften</string>
-    <string name="tg_g_comments">%1$d Kommentare</string>
-    <string name="tg_g_replies">%1$d Antworten</string>
-    <string name="tg_g_views">%1$d Aufrufe</string>
+    <plurals name="tg_g_comments">
+        <item quantity="one">%1$d Kommentar</item>
+        <item quantity="other">%1$d Kommentare</item>
+    </plurals>
+    <plurals name="tg_g_replies">
+        <item quantity="one">%1$d Antwort</item>
+        <item quantity="other">%1$d Antworten</item>
+    </plurals>
+    <plurals name="tg_g_views">
+        <item quantity="one">%1$d Aufruf</item>
+        <item quantity="other">%1$d Aufrufe</item>
+    </plurals>
     <string name="tg_g_noauthor">Ohne Absender</string>
     <string name="tg_g_send_n">Senden (%1$d)</string>
     <string name="tg_g_sponsored">Gesponsert</string>

@@ -218,7 +218,7 @@ private val ReleaseSpring = spring<Float>(dampingRatio = 0.55f, stiffness = Spri
 fun <T : Any> PageSwitch(
     page: T?,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier.fillMaxSize(),
+    modifier: Modifier = Modifier,
     list: @Composable () -> Unit,
     detail: @Composable (T) -> Unit,
 ) {

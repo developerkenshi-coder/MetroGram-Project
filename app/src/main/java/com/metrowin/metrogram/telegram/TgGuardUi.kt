@@ -50,6 +50,8 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalResources
+import com.metrowin.metrogram.ui.currentLocale
 
 /** The chat on the screen (0 outside a conversation): the privacy screen keeps which messages were uncovered by chat. */
 internal val LocalTgChatId = compositionLocalOf { 0L }
@@ -70,6 +72,7 @@ internal fun Modifier.covered(on: Boolean, label: String = stringResource(R.stri
 @Composable
 internal fun TgGuardPage(s: TgSession, onRequests: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val data by s.store.box.data.collectAsState()
     var newParam by remember { mutableStateOf("") }
@@ -88,7 +91,7 @@ internal fun TgGuardPage(s: TgSession, onRequests: () -> Unit) {
         TgSafe.trackers.forEach { name ->
             Row(Modifier.fillMaxWidth().testTag("tg:guard:param"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 MetroText(name, Modifier.weight(1f), size = 16.sp, weight = FontWeight.Normal)
-                MetroButton("✕", Modifier.testTag("tg:guard:param:remove").semantics { contentDescription = context.getString(R.string.tg_l8_link_remove, name) }) { TgSafe.removeTracker(context, name) }
+                MetroButton("✕", Modifier.testTag("tg:guard:param:remove").semantics { contentDescription = resources.getString(R.string.tg_l8_link_remove, name) }) { TgSafe.removeTracker(context, name) }
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -330,7 +333,7 @@ internal fun RiskCard(risk: TgRisk) {
     val now = System.currentTimeMillis() / 1000
     val level = risk.level(now)
     fun day(seconds: Int) = DateUtils.formatDateTime(context, seconds * 1000L, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR)
-    val locale = Locale.getDefault()
+    val locale = currentLocale()
     Column(Modifier.fillMaxWidth().testTag("tg:risk"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         MetroText(stringResource(R.string.tg_l8_risk_title), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
         MetroText(
@@ -343,7 +346,7 @@ internal fun RiskCard(risk: TgRisk) {
             if (risk.restricted) add(stringResource(R.string.tg_l8_risk_restricted))
             add(if (risk.regYear > 0) stringResource(R.string.tg_l8_risk_since, YearMonth.of(risk.regYear, risk.regMonth.coerceIn(1, 12)).format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))) else stringResource(R.string.tg_l8_risk_since_none))
             add(stringResource(R.string.tg_l8_risk_common, risk.inCommon))
-            if (risk.country.isNotBlank()) add(stringResource(R.string.tg_l8_risk_country, Locale("", risk.country).getDisplayCountry(locale).ifBlank { risk.country }))
+            if (risk.country.isNotBlank()) add(stringResource(R.string.tg_l8_risk_country, runCatching { Locale.Builder().setRegion(risk.country).build().getDisplayCountry(locale) }.getOrDefault("").ifBlank { risk.country }))
             if (risk.firstMessage > 0) add(stringResource(R.string.tg_l8_risk_first, day(risk.firstMessage)))
             if (risk.nameChanged > 0) add(stringResource(R.string.tg_l8_risk_name, day(risk.nameChanged)))
             if (risk.photoChanged > 0) add(stringResource(R.string.tg_l8_risk_photo, day(risk.photoChanged)))
@@ -356,5 +359,5 @@ internal fun RiskCard(risk: TgRisk) {
 
 /** A toast that names the time a copied code stays in the clipboard (nothing when the choice is off or the text is no code). */
 internal fun codeCopied(context: android.content.Context, text: String) {
-    if (TgSafe.clipSeconds > 0 && TgCodeText.isCode(text)) Toast.makeText(context, context.getString(R.string.tg_l8_clip_toast, TgSafe.clipSeconds), Toast.LENGTH_SHORT).show()
+    if (TgSafe.clipSeconds > 0 && TgCodeText.isCode(text)) Toast.makeText(context, context.resources.getQuantityString(R.plurals.tg_l8_clip_toast, TgSafe.clipSeconds, TgSafe.clipSeconds), Toast.LENGTH_SHORT).show()
 }

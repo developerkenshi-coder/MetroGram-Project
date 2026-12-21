@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.core.content.edit
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -143,7 +144,7 @@ object TgLook {
         keyboard = p.getBoolean("keys", true)
     }
 
-    private fun put(context: Context, f: android.content.SharedPreferences.Editor.() -> Unit) = prefs(context).edit().apply(f).apply()
+    private fun put(context: Context, f: android.content.SharedPreferences.Editor.() -> Unit) = prefs(context).edit { f() }
 
     fun chooseText(context: Context, percent: Int) { if (percent in TEXT_SCALES) { textScale = percent; put(context) { putInt("text", percent) } } }
     fun chooseCorners(context: Context, c: TgCorners) { corners = c; put(context) { putInt("corners", c.ordinal) } }
@@ -190,7 +191,7 @@ object TgLook {
 
     /** Takes every choice away (the data of the app are wiped), the picture too. */
     fun wipe(context: Context) {
-        prefs(context).edit().clear().apply()
+        prefs(context).edit { clear() }
         pictureFile(context).delete()
         pictureVersion++
         load(context)

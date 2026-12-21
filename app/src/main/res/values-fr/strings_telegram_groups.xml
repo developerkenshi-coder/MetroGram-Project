@@ -20,8 +20,16 @@
     <string name="tg_g_mute_forever">pour toujours</string>
     <string name="tg_g_muted_until">En sourdine jusqu’à %1$s.</string>
     <string name="tg_g_loading">Chargement…</string>
-    <string name="tg_g_subscribers">%1$d abonnés</string>
-    <string name="tg_g_members_n">%1$d membres</string>
+    <plurals name="tg_g_subscribers">
+        <item quantity="one">%1$d abonné</item>
+        <item quantity="many">%1$d abonnés</item>
+        <item quantity="other">%1$d abonnés</item>
+    </plurals>
+    <plurals name="tg_g_members_n">
+        <item quantity="one">%1$d membre</item>
+        <item quantity="many">%1$d membres</item>
+        <item quantity="other">%1$d membres</item>
+    </plurals>
     <string name="tg_g_copy_link">Copier le lien</string>
     <string name="tg_g_protected">Le contenu de cette discussion est protégé : il ne peut être ni copié, ni enregistré, ni transféré.</string>
     <string name="tg_g_join">Rejoindre</string>
@@ -80,10 +88,21 @@
     <string name="tg_g_pinned">Message épinglé</string>
     <string name="tg_g_mentions">Mentions</string>
     <string name="tg_g_unpin">Détacher</string>
-    <string name="tg_g_pin">Épingler</string>
-    <string name="tg_g_comments">%1$d commentaires</string>
-    <string name="tg_g_replies">%1$d réponses</string>
-    <string name="tg_g_views">%1$d vues</string>
+    <plurals name="tg_g_comments">
+        <item quantity="one">%1$d commentaire</item>
+        <item quantity="many">%1$d commentaires</item>
+        <item quantity="other">%1$d commentaires</item>
+    </plurals>
+    <plurals name="tg_g_replies">
+        <item quantity="one">%1$d réponse</item>
+        <item quantity="many">%1$d réponses</item>
+        <item quantity="other">%1$d réponses</item>
+    </plurals>
+    <plurals name="tg_g_views">
+        <item quantity="one">%1$d vue</item>
+        <item quantity="many">%1$d vues</item>
+        <item quantity="other">%1$d vues</item>
+    </plurals>
     <string name="tg_g_noauthor">Sans l’auteur</string>
     <string name="tg_g_send_n">Envoyer (%1$d)</string>
     <string name="tg_g_sponsored">Sponsorisé</string>

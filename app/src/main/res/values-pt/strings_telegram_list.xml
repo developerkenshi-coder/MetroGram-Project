@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tg_l11_pin_limit" formatted="true">Só podem ser fixadas %d conversas. Desafixa uma primeiro.</string>
+    <plurals name="tg_l11_pin_limit">
+        <item quantity="one">Só pode ser fixada %d conversa. Desafixa uma primeiro.</item>
+        <item quantity="many">Só podem ser fixadas %d conversas. Desafixa uma primeiro.</item>
+        <item quantity="other">Só podem ser fixadas %d conversas. Desafixa uma primeiro.</item>
+    </plurals>
     <string name="tg_l11_pin_limit0">O Telegram recusou: conversas fixadas demais. Desafixa uma primeiro.</string>
     <string name="tg_l11_only_unread">Só não lidas</string>
     <string name="tg_l11_recent">Recentes</string>

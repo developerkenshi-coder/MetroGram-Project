@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="tg_a_t_off">Off</string>
     <string name="tg_a_t_never">No limit</string>
     <string name="tg_a_t_forever">For good</string>
@@ -30,9 +30,12 @@
     <string name="tg_a_link_make">Make link</string>
     <string name="tg_a_limit_n">%1$d</string>
     <string name="tg_a_link_expires">Stops %1$s</string>
-    <string name="tg_a_link_limited">Limit %1$d people</string>
+    <plurals name="tg_a_link_limited">
+        <item quantity="one">Limit %1$d person</item>
+        <item quantity="other">Limit %1$d people</item>
+    </plurals>
     <string name="tg_a_link_request">Needs approval</string>
-    <string name="tg_a_link_waiting">%1$d waiting</string>
+    <string name="tg_a_link_waiting" tools:ignore="PluralsCandidate">%1$d waiting</string>
     <string name="tg_a_req_title">Requests to join</string>
     <string name="tg_a_req_none">Nobody waits to join.</string>
     <string name="tg_a_req_yes">Accept</string>
@@ -98,9 +101,9 @@
     <string name="tg_a_st_top_senders">Most active</string>
     <string name="tg_a_st_top_admins">Work of the administrators</string>
     <string name="tg_a_st_top_inviters">Who added people</string>
-    <string name="tg_a_st_sender_line">%1$d messages, %2$d characters on average</string>
-    <string name="tg_a_st_admin_line">%1$d deleted, %2$d banned, %3$d restricted</string>
-    <string name="tg_a_st_inviter_line">%1$d added</string>
+    <string name="tg_a_st_sender_line" tools:ignore="PluralsCandidate">%1$d messages, %2$d characters on average</string>
+    <string name="tg_a_st_admin_line" tools:ignore="PluralsCandidate">%1$d deleted, %2$d banned, %3$d restricted</string>
+    <string name="tg_a_st_inviter_line" tools:ignore="PluralsCandidate">%1$d added</string>
     <string name="tg_a_st_graphs">The graphs of Telegram are not drawn here: only the numbers.</string>
     <string name="tg_a_st_none">Telegram has no statistics for this chat (it keeps them for larger chats).</string>
     <string name="tg_a_ban_for">Ban for a time…</string>

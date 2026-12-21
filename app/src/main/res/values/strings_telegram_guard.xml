@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- L8: safety and fraud (ideas 66, 67, 69, 70, 71, 73, 74, 75, 76, 77, 78). -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="tg_l8_title">Safety and fraud</string>
     <string name="tg_l8_intro">Warnings and protections that work only on this phone. Nothing of a message is sent anywhere to check it.</string>
     <string name="tg_l8_priv_h">Privacy screen</string>
@@ -51,7 +51,6 @@
     <string name="tg_l8_req_accept">Accept</string>
     <string name="tg_l8_req_block">Block</string>
     <string name="tg_l8_req_peek">Preview</string>
-    <string name="tg_l8_req_open">Open</string>
     <string name="tg_l8_peek">Preview</string>
     <string name="tg_l8_peek_note">A look at the last messages without opening the chat. They are not marked as read: the sender still sees them as unread until you open the chat. This is not a ghost mode: read and write marks are always the true ones.</string>
     <string name="tg_l8_peek_empty">Nothing to show.</string>
@@ -88,11 +87,14 @@
     <string name="tg_l8_clip_off">Never</string>
     <string name="tg_l8_clip_s">%1$d s</string>
     <string name="tg_l8_clip_note">A copied login or verification code leaves the clipboard after this time, if nothing else was copied meanwhile. Android lets only the app in front touch the clipboard: if the time came while you were in another app, it is emptied as soon as you are back here. Android 13 and later also hides the copied code in its preview.</string>
-    <string name="tg_l8_clip_toast">The code leaves the clipboard in %1$d seconds</string>
+    <plurals name="tg_l8_clip_toast">
+        <item quantity="one">The code leaves the clipboard in %1$d second</item>
+        <item quantity="other">The code leaves the clipboard in %1$d seconds</item>
+    </plurals>
     <string name="tg_l8_forget_h">Forget on this phone</string>
     <string name="tg_l8_forget_off">Never</string>
     <string name="tg_l8_forget_day">1 day</string>
-    <string name="tg_l8_forget_days">%1$d days</string>
+    <string name="tg_l8_forget_days" tools:ignore="PluralsCandidate">%1$d days</string>
     <string name="tg_l8_forget_keep">Keep the files of favorite chats</string>
     <string name="tg_l8_forget_now">Forget now</string>
     <string name="tg_l8_forget_done">Done: the files that can be downloaded again are gone from this phone</string>

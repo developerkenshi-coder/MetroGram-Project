@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tg_l11_pin_limit" formatted="true">Solo se pueden fijar %d chats. Quita uno antes.</string>
+    <plurals name="tg_l11_pin_limit">
+        <item quantity="one">Solo se puede fijar %d chat. Quita uno antes.</item>
+        <item quantity="many">Solo se pueden fijar %d chats. Quita uno antes.</item>
+        <item quantity="other">Solo se pueden fijar %d chats. Quita uno antes.</item>
+    </plurals>
     <string name="tg_l11_pin_limit0">Telegram lo rechaza: demasiados chats fijados. Quita uno antes.</string>
     <string name="tg_l11_only_unread">Solo no leídos</string>
     <string name="tg_l11_recent">Recientes</string>

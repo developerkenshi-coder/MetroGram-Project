@@ -1,6 +1,6 @@
 package com.metrowin.metrogram.telegram
 
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.RandomAccessFile

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.lock
 
+import androidx.core.content.edit
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import com.metrowin.metrogram.telegram.Telegram
@@ -13,7 +14,7 @@ object LocalData {
         val app = context.applicationContext
         if (logOut) runCatching { Telegram.wipeAll(app) }
         AppLock.disable(app)
-        prefs.forEach { app.getSharedPreferences(it, Context.MODE_PRIVATE).edit().clear().apply() }
+        prefs.forEach { app.getSharedPreferences(it, Context.MODE_PRIVATE).edit { clear() } }
         // The tile and Direct Share go back to their plain state, and what another app shared and was not sent is let go.
         com.metrowin.metrogram.notify.TilePrefs.reload(app)
         com.metrowin.metrogram.notify.SharePrefs.reload(app)

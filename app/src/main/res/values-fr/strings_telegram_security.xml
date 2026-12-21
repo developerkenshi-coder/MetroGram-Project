@@ -10,7 +10,11 @@
     <string name="tg_lock_wait">Trop d’essais manqués. Attends %1$s avant le suivant.</string>
     <string name="tg_lock_ok">OK</string>
     <string name="tg_lock_delete">Effacer le dernier chiffre</string>
-    <string name="tg_lock_digits">%1$d chiffres saisis</string>
+    <plurals name="tg_lock_digits">
+        <item quantity="one">%1$d chiffre saisi</item>
+        <item quantity="many">%1$d chiffres saisis</item>
+        <item quantity="other">%1$d chiffres saisis</item>
+    </plurals>
     <string name="tg_lock_bio">Utiliser l’empreinte ou le visage</string>
     <string name="tg_lock_bio_title">Ouvrir MetroGram</string>
     <string name="tg_lock_forgot">J’ai oublié le code</string>
@@ -52,7 +56,6 @@
     <string name="tg_sec_notify_note">Désactivé par défaut : avec un verrouillage, une notification dit seulement qu’il y a un nouveau message et on n’y répond pas sans ouvrir l’appli. Les discussions secrètes n’affichent jamais le texte.</string>
     <string name="tg_sec_secure">Masquer l’appli des captures et des applis récentes</string>
     <string name="tg_sec_secure_note">Désactivé par défaut : les captures sont autorisées. Les discussions secrètes sont toujours masquées et, verrouillage fermé ou appli hors de vue avec un verrouillage, la fenêtre est masquée quoi que tu choisisses.</string>
-    <string name="tg_sec_on">Oui</string>
     <string name="tg_sec_sessions">Sessions actives</string>
     <string name="tg_sec_twostep">Validation en deux étapes</string>
     <string name="tg_sec_privacy">Confidentialité</string>
@@ -65,7 +68,6 @@
     <string name="tg_sc_start_title">Discussion secrète</string>
     <string name="tg_sc_start_text">Une discussion secrète est chiffrée de bout en bout et n’existe que sur ce téléphone : elle n’est pas sur tes autres appareils et, si tu te déconnectes ou supprimes l’appli, elle disparaît pour toujours. Les messages ne peuvent être ni transférés ni copiés, et l’écran est protégé.</string>
     <string name="tg_sc_start_go">Démarrer</string>
-    <string name="tg_sc_failed">La discussion secrète n’a pas pu être démarrée.</string>
     <string name="tg_sc_lock_desc">Discussion secrète</string>
     <string name="tg_sc_pending">En attente que l’autre personne soit en ligne pour établir la discussion secrète.</string>
     <string name="tg_sc_ready">Discussion secrète : chiffrée de bout en bout, seulement sur ce téléphone.</string>
@@ -81,5 +83,4 @@
     <string name="tg_sc_timer_1d">1 jour</string>
     <string name="tg_sc_timer_1w">1 semaine</string>
     <string name="tg_sc_timer_note">Les nouveaux messages disparaissent des deux téléphones après ce délai.</string>
-    <string name="tg_sc_info">Détails de la discussion secrète</string>
 </resources>

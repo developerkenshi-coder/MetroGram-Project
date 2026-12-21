@@ -91,7 +91,7 @@ class TgLiveService : Service() {
         val stop = PendingIntent.getService(this, 1, Intent(this, TgLiveService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val open = PendingIntent.getActivity(this, 2, Intent(this, TelegramActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle(getString(R.string.tg_r_live_title))
-            .setContentText(getString(R.string.tg_r_live_count, shares.coerceAtLeast(1)))
+            .setContentText(resources.getQuantityString(R.plurals.tg_r_live_count, shares.coerceAtLeast(1), shares.coerceAtLeast(1)))
             .setVisibility(Notification.VISIBILITY_PRIVATE).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open)
             .setPublicVersion(Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle(getString(R.string.tg_r_live_title)).build())
             .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel), getString(R.string.tg_r_live_stop), stop).build())

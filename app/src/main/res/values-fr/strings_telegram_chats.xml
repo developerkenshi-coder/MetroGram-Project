@@ -8,7 +8,11 @@
     <string name="tg_new">Nouvelle discussion</string>
     <string name="tg_no_results">Aucun résultat.</string>
     <string name="tg_archive">Archives</string>
-    <string name="tg_archive_count">%1$d discussions archivées</string>
+    <plurals name="tg_archive_count">
+        <item quantity="one">%1$d discussion archivée</item>
+        <item quantity="many">%1$d discussions archivées</item>
+        <item quantity="other">%1$d discussions archivées</item>
+    </plurals>
     <string name="tg_kind_group">groupe</string>
     <string name="tg_kind_channel">canal</string>
     <string name="tg_kind_bot">bot</string>

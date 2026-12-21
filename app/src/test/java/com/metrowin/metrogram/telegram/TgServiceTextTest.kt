@@ -1,39 +1,62 @@
 package com.metrowin.metrogram.telegram
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
-import org.drinkless.tdlib.TdApi
-import org.junit.After
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
-/** A service message ("Giuseppe is now on Telegram") is a line with words, in the list and in the conversation, not the label "Service message". */
+/** The words of the service messages: every code of the list has a text, and a code nobody knows still shows something. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class TgServiceTextTest {
-    private val scope = CoroutineScope(Dispatchers.Unconfined)
-    private val store = TgStore(scope, { f -> if (f is TdApi.GetChatHistory) messages(media(5, 1, TdApi.MessageContactRegistered())) else TdApi.Ok() })
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
 
-    @After fun end() = scope.cancel()
+    private val codes = listOf(
+        "registered", "created", "title", "joined", "added", "joined_link", "joined_request", "left", "removed", "pinned", "photo", "photo_del", "screenshot", "autodel_on", "autodel_off",
+        "vc_start", "vc_end", "upgrade", "topic_new", "topic_edit", "topic_closed", "topic_open", "topic_hidden", "topic_shown", "theme", "background", "protect_on", "protect_off", "shared",
+        "bot_write", "webapp_data", "poll_option", "vc_sched", "vc_invite", "owner", "boost", "expired", "game", "invoice", "story", "paid", "gift", "giveaway", "unsupported",
+    )
 
-    @Test fun theWelcomeMessageIsAReadableLineInTheConversationAndInTheList() {
-        store.serviceText = { code, a -> "$code:" + a.joinToString("|") }
-        store.onUpdate(TdApi.UpdateUser(TdApi.User().apply { id = 1; firstName = "Giuseppe" }))
-        store.onUpdate(TdApi.UpdateNewChat(chatOf(1, "Giuseppe").apply { lastMessage = media(5, 1, TdApi.MessageContactRegistered()) }))
-        assertEquals("registered:Giuseppe", store.main.value.single().preview.text)
-        assertEquals(TgKind.Service, store.main.value.single().preview.kind)
-        store.open(1)
-        assertEquals("registered:Giuseppe", store.conv.value!!.bubbles.single().text)
+    @Test fun everyCodeHasATextThatTakesTheNamesAndIsNotTheCode() {
+        for (code in codes) {
+            val text = TgServiceText.of(context, code, listOf("Ada", "Bob", "Carl"))
+            assertTrue("$code gave nothing", text.isNotBlank())
+            assertFalse("$code has no string", text.startsWith("$code "))
+        }
     }
 
-    @Test fun whoJoinedAndWhoWasAddedAreTold() {
-        store.serviceText = { code, a -> "$code:" + a.joinToString("|") }
-        store.onUpdate(TdApi.UpdateUser(TdApi.User().apply { id = 1; firstName = "Ada" }))
-        store.onUpdate(TdApi.UpdateUser(TdApi.User().apply { id = 2; firstName = "Bob" }))
-        val joined = media(6, 1, TdApi.MessageChatAddMembers(longArrayOf(1)))
-        val added = media(7, 1, TdApi.MessageChatAddMembers(longArrayOf(2)))
-        store.onUpdate(TdApi.UpdateNewChat(chatOf(1, "G").apply { lastMessage = joined }))
-        assertEquals("joined:Ada", store.main.value.single().preview.text)
-        store.onUpdate(TdApi.UpdateNewChat(chatOf(1, "G").apply { lastMessage = added }))
-        assertEquals("added:Ada|Bob", store.main.value.single().preview.text)
+    @Test fun theNamesAreInTheSentence() {
+        assertEquals("Ada joined Telegram", TgServiceText.of(context, "registered", listOf("Ada")))
+        assertEquals("Ada joined the group", TgServiceText.of(context, "joined", listOf("Ada")))
+        assertEquals("Ada added Bob", TgServiceText.of(context, "added", listOf("Ada", "Bob")))
+        assertEquals("Ada changed the name to “Hikers”", TgServiceText.of(context, "title", listOf("Ada", "Hikers")))
+    }
+
+    @Test fun aCodeThatIsNotInTheListShowsTheCodeAndTheNames() {
+        assertEquals("brand_new Ada Bob", TgServiceText.of(context, "brand_new", listOf("Ada", "Bob")))
+        assertEquals("brand_new", TgServiceText.of(context, "brand_new", emptyList()))
+    }
+}
+
+/** The counted words take the singular for one: "1 member", not "1 members". */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class TgPluralsTest {
+    private val res get() = ApplicationProvider.getApplicationContext<Context>().resources
+
+    @Test fun oneTakesTheSingularAndTheOthersTheNumberAndThePlural() {
+        assertEquals("1 member", res.getQuantityString(com.metrowin.metrogram.R.plurals.tg_g_members_n, 1, 1))
+        assertEquals("2 members", res.getQuantityString(com.metrowin.metrogram.R.plurals.tg_g_members_n, 2, 2))
+        assertEquals("0 views", res.getQuantityString(com.metrowin.metrogram.R.plurals.tg_g_views, 0, 0))
+        assertEquals("1 vote", res.getQuantityString(com.metrowin.metrogram.R.plurals.tg_poll_votes, 1, 1))
+        assertEquals("1 reply", res.getQuantityString(com.metrowin.metrogram.R.plurals.tg_g_replies, 1, 1))
+        assertEquals("1 digit typed", res.getQuantityString(com.metrowin.metrogram.R.plurals.tg_lock_digits, 1, 1))
+        assertEquals("4 digits typed", res.getQuantityString(com.metrowin.metrogram.R.plurals.tg_lock_digits, 4, 4))
+        assertEquals("Sharing your place with 1 chat", res.getQuantityString(com.metrowin.metrogram.R.plurals.tg_r_live_count, 1, 1))
     }
 }

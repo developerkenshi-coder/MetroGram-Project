@@ -43,7 +43,11 @@
     <string name="tg_c_saved_note">Notas y mensajes guardados para ti</string>
     <string name="tg_c_saved_done">Guardado.</string>
     <string name="tg_c_select">Seleccionar</string>
-    <string name="tg_c_picked">%1$d seleccionados</string>
+    <plurals name="tg_c_picked">
+        <item quantity="one">%1$d seleccionado</item>
+        <item quantity="many">%1$d seleccionados</item>
+        <item quantity="other">%1$d seleccionados</item>
+    </plurals>
     <string name="tg_c_delete_n">Se eliminarán %1$d mensajes.</string>
     <string name="tg_c_tpl_empty">Aún no hay respuestas rápidas.</string>
     <string name="tg_c_tpl_help">Usa {nombre}, {fecha} y {hora}: se rellenan al usarla. Solo en este teléfono, nunca se envían a ningún sitio.</string>

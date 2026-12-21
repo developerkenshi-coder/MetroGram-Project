@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
@@ -40,7 +42,7 @@ internal fun kindRes(k: TgKind): Int =
 
 /** A small picture of what a reply answers: the tiny preview that comes with the message, and the smallest size once it is on the phone. Nothing is downloaded for it. */
 @androidx.compose.runtime.Composable
-internal fun ReplyThumb(m: TgMedia?, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
+internal fun ReplyThumb(m: TgMedia?, modifier: Modifier = Modifier) {
     val file = when (m) { is TgMedia.Photo -> m.sizes.firstOrNull { it.file.done }?.file; is TgMedia.Clip -> m.thumb?.file?.takeIf { it.done }; else -> null }
     if (m == null || (file == null && m.mini == null)) return
     TgPicture(file, m.mini, modifier.testTag("tg:replythumb"), 160)
@@ -55,3 +57,10 @@ internal fun lineOf(kind: TgKind, text: String): String {
 
 /** The microphone of the conversation: the real one, or a made-up one in a test. */
 internal val LocalVoiceRecorder = androidx.compose.runtime.staticCompositionLocalOf<VoiceRecorder?> { null }
+
+/** The words a screen reader says for a control drawn as a symbol (✕). */
+@Composable
+internal fun Modifier.label(id: Int): Modifier {
+    val text = stringResource(id)
+    return semantics { contentDescription = text }
+}

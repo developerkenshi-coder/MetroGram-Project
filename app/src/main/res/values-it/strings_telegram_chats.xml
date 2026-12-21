@@ -8,7 +8,11 @@
     <string name="tg_new">Nuova chat</string>
     <string name="tg_no_results">Nessun risultato.</string>
     <string name="tg_archive">Archivio</string>
-    <string name="tg_archive_count">%1$d chat archiviate</string>
+    <plurals name="tg_archive_count">
+        <item quantity="one">%1$d chat archiviata</item>
+        <item quantity="many">%1$d chat archiviate</item>
+        <item quantity="other">%1$d chat archiviate</item>
+    </plurals>
     <string name="tg_kind_group">gruppo</string>
     <string name="tg_kind_channel">canale</string>
     <string name="tg_kind_bot">bot</string>

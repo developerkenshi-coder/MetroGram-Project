@@ -79,7 +79,7 @@ private fun NameRows(ids: List<Long>, s: TgSession, tag: String, onRemove: (Long
     ids.forEach { id ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             MetroText(s.plus.label(id), Modifier.weight(1f).testTag("$tag:row"), size = 18.sp, weight = FontWeight.Normal, maxLines = 1)
-            MetroText("✕", Modifier.metroPress(onClick = { onRemove(id) }).padding(8.dp).testTag("$tag:remove"), size = 18.sp, weight = FontWeight.SemiBold)
+            MetroText("✕", Modifier.metroPress(onClick = { onRemove(id) }).padding(8.dp).label(R.string.tg_a11y_remove).testTag("$tag:remove"), size = 18.sp, weight = FontWeight.SemiBold)
         }
     }
 }
@@ -177,7 +177,7 @@ internal fun SoundDialog(chatId: Long, s: TgSession, onClose: () -> Unit) {
             sounds.orEmpty().forEach { snd ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Choice(snd.title.ifBlank { "#" + snd.id } + " · " + durationText(snd.seconds), current == snd.id, "tg:sound:item", Modifier.weight(1f)) { scope.launch { error = s.plus.chatSound(chatId, snd.id); if (error == null) current = snd.id } }
-                    MetroText("✕", Modifier.metroPress(onClick = { scope.launch { error = s.plus.removeSound(snd.id); if (error == null) sounds = sounds?.filter { it.id != snd.id } } }).padding(8.dp).testTag("tg:sound:remove"), size = 18.sp, weight = FontWeight.SemiBold)
+                    MetroText("✕", Modifier.metroPress(onClick = { scope.launch { error = s.plus.removeSound(snd.id); if (error == null) sounds = sounds?.filter { it.id != snd.id } } }).padding(8.dp).label(R.string.tg_a11y_remove).testTag("tg:sound:remove"), size = 18.sp, weight = FontWeight.SemiBold)
                 }
             }
         }
@@ -242,7 +242,7 @@ internal fun SuggestionsBlock(s: TgSession) {
     shown.forEach { (a, text) ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             PageNote(stringResource(text), Modifier.weight(1f).testTag("tg:sg:text"))
-            MetroText("✕", Modifier.metroPress(onClick = { scope.launch { s.plus.hide(a) } }).padding(8.dp).testTag("tg:sg:hide"), size = 18.sp, weight = FontWeight.SemiBold)
+            MetroText("✕", Modifier.metroPress(onClick = { scope.launch { s.plus.hide(a) } }).padding(8.dp).label(R.string.tg_a11y_remove).testTag("tg:sg:hide"), size = 18.sp, weight = FontWeight.SemiBold)
         }
     }
 }

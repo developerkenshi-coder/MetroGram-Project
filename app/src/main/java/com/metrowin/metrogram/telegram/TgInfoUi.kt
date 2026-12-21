@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -182,8 +183,8 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
                 MetroText(d.title.lowercase(), size = 34.sp, maxLines = 2, modifier = Modifier.testTag("tg:info:title"))
                 val line = when {
                     d.presence != null -> presenceText(d.presence)
-                    d.kind == TgChatKind.Channel && d.members > 0 -> stringResource(R.string.tg_g_subscribers, d.members)
-                    d.kind == TgChatKind.Group && d.members > 0 -> stringResource(R.string.tg_g_members_n, d.members)
+                    d.kind == TgChatKind.Channel && d.members > 0 -> pluralStringResource(R.plurals.tg_g_subscribers, d.members, d.members)
+                    d.kind == TgChatKind.Group && d.members > 0 -> pluralStringResource(R.plurals.tg_g_members_n, d.members, d.members)
                     else -> ""
                 }
                 if (line.isNotEmpty()) MetroText(line, size = 14.sp, weight = FontWeight.Normal, color = LocalAccent.current, modifier = Modifier.testTag("tg:info:line"))
@@ -309,7 +310,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("tg:invite:item")) {
                     MetroText(i.link, size = 14.sp, weight = FontWeight.Normal, maxLines = 1)
                     inviteDetail(i).takeIf { it.isNotEmpty() }?.let { MetroText(it, Modifier.testTag("tg:invite:detail"), size = 12.sp, weight = FontWeight.Normal, color = LocalAccent.current) }
-                    MetroText(if (i.revoked) stringResource(R.string.tg_g_revoked) else stringResource(R.string.tg_g_members_n, i.members), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
+                    MetroText(if (i.revoked) stringResource(R.string.tg_g_revoked) else pluralStringResource(R.plurals.tg_g_members_n, i.members, i.members), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
                     if (!i.revoked) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MetroButton(stringResource(R.string.tg_g_copy), Modifier.weight(1f)) { copy(context, i.link, sensitive = true) }
                         MetroButton(stringResource(R.string.tg_g_revoke), Modifier.weight(1f).testTag("tg:invite:revoke"), ButtonRole.Danger) { revoking = i.link; ask = Ask.Revoke }

@@ -50,7 +50,10 @@
     <string name="tg_r_poll_close_ask">Danach kann niemand mehr abstimmen, und es lässt sich nicht rückgängig machen.</string>
     <string name="tg_r_live_title">Live-Standort</string>
     <string name="tg_r_live_channel">Live-Standort teilen</string>
-    <string name="tg_r_live_count">Dein Standort wird mit %1$d Chat(s) geteilt</string>
+    <plurals name="tg_r_live_count">
+        <item quantity="one">Dein Standort wird mit %1$d Chat geteilt</item>
+        <item quantity="other">Dein Standort wird mit %1$d Chats geteilt</item>
+    </plurals>
     <string name="tg_r_live_dialog">Live-Standort teilen</string>
     <string name="tg_r_live_15m">15 Minuten</string>
     <string name="tg_r_live_1h">1 Stunde</string>

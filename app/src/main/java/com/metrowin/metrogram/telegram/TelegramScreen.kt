@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +56,8 @@ import com.metrowin.metrogram.ui.PageNote
 import com.metrowin.metrogram.ui.pageSide
 import java.util.Locale
 import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalResources
+import com.metrowin.metrogram.ui.currentLocale
 
 /** The access to Telegram, step by step as TDLib asks for it, and once connected the chats, the contacts and the settings (see [TgHome]). [open] gives the session, a new one after a log out. */
 @Composable
@@ -95,6 +98,7 @@ private fun MissingKeysPage(offline: Boolean, s: TgSession) {
     var errorTextStr by rememberSaveable { mutableStateOf<String?>(null) }
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     Page(R.string.tg_title_missing, offline) {
         PageNote(stringResource(R.string.tg_missing_text), Modifier.testTag("tg:missing"))
@@ -137,7 +141,7 @@ private fun MissingKeysPage(offline: Boolean, s: TgSession) {
                 TgPrefs.saveApiKeys(context, parsedId, parsedHash)
                 s.close()
             } else {
-                errorTextStr = context.getString(R.string.tg_err_invalid_keys)
+                errorTextStr = resources.getString(R.string.tg_err_invalid_keys)
             }
         }
     }
@@ -149,9 +153,9 @@ private fun Page(title: Int, offline: Boolean, content: @Composable ColumnScope.
     MetroFrame(ime = true) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).pageSide(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             LocalAppTitle.current?.let {
-                MetroText(it.uppercase(Locale.getDefault()), size = MetroType.AppTitle, weight = FontWeight.SemiBold, maxLines = 1, letterSpacing = 1.sp, modifier = Modifier.padding(top = 12.dp))
+                MetroText(it.uppercase(currentLocale()), size = MetroType.AppTitle, weight = FontWeight.SemiBold, maxLines = 1, letterSpacing = 1.sp, modifier = Modifier.padding(top = 12.dp))
             }
-            MetroText(stringResource(title).lowercase(Locale.getDefault()), size = MetroType.Pivot, modifier = Modifier.padding(bottom = 8.dp))
+            MetroText(stringResource(title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.padding(bottom = 8.dp))
             if (offline) ErrorText(stringResource(R.string.tg_no_network), "tg:offline")
             content()
             PageNote(stringResource(R.string.tg_unofficial), Modifier.padding(top = 16.dp, bottom = 24.dp).testTag("tg:unofficial"))
@@ -175,7 +179,7 @@ internal fun errorText(e: TgError?): String? = when (e) {
     is TgError.Forbidden -> stringResource(R.string.tg_err_forbidden, e.code)
     TgError.Privacy -> stringResource(R.string.tg_err_privacy)
     TgError.BadLink -> stringResource(R.string.tg_err_badlink)
-    is TgError.PinLimit -> if (e.max > 0) stringResource(R.string.tg_l11_pin_limit, e.max) else stringResource(R.string.tg_l11_pin_limit0)
+    is TgError.PinLimit -> if (e.max > 0) pluralStringResource(R.plurals.tg_l11_pin_limit, e.max, e.max) else stringResource(R.string.tg_l11_pin_limit0)
     TgError.Other -> stringResource(R.string.tg_err_other)
     is TgError.Rejected -> rejectedText(e)
 }

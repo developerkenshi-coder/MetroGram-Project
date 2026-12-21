@@ -246,7 +246,7 @@ class TgComposeScreenTest {
         rule.onNodeWithTag("tg:selbar:count").assertIsDisplayed()
         rule.onNodeWithText("second").performClick(); rule.waitForIdle()
         rule.onAllNodesWithTag("tg:sel:mark", useUnmergedTree = true).assertCountEquals(2)
-        rule.onNodeWithText(str(R.string.tg_c_picked, 2)).assertIsDisplayed()
+        rule.onNodeWithText(context.resources.getQuantityString(R.plurals.tg_c_picked, 2, 2)).assertIsDisplayed()
         // Copy puts the words together.
         click("tg:sel:copy")
         val clip = context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()

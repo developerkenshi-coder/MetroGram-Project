@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tg_l11_pin_limit" formatted="true">Seuls %d chats peuvent être épinglés. Désépingle-en un d\'abord.</string>
+    <plurals name="tg_l11_pin_limit">
+        <item quantity="one">Seul %d chat peut être épinglé. Désépingle-le d\'abord.</item>
+        <item quantity="many">Seuls %d chats peuvent être épinglés. Désépingle-en un d\'abord.</item>
+        <item quantity="other">Seuls %d chats peuvent être épinglés. Désépingle-en un d\'abord.</item>
+    </plurals>
     <string name="tg_l11_pin_limit0">Telegram refuse : trop de chats épinglés. Désépingle-en un d\'abord.</string>
     <string name="tg_l11_only_unread">Non lus seulement</string>
     <string name="tg_l11_recent">Récents</string>

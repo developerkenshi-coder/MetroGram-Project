@@ -61,8 +61,8 @@ class TgNotifyTools(private val store: TgStore) {
         val rows = store.chatRows((r as? TdApi.Chats)?.chatIds)
         return TgAnswer(rows.map { row ->
             val n = store.chatOf(row.id)?.notificationSettings
-            val set = n != null && !n.useDefaultMuteFor
-            TgNotifyException(row.id, row.title, set && n!!.muteFor > 0, set && n!!.muteFor == 0)
+            val own = n?.takeIf { !it.useDefaultMuteFor }
+            TgNotifyException(row.id, row.title, own != null && own.muteFor > 0, own != null && own.muteFor == 0)
         }, null)
     }
 

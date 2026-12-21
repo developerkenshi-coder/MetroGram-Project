@@ -119,7 +119,7 @@ fun DialogFrame(onCancel: () -> Unit, modifier: Modifier = Modifier, title: Stri
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // The MessageBox of Windows Phone has its title in small capitals above the text.
-            if (title != null) MetroText(title.uppercase(Locale.getDefault()), size = MetroType.Note, weight = FontWeight.SemiBold)
+            if (title != null) MetroText(title.uppercase(currentLocale()), size = MetroType.Note, weight = FontWeight.SemiBold)
             CompositionLocalProvider(LocalInDialog provides true) { content() }
         }
     }

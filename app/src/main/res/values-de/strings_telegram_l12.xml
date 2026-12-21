@@ -13,7 +13,10 @@
     <string name="tg_l12_add_phone">Oder eine Nummer mit +, z. B. +49…</string>
     <string name="tg_l12_add_share">Meine Nummer mit ihnen teilen</string>
     <string name="tg_l12_remove_title">Kontakte entfernen</string>
-    <string name="tg_l12_remove_text">%d Kontakte werden aus deiner Liste entfernt. Die Chats bleiben.</string>
+    <plurals name="tg_l12_remove_text">
+        <item quantity="one">%d Kontakt wird aus deiner Liste entfernt. Der Chat bleibt.</item>
+        <item quantity="other">%d Kontakte werden aus deiner Liste entfernt. Die Chats bleiben.</item>
+    </plurals>
     <string name="tg_l12_remove_yes">Entfernen</string>
     <string name="tg_l12_sort_chats">Reihenfolge: letzter Chat</string>
     <string name="tg_l12_sort_name">Reihenfolge: Name</string>

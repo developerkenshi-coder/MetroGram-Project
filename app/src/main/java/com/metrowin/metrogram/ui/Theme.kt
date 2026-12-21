@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.ui
 
+import androidx.core.content.edit
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -104,26 +105,26 @@ object Look {
     fun chooseAccent(context: Context, index: Int) {
         if (index !in MetroAccents.indices) return
         accent = index
-        prefs(context).edit().putInt("accent", index).apply()
+        prefs(context).edit { putInt("accent", index) }
     }
 
     fun chooseTheme(context: Context, mode: Int) {
         if (mode !in SYSTEM..NIGHT) return
         theme = mode
-        prefs(context).edit().putInt("theme", mode).apply()
+        prefs(context).edit { putInt("theme", mode) }
     }
 
     /** The hours wrap round the clock: one hour before 0 is 23, one after 23 is 0. */
     fun chooseNight(context: Context, from: Int, to: Int) {
         nightFrom = Math.floorMod(from, 24)
         nightTo = Math.floorMod(to, 24)
-        prefs(context).edit().putInt("nightFrom", nightFrom).putInt("nightTo", nightTo).apply()
+        prefs(context).edit { putInt("nightFrom", nightFrom); putInt("nightTo", nightTo) }
     }
 
     fun chooseTransition(context: Context, style: Int) {
         if (style !in TURNSTILE..NO_MOTION) return
         transition = style
-        prefs(context).edit().putInt("transition", style).apply()
+        prefs(context).edit { putInt("transition", style) }
     }
 
     /** Whether the page is dark now: [systemDark] is the choice of the phone, [hour] the hour of the day (0 to 23). */

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import androidx.core.net.toUri
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
@@ -91,7 +92,7 @@ class TileUnread(
 
         fun real(context: Context): (String, Bundle?) -> Bundle? {
             val app = context.applicationContext
-            return { method, extras -> app.contentResolver.call(Uri.parse("content://$AUTHORITY"), method, null, extras) }
+            return { method, extras -> app.contentResolver.call("content://$AUTHORITY".toUri(), method, null, extras) }
         }
     }
 }

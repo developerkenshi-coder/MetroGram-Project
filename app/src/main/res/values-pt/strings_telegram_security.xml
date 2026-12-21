@@ -10,7 +10,11 @@
     <string name="tg_lock_wait">Muitas tentativas erradas. Aguarde %1$s antes da próxima.</string>
     <string name="tg_lock_ok">OK</string>
     <string name="tg_lock_delete">Apagar o último dígito</string>
-    <string name="tg_lock_digits">%1$d dígitos digitados</string>
+    <plurals name="tg_lock_digits">
+        <item quantity="one">%1$d dígito digitado</item>
+        <item quantity="many">%1$d dígitos digitados</item>
+        <item quantity="other">%1$d dígitos digitados</item>
+    </plurals>
     <string name="tg_lock_bio">Usar impressão digital ou rosto</string>
     <string name="tg_lock_bio_title">Abrir o MetroGram</string>
     <string name="tg_lock_forgot">Esqueci o código</string>
@@ -52,7 +56,6 @@
     <string name="tg_sec_notify_note">Desativado por omissão: com um bloqueio, uma notificação só diz que há uma mensagem nova e não se responde sem abrir o app. As conversas secretas nunca mostram texto.</string>
     <string name="tg_sec_secure">Ocultar o app de capturas e apps recentes</string>
     <string name="tg_sec_secure_note">Desativado por omissão: as capturas são permitidas. As conversas secretas estão sempre ocultas e, com o bloqueio fechado ou o app fora de vista com um bloqueio, a janela fica oculta seja qual for a sua escolha.</string>
-    <string name="tg_sec_on">Sim</string>
     <string name="tg_sec_sessions">Sessões ativas</string>
     <string name="tg_sec_twostep">Verificação em dois passos</string>
     <string name="tg_sec_privacy">Privacidade</string>
@@ -65,7 +68,6 @@
     <string name="tg_sc_start_title">Conversa secreta</string>
     <string name="tg_sc_start_text">Uma conversa secreta é cifrada de ponta a ponta e existe só neste telefone: não está nos seus outros dispositivos e, se sair ou apagar o app, desaparece para sempre. As mensagens não se podem reencaminhar nem copiar e o ecrã fica protegido.</string>
     <string name="tg_sc_start_go">Iniciar</string>
-    <string name="tg_sc_failed">Não foi possível iniciar a conversa secreta.</string>
     <string name="tg_sc_lock_desc">Conversa secreta</string>
     <string name="tg_sc_pending">A aguardar que a outra pessoa fique online para iniciar a conversa secreta.</string>
     <string name="tg_sc_ready">Conversa secreta: cifrada de ponta a ponta, só neste telefone.</string>
@@ -81,5 +83,4 @@
     <string name="tg_sc_timer_1d">1 dia</string>
     <string name="tg_sc_timer_1w">1 semana</string>
     <string name="tg_sc_timer_note">As mensagens novas desaparecem dos dois telefones após este tempo.</string>
-    <string name="tg_sc_info">Detalhes da conversa secreta</string>
 </resources>

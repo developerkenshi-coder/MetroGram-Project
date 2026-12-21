@@ -1,0 +1,306 @@
+package com.metrowin.metrogram.telegram
+
+import android.widget.Toast
+import android.text.format.DateFormat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.metrowin.metrogram.R
+import com.metrowin.metrogram.ui.BubbleShape
+import com.metrowin.metrogram.ui.ButtonRole
+import com.metrowin.metrogram.ui.Danger
+import com.metrowin.metrogram.ui.DialogFrame
+import com.metrowin.metrogram.ui.LocalAccent
+import com.metrowin.metrogram.ui.LocalMetroColors
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import com.metrowin.metrogram.ui.MetroButton
+import com.metrowin.metrogram.ui.MetroFont
+import com.metrowin.metrogram.ui.MetroText
+import com.metrowin.metrogram.ui.metroPress
+import com.metrowin.metrogram.ui.onAccent
+import java.util.Date
+import org.drinkless.tdlib.TdApi
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+
+// One message of a conversation: the bubble, its words with their styles, and the menu of what can be done with it (split out of TgConversation.kt).
+
+/** One message: who wrote it in a group, what it forwards and answers, its words with their styles, and under them the time, "edited" and how far it went. */
+@Composable
+internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) -> Unit)?, onView: (Long) -> Unit, onReact: (TgBubble, TgReaction) -> Unit, onThread: (TgBubble) -> Unit, marked: Boolean = false, onDouble: ((TgBubble) -> Unit)? = null, scam: ((TgBubble) -> List<TgScamReason>)? = null) {
+    val onRange = LocalTgRange.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    val a11y = LocalTgA11y.current
+    val context = LocalContext.current
+    val colors = LocalMetroColors.current
+    // The privacy screen (idea 69): the content is covered until a touch uncovers it.
+    val chat = LocalTgChatId.current
+    val covered = TgSafe.privacy && chat != 0L && !TgCover.isShown(chat, b.id)
+    val reasons = remember(b.id, b.text, scam) { scam?.invoke(b).orEmpty() }
+    val accent = LocalAccent.current
+    val failed = b.send == TgSend.Failed
+    val fill = if (failed) Danger else if (b.outgoing) accent else colors.surface
+    val ink = if (failed) Color.White else if (b.outgoing) onAccent() else colors.foreground
+    val faint = if (failed) Color.White.copy(alpha = 0.85f) else if (b.outgoing) onAccent().copy(alpha = 0.75f) else colors.subtle
+    val shape: Shape = BubbleShape(b.outgoing, TgLook.corners.radius)
+    // A message of one to three emoji is drawn large; the text size is the choice of the person.
+    val emoji = if (TgLook.bigEmoji && b.media == null && b.parts.isEmpty() && b.reply == null) TgBigEmoji.onlyEmoji(b.text) else 0
+    val textSize = TgBigEmoji.size(18f, TgLook.textScale, emoji, TgLook.bigEmoji)
+    val tail = BubbleShape.TAIL
+    val width = (with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp().value } * 0.8f).coerceIn(240f, 520f).dp
+    val time = DateFormat.getTimeFormat(context).format(Date(b.date * 1000L))
+    val state = when (b.send) {
+        TgSend.Sending -> stringResource(R.string.tg_sending)
+        TgSend.Failed -> stringResource(R.string.tg_not_sent)
+        // The ticks tell what happened to a message of mine: another person's message has only its time.
+        TgSend.Sent -> if (b.outgoing) "$time ✓" else time
+        TgSend.Read -> if (b.outgoing) "$time ✓✓" else time
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (b.outgoing) Arrangement.End else Arrangement.Start) {
+        Column(
+            Modifier.widthIn(max = width).semantics { customActions = a11y?.invoke(b).orEmpty() }.background(fill, shape).then(if (marked) Modifier.border(3.dp, if (b.outgoing) onAccent() else accent, shape) else Modifier).testTag("tg:bubble")
+                .then(
+                    if (covered) Modifier.metroPress(onClick = { TgCover.show(chat, b.id) }, onLongClick = { onLong?.invoke(b) })
+                    else if (onLong != null) Modifier.metroPress(onClick = { onLong(b) }, onLongClick = { if (TgLook.touchBuzz) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onRange?.invoke(b.id) ?: onLong(b) }, onDoubleClick = onDouble?.let { d -> { d(b) } }) else Modifier,
+                )
+                .covered(covered)
+                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp + tail),
+        ) {
+            if (marked) MetroText("✓", size = 14.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:sel:mark"))
+            b.sender?.let { MetroText(it, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1) }
+            b.forwardedFrom?.let { MetroText(stringResource(R.string.tg_forwarded, it), (b.fromTarget?.let { t -> Modifier.metroPress(onClick = { onLink(t) }) } ?: Modifier).testTag("tg:forwarded"), size = 12.sp, weight = if (b.fromTarget != null) FontWeight.SemiBold else FontWeight.Normal, color = faint, maxLines = 1) }
+            b.reply?.let { r ->
+                Row(Modifier.padding(vertical = 3.dp).testTag("tg:quote"), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(3.dp).heightIn(min = 28.dp).background(faint))
+                    ReplyThumb(r.media, Modifier.padding(start = 6.dp).size(36.dp))
+                    Column(Modifier.padding(start = 6.dp)) {
+                        r.who?.let { MetroText(it, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1) }
+                        MetroText(lineOf(r.kind, r.text), size = 13.sp, weight = FontWeight.Normal, color = faint, maxLines = 2)
+                    }
+                }
+            }
+            // A quote that can be opened shows its first lines until the person asks for the rest; a time of the words ("1:23") opens the video of the message there.
+            val timeTap = LocalTgTimeTap.current
+            val onWords: (TgTarget) -> Unit = { t -> if (t is TgTarget.Time) timeTap(b.id, t.seconds) else onLink(t) }
+            var expanded by remember(b.id, b.text) { mutableStateOf(false) }
+            val foldable = remember(b.text, b.spans) { b.spans.any { it.expandable && it.end - it.start > QUOTE_KEEP } }
+            val words: @Composable () -> Unit = {
+                if (b.text.isNotEmpty() && b.media !is TgMedia.Sticker && b.media !is TgMedia.Checklist) {
+                    val (shown, marks) = remember(b.text, b.spans, expanded) { if (foldable && !expanded) collapseQuotes(b.text, b.spans, QUOTE_KEEP) else b.text to b.spans }
+                    RichText(shown, marks, ink, faint, onWords, textSize) { onLong?.invoke(b) }
+                    if (foldable) MetroText(
+                        stringResource(if (expanded) R.string.tg_l11_less else R.string.tg_l11_more), Modifier.metroPress(onClick = { expanded = !expanded }).padding(vertical = 4.dp).testTag("tg:quote:toggle"),
+                        size = 13.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1,
+                    )
+                }
+            }
+            if (b.captionAbove && (b.media != null || b.parts.isNotEmpty())) words()
+            if (b.media != null || b.parts.isNotEmpty()) MediaBlock(b, ink, faint, onView) { onLong?.invoke(b) }
+            else if (b.kind != TgKind.Text && !(b.kind == TgKind.Service && b.text.isNotEmpty())) MetroText(kindLabel(b.kind), size = 14.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
+            if (!(b.captionAbove && (b.media != null || b.parts.isNotEmpty()))) words()
+            LocalTgTranslations.current[b.id]?.let { TranslatedLine(it, LocalTgContent.current?.language().orEmpty(), ink, faint) }
+            b.link?.let { LinkCard(it, ink, faint, onLink) }
+            if (reasons.isNotEmpty()) ScamLine(reasons, if (failed || b.outgoing) ink else Danger)
+            b.markup?.let { BotButtons(b, it, ink) }
+            if (b.reactions.isNotEmpty()) Row(Modifier.padding(top = 4.dp).testTag("tg:reactions"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                b.reactions.take(6).forEach { r ->
+                    MetroText(
+                        "${r.emoji} ${r.count}", Modifier.border(if (r.mine) 2.dp else 1.dp, if (r.mine) ink else faint).metroPress(enabled = !r.paid, onClick = { onReact(b, r) }).padding(horizontal = 8.dp, vertical = 3.dp).testTag("tg:reaction"),
+                        size = 14.sp, weight = if (r.mine) FontWeight.SemiBold else FontWeight.Normal, color = ink, maxLines = 1,
+                    )
+                }
+            }
+            if (b.replies > 0) MetroText(
+                pluralStringResource(if (b.views > 0) R.plurals.tg_g_comments else R.plurals.tg_g_replies, b.replies, b.replies), Modifier.padding(top = 4.dp).metroPress(onClick = { onThread(b) }).testTag("tg:replies"),
+                size = 14.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1,
+            )
+            val meta = listOfNotNull(b.signature, if (b.views > 0) pluralStringResource(R.plurals.tg_g_views, b.views, b.views) else null, if (b.edited) stringResource(R.string.tg_edited) else null, state)
+            MetroText(meta.joinToString(" · "), size = 11.sp, weight = FontWeight.Normal, color = faint, modifier = Modifier.testTag("tg:state"))
+        }
+    }
+}
+
+/**
+ * The words of a message with their entities: bold, italic, code and the rest, and links (addresses, names, hashtags) that can be tapped. What is behind a spoiler is covered until a touch on
+ * the text uncovers all of it (a screen reader hears "spoiler", not the words, until then). [onLong] is the long press, which still opens the commands of the message.
+ */
+@Composable
+internal fun RichText(text: String, spans: List<TgSpan>, color: Color, faint: Color, onLink: (TgTarget) -> Unit, size: Float = 18f, onLong: () -> Unit = {}) {
+    val link = rememberUpdatedState(onLink)
+    val hidesSomething = spans.any { it.style == TgStyle.Spoiler }
+    var revealed by remember(text) { mutableStateOf(false) }
+    val covered = hidesSomething && !revealed
+    val annotated = remember(text, spans, color, covered) {
+        buildAnnotatedString {
+            append(text)
+            spans.forEach { s ->
+                when (s.style) {
+                    TgStyle.Bold -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), s.start, s.end)
+                    TgStyle.Italic -> addStyle(SpanStyle(fontStyle = FontStyle.Italic), s.start, s.end)
+                    TgStyle.Underline -> addStyle(SpanStyle(textDecoration = TextDecoration.Underline), s.start, s.end)
+                    TgStyle.Strike -> addStyle(SpanStyle(textDecoration = TextDecoration.LineThrough), s.start, s.end)
+                    TgStyle.Code, TgStyle.Pre -> addStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = faint.copy(alpha = 0.25f)), s.start, s.end)
+                    TgStyle.Quote -> addStyle(SpanStyle(fontStyle = FontStyle.Italic, background = faint.copy(alpha = 0.18f)), s.start, s.end)
+                    TgStyle.Spoiler -> addStyle(if (covered) SpanStyle(color = Color.Transparent, background = faint.copy(alpha = 0.6f)) else SpanStyle(background = faint.copy(alpha = 0.35f)), s.start, s.end)
+                    TgStyle.Link -> s.target?.let { t ->
+                        // A link inside a spoiler is not offered while it is covered.
+                        if (!(covered && spans.any { x -> x.style == TgStyle.Spoiler && x.start <= s.start && x.end >= s.end })) {
+                            addLink(LinkAnnotation.Clickable("tg", TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline, fontWeight = FontWeight.SemiBold))) { link.value(t) }, s.start, s.end)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    val word = stringResource(R.string.tg_spoiler)
+    // What a screen reader hears while it is covered: the words around it, and the word "spoiler" in place of what is hidden.
+    val label = remember(text, spans, word) {
+        val b = StringBuilder()
+        var at = 0
+        spans.filter { it.style == TgStyle.Spoiler }.sortedBy { it.start }.forEach { sp -> if (sp.start >= at) { b.append(text, at, sp.start).append(word); at = sp.end } }
+        b.append(text, at, text.length).toString()
+    }
+    BasicText(
+        annotated,
+        Modifier.testTag("tg:text").then(if (covered) Modifier.metroPress(onClick = { revealed = true }, onLongClick = onLong).clearAndSetSemantics { contentDescription = label } else Modifier),
+        style = TextStyle(color = color, fontSize = size.sp, fontWeight = FontWeight.Normal, fontFamily = MetroFont),
+    )
+}
+
+/** What the commands of a message do that are not about replying or sending: translate, read in the reading mode, queue for offline reading, keep a GIF, end a live location. */
+internal class RichActions(val translated: Boolean, val onTranslate: () -> Unit, val onRead: () -> Unit, val onOffline: () -> Unit, val onSaveGif: (Int) -> Unit, val onStopLive: () -> Unit)
+
+@Composable
+internal fun MessageActions(
+    b: TgBubble, c: TgConv?, store: TgStore, onReply: () -> Unit, onQuote: () -> Unit, onPrivate: () -> Unit, onSelect: () -> Unit, onDevice: () -> Unit, onSave: () -> Unit, onCopy: () -> Unit, onForward: () -> Unit,
+    onRetry: () -> Unit, onEdit: () -> Unit, onReplace: () -> Unit, onDelete: () -> Unit, onThread: () -> Unit, onCopyLink: () -> Unit, onOpenLink: () -> Unit, onLater: () -> Unit, onReport: () -> Unit, rich: RichActions, tools: ToolActions, onClose: () -> Unit,
+) {
+    val canReply = c?.canWrite == true
+    val locked = c?.protectedContent == true
+    val files = TgMediaTools(store)
+    val reactions by produceState(emptyList<String>(), b.id) { value = if (b.send == TgSend.Sent || b.send == TgSend.Read) store.availableReactions(b.id) else emptyList() }
+    // Whether Telegram lets this message be answered from another chat (a group message answered in private).
+    val inPrivate by produceState(false, b.id) { value = c?.kind == TgChatKind.Group && !b.outgoing && b.senderId != 0L && b.id > 0 && store.properties(b.id)?.canBeRepliedInAnotherChat == true }
+    // The link of a message: only where Telegram makes one (a group with a public name or a channel), never in a private chat.
+    val canLink by produceState(false, b.id) { value = b.id > 0 && (b.send == TgSend.Sent || b.send == TgSend.Read) && store.properties(b.id)?.canGetLink == true }
+    val seen by produceState(false, b.id) { value = b.outgoing && c?.kind == TgChatKind.Group && b.id > 0 && tools.canSeeViewers(b.id) }
+    val cleaner = c != null && c.kind == TgChatKind.Group && c.rights.canDelete && !b.outgoing && b.senderId != 0L && b.id > 0 && (store.chatOf(c.chatId)?.type as? TdApi.ChatTypeSupergroup)?.isChannel == false
+    DialogFrame(onClose) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (reactions.isNotEmpty()) Row(Modifier.fillMaxWidth().testTag("tg:act:reactions"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                reactions.forEach { e ->
+                    val mine = b.reactions.any { it.emoji == e && it.mine }
+                    MetroText(
+                        e, Modifier.weight(1f).border(if (mine) 2.dp else 1.dp, if (mine) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = { onClose(); store.react(b.id, e, mine) }, onLongClick = { onClose(); tools.onQuick(e) }).padding(vertical = 6.dp).testTag("tg:act:react"),
+                        size = 20.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            if (b.send == TgSend.Failed) MetroButton(stringResource(R.string.tg_retry), Modifier.fillMaxWidth().testTag("tg:act:retry"), ButtonRole.Primary, onClick = onRetry)
+            if (b.send != TgSend.Sending) {
+                if (canReply) MetroButton(stringResource(R.string.tg_reply), Modifier.fillMaxWidth().testTag("tg:act:reply"), onClick = onReply)
+                if (canReply && b.text.isNotBlank() && b.id > 0) MetroButton(stringResource(R.string.tg_c_quote_part), Modifier.fillMaxWidth().testTag("tg:act:quote"), onClick = onQuote)
+                if (inPrivate) MetroButton(stringResource(R.string.tg_c_reply_private_btn), Modifier.fillMaxWidth().testTag("tg:act:private"), onClick = onPrivate)
+                if (b.replies > 0) MetroButton(pluralStringResource(if (b.views > 0) R.plurals.tg_g_comments else R.plurals.tg_g_replies, b.replies, b.replies), Modifier.fillMaxWidth().testTag("tg:act:thread"), onClick = onThread)
+                // A chat with protected content lets nothing out: no copy, no forward (Telegram says so as well).
+                if (b.text.isNotEmpty() && !locked) MetroButton(stringResource(R.string.tg_copy), Modifier.fillMaxWidth().testTag("tg:act:copy"), onClick = onCopy)
+                if (!locked) MetroButton(stringResource(R.string.tg_forward), Modifier.fillMaxWidth().testTag("tg:act:forward"), onClick = onForward)
+                if (!locked && b.id > 0 && hasFile(b.media)) MetroButton(stringResource(R.string.tg_save_device), Modifier.fillMaxWidth().testTag("tg:act:device"), onClick = onDevice)
+                if (!locked && c?.saved != true && b.id > 0) MetroButton(stringResource(R.string.tg_c_save), Modifier.fillMaxWidth().testTag("tg:act:save"), onClick = onSave)
+                if (b.id > 0) MetroButton(stringResource(R.string.tg_c_select), Modifier.fillMaxWidth().testTag("tg:act:select"), onClick = onSelect)
+                if (canLink) {
+                    MetroButton(stringResource(R.string.tg_o_link_copy), Modifier.fillMaxWidth().testTag("tg:act:link"), onClick = onCopyLink)
+                    MetroButton(stringResource(R.string.tg_o_link_open), Modifier.fillMaxWidth().testTag("tg:act:openlink"), onClick = onOpenLink)
+                }
+                if (b.reactions.isNotEmpty() && b.id > 0) MetroButton(stringResource(R.string.tg_l11_who_reacted), Modifier.fillMaxWidth().testTag("tg:act:reactors"), onClick = tools.onReactors)
+                if (c?.kind == TgChatKind.Channel && b.id > 0 && b.views > 0 && (c.rights.role == TgRole.Admin || c.rights.role == TgRole.Owner)) MetroButton(stringResource(R.string.tg_l25_forwards), Modifier.fillMaxWidth().testTag("tg:act:forwards"), onClick = tools.onForwards)
+                if (seen) MetroButton(stringResource(R.string.tg_l11_who_saw), Modifier.fillMaxWidth().testTag("tg:act:viewers"), onClick = tools.onViewers)
+                if (canLink && (b.media is TgMedia.Clip || b.media is TgMedia.Audio || b.media is TgMedia.Voice)) MetroButton(stringResource(R.string.tg_l11_link_at), Modifier.fillMaxWidth().testTag("tg:act:linkat"), onClick = tools.onLinkAt)
+                if (b.id > 0 && !b.outgoing && (b.media as? TgMedia.Voice)?.listened == false) MetroButton(stringResource(R.string.tg_l15_heard), Modifier.fillMaxWidth().testTag("tg:act:heard"), onClick = tools.onHeard)
+                if (b.id > 0 && b.parts.size > 1 && files.pending(b).isNotEmpty()) MetroButton(stringResource(R.string.tg_l15_album), Modifier.fillMaxWidth().testTag("tg:act:album"), onClick = tools.onAlbum)
+                if (!locked && b.media is TgMedia.Photo && files.fileOf(b.media)?.done == true) MetroButton(stringResource(R.string.tg_l15_photo_copy), Modifier.fillMaxWidth().testTag("tg:act:copyphoto"), onClick = tools.onCopyPhoto)
+                if (b.id > 0 && files.local(b).isNotEmpty()) MetroButton(stringResource(R.string.tg_l15_remove), Modifier.fillMaxWidth().testTag("tg:act:removefile"), onClick = tools.onRemoveFile)
+                if (b.id > 0) MetroButton(stringResource(R.string.tg_o_later_add), Modifier.fillMaxWidth().testTag("tg:act:later"), onClick = onLater)
+                // The translation is made by Telegram: never for a secret chat, whose words must not leave the two phones.
+                if (b.text.isNotBlank() && b.id > 0 && c?.kind != TgChatKind.Secret) MetroButton(stringResource(if (rich.translated) R.string.tg_r_tr_hide else R.string.tg_r_translate), Modifier.fillMaxWidth().testTag("tg:act:translate"), onClick = rich.onTranslate)
+                if (TgReading.isLong(b.text)) MetroButton(stringResource(R.string.tg_r_read), Modifier.fillMaxWidth().testTag("tg:act:read"), onClick = rich.onRead)
+                if (c?.kind == TgChatKind.Channel && b.id > 0 && c.protectedContent.not()) MetroButton(stringResource(R.string.tg_r_off_add), Modifier.fillMaxWidth().testTag("tg:act:offline"), onClick = rich.onOffline)
+                (b.media as? TgMedia.Clip)?.takeIf { it.kind == ClipKind.Animation && !locked && b.id > 0 }?.let { g -> MetroButton(stringResource(R.string.tg_r_gif_keep), Modifier.fillMaxWidth().testTag("tg:act:savegif")) { rich.onSaveGif(g.file.id) } }
+                (b.media as? TgMedia.Place)?.takeIf { it.live && it.expiresIn > 0 && b.outgoing && b.id > 0 }?.let { MetroButton(stringResource(R.string.tg_r_live_stop), Modifier.fillMaxWidth().testTag("tg:act:stoplive"), onClick = rich.onStopLive) }
+                if (c?.rights?.canPin == true && b.id > 0) {
+                    // In a private chat the pin is for both or for this account only; in a group or a channel it is for everybody.
+                    if (b.pinned) MetroButton(stringResource(R.string.tg_g_unpin), Modifier.fillMaxWidth().testTag("tg:act:pin")) { onClose(); store.pin(b.id, false) }
+                    else if (c.kind == TgChatKind.Private) {
+                        MetroButton(stringResource(R.string.tg_o_pin_both), Modifier.fillMaxWidth().testTag("tg:act:pin")) { onClose(); store.pin(b.id, true) }
+                        MetroButton(stringResource(R.string.tg_o_pin_me), Modifier.fillMaxWidth().testTag("tg:act:pinme")) { onClose(); store.pin(b.id, true, onlySelf = true) }
+                    } else MetroButton(stringResource(R.string.tg_o_pin_all), Modifier.fillMaxWidth().testTag("tg:act:pin")) { onClose(); store.pin(b.id, true) }
+                }
+                // A voice message that is down: put it in the queue, or play the ones not heard yet from here (the queue goes on with the screen off).
+                (b.media as? TgMedia.Voice)?.takeIf { it.file.done }?.let { v ->
+                    val voicePath = v.file.path ?: return@let
+                    val context = LocalContext.current
+                    MetroButton(stringResource(R.string.tg_m_vq_add), Modifier.fillMaxWidth().testTag("tg:act:vq:add")) {
+                        onClose(); TgVoiceQueue.of(context).add(VqItem(v.file.id, voicePath, c?.chatId ?: 0, b.id, v.duration))
+                    }
+                    MetroButton(stringResource(R.string.tg_m_vq_from), Modifier.fillMaxWidth().testTag("tg:act:vq:from")) {
+                        onClose()
+                        val items = unheardFrom(c?.bubbles.orEmpty(), c?.chatId ?: 0, b.id)
+                        if (items.isEmpty()) Toast.makeText(context, R.string.tg_m_vq_none, Toast.LENGTH_SHORT).show() else TgVoiceQueue.of(context).playFrom(items)
+                    }
+                }
+                if (b.outgoing && b.kind == TgKind.Text && canReply) MetroButton(stringResource(R.string.tg_edit), Modifier.fillMaxWidth().testTag("tg:act:edit"), onClick = onEdit)
+                else if (b.outgoing && canReply && store.canReplace(b.id)) {
+                    MetroButton(stringResource(R.string.tg_m_edit_caption), Modifier.fillMaxWidth().testTag("tg:act:edit"), onClick = onEdit)
+                    MetroButton(stringResource(R.string.tg_m_replace), Modifier.fillMaxWidth().testTag("tg:act:replace"), onClick = onReplace)
+                }
+            }
+            if (!b.outgoing && b.id > 0 && c != null && store.chatOf(c.chatId)?.canBeReported == true) MetroButton(stringResource(R.string.tg_a_report), Modifier.fillMaxWidth().testTag("tg:act:report"), onClick = onReport)
+            if (cleaner) {
+                MetroButton(stringResource(R.string.tg_l11_spam), Modifier.fillMaxWidth().testTag("tg:act:spam"), onClick = tools.onSpam)
+                MetroButton(stringResource(R.string.tg_l11_del_by, b.sender ?: ""), Modifier.fillMaxWidth().testTag("tg:act:delby"), ButtonRole.Danger, onClick = tools.onDeleteBy)
+            }
+            MetroButton(stringResource(R.string.tg_delete), Modifier.fillMaxWidth().testTag("tg:act:delete"), ButtonRole.Danger, onClick = onDelete)
+        }
+    }
+}

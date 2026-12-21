@@ -43,12 +43,13 @@ import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.drinkless.tdlib.TdApi
+import com.metrowin.metrogram.ui.currentLocale
 
 /** The title and the column of an account page, in the manner of the page of the notifications. */
 @Composable
 internal fun AccountPage(title: Int, tag: String, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(title).lowercase(Locale.getDefault()), size = MetroType.Pivot, modifier = Modifier.testTag("$tag:title"))
+        MetroText(stringResource(title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.testTag("$tag:title"))
         content()
     }
 }

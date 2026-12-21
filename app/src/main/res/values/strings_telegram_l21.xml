@@ -2,7 +2,10 @@
 <resources>
     <string name="tg_l21_group_stickers">Stickers of the group</string>
     <string name="tg_l21_group_stickers_note">The set that the members of the group see first. Only sets you have installed can be chosen; Telegram may ask for more from the group.</string>
-    <string name="tg_l21_set_count">%1$d stickers</string>
+    <plurals name="tg_l21_set_count">
+        <item quantity="one">%1$d sticker</item>
+        <item quantity="other">%1$d stickers</item>
+    </plurals>
     <string name="tg_l21_trending">Trending sets</string>
     <string name="tg_l21_unsupported">This link leads to nothing this app can open.</string>
     <string name="tg_l21_proxy_title">Add a proxy</string>

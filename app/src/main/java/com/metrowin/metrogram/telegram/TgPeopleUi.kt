@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.core.net.toUri
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,6 +58,7 @@ import com.metrowin.metrogram.ui.scrollIndicator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.platform.LocalResources
 
 /** Where the lines of the address book come from; the tests put a made-up one in place. */
 internal val LocalPhoneBook = androidx.compose.runtime.staticCompositionLocalOf<TgPhoneBook?> { null }
@@ -103,6 +106,7 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
     val store = s.store
     val people = s.people
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val contacts by store.contacts.collectAsState()
     val chats by store.main.collectAsState()
@@ -132,7 +136,7 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroButton(stringResource(R.string.tg_pe_qr), Modifier.weight(1f).testTag("tg:people:qr")) { st.dialog = PeopleDialog.Qr }
             MetroButton(stringResource(R.string.tg_pe_invite), Modifier.weight(1f).testTag("tg:people:invite")) {
-                scope.launch { shareText(context, TgPeople.inviteText(context.getString(R.string.tg_pe_invite_text), people.profileLink())) }
+                scope.launch { shareText(context, TgPeople.inviteText(resources.getString(R.string.tg_pe_invite_text), people.profileLink())) }
             }
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -169,7 +173,7 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
                         MetroText(stringResource(R.string.tg_pe_not_on), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
                     }
                     MetroButton(stringResource(R.string.tg_pe_invite_one), Modifier.testTag("tg:invitee:go")) {
-                        scope.launch { inviteBySms(context, c.phone, TgPeople.inviteText(context.getString(R.string.tg_pe_invite_text), people.profileLink())) }
+                        scope.launch { inviteBySms(context, c.phone, TgPeople.inviteText(resources.getString(R.string.tg_pe_invite_text), people.profileLink())) }
                     }
                 }
             }
@@ -206,7 +210,7 @@ internal fun PeopleDialogs(s: TgSession, st: PeopleState, onOpen: (Long) -> Unit
             st.dialog = null; scope.launch { people.sharePhone(d.userId) }
         }, { st.dialog = null })
         is PeopleDialog.Group -> GroupDialog(s, d.userId, d.name) { st.dialog = null }
-        PeopleDialog.Remove -> ConfirmDialog(stringResource(R.string.tg_l12_remove_title), stringResource(R.string.tg_l12_remove_text, st.picked.orEmpty().size), stringResource(R.string.tg_l12_remove_yes), "tg:people:remove", {
+        PeopleDialog.Remove -> ConfirmDialog(stringResource(R.string.tg_l12_remove_title), pluralStringResource(R.plurals.tg_l12_remove_text, st.picked.orEmpty().size, st.picked.orEmpty().size), stringResource(R.string.tg_l12_remove_yes), "tg:people:remove", {
             val ids = st.picked.orEmpty(); st.dialog = null; st.picked = null; scope.launch { people.remove(ids) }
         }, { st.dialog = null })
         PeopleDialog.Forget -> ConfirmDialog(stringResource(R.string.tg_l12_forget_btn), stringResource(R.string.tg_l12_forget_text), stringResource(R.string.tg_l12_forget_yes), "tg:people:forget", {
@@ -251,11 +255,11 @@ private fun dial(context: Context, phone: String) {
     if (phone.isBlank()) return
     // The call is the phone app's: MetroGram makes no calls, it only opens the dialer with the number. Telegram keeps numbers in full, without the plus.
     val n = phone.filter { it.isDigit() }
-    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:+$n")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:+$n".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 private fun inviteBySms(context: Context, phone: String, text: String) {
-    runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + phone.filter { it.isDigit() || it == '+' })).putExtra("sms_body", text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, ("smsto:" + phone.filter { it.isDigit() || it == '+' }).toUri()).putExtra("sms_body", text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 /** The six favorites in two columns: a tile of the accent with the face and the name, and under it the quick actions. */

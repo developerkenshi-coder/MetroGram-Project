@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="tg_spoiler">Spoiler</string>
     <string name="tg_c_bold">Bold</string>
     <string name="tg_c_italic">Italic</string>
@@ -43,8 +43,11 @@
     <string name="tg_c_saved_note">Notes and messages kept for yourself</string>
     <string name="tg_c_saved_done">Saved.</string>
     <string name="tg_c_select">Select</string>
-    <string name="tg_c_picked">%1$d selected</string>
-    <string name="tg_c_delete_n">%1$d messages will be deleted.</string>
+    <plurals name="tg_c_picked">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="tg_c_delete_n" tools:ignore="PluralsCandidate">%1$d messages will be deleted.</string>
     <string name="tg_c_tpl_empty">No quick replies yet.</string>
     <string name="tg_c_tpl_help">Use {name}, {date} and {time}: they are filled in when you use it. Kept only on this phone, never sent anywhere.</string>
     <string name="tg_c_tpl_new">New quick reply</string>

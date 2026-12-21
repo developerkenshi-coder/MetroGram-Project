@@ -51,7 +51,6 @@
     <string name="tg_l8_req_accept">Aceitar</string>
     <string name="tg_l8_req_block">Bloquear</string>
     <string name="tg_l8_req_peek">Prévia</string>
-    <string name="tg_l8_req_open">Abrir</string>
     <string name="tg_l8_peek">Prévia</string>
     <string name="tg_l8_peek_note">Uma olhada nas últimas mensagens sem abrir a conversa. Elas não são marcadas como lidas: quem as escreveu continua vendo-as como não lidas até você abrir a conversa. Não é um modo fantasma: as marcas de leitura e de escrita são sempre as verdadeiras.</string>
     <string name="tg_l8_peek_empty">Nada para mostrar.</string>
@@ -88,7 +87,11 @@
     <string name="tg_l8_clip_off">Nunca</string>
     <string name="tg_l8_clip_s">%1$d s</string>
     <string name="tg_l8_clip_note">Um código de acesso ou de verificação copiado sai da área de transferência após este tempo, se nesse meio-tempo nada mais foi copiado. O Android só deixa o app em primeiro plano mexer na área de transferência: se o tempo acabou enquanto você estava em outro app, ela é esvaziada assim que você voltar aqui. A partir do Android 13 o código copiado também fica oculto na prévia.</string>
-    <string name="tg_l8_clip_toast">O código sai da área de transferência em %1$d segundos</string>
+    <plurals name="tg_l8_clip_toast">
+        <item quantity="one">O código sai da área de transferência em %1$d segundo</item>
+        <item quantity="many">O código sai da área de transferência em %1$d segundos</item>
+        <item quantity="other">O código sai da área de transferência em %1$d segundos</item>
+    </plurals>
     <string name="tg_l8_forget_h">Esquecer neste telefone</string>
     <string name="tg_l8_forget_off">Nunca</string>
     <string name="tg_l8_forget_day">1 dia</string>

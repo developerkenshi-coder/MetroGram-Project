@@ -42,6 +42,8 @@ val LocalAppTitle = staticCompositionLocalOf<String?> { null }
  * one peeking in at the edge. They slide with the pages, so swiping the pages moves the titles.
  * A title is touched too: the pivot swings to its page.
  */
+// FrequentlyChangingValue: the header has to follow the finger on every frame of the swipe, so it reads the offset while it draws.
+@Suppress("FrequentlyChangingValue")
 @Composable
 fun PivotHeader(titles: List<String>, pagerState: PagerState, modifier: Modifier = Modifier) {
     val colors = LocalMetroColors.current
@@ -73,7 +75,7 @@ fun PivotHeader(titles: List<String>, pagerState: PagerState, modifier: Modifier
                 titles.forEachIndexed { index, title ->
                     val away = abs(position - index).coerceIn(0f, 1f)
                     MetroText(
-                        text = title.lowercase(Locale.getDefault()),
+                        text = title.lowercase(currentLocale()),
                         size = MetroType.Pivot,
                         maxLines = 1,
                         // The same ink, fainter (as Windows Phone does).
@@ -95,6 +97,6 @@ fun PivotHeader(titles: List<String>, pagerState: PagerState, modifier: Modifier
 @Composable
 fun AppTitleLine() {
     LocalAppTitle.current?.let {
-        MetroText(it.uppercase(Locale.getDefault()), size = MetroType.AppTitle, weight = FontWeight.SemiBold, maxLines = 1, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 2.dp))
+        MetroText(it.uppercase(currentLocale()), size = MetroType.AppTitle, weight = FontWeight.SemiBold, maxLines = 1, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 2.dp))
     }
 }

@@ -38,8 +38,9 @@ object Telegram {
     @Volatile
     var foreground = false
 
-    /** The notifier of the open session (the settings ask it to draw again after a change). */
+    /** The notifier of the open session (the settings ask it to draw again after a change). It holds the application context only, so nothing of a screen is kept alive. */
     @Volatile
+    @android.annotation.SuppressLint("StaticFieldLeak")
     var notifier: TgNotifier? = null
         private set
 
@@ -52,6 +53,7 @@ object Telegram {
         TgActivityBook.of(app).let { a -> s.observe(a::onUpdate) }
         scope.launch { s.state.collect { if (it is TgAuth.Ready && !it.name.isNullOrBlank()) TgAccountBook.of(app).setName(slot, it.name) } }
         TgProxyRotation(scope, s, { TgPrefs.rotateProxy(app) })
+        TgSmartWake(app, scope, s.closed) { s.store.tick() }
     }
 
     /** The session of the account open now is closed and the one of [slot] opens in its place (the screen asks for a session again by itself). False when there is no such account. */

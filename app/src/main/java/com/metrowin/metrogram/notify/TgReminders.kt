@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import androidx.core.net.toUri
 import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -34,7 +35,7 @@ object TgReminders {
 
     private fun intent(context: Context, id: Int) =
         PendingIntent.getBroadcast(
-            context, id, Intent(context, ReminderReceiver::class.java).setAction(ACTION).setData(Uri.parse("metrogram-later://$id")).putExtra(EXTRA_ID, id),
+            context, id, Intent(context, ReminderReceiver::class.java).setAction(ACTION).setData("metrogram-later://$id".toUri()).putExtra(EXTRA_ID, id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
@@ -66,12 +67,10 @@ object TgReminders {
         val l = TgLocalBook.of(context).data.value.later.firstOrNull { it.id == id } ?: return
         val app = context.getString(R.string.app_name)
         val named = showsTitle(NotifyPrefs.load(context), AppLock.enabled(context) && !SecurityPrefs.notifyContent(context)) && l.title.isNotBlank()
-        if (Build.VERSION.SDK_INT >= 26) {
-            val nm = context.getSystemService(NotificationManager::class.java)
-            if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.tg_o_later_channel), NotificationManager.IMPORTANCE_DEFAULT))
-        }
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.tg_o_later_channel), NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(
-            context, id, Intent(context, TelegramActivity::class.java).setAction(NotifyIds.ACTION_OPEN).setData(Uri.parse("metrogram-open://later/$id")).putExtra(NotifyIds.EXTRA_CHAT, l.chatId),
+            context, id, Intent(context, TelegramActivity::class.java).setAction(NotifyIds.ACTION_OPEN).setData("metrogram-open://later/$id".toUri()).putExtra(NotifyIds.EXTRA_CHAT, l.chatId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle(if (named) l.title else app).setContentText(context.getString(R.string.tg_o_later_notice))

@@ -115,7 +115,7 @@ class TgGroupsScreenTest {
         rule.onNodeWithTag("tg:info:title").assertIsDisplayed()
         rule.onNodeWithTag("tg:info:description").assertIsDisplayed()
         rule.onNodeWithText("@hikers_club").assertIsDisplayed()
-        rule.onNodeWithText(str(R.string.tg_g_members_n, 41)).assertIsDisplayed()
+        rule.onNodeWithText(context.resources.getQuantityString(R.plurals.tg_g_members_n, 41, 41)).assertIsDisplayed()
         rule.onNodeWithTag("tg:info:members").assertExists()
     }
 
@@ -653,7 +653,7 @@ class TgGroupsScreenTest {
         start(); chat(group(5, "Daily news", channel = true)); status(5, TdApi.ChatMemberStatusMember(0), channel = true)
         open("Daily news")
         rule.onNodeWithText("Editor", substring = true).assertIsDisplayed()
-        rule.onNodeWithText(str(R.string.tg_g_views, 321), substring = true).assertIsDisplayed()
+        rule.onNodeWithText(context.resources.getQuantityString(R.plurals.tg_g_views, 321, 321), substring = true).assertIsDisplayed()
         click("tg:replies")
         assertEquals(500L, all<TdApi.GetMessageThreadHistory>().first().messageId)
         rule.onNodeWithText("first comment").assertIsDisplayed()

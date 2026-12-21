@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -33,6 +34,7 @@ import com.metrowin.metrogram.ui.PageNote
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
+import com.metrowin.metrogram.ui.currentLocale
 
 /** A row of bars; the tallest fills [height]. Each bar says its label and value to a screen reader. */
 @Composable
@@ -61,8 +63,8 @@ internal fun TgActivityPage(activity: TgActivity, nameOf: (Long) -> String, toda
         if (!on) { PageNote(stringResource(R.string.tg_l10_act_off), Modifier.testTag("tg:act:off")); return@AccountPage }
         if (sum.days.all { it.second == 0 } && sum.received + sum.sent == 0) PageNote(stringResource(R.string.tg_l10_act_empty), Modifier.testTag("tg:act:empty"))
         MetroText(stringResource(R.string.tg_l10_act_totals, sum.received, sum.sent), Modifier.testTag("tg:act:totals"), size = 18.sp, weight = FontWeight.SemiBold)
-        PageNote(stringResource(R.string.tg_l10_act_days, sum.days.size))
-        Bars(sum.days.map { it.second }, sum.days.map { it.first.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) + " " + it.first.dayOfMonth }, "tg:act:day")
+        PageNote(pluralStringResource(R.plurals.tg_l10_act_days, sum.days.size, sum.days.size))
+        Bars(sum.days.map { it.second }, sum.days.map { it.first.dayOfWeek.getDisplayName(TextStyle.SHORT, currentLocale()) + " " + it.first.dayOfMonth }, "tg:act:day")
         MetroText(stringResource(R.string.tg_l10_act_today, sum.days.lastOrNull()?.second ?: 0), Modifier.testTag("tg:act:today"), size = 14.sp)
         PageNote(stringResource(R.string.tg_l10_act_chats), Modifier.padding(top = 6.dp))
         sum.topChats.forEachIndexed { i, (id, n) ->

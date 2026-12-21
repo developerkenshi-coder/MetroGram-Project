@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import androidx.core.content.edit
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -46,7 +47,7 @@ object WidgetPrefs {
         return state.asStateFlow()
     }
 
-    fun save(context: Context, o: WidgetOptions) { prefs(context).edit().putBoolean("names", o.names).apply(); loaded = true; state.value = o }
+    fun save(context: Context, o: WidgetOptions) { prefs(context).edit { putBoolean("names", o.names) }; loaded = true; state.value = o }
     fun reload(context: Context) { loaded = false; flow(context) }
 }
 

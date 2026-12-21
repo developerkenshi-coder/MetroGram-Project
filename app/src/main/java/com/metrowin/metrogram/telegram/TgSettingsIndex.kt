@@ -8,7 +8,7 @@ import java.text.Normalizer
  * One thing the person can find in the settings: its [label], the [page] it lives on and the [route] of that page (null: it is on the main page of the settings, already in front).
  * [keys] is a string of words that name it in other ways ("invisible" for the ghost mode); the words are in the language of the app, like the labels.
  */
-internal class TgSetting(@StringRes val label: Int, @StringRes val page: Int, val route: TgRoute?, @StringRes val keys: Int = 0)
+internal class TgSetting(@param:StringRes val label: Int, @param:StringRes val page: Int, val route: TgRoute?, @param:StringRes val keys: Int = 0)
 
 /** A [TgSetting] with its words read in the language of the app: what the search compares the person's words with. */
 internal class TgSettingText(val setting: TgSetting, val label: String, val page: String, val keys: String)

@@ -51,7 +51,6 @@
     <string name="tg_l8_req_accept">Accepter</string>
     <string name="tg_l8_req_block">Bloquer</string>
     <string name="tg_l8_req_peek">Aperçu</string>
-    <string name="tg_l8_req_open">Ouvrir</string>
     <string name="tg_l8_peek">Aperçu</string>
     <string name="tg_l8_peek_note">Un coup d\'œil aux derniers messages sans ouvrir la discussion. Ils ne sont pas marqués comme lus : l\'expéditeur les voit toujours comme non lus tant que vous n\'ouvrez pas la discussion. Ce n\'est pas un mode fantôme : les marques de lecture et d\'écriture sont toujours les vraies.</string>
     <string name="tg_l8_peek_empty">Rien à afficher.</string>
@@ -88,7 +87,11 @@
     <string name="tg_l8_clip_off">Jamais</string>
     <string name="tg_l8_clip_s">%1$d s</string>
     <string name="tg_l8_clip_note">Un code de connexion ou de vérification copié quitte le presse-papiers après ce délai, si rien d\'autre n\'a été copié entre-temps. Android ne laisse toucher le presse-papiers qu\'à l\'app au premier plan : si le délai est écoulé pendant que vous étiez dans une autre app, il est vidé dès votre retour ici. Depuis Android 13, le code copié est aussi masqué dans l\'aperçu.</string>
-    <string name="tg_l8_clip_toast">Le code quitte le presse-papiers dans %1$d secondes</string>
+    <plurals name="tg_l8_clip_toast">
+        <item quantity="one">Le code quitte le presse-papiers dans %1$d seconde</item>
+        <item quantity="many">Le code quitte le presse-papiers dans %1$d secondes</item>
+        <item quantity="other">Le code quitte le presse-papiers dans %1$d secondes</item>
+    </plurals>
     <string name="tg_l8_forget_h">Oublier sur ce téléphone</string>
     <string name="tg_l8_forget_off">Jamais</string>
     <string name="tg_l8_forget_day">1 jour</string>

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import androidx.core.content.edit
 import android.content.Context
 import com.metrowin.metrogram.telegram.TgKind
 import org.drinkless.tdlib.TdApi
@@ -114,11 +115,10 @@ object NotifyPrefs {
     }
 
     fun save(context: Context, o: NotifyOptions) {
-        prefs(context).edit().putInt("mode", o.mode.ordinal).putInt("reveal", o.reveal.ordinal).putBoolean("names", o.names)
-            .putInt("sound", bits(o.sound)).putInt("vibration", bits(o.vibration)).putLong("muteUntil", o.muteUntil).apply()
+        prefs(context).edit { putInt("mode", o.mode.ordinal); putInt("reveal", o.reveal.ordinal); putBoolean("names", o.names); putInt("sound", bits(o.sound)); putInt("vibration", bits(o.vibration)); putLong("muteUntil", o.muteUntil) }
     }
 
     /** The permission to notify was asked once (Android 13 and later): never again by the app itself. */
     fun asked(context: Context) = prefs(context).getBoolean("asked", false)
-    fun markAsked(context: Context) { prefs(context).edit().putBoolean("asked", true).apply() }
+    fun markAsked(context: Context) { prefs(context).edit { putBoolean("asked", true) } }
 }

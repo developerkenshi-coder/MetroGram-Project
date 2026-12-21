@@ -50,7 +50,11 @@
     <string name="tg_r_poll_close_ask">Ensuite plus personne ne pourra voter, et c’est irréversible.</string>
     <string name="tg_r_live_title">Position en direct</string>
     <string name="tg_r_live_channel">Partage de position</string>
-    <string name="tg_r_live_count">Position partagée avec %1$d discussion(s)</string>
+    <plurals name="tg_r_live_count">
+        <item quantity="one">Position partagée avec %1$d discussion</item>
+        <item quantity="many">Position partagée avec %1$d discussions</item>
+        <item quantity="other">Position partagée avec %1$d discussions</item>
+    </plurals>
     <string name="tg_r_live_dialog">Partager la position en direct</string>
     <string name="tg_r_live_15m">15 minutes</string>
     <string name="tg_r_live_1h">1 heure</string>

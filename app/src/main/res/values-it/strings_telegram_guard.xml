@@ -51,7 +51,6 @@
     <string name="tg_l8_req_accept">Accetta</string>
     <string name="tg_l8_req_block">Blocca</string>
     <string name="tg_l8_req_peek">Anteprima</string>
-    <string name="tg_l8_req_open">Apri</string>
     <string name="tg_l8_peek">Anteprima</string>
     <string name="tg_l8_peek_note">Uno sguardo agli ultimi messaggi senza aprire la chat. Non sono segnati come letti: chi li ha scritti li vede ancora come non letti finché non apri la chat. Non è una modalità fantasma: i segni di lettura e di scrittura sono sempre quelli veri.</string>
     <string name="tg_l8_peek_empty">Niente da mostrare.</string>
@@ -88,7 +87,11 @@
     <string name="tg_l8_clip_off">Mai</string>
     <string name="tg_l8_clip_s">%1$d s</string>
     <string name="tg_l8_clip_note">Un codice di accesso o di verifica copiato esce dagli appunti dopo questo tempo, se nel frattempo non è stato copiato altro. Android lascia toccare gli appunti solo all\'app in primo piano: se il tempo è scaduto mentre eri in un\'altra app, vengono svuotati appena torni qui. Da Android 13 il codice copiato è anche nascosto nell\'anteprima.</string>
-    <string name="tg_l8_clip_toast">Il codice esce dagli appunti tra %1$d secondi</string>
+    <plurals name="tg_l8_clip_toast">
+        <item quantity="one">Il codice esce dagli appunti tra %1$d secondo</item>
+        <item quantity="many">Il codice esce dagli appunti tra %1$d secondi</item>
+        <item quantity="other">Il codice esce dagli appunti tra %1$d secondi</item>
+    </plurals>
     <string name="tg_l8_forget_h">Dimentica su questo telefono</string>
     <string name="tg_l8_forget_off">Mai</string>
     <string name="tg_l8_forget_day">1 giorno</string>

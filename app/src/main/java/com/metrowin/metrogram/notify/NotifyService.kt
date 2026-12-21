@@ -137,6 +137,8 @@ class PollJob : JobService() {
 /** After a restart of the phone or an update of the app: the real time mode starts again, if it is the one chosen (nothing else is started). */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // The receiver is exported for the system: only the two broadcasts of the system start anything, a made-up intent from another app does not.
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         if (NotifyPrefs.load(context).mode != RecvMode.OpenOnly) NotifyControl.apply(context)
         runCatching { MorningAlarm.arm(context) }
         // The reminders of "read later" are set again.
