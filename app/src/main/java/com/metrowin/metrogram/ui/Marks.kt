@@ -31,6 +31,12 @@ enum class Mark(internal val paths: List<String>) {
     Person(listOf(circle(50f, 32f, 16f), "M20 88C20 56 80 56 80 88Z")),
     Calendar(listOf("M16 24H84V86H16Z", "M16 42H84", "M32 12V32", "M68 12V32")),
     Lock(listOf("M22 46H78V90H22Z", "M34 46V30A16 16 0 0 1 66 30V46")),
+    Phone(listOf("M28 10L42 34L32 44C38 56 46 64 58 68L68 58L90 72C88 84 78 92 68 90C36 84 14 58 10 28C12 16 18 10 28 10Z")),
+    HangUp(listOf("M8 58C30 34 70 34 92 58L80 70L66 62V52C56 48 44 48 34 52V62L20 70Z")),
+    Mic(listOf("M38 14H62V52A12 12 0 0 1 38 52Z", "M26 46C26 76 74 76 74 46", "M50 70V90")),
+    Video(listOf("M10 28H64V72H10Z", "M64 44L90 28V72L64 56")),
+    Speaker(listOf("M14 36H30L52 18V82L30 64H14Z", "M66 36C74 44 74 56 66 64", "M76 24C92 40 92 60 76 76")),
+    Flip(listOf("M20 44A32 32 0 0 1 76 30", "M78 12V32H58", "M80 56A32 32 0 0 1 24 70", "M22 88V68H42")),
 }
 
 private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0Z"

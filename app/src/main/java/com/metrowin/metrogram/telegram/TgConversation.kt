@@ -340,7 +340,13 @@ internal fun TgConversationPage(
     val fileGuard: (TgMedia.Doc, () -> Unit) -> Unit = { m, open -> if (TgSafe.fileWarn && TgFileCheck.check(m.name, m.mime).isNotEmpty()) fileAsk = m to open else open() }
     // The messages uncovered by the privacy screen are covered again when the chat is left.
     DisposableEffect(chatId) { onDispose { TgCover.hideAll() } }
+    // Calls are only with a person: not a bot, not the Saved messages, not a group.
+    val callContext = LocalContext.current
+    val callBack: ((Boolean) -> Unit)? = if (c?.kind == TgChatKind.Private && !c.saved && com.metrowin.metrogram.call.Calls.available) {
+        { video -> com.metrowin.metrogram.call.Calls.place(callContext, chatId, video) }
+    } else null
     CompositionLocalProvider(
+        LocalTgCallBack provides callBack,
         LocalTgA11y provides a11y, LocalTgRange provides (if (selecting) range else null), LocalTgButtons provides botButton, LocalTgTranslations provides translations, LocalTgPollCommand provides { b, cmd -> pollCmd = b to cmd }, LocalTgChatId provides chatId, LocalTgFileGuard provides fileGuard,
         LocalTgTimeTap provides { id, sec ->
             // A time in the words opens the video of that message (or of the one it answers) at that moment.
@@ -352,7 +358,7 @@ internal fun TgConversationPage(
     ) {
     Box(Modifier.fillMaxSize().acceptDrops(c?.canWrite == true) { d -> if (d.uris.isNotEmpty()) attach.drop(d.uris) else if (d.text.isNotEmpty()) put(box.text + d.text) }) {
     Column(Modifier.fillMaxSize()) {
-        ThreadTitle(c?.title.orEmpty(), c?.kind == TgChatKind.Secret, c?.typing?.let { if (it.isBlank()) stringResource(R.string.tg_typing) else stringResource(R.string.tg_typing_names, it) }, c?.face, onInfo)
+        ThreadTitle(c?.title.orEmpty(), c?.kind == TgChatKind.Secret, c?.typing?.let { if (it.isBlank()) stringResource(R.string.tg_typing) else stringResource(R.string.tg_typing_names, it) }, c?.face, onInfo, callBack)
         ConnectionLine(offline, false, Modifier.padding(horizontal = 24.dp))
         NoticeLine(store, Modifier.padding(horizontal = 24.dp))
         if (c != null && c.kind == TgChatKind.Secret) SecretBanner(c, s)
@@ -700,12 +706,12 @@ private fun PinnedBar(b: TgBubble, modifier: Modifier) {
 
 /** The page of a chat: the name of the app small, the chat large and lowercase, and under it who is writing. */
 @Composable
-private fun ThreadTitle(title: String, secret: Boolean, typing: String?, face: TgFace?, onInfo: () -> Unit) {
+private fun ThreadTitle(title: String, secret: Boolean, typing: String?, face: TgFace?, onInfo: () -> Unit, onCall: ((Boolean) -> Unit)? = null) {
     // A tap on the title opens the page of information of the chat.
     Row(Modifier.fillMaxWidth().metroPress(onClick = onInfo).padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp).testTag("tg:titlebar"), verticalAlignment = Alignment.CenterVertically) {
         TgAvatar(title, 44.dp, face = face)
         Box(Modifier.width(12.dp))
-        Column {
+        Column(Modifier.weight(1f)) {
             AppTitleLine()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (secret) {
@@ -715,6 +721,12 @@ private fun ThreadTitle(title: String, secret: Boolean, typing: String?, face: T
                 MetroText(title.lowercase(currentLocale()), size = 36.sp, maxLines = 1, modifier = Modifier.testTag("tg:title"))
             }
             typing?.let { MetroText(it, size = 13.sp, weight = FontWeight.Normal, color = LocalAccent.current, maxLines = 1, modifier = Modifier.testTag("tg:typing")) }
+        }
+        if (onCall != null) listOf(false to R.string.tg_call_voice, true to R.string.tg_call_video).forEach { (video, label) ->
+            val description = stringResource(label)
+            Box(Modifier.size(48.dp).metroPress(onClick = { onCall(video) }).semantics { contentDescription = description }.testTag(if (video) "tg:call:video" else "tg:call:voice"), contentAlignment = Alignment.Center) {
+                MarkIcon(if (video) Mark.Video else Mark.Phone, 24.dp)
+            }
         }
     }
 }

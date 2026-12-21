@@ -20,7 +20,7 @@
     <string name="tg_l13_pri_bio">Wer sieht meine Bio</string>
     <string name="tg_l13_pri_fwd">Wer sieht meinen Link in weitergeleiteten Nachrichten</string>
     <string name="tg_l13_pri_find">Wer findet mich über die Nummer</string>
-    <string name="tg_l13_pri_calls">Wer darf mich anrufen (nur die Einstellung)</string>
+    <string name="tg_l13_pri_calls">Wer darf mich anrufen</string>
     <string name="tg_l13_reset">Alle Benachrichtigungen zurücksetzen</string>
     <string name="tg_l13_reset_text">Jede Benachrichtigungseinstellung (des Kontos, je Chatart und je Chat) geht auf den Anfang zurück. Chats und Nachrichten bleiben.</string>
     <string name="tg_l13_reset_yes">Zurücksetzen</string>

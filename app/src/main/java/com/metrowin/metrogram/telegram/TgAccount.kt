@@ -34,6 +34,8 @@ enum class TgPrivacy(val setting: () -> TdApi.UserPrivacySetting) {
     /** Telegram lets only everybody or the contacts find a person by the number: the choice "nobody" does not exist here. */
     FindByPhone({ TdApi.UserPrivacySettingAllowFindingByPhoneNumber() }),
     Calls({ TdApi.UserPrivacySettingAllowCalls() }),
+    /** With whom the call may go directly, phone to phone (the address is then seen by the other side). */
+    CallsDirect({ TdApi.UserPrivacySettingAllowPeerToPeerCalls() }),
 }
 
 /** A proxy the person added, as the list shows it: the secret and the password are never shown. */

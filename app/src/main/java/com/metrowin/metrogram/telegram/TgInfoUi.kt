@@ -205,6 +205,10 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
             MetroButton(stringResource(R.string.tg_g_copy_link), Modifier.fillMaxWidth().testTag("tg:info:copylink")) { copy(context, "https://t.me/$u") }
         }
         if (d.phone.isNotBlank()) MetroText("+" + d.phone.removePrefix("+"), size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:info:phone"))
+        if (d.kind == TgChatKind.Private && d.userId != 0L && !d.bot && d.userId != s.store.meId() && com.metrowin.metrogram.call.Calls.available) {
+            MetroButton(stringResource(R.string.tg_call_voice), Modifier.fillMaxWidth().testTag("tg:info:call"), ButtonRole.Primary) { com.metrowin.metrogram.call.Calls.place(context, d.userId, false) }
+            MetroButton(stringResource(R.string.tg_call_video), Modifier.fillMaxWidth().testTag("tg:info:videocall")) { com.metrowin.metrogram.call.Calls.place(context, d.userId, true) }
+        }
         if (d.protectedContent) PageNote(stringResource(R.string.tg_g_protected), Modifier.testTag("tg:info:protected"))
         if (!d.rights.member && d.kind != TgChatKind.Private && d.kind != TgChatKind.Secret) {
             MetroButton(stringResource(R.string.tg_g_join), Modifier.fillMaxWidth().testTag("tg:info:join"), ButtonRole.Primary) { scope.launch { if (s.info.join(chatId)) refresh++ } }

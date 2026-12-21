@@ -26,6 +26,23 @@ class TgDemo : TdGateway {
     private val scope = CoroutineScope(Dispatchers.Default)
 
     // Real files for the media: pictures are drawn here, a video and sounds are pushed by hand into this folder (see docs/telegram.md).
+    init { com.metrowin.metrogram.call.Calls.engine = { com.metrowin.metrogram.call.DemoCallEngine } }
+
+    private var call: TdApi.Call? = null
+
+    private fun say(state: TdApi.CallState) { call?.let { queue.trySend(TdApi.UpdateCall(TdApi.Call(it.id, it.uniqueId, it.userId, it.isOutgoing, it.isVideo, state))) } }
+
+    private fun newCall(userId: Long, outgoing: Boolean, video: Boolean) {
+        call = TdApi.Call((call?.id ?: 0) + 1, 0, userId, outgoing, video, TdApi.CallStatePending(true, false))
+        say(call!!.state)
+    }
+
+    private fun connect() = scope.launch {
+        say(TdApi.CallStateExchangingKeys())
+        delay(500)
+        say(TdApi.CallStateReady(TdApi.CallProtocol(true, true, 65, 92, arrayOf("9.0.0")), emptyArray(), "", ByteArray(256), arrayOf("🐧", "🚀", "🎲", "🌵"), true, false, ""))
+    }
+
     private val dir = File("/data/data/com.metrowin.metrogram/files/demo").apply { mkdirs() }
     private val done = HashSet<Int>()
 
@@ -311,7 +328,24 @@ class TgDemo : TdGateway {
             }
             file(id, size, 1, 0)
         }
-        is TdApi.SendMessage -> echo(function.chatId, function.inputMessageContent)
+        // Writing "ring" or "ring video" in a private chat makes that person call.
+        is TdApi.SendMessage -> echo(function.chatId, function.inputMessageContent).also {
+            val words = (function.inputMessageContent as? TdApi.InputMessageText)?.text?.text.orEmpty()
+            if (words.startsWith("ring") && function.chatId > 0) scope.launch { delay(3_000); newCall(function.chatId, false, "video" in words) }
+        }
+        is TdApi.CreateCall -> TdApi.CallId((call?.id ?: 0) + 1).also {
+            scope.launch { delay(300); newCall(function.userId, true, function.isVideo); delay(1_200); say(TdApi.CallStatePending(true, true)); delay(2_500); connect() }
+        }
+        is TdApi.AcceptCall -> TdApi.Ok().also { connect() }
+        is TdApi.DiscardCall -> TdApi.Ok().also {
+            val ended = call
+            say(TdApi.CallStateDiscarded(TdApi.CallDiscardReasonHungUp(), function.duration > 3, false, false))
+            if (ended != null) queue.trySend(TdApi.UpdateNewMessage(TdApi.Message().apply {
+                id = nextMessage++ shl 20; chatId = ended.userId; isOutgoing = ended.isOutgoing; date = (System.currentTimeMillis() / 1000).toInt()
+                senderId = TdApi.MessageSenderUser(if (ended.isOutgoing) 999 else ended.userId)
+                content = TdApi.MessageCall(0, ended.isVideo, if (function.duration > 0 || ended.isOutgoing) TdApi.CallDiscardReasonHungUp() else TdApi.CallDiscardReasonMissed(), function.duration)
+            }))
+        }
         is TdApi.SendMessageAlbum -> TdApi.Messages(function.inputMessageContents.size, function.inputMessageContents.map { echo(function.chatId, it, 4242) }.toTypedArray())
         is TdApi.CancelDownloadFile -> { queue.trySend(TdApi.UpdateFile(file(function.fileId, 900_000, 0))); TdApi.Ok() }
         is TdApi.GetChatHistory -> if (function.chatId == 9L) TdApi.Messages(1, if (function.fromMessageId != 0L) emptyArray() else arrayOf(text(70, 9, "Your card is blocked. Verify now: https://postepay-verifica.com/x?utm_source=sms", false, 100, from = 9))) else if (function.chatId == 8L) TdApi.Messages(2, if (function.fromMessageId != 0L) emptyArray() else botHistory().toTypedArray()) else if (function.chatId == 3L || function.chatId == 4L) TdApi.Messages(2, if (function.fromMessageId != 0L) emptyArray() else groupPosts(function.chatId).toTypedArray()) else if (function.fromMessageId != 0L) TdApi.Messages(0, emptyArray()) else TdApi.Messages(
@@ -345,7 +379,7 @@ class TgDemo : TdGateway {
             members = demoMembers()
         }
         is TdApi.GetSupergroupMembers -> TdApi.ChatMembers(3, demoMembers())
-        is TdApi.GetUserFullInfo -> TdApi.UserFullInfo().apply { bio = TdApi.FormattedText("Maths, engines and notes.", emptyArray()); groupInCommonCount = 1 ; birthdate = demoBirthday(function.userId); if (function.userId == 8L) botInfo = TdApi.BotInfo().apply { commands = arrayOf(TdApi.BotCommand("start", "Begin", false), TdApi.BotCommand("help", "What I can do", false)); menuButton = TdApi.BotMenuButton("Open", "https://example.org/app") } }
+        is TdApi.GetUserFullInfo -> TdApi.UserFullInfo().apply { canBeCalled = true; supportsVideoCalls = true; bio = TdApi.FormattedText("Maths, engines and notes.", emptyArray()); groupInCommonCount = 1 ; birthdate = demoBirthday(function.userId); if (function.userId == 8L) botInfo = TdApi.BotInfo().apply { commands = arrayOf(TdApi.BotCommand("start", "Begin", false), TdApi.BotCommand("help", "What I can do", false)); menuButton = TdApi.BotMenuButton("Open", "https://example.org/app") } }
         is TdApi.GetChatPinnedMessage -> if (function.chatId == 3L) groupPosts(3)[1] else TdApi.Error(404, "Not Found")
         is TdApi.SearchChatMessages -> when (function.filter) {
             is TdApi.SearchMessagesFilterPinned -> TdApi.FoundChatMessages(2, groupPosts(3).toTypedArray(), 0)

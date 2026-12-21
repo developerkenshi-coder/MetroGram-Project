@@ -20,7 +20,7 @@
     <string name="tg_l13_pri_bio">Quién ve mi bio</string>
     <string name="tg_l13_pri_fwd">Quién ve mi enlace en los reenviados</string>
     <string name="tg_l13_pri_find">Quién me encuentra por el número</string>
-    <string name="tg_l13_pri_calls">Quién puede llamarme (solo el ajuste)</string>
+    <string name="tg_l13_pri_calls">Quién puede llamarme</string>
     <string name="tg_l13_reset">Restablecer todas las notificaciones</string>
     <string name="tg_l13_reset_text">Cada ajuste de notificaciones (de la cuenta, por tipo de chat y por chat) vuelve al inicio. Chats y mensajes se quedan.</string>
     <string name="tg_l13_reset_yes">Restablecer</string>

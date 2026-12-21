@@ -21,6 +21,17 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- The live location: while a share runs the place goes up, with a notification that has a stop button. Only after the person started a share. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- Calls: the microphone (above) and the camera are asked at the first call; the rest are normal permissions. The call runs in a foreground service
+         (phone call, microphone, camera) and rings over the lock screen with a full screen notification. MANAGE_OWN_CALLS is what Android asks of the type phoneCall. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <!-- Only used when the person chose the periodic or the real time mode: the job comes back after a restart, the service is started again. In the mode "only when open" nothing runs. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Never asked by itself: only a button in the settings, at the touch of the person, opens the question of the system. -->
@@ -42,7 +53,7 @@
     </queries>
     <!-- The address book is read only when the person asks to import it (the permission is asked at that touch, never at the start): the numbers go to Telegram only after a yes. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <!-- No CAMERA permission: the photo is taken by the camera app of the phone. -->
+    <!-- The camera permission is only for video calls: photos for a chat are still taken by the camera app of the phone. -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -191,6 +202,20 @@
             android:name=".telegram.TgLiveService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <!-- Calls: the page of a call (over the lock screen, never in the recent apps), its foreground service and the hang up button of its notification. -->
+        <activity
+            android:name=".call.CallActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=".call"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"
+            android:theme="@style/Theme.MetroGram" />
+        <service
+            android:name=".call.CallService"
+            android:exported="false"
+            android:foregroundServiceType="phoneCall|microphone|camera" />
+        <receiver android:name=".call.CallReceiver" android:exported="false" />
         <!-- A mini app of a bot: its own process, never exported, closes when it leaves the screen (see TgWebAppActivity and docs/telegram.md). Safe Browsing is on. -->
         <activity
             android:name=".telegram.TgWebAppActivity"

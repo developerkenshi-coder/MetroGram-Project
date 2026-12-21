@@ -235,7 +235,7 @@ fun TgPrivacyPage(s: TgSession) {
         Failure(error, "tg:pri:error")
         TgPrivacy.entries.forEach { k ->
             val load = rememberLoad { s.account.privacy(k) }
-            PageNote(stringResource(when (k) { TgPrivacy.LastSeen -> R.string.tg_acc_pri_seen; TgPrivacy.Phone -> R.string.tg_acc_pri_phone; TgPrivacy.Photo -> R.string.tg_acc_pri_photo; TgPrivacy.Invites -> R.string.tg_acc_pri_invites; TgPrivacy.Birthdate -> R.string.tg_l13_pri_birth; TgPrivacy.Bio -> R.string.tg_l13_pri_bio; TgPrivacy.ForwardLink -> R.string.tg_l13_pri_fwd; TgPrivacy.FindByPhone -> R.string.tg_l13_pri_find; TgPrivacy.Calls -> R.string.tg_l13_pri_calls }), Modifier.padding(top = 4.dp))
+            PageNote(stringResource(when (k) { TgPrivacy.LastSeen -> R.string.tg_acc_pri_seen; TgPrivacy.Phone -> R.string.tg_acc_pri_phone; TgPrivacy.Photo -> R.string.tg_acc_pri_photo; TgPrivacy.Invites -> R.string.tg_acc_pri_invites; TgPrivacy.Birthdate -> R.string.tg_l13_pri_birth; TgPrivacy.Bio -> R.string.tg_l13_pri_bio; TgPrivacy.ForwardLink -> R.string.tg_l13_pri_fwd; TgPrivacy.FindByPhone -> R.string.tg_l13_pri_find; TgPrivacy.Calls -> R.string.tg_l13_pri_calls; TgPrivacy.CallsDirect -> R.string.tg_call_pri_direct }), Modifier.padding(top = 4.dp))
             if (load.reply?.error != null) Failure(load.reply?.error, "tg:pri:${k.name}:error")
             else Choice(
                 listOf(TgWho.Everybody to R.string.tg_acc_who_all, TgWho.Contacts to R.string.tg_acc_who_contacts, TgWho.Nobody to R.string.tg_acc_who_nobody).filter { k != TgPrivacy.FindByPhone || it.first != TgWho.Nobody }, load.reply?.value, "tg:pri:${k.name}",
