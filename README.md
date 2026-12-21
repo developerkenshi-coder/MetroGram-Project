@@ -15,6 +15,8 @@ Also done: focus and alerts (page in the notification settings): quiet hours wit
 
 Also done: integrations and data: share into MetroGram from other apps (you choose the chat and say yes first; chats in the share sheet only if you turn them on), a launcher tile fixed to one chat with a name you type, one search across all chats (also offline, with filters for person, type and date), export of a chat (text, HTML, JSON, with an optional passphrase), an encrypted backup of settings, labels and notes (AES-256-GCM, PBKDF2 with 600,000 rounds), a widget of unread chats (numbers only unless you allow names, nothing while the app is locked), a quick settings tile for Saved messages, a diagnostics screen without contents, and personal statistics that stay on the phone. Not tried on a real phone yet.
 
+One-to-one voice and video calls are **not available yet**: signaling, call screen, incoming call over the lock screen, audio routes, call rows in the chat and the privacy choices are written and tried only with a made-up engine; the media library ([`scripts/calls/README.md`](scripts/calls/README.md)) has not been built, so the app shows no call button.
+
 The real login has not been tried on a real account yet: the screens are tried with a fake TDLib in the tests and with a demo mode in the debug build.
 
 ## Build
@@ -86,6 +88,8 @@ Fatti anche: blocco dell'app (PIN o password, impronta o volto), chat segrete, s
 Fatto anche: concentrazione e avvisi (pagina nelle impostazioni delle notifiche): ore di silenzio con chat VIP che passano sempre, silenzio durante gli eventi del calendario (permesso facoltativo, si legge solo il segno «occupato»), avvisi per le parole che tieni d'occhio anche nelle chat silenziate (le parole restano sigillate sul telefono), silenzio per una chat che scrive troppo (solo su questo telefono), un riassunto del mattino con i numeri dei non letti, suono e vibrazione propri per una persona (un canale Android ciascuna, al massimo 20), lettura di un messaggio a voce solo dopo il tuo sì dalla cuffia, e un modo di ricezione che segue la batteria (mai sopra il modo scelto). Vedi [`docs/notifiche.md`](docs/notifiche.md).
 
 Fatto anche: integrazioni e dati: condividere in MetroGram da altre app (scegli la chat e dici prima di sì; le chat nel foglio di condivisione solo se le accendi), una tile del launcher fissata a una chat con un nome scelto da te, una sola ricerca su tutte le chat (anche offline, con filtri per persona, tipo e data), esportazione di una chat (testo, HTML, JSON, con passphrase facoltativa), backup cifrato di impostazioni, etichette e note (AES-256-GCM, PBKDF2 a 600 000 giri), un widget con le chat non lette (solo numeri a meno che tu permetta i nomi, niente con l'app bloccata), un tile delle Impostazioni rapide per i Messaggi salvati, una schermata diagnostica senza contenuti e statistiche personali che restano sul telefono. Non ancora provato su un telefono vero.
+
+Le chiamate vocali e video 1 a 1 **non sono ancora disponibili**: segnalazione, schermata di chiamata, chiamata in arrivo sopra il blocco schermo, uscite audio, righe delle chiamate in chat e scelte di privacy sono scritte e provate solo con un motore finto; la libreria multimediale ([`scripts/calls/README.md`](scripts/calls/README.md)) non è stata compilata, quindi l'app non mostra il tasto di chiamata.
 
 L'accesso vero non è ancora stato provato con un account reale: le schermate si provano con un finto TDLib nei test e con una modalità dimostrativa nella build debug.
 

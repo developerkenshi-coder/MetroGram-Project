@@ -9,6 +9,7 @@ MetroGram is an unofficial Telegram client. It is free software (GPL-3.0); you c
 - **Only Telegram.** The app talks to the servers of Telegram (through TDLib, the official library) and to nothing else: no analytics, no crash reports, no advertising, no Firebase, no Google Play services, no server of the authors. No clear text traffic.
 - **A proxy, if you add one.** In Settings > Security > Proxy you can add an MTProto or SOCKS5 proxy. Then the traffic to Telegram goes through the proxy you chose, and its owner can see that you use Telegram.
 - What Telegram receives, stores and may show to others is decided by Telegram, not by this app: see the terms and the privacy policy of Telegram. MetroGram uses the Telegram API and is **not made or endorsed by Telegram**; using an unofficial client is allowed by Telegram under its API terms, but the account is yours and so is the responsibility.
+- **Calls** (not available yet) will go through Telegram: audio and video are end-to-end encrypted between the two phones. With a direct (peer-to-peer) connection the other person can learn your IP address; Settings > Privacy says who gets one.
 - Photos you send are redrawn without EXIF data (no location in them); the app says so before sending.
 - **Bot mini apps** open a web page of the bot owner, never of this app: only after a question, only public `https` addresses, in a separate process without any bridge to the data of the app, and with cache, cookies and storage cleared on close. The page sees what any web page sees (your IP address, what you type in it) and Telegram gives the bot the data that says who you are. Do not open mini apps of bots you do not trust.
 - **Translations** are made by Telegram's own translator (the text goes to Telegram, as the message already did), never for secret chats, and are not saved. GIF search goes through Telegram's search bot.
@@ -22,6 +23,9 @@ MetroGram is an unofficial Telegram client. It is free software (GPL-3.0); you c
 | `INTERNET` | Talk to Telegram. |
 | `ACCESS_NETWORK_STATE` | The "download on Wi-Fi only" choice. |
 | `RECORD_AUDIO` | Voice messages; asked only the first time you record. |
+| `CAMERA` | Video in calls; also asked before the camera app takes a picture or a round video, because Android requires it once an app declares it. Asked only at first use. |
+| `MODIFY_AUDIO_SETTINGS`, `BLUETOOTH` (Android 11 and older), `WAKE_LOCK` | Calls: choose earpiece, speaker or headset; turn the screen off at the ear. |
+| `USE_FULL_SCREEN_INTENT`, `MANAGE_OWN_CALLS`, `FOREGROUND_SERVICE_PHONE_CALL`, `FOREGROUND_SERVICE_MICROPHONE`, `FOREGROUND_SERVICE_CAMERA` | Calls: ring over the lock screen and keep the call going in the background, with a notification. |
 | `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` | Send your position, or share it live; asked only when you do, with a confirmation. |
 | `FOREGROUND_SERVICE_LOCATION` | Keep a live location going with the screen off: a notification that names no chat and has a stop button; it ends at its time, on log out and with the panic wipe. |
 | `READ_CONTACTS` | Only when you press "import the phone book" and say yes in the window that explains it: the names and numbers are read, kept in memory only while the page is open, and sent to Telegram only if you confirm the import. Never asked at start; the app works without it. |
@@ -35,7 +39,7 @@ MetroGram is an unofficial Telegram client. It is free software (GPL-3.0); you c
 | `REQUEST_INSTALL_PACKAGES` | Hand an .apk you tap in a chat to the installer of the phone. The app installs nothing by itself. |
 | `READ_CALENDAR` | Optional, asked only when you turn on "quiet during calendar events": the app reads only the times and the "busy" mark of an event under way, never its title, place or guests; nothing is kept or sent. The app works without it. |
 
-The camera needs no permission (the system camera app takes the picture); pictures and files come from the system pickers, so the app has no access to your storage. What you download with a tap is also copied into Downloads/Media MetroGram (Android 10 and later; the app can only add files there, and never for a chat that forbids saving or for voice messages).
+Pictures are taken by the system camera app; pictures and files come from the system pickers, so the app has no access to your storage. What you download with a tap is also copied into Downloads/Media MetroGram (Android 10 and later; the app can only add files there, and never for a chat that forbids saving or for voice messages).
 
 ## Where the data is
 
@@ -64,6 +68,7 @@ MetroGram è un client Telegram non ufficiale. È software libero (GPL-3.0): si 
 - **Solo Telegram.** L'app parla con i server di Telegram (con TDLib, la libreria ufficiale) e con nient'altro: nessuna analisi, nessun rapporto di errori, nessuna pubblicità, niente Firebase, niente Google Play services, nessun server degli autori. Nessun traffico in chiaro.
 - **Un proxy, se lo aggiungi.** In Impostazioni > Sicurezza > Proxy puoi aggiungere un proxy MTProto o SOCKS5. Da quel momento il traffico verso Telegram passa dal proxy che hai scelto, e il suo gestore vede che usi Telegram.
 - Cosa Telegram riceve, conserva e mostra agli altri lo decide Telegram, non questa app: valgono i termini e l'informativa di Telegram. MetroGram usa le API di Telegram e **non è fatta né approvata da Telegram**; un client non ufficiale è ammesso dai termini delle API, ma l'account è tuo e la responsabilità anche.
+- **Le chiamate** (non ancora disponibili) passeranno da Telegram: audio e video sono cifrati da un telefono all'altro. Con un collegamento diretto (peer-to-peer) l'altra persona può sapere il tuo indirizzo IP; in Impostazioni > Privacy scegli chi può averlo.
 - Le foto inviate sono ridisegnate senza dati EXIF (niente posizione); l'app lo dice prima di inviare.
 - **Le mini app dei bot** aprono una pagina web di chi gestisce il bot, mai di questa app: solo dopo una domanda, solo indirizzi `https` pubblici, in un processo a parte senza alcun ponte verso i dati dell'app, con cache, cookie e archivio cancellati alla chiusura. La pagina vede ciò che vede ogni pagina web (il tuo indirizzo IP, ciò che scrivi) e Telegram dà al bot i dati che dicono chi sei. Non aprire mini app di bot di cui non ti fidi.
 - **Le traduzioni** le fa il traduttore di Telegram (il testo va a Telegram, come già il messaggio), mai per le chat segrete, e non si salvano. La ricerca delle GIF passa dal bot di ricerca di Telegram.
@@ -77,6 +82,9 @@ MetroGram è un client Telegram non ufficiale. È software libero (GPL-3.0): si 
 | `INTERNET` | Parlare con Telegram. |
 | `ACCESS_NETWORK_STATE` | La scelta «scarica solo con il Wi-Fi». |
 | `RECORD_AUDIO` | I messaggi vocali; chiesto solo la prima volta che registri. |
+| `CAMERA` | Il video nelle chiamate; chiesto anche prima che l'app fotocamera scatti una foto o un video tondo, perché Android lo pretende quando un'app lo dichiara. Solo al primo uso. |
+| `MODIFY_AUDIO_SETTINGS`, `BLUETOOTH` (Android 11 e precedenti), `WAKE_LOCK` | Chiamate: scegliere auricolare, vivavoce o cuffie; spegnere lo schermo all'orecchio. |
+| `USE_FULL_SCREEN_INTENT`, `MANAGE_OWN_CALLS`, `FOREGROUND_SERVICE_PHONE_CALL`, `FOREGROUND_SERVICE_MICROPHONE`, `FOREGROUND_SERVICE_CAMERA` | Chiamate: squillare sopra il blocco schermo e tenere viva la chiamata in sottofondo, con una notifica. |
 | `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` | Inviare la posizione o condividerla dal vivo; chiesti solo quando lo fai, con conferma. |
 | `FOREGROUND_SERVICE_LOCATION` | Tenere viva la posizione dal vivo a schermo spento: una notifica che non nomina la chat e ha il tasto «ferma»; finisce all'ora stabilita, all'uscita e con la cancellazione di panico. |
 | `READ_CONTACTS` | Solo quando premi «importa la rubrica» e dici sì nella finestra che lo spiega: nomi e numeri si leggono, restano in memoria solo finché la pagina è aperta e vanno a Telegram solo se confermi l'importazione. Mai chiesto all'avvio; l'app funziona anche senza. |
@@ -90,7 +98,7 @@ MetroGram è un client Telegram non ufficiale. È software libero (GPL-3.0): si 
 | `REQUEST_INSTALL_PACKAGES` | Passare all'installer del telefono un .apk che tocchi in una chat. L'app non installa nulla da sola. |
 | `READ_CALENDAR` | Facoltativo, chiesto solo quando accendi «silenzio durante gli eventi del calendario»: l'app legge solo gli orari e il segno «occupato» di un evento in corso, mai titolo, luogo o invitati; niente viene tenuto né inviato. L'app funziona anche senza. |
 
-La fotocamera non chiede permessi (scatta l'app fotocamera di sistema); foto e file arrivano dai selettori di sistema, quindi l'app non ha accesso alla tua memoria. Ciò che scarichi con un tocco viene copiato anche in Download/Media MetroGram (Android 10 e successivi; l'app può solo aggiungere file lì, e mai per una chat che vieta di salvare né per i messaggi vocali).
+Le foto le scatta l'app fotocamera di sistema; foto e file arrivano dai selettori di sistema, quindi l'app non ha accesso alla tua memoria. Ciò che scarichi con un tocco viene copiato anche in Download/Media MetroGram (Android 10 e successivi; l'app può solo aggiungere file lì, e mai per una chat che vieta di salvare né per i messaggi vocali).
 
 ## Dove sono i dati
 

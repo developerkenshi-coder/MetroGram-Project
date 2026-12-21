@@ -43,7 +43,7 @@ Le tappe 1-3 sono state fatte nel launcher (pacchetto `com.metrowin.launcher.tel
 8. **[fatta] Estrazione in MetroGram**: vedi «Da dove viene il codice». La tappa 6 va pensata per l'APK a sé: notifiche proprie con `NotificationManager`, e i non letti passati al launcher come tile di terze parti invece di leggere il registro del launcher.
 9. **[da fare, nel launcher] Lato launcher**: tile stock «MetroGram» (mini app), pagina che spiega cos'è e a che serve, pulsanti «torna indietro» e «scarica»; scarica dal repository di MetroGram (rilascio di GitHub), verifica sha256 e firma attesa, installa con l'installatore di Android (conferma dell'utente), poi l'icona apre MetroGram.
 
-Fuori da questo giro: chiamate e videochiamate (TDLib non le include), bot a pagamento, storie, Premium.
+Fuori da questo giro: chiamate di gruppo, bot a pagamento, storie, Premium.
 
 ## Stato
 
@@ -189,3 +189,11 @@ Fuori da questo giro: chiamate e videochiamate (TDLib non le include), bot a pag
   - 47 Condividi con MetroGram (`TgShare`, `TgSharePage`): filtri `ACTION_SEND` e `ACTION_SEND_MULTIPLE` per testo, immagini, video, audio e file. Si prendono solo indirizzi `content://` di altre app (mai `file://`, mai quelli del provider dell'app stessa), al massimo 10 file e 4096 caratteri; il testo parte alla lettera, senza stile. Niente parte da solo: scelta della chat, poi «Inviare a …?». La pagina sta dietro il blocco dell'app. Direct Share (spento di serie, da 1 a 4 chat) mette le ultime chat tra le scorciatoie `share:<id>` (categoria `com.metrowin.metrogram.directshare`); i nomi vanno via con il blocco, con la scelta spenta e con l'uscita dall'account (`AppLock.namesHidden`). Il foglio di condivisione mostra il nome vero dell'app anche con la mimetizzazione.
   - 92 Widget e tile rapido: widget «chat non lette» (`TgWidgetProvider`): solo numeri di serie, i nomi (al massimo 5, con un tocco che apre quella chat) solo se li permetti; con l'app bloccata, o al primo avvio del processo con un codice, mostra solo «bloccato». I dati sono un file sigillato `widget.dat`, scritto dalla sessione aperta dopo 1 secondo di quiete, cancellato con l'uscita e con la cancellazione dei dati. Tile delle Impostazioni rapide «Messaggi salvati» (`SavedTileService`): titolo fisso, nessun contenuto, un tocco apre l'app sulla chat con se stessi (dietro il blocco). NON provati su un telefono vero: aggiunta del widget, ridisegno dopo il blocco, tile nel pannello.
   - Modalità demo (`TgDemo`): la ricerca per parola (`dinner`) dà tre righe finte; le statistiche si riempiono con i messaggi in arrivo della demo.
+
+## Chiamate 1 a 1 (in corso)
+
+- Segnalazione con TDLib (`call/CallController`): richiesta, squillo, scambio delle chiavi, quattro emoji di verifica, chiusura, voto, log. I media stanno dietro l'interfaccia `CallEngine`.
+- Sistema: servizio in primo piano, notifica a schermo intero, uscite audio, sensore di prossimità, blocco dell'app (il nome si nasconde).
+- Manca il motore vero (tgcalls + WebRTC): script in `scripts/calls`, mai eseguito. Senza motore l'app non mostra il tasto di chiamata.
+- Limiti: nel modo notifiche «solo quando è aperta» una chiamata non arriva ad app chiusa; niente picture-in-picture nella chiamata video.
+- Demo: scrivere `ring` o `ring video` in una chat privata fa arrivare una chiamata finta dopo 3 secondi.
