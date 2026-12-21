@@ -161,6 +161,7 @@ class CallActivity : MetroActivity() {
                     flip = controller::flipCamera, route = { CallService.current?.next() },
                     rate = controller::rate, close = { controller.dismiss(); finish() },
                     routes = { CallService.current?.routes().orEmpty() }, pick = { CallService.current?.pick(it) },
+                    retry = { Calls.keepTrying(call.userId, call.video); controller.dismiss(); finish() },
                     show = controller::show, hideIp = controller::hideIp,
                     screen = { screenPermission.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent()) },
                     note = { text -> Calls.session?.let { CallExtras.note(it, call.userId, text) } },
@@ -170,7 +171,8 @@ class CallActivity : MetroActivity() {
                         Calls.session?.let { s -> Calls.run { CallExtras.message(s, to, text) } }
                     },
                 ),
-                captions = captions, small = small,
+                captions = captions, small = small, simple = remember { CallPrefs.load(context).simple },
+                tools = { close -> Calls.session?.let { CallToolsPanel(it, call, close) } },
             )
         }
     }

@@ -113,4 +113,9 @@ T_JAVA=$J/org/webrtc/audio/WebRtcAudioTrack.java
 perl -pi -e 's/^(\s*)(int bytesWritten = audioTrack\.write\(byteBuffer, sizeInBytes, AudioTrack\.WRITE_BLOCKING\);)/$1org.telegram.messenger.voip.PlaybackTap.samples(byteBuffer, sizeInBytes, audioTrack.getSampleRate(), audioTrack.getChannelCount());\n$1$2/' "$T_JAVA"
 grep -q PlaybackTap "$T_JAVA" || { echo "WebRtcAudioTrack changed: the captions tap did not apply" >&2; exit 1; }
 
+# The same for the microphone, before WebRTC blanks a muted one: who talks, and "you are muted".
+T_JAVA=$J/org/webrtc/audio/WebRtcAudioRecord.java
+perl -pi -e 's/^(\s*)(if \(microphoneMute\) \{)/$1org.telegram.messenger.voip.PlaybackTap.recorded(byteBuffer, bytesRead);\n$1$2/' "$T_JAVA"
+grep -q PlaybackTap "$T_JAVA" || { echo "WebRtcAudioRecord changed: the microphone tap did not apply" >&2; exit 1; }
+
 echo "calls library installed:"; ls -l "$ROOT"/app/src/main/jniLibs/*/libmetrocalls.so

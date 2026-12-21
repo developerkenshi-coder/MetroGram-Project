@@ -55,7 +55,7 @@ public final class VideoCapturerDevice {
         source = ptr;
         helper = SurfaceTextureHelper.create("call-camera", eglContext);
         CapturerObserver observer = nativeGetJavaVideoCapturerObserver(ptr);
-        capturer.initialize(helper, context, observer);
+        capturer.initialize(helper, context, "screen".equals(deviceId) ? observer : FrameEffects.wrap(observer));
     }
 
     /** tgcalls::VideoState: 0 inactive, 1 paused, 2 active. */

@@ -1,5 +1,12 @@
 package com.metrowin.metrogram.call
 
+import org.telegram.messenger.voip.PlaybackTap
+import android.os.Vibrator
+import android.os.VibrationEffect
+import android.hardware.SensorManager
+import android.hardware.SensorEventListener
+import android.hardware.SensorEvent
+import android.hardware.Sensor
 import android.Manifest
 import com.metrowin.metrogram.notify.CalmRules
 import androidx.core.net.toUri
@@ -41,6 +48,7 @@ object CallNotice {
     private const val RINGING = "call_ringing"
     private const val RUNNING = "call_running"
     private const val QUIET = "call_quiet"
+    private const val EMERGENCY = "call_emergency"
 
     /** The person silenced this ring with a volume key. */
     @Volatile
@@ -80,6 +88,15 @@ object CallNotice {
         if (nm.getNotificationChannel(QUIET) == null) nm.createNotificationChannel(
             NotificationChannel(QUIET, context.getString(R.string.tg_call_channel_quiet), NotificationManager.IMPORTANCE_LOW).apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC },
         )
+        // Rings on the alarm volume, so a silent phone still rings for the people chosen for emergencies.
+        if (nm.getNotificationChannel(EMERGENCY) == null) nm.createNotificationChannel(
+            NotificationChannel(EMERGENCY, context.getString(R.string.tg_call_channel_emergency), NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 800, 400, 800)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            },
+        )
         if (nm.getNotificationChannel(RUNNING) == null) nm.createNotificationChannel(
             NotificationChannel(RUNNING, context.getString(R.string.tg_call_channel_run), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
         )
@@ -97,7 +114,7 @@ object CallNotice {
         val ringing = call.phase == CallPhase.Incoming
         val loud = ringing && !silenced && !CallExtras.quiet(context, Calls.session, call.userId)
         val who = name(context, call)
-        val b = Notification.Builder(context, if (!ringing) RUNNING else if (!loud) QUIET else personal(nm, context, call.userId) ?: RINGING).setSmallIcon(R.drawable.ic_notify).setCategory(Notification.CATEGORY_CALL)
+        val b = Notification.Builder(context, if (!ringing) RUNNING else if (!loud) QUIET else if (CallExtras.emergency(call.userId)) EMERGENCY else personal(nm, context, call.userId) ?: RINGING).setSmallIcon(R.drawable.ic_notify).setCategory(Notification.CATEGORY_CALL)
             .setOngoing(true).setContentIntent(screen(context, 2, null)).setVisibility(Notification.VISIBILITY_PUBLIC)
         if (ringing) b.setFullScreenIntent(screen(context, 3, null), true)
         val text = context.getString(
@@ -141,6 +158,7 @@ class CallService : Service() {
     /** The buttons of a headset and of a car: answer while it rings, end the call afterwards. */
     private var media: MediaSession? = null
     private var projecting = false
+    private var turn: SensorEventListener? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -158,6 +176,10 @@ class CallService : Service() {
         }
         front(CallNotice.build(this, first), phoneOnly = first.phase == CallPhase.Incoming)
         val audio = CallAudio(this).also { current = it }
+        audio.lostHeadphones = { scope.launch { if (controller.state.value?.micMuted == false) controller.toggleMic() } }
+        watchFaceDown(controller)
+        PlaybackTap.gain = (Calls.session?.store?.local?.data?.value?.calls?.get(first.userId)?.gain ?: 100) / 100f
+        var timed = false
         val cm = getSystemService(ConnectivityManager::class.java)
         networkCallback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) { scope.launch { controller.networkChanged() } }
@@ -194,6 +216,14 @@ class CallService : Service() {
                     captioning = true
                     CallCaptions.start(this@CallService)
                 }
+                val minutes = CallPrefs.load(this@CallService).timer
+                if (call.phase == CallPhase.Active && !timed && minutes > 0) {
+                    timed = true
+                    scope.launch {
+                        delay(minutes * 60_000L)
+                        getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createWaveform(longArrayOf(0, 200, 150, 200), -1))
+                    }
+                }
                 val talking = call.phase != CallPhase.Incoming && call.phase != CallPhase.Requesting || call.outgoing
                 if (talking) audio.start(call.video)
                 audio.tone(
@@ -211,6 +241,22 @@ class CallService : Service() {
                 }
             }
         }
+    }
+
+    /** While it rings, turning the phone on its face stops the ringing. A phone that lies face down already is left ringing. */
+    private fun watchFaceDown(controller: CallController) {
+        val sensors = getSystemService(SensorManager::class.java)
+        val gravity = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+        var wasUp = false
+        turn = object : SensorEventListener {
+            override fun onSensorChanged(e: SensorEvent) {
+                if (controller.state.value?.phase != CallPhase.Incoming) { sensors.unregisterListener(this); return }
+                if (e.values[2] > -3) wasUp = true
+                else if (wasUp && e.values[2] < -8.5 && !CallNotice.silenced) silence()
+            }
+
+            override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {}
+        }.also { sensors.registerListener(it, gravity, SensorManager.SENSOR_DELAY_NORMAL) }
     }
 
     private fun finishUp(audio: CallAudio, call: CallUi?) {
@@ -243,6 +289,7 @@ class CallService : Service() {
         self = null
         battery?.let { runCatching { unregisterReceiver(it) } }
         media?.release()
+        turn?.let { getSystemService(SensorManager::class.java).unregisterListener(it) }
         current?.stop()
         current = null
         networkCallback?.let { runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } }

@@ -39,6 +39,8 @@ class CallAudio(private val context: Context) {
     private var focus: AudioFocusRequest? = null
     private var proximity: PowerManager.WakeLock? = null
     private var active = false
+    /** The headphones or the Bluetooth of the call went away: the voice would come out of the phone for all to hear. */
+    var lostHeadphones: () -> Unit = {}
 
     private val devices = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = refresh(changed = true)
@@ -104,6 +106,8 @@ class CallAudio(private val context: Context) {
         val before = available
         available = outputs().mapNotNull { routeOf(it.type) }.toSet().let { if (AudioRoute.Wired in it) it - AudioRoute.Earpiece else it }
         if (changed && (available != before || chosen == null)) chosen = null
+        val headsets = setOf(AudioRoute.Wired, AudioRoute.Bluetooth)
+        if (before.any { it in headsets } && available.none { it in headsets }) lostHeadphones()
         apply(chosen?.takeIf { it in available } ?: preferredRoute(available, video))
     }
 

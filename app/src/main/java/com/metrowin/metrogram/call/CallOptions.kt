@@ -17,6 +17,10 @@ data class CallOptions(
     val quietReply: Boolean = false,
     /** Live captions of what the other side says, made on the phone (Android 13 and later). */
     val captions: Boolean = false,
+    /** A buzz after this many minutes of talk (0: never). */
+    val timer: Int = 0,
+    /** Big buttons and little else, for who finds the page of a call crowded. */
+    val simple: Boolean = false,
 )
 
 object CallPrefs {
@@ -26,12 +30,14 @@ object CallPrefs {
         CallOptions(
             it.getInt("saving", 0), it.getBoolean("shield", true), it.getBoolean("preview", false),
             it.getBoolean("quiet", true), it.getBoolean("reply", false), it.getBoolean("captions", false),
+            it.getInt("timer", 0), it.getBoolean("simple", false),
         )
     }
 
     fun save(context: Context, o: CallOptions) = prefs(context).edit {
         putInt("saving", o.dataSaving); putBoolean("shield", o.shieldStrangers); putBoolean("preview", o.previewFirst)
         putBoolean("quiet", o.quietCalls); putBoolean("reply", o.quietReply); putBoolean("captions", o.captions)
+        putInt("timer", o.timer); putBoolean("simple", o.simple)
     }
 
     /** What the last call ran on, for the diagnostics: never who was called. */

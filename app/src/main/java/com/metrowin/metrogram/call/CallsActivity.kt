@@ -1,5 +1,10 @@
 package com.metrowin.metrogram.call
 
+import java.time.ZoneId
+import java.time.LocalDate
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.collectAsState
 import android.content.Context
 import android.content.Intent
 import android.text.format.DateUtils
@@ -75,17 +80,47 @@ private suspend fun history(s: TgSession, onlyMissed: Boolean): List<Row1> {
 
 @Composable
 private fun CallsPage(s: TgSession) {
-    var page by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    var page by remember { mutableIntStateOf(if (CallPrefs.load(context).simple) 1 else 0) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         MetroText(stringResource(R.string.tg_call_page), size = 40.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(R.string.tg_call_page_history, R.string.tg_call_page_options).forEachIndexed { i, label ->
+            listOf(R.string.tg_call_page_history, R.string.tg_call_page_big, R.string.tg_call_page_options).forEachIndexed { i, label ->
                 MetroButton(stringResource(label), Modifier.weight(1f).testTag("calls:tab:$i"), if (page == i) ButtonRole.Primary else ButtonRole.Normal) { page = i }
             }
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (page == 0) History(s) else Options()
+            when (page) { 0 -> History(s); 1 -> Big(s); else -> Options() }
         }
+    }
+}
+
+/** This month's calls, read page by page from the chats (four pages at most). */
+private suspend fun month(s: TgSession): Pair<CallMonth, List<String>> {
+    val since = LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+    val all = mutableListOf<TdApi.Message>()
+    var offset = ""
+    for (page in 0 until 4) {
+        val found = s.store.callTd(TdApi.SearchCallMessages(offset, 100, false)) as? TdApi.FoundMessages ?: break
+        all += found.messages.orEmpty().filterNotNull()
+        offset = found.nextOffset.orEmpty()
+        if (offset.isEmpty() || all.lastOrNull()?.date?.let { it < since } != false) break
+    }
+    val m = monthOf(all, since)
+    return m to m.top.map { (s.store.callTd(TdApi.GetUser(it)) as? TdApi.User)?.firstName.orEmpty() }.filter { it.isNotBlank() }
+}
+
+/** The chosen people (the grid of favorites of the app), as buttons nobody can miss. */
+@Composable
+private fun Big(s: TgSession) {
+    val context = LocalContext.current
+    val data by s.store.local.data.collectAsState()
+    val people by produceState(emptyList<Pair<Long, String>>(), data.favoritePeople) {
+        value = data.favoritePeople.map { id -> id to ((s.store.callTd(TdApi.GetUser(id)) as? TdApi.User)?.firstName.orEmpty()) }
+    }
+    if (data.favoritePeople.isEmpty()) PageNote(stringResource(R.string.tg_call_big_none), Modifier.testTag("calls:big:none"))
+    people.forEach { (id, name) ->
+        MetroButton(name, Modifier.fillMaxWidth().height(96.dp).testTag("calls:big"), ButtonRole.Primary) { Calls.place(context, id, false) }
     }
 }
 
@@ -97,6 +132,10 @@ private fun History(s: TgSession) {
     var rows by remember { mutableStateOf<List<Row1>?>(null) }
     var deleting by remember { mutableStateOf<Row1?>(null) }
     LaunchedEffect(onlyMissed, version) { rows = history(s, onlyMissed) }
+    val month by produceState<Pair<CallMonth, List<String>>?>(null, version) { value = month(s) }
+    month?.takeIf { it.first.count > 0 }?.let { (m, names) -> PageNote(stringResource(R.string.tg_call_month, m.count, talkTime(m.seconds), names.joinToString(", ")), Modifier.testTag("calls:month")) }
+    val trying by Calls.retryingFor.collectAsState()
+    if (trying != 0L) MetroButton(stringResource(R.string.tg_call_retry_stop), Modifier.fillMaxWidth().testTag("calls:retry:stop"), ButtonRole.Primary) { Calls.stopTrying() }
     Toggle(stringResource(R.string.tg_call_only_missed), onlyMissed, "calls:missed", Modifier.fillMaxWidth()) { onlyMissed = !onlyMissed }
     if (rows?.isEmpty() == true) PageNote(stringResource(R.string.tg_call_none), Modifier.testTag("calls:none"))
     rows.orEmpty().forEach { r ->
@@ -144,6 +183,14 @@ private fun Options() {
     if (CallCaptions.supported(context)) {
         Toggle(stringResource(R.string.tg_call_opt_captions), o.captions, "calls:captions", Modifier.fillMaxWidth()) { set(o.copy(captions = !o.captions)) }
     } else PageNote(stringResource(R.string.tg_call_captions_no))
+
+    PageNote(stringResource(R.string.tg_call_timer))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(0, 5, 15, 30).forEach { n ->
+            MetroButton(if (n == 0) stringResource(R.string.tg_call_saving_never) else "$n", Modifier.weight(1f).testTag("calls:timer:$n"), if (o.timer == n) ButtonRole.Primary else ButtonRole.Normal) { set(o.copy(timer = n)) }
+        }
+    }
+    Toggle(stringResource(R.string.tg_call_opt_simple), o.simple, "calls:simple", Modifier.fillMaxWidth()) { set(o.copy(simple = !o.simple)) }
 
     MetroText(stringResource(R.string.tg_call_diagnostics), size = 24.sp, modifier = Modifier.padding(top = 12.dp))
     val engine = Calls.engine()

@@ -1,5 +1,9 @@
 package com.metrowin.metrogram.call
 
+import org.telegram.messenger.voip.PlaybackTap
+import org.telegram.messenger.voip.FrameEffects
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
@@ -70,6 +74,10 @@ object Calls {
                 info = { id, outgoing -> CallExtras.info(s, id, outgoing) },
                 ended = { call ->
                     CallPrefs.report(app, "${call.link.ifEmpty { "-" }}: ${call.end}")
+                    // A talk took place: the "we have not talked" reminder starts again from today.
+                    if (call.since > 0) CallExtras.nudge(app, s, call.userId, call.person?.name.orEmpty())
+                    PlaybackTap.reset()
+                    FrameEffects.reset()
                     if (!call.outgoing && call.end == CallEnd.Missed) CallExtras.missed(app, call.userId, call.person?.name.orEmpty(), call.video)
                 },
             ),
@@ -100,6 +108,34 @@ object Calls {
                     .onFailure { CallNotice.show(app, c.state.value ?: return@collect) }
             }
         }
+    }
+
+    private var retrying: Job? = null
+    /** Who is being called again until free (0: nobody). */
+    val retryingFor = MutableStateFlow(0L)
+
+    /** Calls [userId] again every minute while the answer is "busy", five times at most. */
+    fun keepTrying(userId: Long, video: Boolean) {
+        stopTrying()
+        retryingFor.value = userId
+        retrying = scope.launch {
+            repeat(5) {
+                delay(60_000)
+                val c = controller ?: return@repeat
+                if (c.busy) return@repeat
+                c.dismiss()
+                c.start(userId, video)
+                val last = c.state.first { it == null || it.phase == CallPhase.Ended }
+                if (last?.end != CallEnd.Busy) return@launch stopTrying()
+            }
+            stopTrying()
+        }
+    }
+
+    fun stopTrying() {
+        retryingFor.value = 0
+        retrying?.cancel()
+        retrying = null
     }
 
     /** Work for a screen of the calls that must outlive it. */

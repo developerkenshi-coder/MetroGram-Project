@@ -30,6 +30,9 @@ data class TgPersonal(val sound: String = "", val vib: Int = 0, val name: String
     val plain get() = sound.isEmpty() && vib == 0
 }
 
+/** What this phone keeps about calling one person: things to say, how often to be reminded of them, whether their calls always ring, how loud they are played. */
+data class TgContactCall(val todos: List<String> = emptyList(), val nudgeDays: Int = 0, val emergency: Boolean = false, val gain: Int = 100)
+
 /** The birthday of a contact, as the contact set it: [year] is 0 when it is not given; [name] is the name to say in the reminder. */
 data class TgBirthday(val day: Int, val month: Int, val year: Int, val name: String)
 
@@ -69,6 +72,7 @@ data class TgLocalData(
     val personal: Map<Long, TgPersonal> = emptyMap(),
     /** For a person, a question only the real one can answer, shown while they call: against a copied voice. */
     val secrets: Map<Long, String> = emptyMap(),
+    val calls: Map<Long, TgContactCall> = emptyMap(),
     /** Ghost mode: the incoming messages seen in each chat while nobody was told, so that the number on the list keeps going down (Telegram keeps its own count). */
     val ghostSeen: Map<Long, Set<Long>> = emptyMap(),
 ) {
@@ -95,6 +99,7 @@ data class TgLocalData(
         put("vips", JSONArray(vips.toList()))
         put("keywords", JSONArray(keywords))
         put("personal", JSONObject().also { o -> personal.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(v.sound, v.vib, v.name))) } })
+        put("calls", JSONObject().also { o -> calls.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(JSONArray(v.todos), v.nudgeDays, v.emergency, v.gain))) } })
         put("secrets", JSONObject().also { o -> secrets.forEach { (k, v) -> o.put(k.toString(), v) } })
         put("ghostSeen", JSONObject().also { o -> ghostSeen.forEach { (k, v) -> o.put(k.toString(), JSONArray(v.toList())) } })
     }.toString()
@@ -127,6 +132,7 @@ data class TgLocalData(
                 vips = j.optJSONArray("vips")?.longs()?.toSet().orEmpty(),
                 keywords = j.optJSONArray("keywords")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
                 personal = j.each("personal") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgPersonal(a.getString(0), a.getInt(1), a.getString(2)) } }.toMap(),
+                calls = j.each("calls") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgContactCall(a.getJSONArray(0).let { t -> (0 until t.length()).map { t.getString(it) } }, a.getInt(1), a.getBoolean(2), a.getInt(3)) } }.toMap(),
                 secrets = j.each("secrets") { k, v -> k.toLong() to v.toString() }.toMap(),
                 ghostSeen = j.each("ghostSeen") { k, v -> k.toLong() to (v as JSONArray).longs().toSet() }.toMap(),
             )
@@ -170,6 +176,15 @@ class TgLocal(private val file: File? = null, crypt: Crypt? = null) {
     fun setNote(id: Long, text: String) = update { d -> val t = text.trim().take(MAX_NOTE); d.copy(notes = if (t.isEmpty()) d.notes - id else d.notes + (id to t)) }
 
     fun setSecret(id: Long, text: String) = update { d -> val t = text.trim().take(200); d.copy(secrets = if (t.isEmpty()) d.secrets - id else d.secrets + (id to t)) }
+
+    fun editCall(id: Long, f: (TgContactCall) -> TgContactCall) = update { d ->
+        val next = f(d.calls[id] ?: TgContactCall())
+        d.copy(calls = if (next == TgContactCall()) d.calls - id else d.calls + (id to next))
+    }
+
+    fun addTodo(id: Long, line: String) = editCall(id) { c -> val t = line.trim().take(200); if (t.isEmpty() || t in c.todos) c else c.copy(todos = (c.todos + t).takeLast(30)) }
+
+    fun removeTodo(id: Long, line: String) = editCall(id) { it.copy(todos = it.todos - line) }
 
     // ---- labels
 

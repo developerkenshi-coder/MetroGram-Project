@@ -78,6 +78,8 @@ class CallActions(
     val rate: (Int, List<TdApi.CallProblem>, String) -> Unit, val close: () -> Unit,
     val routes: () -> List<AudioRoute> = { emptyList() }, val pick: (AudioRoute) -> Unit = {},
     val show: () -> Unit = {}, val hideIp: () -> Unit = {}, val screen: () -> Unit = {}, val note: (String) -> Unit = {}, val message: (String) -> Unit = {},
+    /** Offered when the other side was busy. */
+    val retry: () -> Unit = {},
 )
 
 private fun routeName(route: AudioRoute) = when (route) {
@@ -144,7 +146,12 @@ private fun RoundButton(mark: Mark, label: String, tag: String, on: Boolean? = n
  * picture of the person are shown then. [now] is the clock of [CallController]; [captions] is what the other side is saying, when captions are on.
  */
 @Composable
-fun CallScreen(call: CallUi, hidden: Boolean, route: AudioRoute, now: () -> Long, views: Pair<View, View>?, actions: CallActions, captions: String = "", small: Boolean = false) {
+fun CallScreen(call: CallUi, hidden: Boolean, route: AudioRoute, now: () -> Long, views: Pair<View, View>?, actions: CallActions, captions: String = "", small: Boolean = false,
+    /** Big buttons and nothing else. */
+    simple: Boolean = false,
+    /** The things to do in a running call, opened by its own button; null where there is no account behind (tests). */
+    tools: (@Composable (close: () -> Unit) -> Unit)? = null,
+) {
     var time by remember { mutableLongStateOf(now()) }
     LaunchedEffect(call.phase) { while (call.phase == CallPhase.Active) { time = now(); delay(500) } }
     val name = if (hidden) stringResource(R.string.tg_call_hidden) else call.person?.name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.tg_call_someone)
@@ -155,6 +162,7 @@ fun CallScreen(call: CallUi, hidden: Boolean, route: AudioRoute, now: () -> Long
     var drag by remember { mutableStateOf(Offset.Zero) }
     var outputs by remember { mutableStateOf(false) }
     var writing by remember { mutableStateOf<Boolean?>(null) }
+    var more by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(LocalMetroColors.current.background)) {
         val showRemote = views != null && call.remoteVideo && live
         val showLocal = views != null && call.camera && live
@@ -175,6 +183,7 @@ fun CallScreen(call: CallUi, hidden: Boolean, route: AudioRoute, now: () -> Long
                     modifier = Modifier.testTag("call:status").semantics { if (call.phase != CallPhase.Active) liveRegion = LiveRegionMode.Polite },
                 )
                 if (call.bars >= 0 && call.phase == CallPhase.Active) Signal(call.bars)
+                if (live && tools != null) TalkNotice(call)
                 if (call.phase == CallPhase.Active) {
                     if (call.remoteMuted) Notice(stringResource(R.string.tg_call_they_muted, name), "call:muted")
                     if (call.video && !call.remoteVideo) Notice(stringResource(R.string.tg_call_they_nocam, name), "call:nocam")
@@ -186,6 +195,7 @@ fun CallScreen(call: CallUi, hidden: Boolean, route: AudioRoute, now: () -> Long
                 }
             }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                if (!live && call.outgoing && call.end == CallEnd.Busy) MetroButton(stringResource(R.string.tg_call_retry), Modifier.testTag("call:retry"), ButtonRole.Primary, onClick = actions.retry)
                 if (!live && call.rate) Rating(actions)
                 else if (full && live && !hidden) {
                     if (!showRemote) TgAvatar(name, 140.dp, face = call.person?.face)
@@ -211,6 +221,14 @@ fun CallScreen(call: CallUi, hidden: Boolean, route: AudioRoute, now: () -> Long
             if (showLocal && !call.sharing) MetroButton(stringResource(R.string.tg_call_show_me), Modifier.testTag("call:show"), ButtonRole.Primary, onClick = actions.show)
             Box(Modifier.height(16.dp))
             if (!full) Unit
+            else if (more && live && tools != null) Column(Modifier.weight(3f, fill = false).verticalScroll(rememberScrollState())) { tools { more = false } }
+            else if (simple && live) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                @Composable fun Big(text: Int, tag: String, role: ButtonRole = ButtonRole.Normal, act: () -> Unit) =
+                    MetroButton(stringResource(text), Modifier.fillMaxWidth().height(88.dp).testTag(tag), role, onClick = act)
+                if (call.phase == CallPhase.Incoming) Big(R.string.tg_call_answer, "call:answer", ButtonRole.Primary, actions.answer)
+                else Big(if (route == AudioRoute.Speaker) R.string.tg_call_earpiece else R.string.tg_call_speaker, "call:route", act = actions.route)
+                Big(if (call.phase == CallPhase.Incoming) R.string.tg_call_decline else R.string.tg_call_hang_up, "call:hangup", ButtonRole.Danger, actions.hangUp)
+            }
             else if (outputs && live) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 actions.routes().forEach { r ->
                     MetroButton(stringResource(routeName(r)), Modifier.fillMaxWidth().testTag("call:output:${r.name}"), if (r == route) ButtonRole.Primary else ButtonRole.Normal) { actions.pick(r); outputs = false }
@@ -234,6 +252,7 @@ fun CallScreen(call: CallUi, hidden: Boolean, route: AudioRoute, now: () -> Long
                 else -> {
                     Buttons {
                         RoundButton(Mark.Text, stringResource(R.string.tg_call_note), "call:note") { writing = true }
+                        if (tools != null) RoundButton(Mark.Add, stringResource(R.string.tg_call_tools), "call:tools") { more = true }
                         if (call.camera && !call.screen) RoundButton(Mark.Flip, stringResource(R.string.tg_call_flip), "call:flip", onClick = actions.flip)
                         if (call.phase == CallPhase.Active) RoundButton(Mark.Screen, stringResource(R.string.tg_call_screen), "call:screen", on = call.screen, onClick = if (call.screen) actions.camera else actions.screen)
                     }

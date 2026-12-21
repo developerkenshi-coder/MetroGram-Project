@@ -2,6 +2,10 @@ package com.metrowin.metrogram.telegram
 
 import android.content.Context
 import android.view.View
+import org.telegram.messenger.voip.PlaybackTap
+import com.metrowin.metrogram.call.zoneOfPhone
+import com.metrowin.metrogram.call.monthOf
+import com.metrowin.metrogram.call.CallMonth
 import androidx.compose.ui.test.onAllNodesWithTag
 import com.metrowin.metrogram.call.CallOptions
 import com.metrowin.metrogram.call.CallInfo
@@ -222,5 +226,46 @@ class CallTest {
         compose.onAllNodesWithTag("call:quick")[0].performClick()
         compose.waitForIdle()
         assertEquals(1, written.size)
+    }
+
+    @Test
+    fun whatIsKeptAboutAPersonSurvivesAndTheMonthAddsUp() {
+        val local = TgLocal()
+        local.addTodo(7, " the keys ")
+        local.addTodo(7, "the keys")
+        local.editCall(7) { it.copy(emergency = true, gain = 200) }
+        val back = TgLocalData.fromJson(local.data.value.toJson())
+        assertEquals(TgContactCall(listOf("the keys"), 0, true, 200), back.calls[7L])
+        local.removeTodo(7, "the keys")
+        local.editCall(7) { TgContactCall() }
+        assertTrue(local.data.value.calls.isEmpty())
+
+        fun talk(chat: Long, at: Int, seconds: Int) = TdApi.Message().apply { chatId = chat; date = at; content = TdApi.MessageCall(0, false, TdApi.CallDiscardReasonHungUp(), seconds) }
+        val month = monthOf(listOf(talk(1, 100, 60), talk(2, 100, 90), talk(1, 101, 60), talk(2, 5, 999)), since = 50)
+        assertEquals(CallMonth(3, 210, listOf(1L, 2L)), month)
+    }
+
+    @Test
+    fun theHourOfACountryIsSaidOnlyWhenItHasOne() {
+        assertEquals("Europe/Rome", zoneOfPhone("39 333 1234567")?.id)
+        assertEquals("Europe/Paris", zoneOfPhone("+33 6 12 34 56 78")?.id)
+        assertNull(zoneOfPhone("1 202 555 0100"))
+        assertNull(zoneOfPhone(""))
+    }
+
+    @Test
+    fun aVoiceIsHeardAndMadeLouder() {
+        val buffer = java.nio.ByteBuffer.allocateDirect(320).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        repeat(160) { buffer.putShort(it * 2, 20_000) }
+        PlaybackTap.reset()
+        PlaybackTap.muted = true
+        PlaybackTap.recorded(buffer, 320)
+        assertEquals(0, PlaybackTap.mine)
+        assertTrue(PlaybackTap.heard > 0)
+        PlaybackTap.gain = 2f
+        PlaybackTap.samples(buffer, 320, 16_000, 1)
+        assertEquals(1, PlaybackTap.theirs)
+        assertEquals(Short.MAX_VALUE, buffer.getShort(0))
+        PlaybackTap.reset()
     }
 }

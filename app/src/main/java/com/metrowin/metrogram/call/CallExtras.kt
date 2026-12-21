@@ -37,20 +37,42 @@ object CallExtras {
         return CallInfo(u.isContact, risk, secret, reason)
     }
 
+    private const val NUDGE = -1L
+
+    /** "I promised": a line among the things of this person, and a reminder tomorrow. */
+    fun promise(context: Context, s: TgSession, userId: Long, text: String) {
+        val line = context.getString(R.string.tg_call_promised, text.trim())
+        s.store.local.addTodo(userId, line)
+        // Each promise has a place of its own, or it would take the one of the last.
+        schedule(context, s, userId, -System.currentTimeMillis(), 86_400, line)
+    }
+
+    /** The reminder that there has been no call with [userId] for a while: set again at every talk. */
+    fun nudge(context: Context, s: TgSession, userId: Long, name: String) {
+        val days = s.store.local.data.value.calls[userId]?.nudgeDays ?: 0
+        if (days > 0) schedule(context, s, userId, NUDGE, days * 86_400L, context.getString(R.string.tg_call_nudge_title, name))
+    }
+
+    private fun schedule(context: Context, s: TgSession, userId: Long, place: Long, seconds: Long, title: String) {
+        TgReminders.schedule(context, s.store.local.readLater(userId, place, System.currentTimeMillis() / 1000 + seconds, title))
+    }
+
+    fun emergency(userId: Long) = Calls.session?.store?.local?.data?.value?.calls?.get(userId)?.emergency == true
+
     /** True when this call must not ring: the hours of focus or a busy calendar, unless the person is a VIP. */
     fun quiet(context: Context, s: TgSession?, userId: Long): Boolean {
-        if (s == null || !CallPrefs.load(context).quietCalls) return false
+        if (s == null || !CallPrefs.load(context).quietCalls || emergency(userId)) return false
         val calm = CalmPrefs.load(context)
         val busy = calm.calendar && CalendarBusy.busy(context, System.currentTimeMillis())
         return CalmRules.hush(calm, userId in s.store.local.data.value.vips, LocalDateTime.now(), busy)
     }
 
     /** Sends [text] to the person as an ordinary message: only ever what the person of this phone asked to send. */
-    suspend fun message(s: TgSession, userId: Long, text: String) {
+    suspend fun message(s: TgSession, userId: Long, text: String) = send(s, userId, TdApi.InputMessageText(TdApi.FormattedText(text, emptyArray()), null, false))
+
+    suspend fun send(s: TgSession, userId: Long, content: TdApi.InputMessageContent) {
         val chat = s.store.callTd(TdApi.CreatePrivateChat(userId, false)) as? TdApi.Chat ?: return
-        s.store.callTd(
-            TdApi.SendMessage(chat.id, null, null, null, null, TdApi.InputMessageText(TdApi.FormattedText(text, emptyArray()), null, false)),
-        )
+        s.store.callTd(TdApi.SendMessage(chat.id, null, null, null, null, content))
     }
 
     /** Adds a line to the private note of the person, which stays on this phone. */
