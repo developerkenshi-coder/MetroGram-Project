@@ -1,0 +1,216 @@
+package com.metrowin.metrogram.call
+
+import android.view.View
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.metrowin.metrogram.R
+import com.metrowin.metrogram.telegram.TgAvatar
+import com.metrowin.metrogram.ui.ButtonRole
+import com.metrowin.metrogram.ui.Danger
+import com.metrowin.metrogram.ui.LocalAccent
+import com.metrowin.metrogram.ui.LocalMetroColors
+import com.metrowin.metrogram.ui.Mark
+import com.metrowin.metrogram.ui.MarkIcon
+import com.metrowin.metrogram.ui.MetroButton
+import com.metrowin.metrogram.ui.MetroText
+import com.metrowin.metrogram.ui.MetroTextField
+import com.metrowin.metrogram.ui.metroPress
+import com.metrowin.metrogram.ui.onAccent
+import kotlinx.coroutines.delay
+import org.drinkless.tdlib.TdApi
+
+/** What the buttons of the call screen do. */
+class CallActions(
+    val answer: () -> Unit, val hangUp: () -> Unit, val mic: () -> Unit, val camera: () -> Unit, val flip: () -> Unit, val route: () -> Unit,
+    val rate: (Int, List<TdApi.CallProblem>, String) -> Unit, val close: () -> Unit,
+)
+
+/** The clock of a talk: m:ss, or h:mm:ss past one hour. */
+fun talkTime(seconds: Long): String {
+    val s = seconds.coerceAtLeast(0)
+    return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
+}
+
+@Composable
+private fun statusText(call: CallUi, now: Long): String = when (call.phase) {
+    CallPhase.Requesting -> stringResource(R.string.tg_call_requesting)
+    CallPhase.Waiting -> stringResource(R.string.tg_call_waiting)
+    CallPhase.Ringing -> stringResource(R.string.tg_call_ringing)
+    CallPhase.Incoming -> stringResource(if (call.video) R.string.tg_call_incoming_video else R.string.tg_call_incoming)
+    CallPhase.Connecting -> stringResource(R.string.tg_call_connecting)
+    CallPhase.Active -> talkTime((now - call.since) / 1000)
+    CallPhase.Reconnecting -> stringResource(R.string.tg_call_reconnecting)
+    CallPhase.Ending -> stringResource(R.string.tg_call_ending)
+    CallPhase.Ended -> stringResource(
+        when (call.end) {
+            CallEnd.Declined -> R.string.tg_call_end_declined
+            CallEnd.Missed -> R.string.tg_call_end_missed
+            CallEnd.Disconnected -> R.string.tg_call_end_lost
+            CallEnd.Failed -> R.string.tg_call_end_failed
+            CallEnd.Privacy -> R.string.tg_call_end_privacy
+            CallEnd.Unavailable -> R.string.tg_call_end_unavailable
+            CallEnd.Busy -> R.string.tg_call_end_busy
+            CallEnd.Outdated -> R.string.tg_call_end_outdated
+            else -> R.string.tg_call_end
+        },
+    )
+}
+
+/** A round button of the call: the ring of the application bar, filled when [on]. */
+@Composable
+private fun RoundButton(mark: Mark, label: String, tag: String, on: Boolean? = null, fill: Color? = null, onClick: () -> Unit) {
+    val colors = LocalMetroColors.current
+    val back = fill ?: if (on == true) LocalAccent.current else Color.Transparent
+    val ink = if (fill != null) Color.White else if (on == true) onAccent() else colors.foreground
+    Column(
+        Modifier.widthIn(min = 76.dp).metroPress(onClick = onClick).testTag(tag).semantics(mergeDescendants = true) {
+            contentDescription = label
+            role = Role.Button
+            if (on != null) selected = on
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(60.dp).clip(CircleShape).background(back).border(2.25.dp, fill ?: colors.foreground, CircleShape), contentAlignment = Alignment.Center) {
+            MarkIcon(mark, 28.dp, color = ink)
+        }
+        MetroText(label, size = 12.sp, weight = FontWeight.Light, color = colors.subtle, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.width(76.dp).padding(top = 4.dp))
+    }
+}
+
+/**
+ * The page of a call. [views] makes the two video surfaces (the other side and this phone); [hidden] is the lock of the app being closed: no name and no
+ * picture of the person are shown then. [now] is the clock of [CallController].
+ */
+@Composable
+fun CallScreen(call: CallUi, hidden: Boolean, route: AudioRoute, now: () -> Long, views: Pair<View, View>?, actions: CallActions) {
+    var time by remember { mutableLongStateOf(now()) }
+    LaunchedEffect(call.phase) { while (call.phase == CallPhase.Active) { time = now(); delay(500) } }
+    val name = if (hidden) stringResource(R.string.tg_call_hidden) else call.person?.name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.tg_call_someone)
+    Box(Modifier.fillMaxSize().background(LocalMetroColors.current.background)) {
+        val showRemote = views != null && call.remoteVideo && call.phase != CallPhase.Ended
+        if (showRemote) AndroidView({ views!!.first }, Modifier.fillMaxSize().testTag("call:remote"))
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            MetroText(name, size = 40.sp, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.testTag("call:name"))
+            MetroText(
+                statusText(call, time), size = 18.sp, weight = FontWeight.Normal, color = LocalAccent.current, textAlign = TextAlign.Center,
+                // Spoken when it changes, but not every second of the clock.
+                modifier = Modifier.testTag("call:status").semantics { if (call.phase != CallPhase.Active) liveRegion = LiveRegionMode.Polite },
+            )
+            if (call.remoteMuted && call.phase == CallPhase.Active) MetroText(stringResource(R.string.tg_call_they_muted, name), size = 14.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center, modifier = Modifier.testTag("call:muted"))
+            if (call.emojis.isNotEmpty() && call.phase != CallPhase.Ended) {
+                MetroText(call.emojis.joinToString(" "), size = 32.sp, modifier = Modifier.padding(top = 16.dp).testTag("call:emojis"))
+                MetroText(stringResource(R.string.tg_call_emoji_note, name), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, textAlign = TextAlign.Center)
+            }
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                if (call.phase == CallPhase.Ended && call.rate) Rating(actions)
+                else if (!showRemote && !hidden) TgAvatar(name, 140.dp, face = call.person?.face)
+            }
+            if (views != null && call.camera && call.phase != CallPhase.Ended) Box(Modifier.align(Alignment.End).size(110.dp, 160.dp)) {
+                // The own picture is drawn over the one of the other side, not under it.
+                AndroidView({ views.second.also { (it as? android.view.SurfaceView)?.setZOrderMediaOverlay(true) } }, Modifier.fillMaxSize().testTag("call:local"))
+            }
+            Box(Modifier.height(16.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
+                when (call.phase) {
+                    CallPhase.Incoming -> {
+                        RoundButton(Mark.HangUp, stringResource(R.string.tg_call_decline), "call:decline", fill = Danger, onClick = actions.hangUp)
+                        RoundButton(if (call.video) Mark.Video else Mark.Phone, stringResource(R.string.tg_call_answer), "call:answer", fill = Color(0xFF339933), onClick = actions.answer)
+                    }
+                    CallPhase.Ended -> if (!call.rate) MetroButton(stringResource(R.string.tg_call_close), Modifier.testTag("call:close"), onClick = actions.close)
+                    else -> {
+                        RoundButton(Mark.Mic, stringResource(R.string.tg_call_mute), "call:mic", on = call.micMuted, onClick = actions.mic)
+                        RoundButton(
+                            if (route == AudioRoute.Speaker) Mark.Speaker else Mark.Phone,
+                            stringResource(when (route) { AudioRoute.Earpiece -> R.string.tg_call_earpiece; AudioRoute.Speaker -> R.string.tg_call_speaker; AudioRoute.Bluetooth -> R.string.tg_call_bluetooth; AudioRoute.Wired -> R.string.tg_call_headphones }),
+                            "call:route", on = route != AudioRoute.Earpiece, onClick = actions.route,
+                        )
+                        RoundButton(Mark.Video, stringResource(R.string.tg_call_camera), "call:camera", on = call.camera, onClick = actions.camera)
+                        if (call.camera) RoundButton(Mark.Flip, stringResource(R.string.tg_call_flip), "call:flip", onClick = actions.flip)
+                        RoundButton(Mark.HangUp, stringResource(R.string.tg_call_hang_up), "call:hangup", fill = Danger, onClick = actions.hangUp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The question the server asks after some calls: stars, and what went wrong for a poor one. */
+@Composable
+private fun Rating(actions: CallActions) {
+    var stars by remember { mutableIntStateOf(0) }
+    val problems = remember { mutableStateListOf<Int>() }
+    var comment by remember { mutableStateOf("") }
+    val kinds: List<Pair<Int, () -> TdApi.CallProblem>> = listOf(
+        R.string.tg_call_pr_echo to { TdApi.CallProblemEcho() }, R.string.tg_call_pr_noise to { TdApi.CallProblemNoise() },
+        R.string.tg_call_pr_cuts to { TdApi.CallProblemInterruptions() }, R.string.tg_call_pr_distorted to { TdApi.CallProblemDistortedSpeech() },
+        R.string.tg_call_pr_nothear to { TdApi.CallProblemSilentLocal() }, R.string.tg_call_pr_nothearme to { TdApi.CallProblemSilentRemote() },
+        R.string.tg_call_pr_dropped to { TdApi.CallProblemDropped() }, R.string.tg_call_pr_video to { TdApi.CallProblemDistortedVideo() },
+    )
+    MetroText(stringResource(R.string.tg_call_rate), size = 18.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center)
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        (1..5).forEach { n ->
+            val label = stringResource(R.string.tg_call_stars, n)
+            MetroText(
+                if (n <= stars) "★" else "☆", size = 40.sp, color = LocalAccent.current,
+                modifier = Modifier.metroPress(onClick = { stars = n }).padding(4.dp).testTag("call:star:$n").semantics { contentDescription = label; selected = n == stars },
+            )
+        }
+    }
+    if (stars in 1..4) {
+        kinds.forEachIndexed { i, (label, _) ->
+            val on = i in problems
+            MetroButton((if (on) "✓ " else "") + stringResource(label), Modifier.fillMaxWidth().padding(vertical = 2.dp).semantics { selected = on }, if (on) ButtonRole.Primary else ButtonRole.Normal) {
+                if (on) problems.remove(i) else problems.add(i)
+            }
+        }
+        MetroTextField(comment, { comment = it.take(500) }, stringResource(R.string.tg_call_comment))
+    }
+    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        MetroButton(stringResource(R.string.tg_call_skip), Modifier.testTag("call:rate:skip"), onClick = actions.close)
+        if (stars > 0) MetroButton(stringResource(R.string.tg_call_send), Modifier.testTag("call:rate:send"), ButtonRole.Primary) {
+            actions.rate(stars, problems.sorted().map { kinds[it].second() }, comment)
+        }
+    }
+}

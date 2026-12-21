@@ -20,7 +20,7 @@
     <string name="tg_l13_pri_bio">Quem vê a minha bio</string>
     <string name="tg_l13_pri_fwd">Quem vê o meu link nos reencaminhados</string>
     <string name="tg_l13_pri_find">Quem me encontra pelo número</string>
-    <string name="tg_l13_pri_calls">Quem pode ligar-me (só a definição)</string>
+    <string name="tg_l13_pri_calls">Quem pode ligar-me</string>
     <string name="tg_l13_reset">Repor todas as notificações</string>
     <string name="tg_l13_reset_text">Cada definição de notificações (da conta, por tipo de conversa e por conversa) volta ao início. Conversas e mensagens ficam.</string>
     <string name="tg_l13_reset_yes">Repor</string>

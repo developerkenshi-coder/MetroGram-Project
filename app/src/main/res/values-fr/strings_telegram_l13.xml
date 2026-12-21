@@ -20,7 +20,7 @@
     <string name="tg_l13_pri_bio">Qui voit ma bio</string>
     <string name="tg_l13_pri_fwd">Qui voit mon lien dans les transférés</string>
     <string name="tg_l13_pri_find">Qui peut me trouver par le numéro</string>
-    <string name="tg_l13_pri_calls">Qui peut m\'appeler (le réglage seulement)</string>
+    <string name="tg_l13_pri_calls">Qui peut m\'appeler</string>
     <string name="tg_l13_reset">Réinitialiser toutes les notifications</string>
     <string name="tg_l13_reset_text">Chaque réglage de notifications (du compte, par type de discussion et par discussion) revient au départ. Discussions et messages restent.</string>
     <string name="tg_l13_reset_yes">Réinitialiser</string>

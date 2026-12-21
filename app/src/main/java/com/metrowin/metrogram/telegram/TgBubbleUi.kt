@@ -137,6 +137,7 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
             }
             if (b.captionAbove && (b.media != null || b.parts.isNotEmpty())) words()
             if (b.media != null || b.parts.isNotEmpty()) MediaBlock(b, ink, faint, onView) { onLong?.invoke(b) }
+            else if (b.call != null) CallLine(b.call, b.outgoing, ink, faint)
             else if (b.kind != TgKind.Text && !(b.kind == TgKind.Service && b.text.isNotEmpty())) MetroText(kindLabel(b.kind), size = 14.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
             if (!(b.captionAbove && (b.media != null || b.parts.isNotEmpty()))) words()
             LocalTgTranslations.current[b.id]?.let { TranslatedLine(it, LocalTgContent.current?.language().orEmpty(), ink, faint) }
@@ -157,6 +158,38 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
             )
             val meta = listOfNotNull(b.signature, if (b.views > 0) pluralStringResource(R.plurals.tg_g_views, b.views, b.views) else null, if (b.edited) stringResource(R.string.tg_edited) else null, state)
             MetroText(meta.joinToString(" · "), size = 11.sp, weight = FontWeight.Normal, color = faint, modifier = Modifier.testTag("tg:state"))
+        }
+    }
+}
+
+/** Calls back the person of the open chat; null where no call can be placed. */
+internal val LocalTgCallBack = androidx.compose.runtime.staticCompositionLocalOf<((Boolean) -> Unit)?> { null }
+
+/** A call in the chat: which way it went, how long it lasted, and a touch to call again. */
+@Composable
+internal fun CallLine(call: TgCallInfo, outgoing: Boolean, ink: Color, faint: Color) {
+    val again = LocalTgCallBack.current
+    val missed = !outgoing && (call.missed || call.declined)
+    val title = stringResource(
+        when {
+            missed && call.declined -> R.string.tg_call_msg_declined
+            missed -> R.string.tg_call_msg_missed
+            call.video -> if (outgoing) R.string.tg_call_msg_video_out else R.string.tg_call_msg_video_in
+            else -> if (outgoing) R.string.tg_call_msg_out else R.string.tg_call_msg_in
+        },
+    )
+    val under = when {
+        call.seconds > 0 -> com.metrowin.metrogram.call.talkTime(call.seconds.toLong())
+        outgoing && call.declined -> stringResource(R.string.tg_call_end_declined)
+        outgoing && call.missed -> stringResource(R.string.tg_call_end_missed)
+        else -> null
+    }
+    Row((if (again != null) Modifier.metroPress(onClick = { again(call.video) }) else Modifier).padding(vertical = 2.dp).testTag("tg:call"), verticalAlignment = Alignment.CenterVertically) {
+        com.metrowin.metrogram.ui.MarkIcon(if (call.video) com.metrowin.metrogram.ui.Mark.Video else com.metrowin.metrogram.ui.Mark.Phone, 24.dp, color = if (missed) com.metrowin.metrogram.ui.Danger else ink)
+        Column(Modifier.padding(start = 10.dp)) {
+            MetroText(title, size = 15.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
+            under?.let { MetroText(it, size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1) }
+            if (again != null) MetroText(stringResource(R.string.tg_call_again), size = 12.sp, weight = FontWeight.SemiBold, color = faint, maxLines = 1)
         }
     }
 }

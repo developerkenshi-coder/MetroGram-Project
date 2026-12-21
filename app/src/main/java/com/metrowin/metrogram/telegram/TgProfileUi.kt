@@ -228,7 +228,7 @@ internal fun AccountsSection() {
 // ---- another device (49)
 
 /**
- * Lets another device sign in by its QR code: the person photographs the code (the camera app does it, so no permission is asked) or picks a picture of it, or pastes the link. The code is read on
+ * Lets another device sign in by its QR code: the person photographs the code (with the camera app) or picks a picture of it, or pastes the link. The code is read on
  * this phone. Nothing is sent before the explicit yes of the question, which says what it means.
  */
 @Composable
@@ -243,13 +243,16 @@ fun TgLinkDevicePage(s: TgSession) {
     var shot by remember { mutableStateOf<File?>(null) }
     fun read(f: File) { scope.launch { val text = withContext(Dispatchers.Default) { TgQrLogin.decodeFile(f.path) }; f.delete(); val l = text?.let(TgQrLogin::clean); if (l == null) bad = R.string.tg_lk_no_code else { bad = null; link = l } } }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> val f = shot; shot = null; if (ok && f != null) read(f) else f?.let(TgOut::drop) }
+    val withCamera = rememberCameraGate { bad = R.string.tg_call_cam_denied }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) scope.launch { copyPicked(context, uri, "qr.jpg")?.let(::read) ?: run { bad = R.string.tg_lk_no_code } } }
     AccountPage(R.string.tg_lk_title, "tg:lk") {
         PageNote(stringResource(R.string.tg_lk_note))
         MetroButton(stringResource(R.string.tg_lk_photo), Modifier.fillMaxWidth().testTag("tg:lk:photo")) {
-            val f = TgOut.cameraTarget(context)
-            shot = f
-            runCatching { camera.launch(FileProvider.getUriForFile(context, TgOut.authority(context), f)) }.onFailure { shot = null; TgOut.drop(f); bad = R.string.tg_lk_no_app }
+            withCamera {
+                val f = TgOut.cameraTarget(context)
+                shot = f
+                runCatching { camera.launch(FileProvider.getUriForFile(context, TgOut.authority(context), f)) }.onFailure { shot = null; TgOut.drop(f); bad = R.string.tg_lk_no_app }
+            }
         }
         MetroButton(stringResource(R.string.tg_lk_pick), Modifier.fillMaxWidth().testTag("tg:lk:pick")) { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
         PageNote(stringResource(R.string.tg_lk_paste))

@@ -50,6 +50,7 @@ object Telegram {
         TileUnread(scope, s, TileUnread.real(app), options = TilePrefs.flow(app))
         TgWidgetFeed(app, scope, s, WidgetPrefs.flow(app), AppLock.locked)
         TgShortcuts(app, scope, s, share = SharePrefs.flow(app), hidden = { AppLock.namesHidden(app) }, locked = AppLock.locked)
+        com.metrowin.metrogram.call.Calls.attach(app, s)
         TgActivityBook.of(app).let { a -> s.observe(a::onUpdate) }
         scope.launch { s.state.collect { if (it is TgAuth.Ready && !it.name.isNullOrBlank()) TgAccountBook.of(app).setName(slot, it.name) } }
         TgProxyRotation(scope, s, { TgPrefs.rotateProxy(app) })

@@ -14,6 +14,20 @@ No binary of a third party is downloaded or committed: the native library (`libt
 OpenSSL 3.5.10, linked statically into `libtdjni.so`, built from the source archive whose SHA-256 the script checks.
 Licence: Apache License 2.0. <https://www.openssl.org>
 
+## Calls: tgcalls, WebRTC and what they use
+
+Built from source by `scripts/calls/build.sh`, every input pinned to a commit, into `libmetrocalls.so`; the Java classes of WebRTC are copied into the app. None of it is in git.
+
+| Component | Licence |
+| --- | --- |
+| [tgcalls](https://github.com/TGX-Android/tgcalls) | LGPL-3.0 |
+| [WebRTC](https://github.com/TGX-Android/webrtc), [libvpx](https://github.com/webmproject/libvpx), [libyuv](https://chromium.googlesource.com/libyuv/libyuv), [libsrtp](https://github.com/cisco/libsrtp), [Opus](https://github.com/xiph/opus), [rnnoise](https://github.com/xiph/rnnoise), jni_zero | BSD 3-Clause |
+| [PFFFT](https://chromium.googlesource.com/chromium/src/third_party) | BSD-like (FFTPACK) |
+| [Abseil](https://github.com/abseil/abseil-cpp) | Apache License 2.0 |
+| [Telegram X](https://github.com/TGX-Android/Telegram-X): the CMake recipes, the model of the JNI bridge | GPL-3.0 |
+
+OpenSSL (below) is linked into it too. The licence texts are in [`licenses/calls-libraries.txt`](licenses/calls-libraries.txt).
+
 ## ZXing
 
 `com.google.zxing:core` 3.5.3, draws the QR codes (the login by QR, the profile, a shared proxy) and reads the QR code of another device or of a proxy from a photo.

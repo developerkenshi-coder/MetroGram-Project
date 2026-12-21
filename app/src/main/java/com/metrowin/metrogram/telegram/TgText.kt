@@ -6,6 +6,13 @@ import org.drinkless.tdlib.TdApi
 /** The kind of a message, for the words that stand in for what the stage of the media does not show yet ("photo", "voice message"…). */
 enum class TgKind { Text, Photo, Video, Voice, VideoNote, Audio, Sticker, Document, Animation, Location, Contact, Poll, Call, Service, Other }
 
+/** A call as the chat keeps it: [seconds] of talk, 0 when nobody talked. */
+data class TgCallInfo(val video: Boolean, val seconds: Int, val missed: Boolean, val declined: Boolean)
+
+fun callInfoOf(c: TdApi.MessageContent?): TgCallInfo? = (c as? TdApi.MessageCall)?.let {
+    TgCallInfo(it.isVideo, it.duration, it.discardReason is TdApi.CallDiscardReasonMissed, it.discardReason is TdApi.CallDiscardReasonDeclined)
+}
+
 /** A message as one line of a list: its [kind], and its [text] (the words, or the caption of a media; the emoji of a sticker). */
 class TgPreview(val kind: TgKind, val text: String)
 

@@ -62,6 +62,8 @@ data class TgBubble(
     val captionAbove: Boolean = false,
     /** Where the forwarded original came from, to open (a person's chat or a channel); null when unknown or hidden. */
     val fromTarget: TgTarget? = null,
+    /** A call written in the chat. */
+    val call: TgCallInfo? = null,
 )
 
 /** The open conversation: [bubbles] oldest first; [atStart] when the whole history is here; [draft] the text kept for this chat when it was opened. */

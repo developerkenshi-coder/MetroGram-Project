@@ -19,7 +19,7 @@ env:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 240
     permissions:
       contents: read
     steps:
@@ -38,6 +38,7 @@ jobs:
           path: |
             app/src/main/jniLibs
             app/src/main/java/org/drinkless
+            ~/.cache/metrowin-tdlib/openssl-out
           key: tdlib-${{ hashFiles('scripts/tdlib/build.sh') }}
       - name: Build TDLib (only when it is not in the cache)
         if: steps.tdlib.outputs.cache-hit != 'true'
@@ -47,6 +48,23 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "cmake;3.22.1" > /dev/null
           HOST_OPENSSL=/usr JOBS=4 scripts/tdlib/build.sh
+      - name: Call library from cache
+        id: calls
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            app/src/main/jniLibs/*/libmetrocalls.so
+            app/src/main/java/org/webrtc
+            app/src/main/java/org/jni_zero
+          key: calls-${{ hashFiles('scripts/calls/**', 'scripts/tdlib/build.sh') }}
+      - name: Build the call library (only when it is not in the cache)
+        if: steps.calls.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "cmake;3.22.1" > /dev/null
+          scripts/calls/build.sh
       # The tests use a made-up TDLib: no Telegram keys here.
       - name: Tests and lint
         run: ./gradlew testDebugUnitTest lintDebug --no-daemon
@@ -54,7 +72,7 @@ jobs:
   release:
     needs: test
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 240
     permissions:
       contents: write
     steps:
@@ -73,6 +91,7 @@ jobs:
           path: |
             app/src/main/jniLibs
             app/src/main/java/org/drinkless
+            ~/.cache/metrowin-tdlib/openssl-out
           key: tdlib-${{ hashFiles('scripts/tdlib/build.sh') }}
       - name: Build TDLib (only when it is not in the cache)
         if: steps.tdlib.outputs.cache-hit != 'true'
@@ -82,6 +101,23 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "cmake;3.22.1" > /dev/null
           HOST_OPENSSL=/usr JOBS=4 scripts/tdlib/build.sh
+      - name: Call library from cache
+        id: calls
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            app/src/main/jniLibs/*/libmetrocalls.so
+            app/src/main/java/org/webrtc
+            app/src/main/java/org/jni_zero
+          key: calls-${{ hashFiles('scripts/calls/**', 'scripts/tdlib/build.sh') }}
+      - name: Build the call library (only when it is not in the cache)
+        if: steps.calls.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "cmake;3.22.1" > /dev/null
+          scripts/calls/build.sh
       # The secrets reach the files through the environment, never through the command line or the log.
       - name: Keys and signing files
         env:

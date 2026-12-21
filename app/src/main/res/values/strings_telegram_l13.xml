@@ -20,7 +20,7 @@
     <string name="tg_l13_pri_bio">Who can see my bio</string>
     <string name="tg_l13_pri_fwd">Who sees my link in forwarded messages</string>
     <string name="tg_l13_pri_find">Who can find me by my number</string>
-    <string name="tg_l13_pri_calls">Who can call me (the setting only)</string>
+    <string name="tg_l13_pri_calls">Who can call me</string>
     <string name="tg_l13_reset">Reset all notification settings</string>
     <string name="tg_l13_reset_text">Every setting of notifications (the account\'s, per kind of chat and per chat) goes back to the start. Chats and messages stay.</string>
     <string name="tg_l13_reset_yes">Reset</string>

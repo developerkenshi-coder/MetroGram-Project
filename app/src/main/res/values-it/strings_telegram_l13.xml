@@ -20,7 +20,7 @@
     <string name="tg_l13_pri_bio">Chi vede la mia bio</string>
     <string name="tg_l13_pri_fwd">Chi vede il mio link negli inoltrati</string>
     <string name="tg_l13_pri_find">Chi può trovarmi dal numero</string>
-    <string name="tg_l13_pri_calls">Chi può chiamarmi (solo l\'impostazione)</string>
+    <string name="tg_l13_pri_calls">Chi può chiamarmi</string>
     <string name="tg_l13_reset">Ripristina tutte le notifiche</string>
     <string name="tg_l13_reset_text">Ogni impostazione delle notifiche (dell\'account, per tipo di chat e per chat) torna com\'è all\'inizio. Chat e messaggi restano.</string>
     <string name="tg_l13_reset_yes">Ripristina</string>

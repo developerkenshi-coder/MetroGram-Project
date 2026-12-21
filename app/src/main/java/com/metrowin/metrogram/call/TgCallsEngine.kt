@@ -1,0 +1,105 @@
+package com.metrowin.metrogram.call
+
+import android.content.Context
+import android.view.View
+import org.telegram.messenger.voip.VideoCapturerDevice
+import org.webrtc.ContextUtils
+import org.webrtc.EglBase
+import org.webrtc.RendererCommon
+import org.webrtc.SurfaceViewRenderer
+
+/** [CallEngine] on tgcalls and WebRTC. */
+class TgCallsEngine private constructor() : CallEngine {
+    private val egl by lazy { EglBase.create().also { VideoCapturerDevice.eglContext = it.eglBaseContext } }
+
+    // 11.0.0 is left out, as Telegram X does.
+    override val versions by lazy { NativeCall.versions().filter { it != "11.0.0" } }
+    override val maxLayer by lazy { NativeCall.maxLayer() }
+
+    override fun start(config: CallConfig, events: CallEvents): CallSession {
+        egl
+        val session = Session(events)
+        session.ptr = NativeCall.create(
+            config.version, config.outgoing, config.key, config.p2p, config.maxLayer, config.customParameters, config.servers.toTypedArray(),
+            config.logPath, config.statePath, config.network, config.micMuted, session,
+        )
+        check(session.ptr != 0L) { "no engine for ${config.version}" }
+        return session
+    }
+
+    override fun camera(context: Context, front: Boolean): CallCamera {
+        egl
+        return Camera(NativeCall.captureCreate(front), front).also { NativeCall.captureActive(it.ptr, true) }
+    }
+
+    override fun videoView(context: Context): View = SurfaceViewRenderer(context).apply {
+        init(egl.eglBaseContext, null)
+        setEnableHardwareScaler(true)
+        setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+    }
+
+    override fun releaseView(view: View) {
+        (view as? SurfaceViewRenderer)?.release()
+    }
+
+    private class Session(private val events: CallEvents) : CallSession, NativeCall.Listener {
+        @Volatile var ptr = 0L
+        @Volatile private var done: ((String) -> Unit)? = null
+
+        private inline fun alive(use: (Long) -> Unit) = synchronized(this) { if (ptr != 0L) use(ptr) }
+
+        override fun signaling(data: ByteArray) = alive { NativeCall.signaling(it, data) }
+        override fun mute(muted: Boolean) = alive { NativeCall.mute(it, muted) }
+        override fun network(type: Int) = alive { NativeCall.network(it, type) }
+        override fun camera(camera: CallCamera?) = alive { NativeCall.setCapture(it, (camera as? Camera)?.ptr ?: 0L) }
+        override fun remoteView(view: View?) = alive { NativeCall.remoteSink(it, view) }
+        override fun relayId(): Long = synchronized(this) { if (ptr != 0L) NativeCall.relayId(ptr) else 0L }
+        override fun stop(done: (String) -> Unit) = alive {
+            this.done = done
+            ptr = 0L
+            NativeCall.stop(it)
+        }
+
+        override fun onState(state: Int) = events.state(state)
+        override fun onSignalBars(bars: Int) = events.signalBars(bars)
+        // tgcalls::VideoState: 0 inactive, 1 paused, 2 active.
+        override fun onRemoteMedia(muted: Boolean, video: Int) = events.remoteMedia(muted, video == 2)
+        override fun onSignaling(data: ByteArray) = events.signaling(data)
+        override fun onStopped(log: String) { done?.invoke(log) }
+    }
+
+    private class Camera(var ptr: Long, private var front: Boolean) : CallCamera {
+        private var view: SurfaceViewRenderer? = null
+
+        override fun flip(front: Boolean) {
+            if (ptr == 0L) return
+            this.front = front
+            NativeCall.captureSwitch(ptr, front)
+            NativeCall.captureActive(ptr, true)
+            view?.setMirror(front)
+        }
+
+        override fun preview(view: View?) {
+            if (ptr == 0L) return
+            this.view = view as? SurfaceViewRenderer
+            this.view?.setMirror(front)
+            NativeCall.captureSink(ptr, this.view)
+        }
+
+        override fun close() {
+            if (ptr == 0L) return
+            NativeCall.captureSink(ptr, null)
+            NativeCall.captureDestroy(ptr)
+            ptr = 0L
+        }
+    }
+
+    companion object {
+        /** Null when the library is not in this APK: scripts/calls/build.sh was not run for this ABI. */
+        fun load(context: Context): TgCallsEngine? = runCatching {
+            System.loadLibrary("metrocalls")
+            ContextUtils.initialize(context.applicationContext)
+            TgCallsEngine()
+        }.getOrNull()
+    }
+}

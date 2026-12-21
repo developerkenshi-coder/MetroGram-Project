@@ -127,6 +127,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
             if (out == null) note = R.string.tg_m_round_failed else store.sendMedia(listOf(out), "", replyTo())
         }
     }
+    val withCamera = rememberCameraGate { note = R.string.tg_call_cam_denied }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) fetchPlace() else note = R.string.tg_loc_denied
     }
@@ -144,16 +145,20 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                 MetroButton(stringResource(R.string.tg_att_file), Modifier.fillMaxWidth().testTag("tg:att:file")) { menu = false; documents.launch(arrayOf("*/*")) }
                 MetroButton(stringResource(R.string.tg_att_camera), Modifier.fillMaxWidth().testTag("tg:att:camera")) {
                     menu = false
-                    val f = TgOut.cameraTarget(context)
-                    shot = f
-                    runCatching { camera.launch(FileProvider.getUriForFile(context, TgOut.authority(context), f)) }.onFailure { shot = null; TgOut.drop(f); note = R.string.tg_no_app }
+                    withCamera {
+                        val f = TgOut.cameraTarget(context)
+                        shot = f
+                        runCatching { camera.launch(FileProvider.getUriForFile(context, TgOut.authority(context), f)) }.onFailure { shot = null; TgOut.drop(f); note = R.string.tg_no_app }
+                    }
                 }
                 // The camera app records it (front camera if it can, at most a minute); the video goes as a round message with no tags or times.
                 MetroButton(stringResource(R.string.tg_m_att_round), Modifier.fillMaxWidth().testTag("tg:att:round")) {
                     menu = false
-                    val f = TgOut.roundTarget(context)
-                    shot = f
-                    runCatching { round.launch(FileProvider.getUriForFile(context, TgOut.authority(context), f)) }.onFailure { shot = null; TgOut.drop(f); note = R.string.tg_no_app }
+                    withCamera {
+                        val f = TgOut.roundTarget(context)
+                        shot = f
+                        runCatching { round.launch(FileProvider.getUriForFile(context, TgOut.authority(context), f)) }.onFailure { shot = null; TgOut.drop(f); note = R.string.tg_no_app }
+                    }
                 }
                 MetroButton(stringResource(R.string.tg_att_place), Modifier.fillMaxWidth().testTag("tg:att:place")) {
                     menu = false
@@ -316,6 +321,17 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
     }
     return Attach({ menu = true }, dialogs, { id -> replacing = id; replacer.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }) { uris ->
         if (uris.isNotEmpty() && picked == null) { picked = Picked(uris, null, false); caption = ""; asFile = false; spoiler = false; once = false; above = false }
+    }
+}
+
+/** The manifest declares CAMERA (video calls), so Android now refuses the camera app's intents until it is granted: asked here at the first use. */
+@Composable
+internal fun rememberCameraGate(denied: () -> Unit): (() -> Unit) -> Unit {
+    val context = LocalContext.current
+    var then by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) then?.invoke() else denied(); then = null }
+    return { run ->
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) run() else { then = run; ask.launch(Manifest.permission.CAMERA) }
     }
 }
 
