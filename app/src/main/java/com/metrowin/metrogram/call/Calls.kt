@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import com.metrowin.metrogram.telegram.Telegram
 import com.metrowin.metrogram.telegram.TgSession
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +58,8 @@ object Calls {
         watching = scope.launch {
             // The service shows the call (ringing included) and holds what a running call needs; it ends itself when the call is over.
             c.state.map { it != null && it.phase != CallPhase.Ended }.distinctUntilChanged().collect { on ->
+                // With the app in front the page of the call opens by itself; behind, the full screen notification does it.
+                if (on && Telegram.foreground && c.state.value?.phase == CallPhase.Incoming) app.startActivity(CallActivity.intent(app))
                 if (on) runCatching { ContextCompat.startForegroundService(app, Intent(app, CallService::class.java)) }
                     // Android refuses a service started from the background: the notification alone still rings.
                     .onFailure { CallNotice.show(app, c.state.value ?: return@collect) }
