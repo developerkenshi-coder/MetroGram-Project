@@ -8,4 +8,5 @@
         <item quantity="many">%d mensajes sin leer</item>
         <item quantity="other">%d mensajes sin leer</item>
     </plurals>
+    <string name="tg_m_over_limit">supera el límite automático</string>
 </resources>

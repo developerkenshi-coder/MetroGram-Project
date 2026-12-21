@@ -163,6 +163,13 @@ internal fun TgStore.flushUsageLocked() {
 /** Writes the data counter now (the screen leaves, or a page wants to show it). */
 fun TgStore.flushUsage() { synchronized(lock) { flushUsageLocked() } }
 
+/** Automatic download is on here and now, and this file is over its limit: the bubble says why it did not come by itself. */
+internal fun TgStore.overAutoLimit(media: TgMedia, size: Long): Boolean {
+    val kind = synchronized(lock) { chats[openId]?.let(::kindOf) } ?: TgChatKind.Private
+    val limit = autoLimitFor(box.data.value, auto(), net(), chatClassOf(kind), media)
+    return limit in 1 until size
+}
+
 /** A message that came in: the files the rules of the user let come down without a tap (never in a message of this phone, never a one view picture). */
 internal fun TgStore.autoFetch(m: TdApi.Message) {
     if (m.isOutgoing) return

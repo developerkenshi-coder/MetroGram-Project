@@ -8,4 +8,5 @@
         <item quantity="many">%d mensagens não lidas</item>
         <item quantity="other">%d mensagens não lidas</item>
     </plurals>
+    <string name="tg_m_over_limit">acima do limite automático</string>
 </resources>

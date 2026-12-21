@@ -7,4 +7,5 @@
         <item quantity="one">%d unread message</item>
         <item quantity="other">%d unread messages</item>
     </plurals>
+    <string name="tg_m_over_limit">over the automatic limit</string>
 </resources>

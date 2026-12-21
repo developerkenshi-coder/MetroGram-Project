@@ -200,7 +200,7 @@ private fun Thumb(b: TgBubble, store: TgStore?, onView: (Long) -> Unit, onLong: 
         if (thumb != null) {
             val label = when (thumb.kind) {
                 ClipKind.Animation -> "GIF"
-                else -> durationText(thumb.duration) + if (!thumb.file.done) " · " + sizeText(thumb.file.size) else ""
+                else -> durationText(thumb.duration) + if (!thumb.file.done) " · " + fileSize(thumb, thumb.file, store) else ""
             }
             MetroText(label, Modifier.align(Alignment.BottomStart).padding(6.dp).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 4.dp), size = 11.sp, weight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
         }
@@ -290,6 +290,12 @@ private fun VoiceRow(b: TgBubble, m: TgMedia.Voice, store: TgStore?, ink: Color,
 }
 
 @Composable
+private fun fileSize(media: TgMedia, f: TgFile, store: TgStore?): String {
+    val over = !f.done && store != null && remember(f.id) { store.overAutoLimit(media, f.size) }
+    return if (over) sizeText(f.size) + " · " + stringResource(R.string.tg_m_over_limit) else sizeText(f.size)
+}
+
+@Composable
 private fun AudioRow(b: TgBubble, m: TgMedia.Audio, store: TgStore?, ink: Color, faint: Color) {
     val play by TgPlayer.state.collectAsState()
     val mine = play.fileId == m.file.id
@@ -300,7 +306,7 @@ private fun AudioRow(b: TgBubble, m: TgMedia.Audio, store: TgStore?, ink: Color,
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             MetroText(m.title.ifEmpty { m.name }, size = 16.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1, modifier = Modifier.testTag("tg:audio:title"))
             if (m.performer.isNotEmpty()) MetroText(m.performer, size = 13.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:audio:artist"))
-            MetroText(durationText(if (mine && play.playing) play.pos / 1000 else m.duration) + " · " + sizeText(m.file.size), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1)
+            MetroText(durationText(if (mine && play.playing) play.pos / 1000 else m.duration) + " · " + fileSize(m, m.file, store), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1)
         }
         if (mine && m.duration >= SKIP_FROM) Skip(SKIP_MS, ink)
     }
@@ -331,7 +337,7 @@ private fun DocRow(b: TgBubble, m: TgMedia.Doc, store: TgStore?, context: Contex
         Box(Modifier.size(44.dp).border(2.dp, ink), contentAlignment = Alignment.Center) { MetroText(ext, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1) }
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             MetroText(m.name.ifEmpty { stringResource(R.string.tg_k_document) }, size = 16.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 2, modifier = Modifier.testTag("tg:doc:name"))
-            MetroText(sizeText(m.file.size), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:doc:size"))
+            MetroText(fileSize(m, m.file, store), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 2, modifier = Modifier.testTag("tg:doc:size"))
         }
         if (b.send == TgSend.Sending) Ring(m.file, true, 36.dp, ink, { store?.delete(b.id, false) })
         else if (!m.file.done) Ring(m.file, false, 36.dp, ink, { tapFile(store, m.file, true) {} })
