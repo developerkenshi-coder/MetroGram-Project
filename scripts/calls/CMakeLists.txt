@@ -9,6 +9,8 @@ set(CMAKE_HOME_DIRECTORY "${CALLS_SRC}/tgx/app/jni/tgvoip")
 
 add_compile_options(-ffunction-sections -fdata-sections -fvisibility=hidden -fvisibility-inlines-hidden -ffile-prefix-map=${CALLS_SRC}/=)
 add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
+# The generated JNI headers of WebRTC silence a warning that the clang of this NDK does not know yet.
+add_compile_options(-Wno-unknown-warning-option)
 
 add_library(crypto STATIC IMPORTED)
 set_target_properties(crypto PROPERTIES IMPORTED_LOCATION "${CALLS_OPENSSL}/lib/libcrypto.a" INTERFACE_INCLUDE_DIRECTORIES "${CALLS_OPENSSL}/include")

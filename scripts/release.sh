@@ -34,17 +34,22 @@ missing=0
 for a in $ABIS; do [ -f "app/src/main/jniLibs/$a/libtdjni.so" ] || missing=1; done
 [ -f app/src/main/java/org/drinkless/tdlib/TdApi.java ] || missing=1
 [ $missing = 0 ] || scripts/tdlib/build.sh
+# The call library (tgcalls and WebRTC), after TDLib: it takes OpenSSL from there.
+missing=0
+for a in $ABIS; do [ -f "app/src/main/jniLibs/$a/libmetrocalls.so" ] || missing=1; done
+[ -f app/src/main/java/org/webrtc/SurfaceViewRenderer.java ] || missing=1
+[ $missing = 0 ] || scripts/calls/build.sh
 
 ./gradlew clean assembleRelease --no-daemon -q
 APK=app/build/outputs/apk/release/app-release.apk
 [ -f "$APK" ] || { echo "no $APK: the release was not signed (check keystore.properties)"; exit 1; }
 
-# The APK must be signed by the release key (v2 or better), nothing else, and have the three libraries.
+# The APK must be signed by the release key (v2 or better), nothing else, and have both native libraries for every ABI.
 CERTS=$("$APKSIGNER" verify --verbose --print-certs "$APK")
 case "$CERTS" in *"scheme (APK Signature Scheme v2): true"*|*"scheme (APK Signature Scheme v3): true"*) ;; *) echo "no v2/v3 signature"; exit 1 ;; esac
 case "$CERTS" in *"Number of signers: 1"*) ;; *) echo "not exactly one signer"; exit 1 ;; esac
 LISTING=$(unzip -l "$APK")   # in a variable: "grep -q" on a pipe would close it early and fail under pipefail
-for a in $ABIS; do case "$LISTING" in *"lib/$a/libtdjni.so"*) ;; *) echo "libtdjni.so for $a is not in the APK"; exit 1 ;; esac; done
+for a in $ABIS; do for l in libtdjni libmetrocalls; do case "$LISTING" in *"lib/$a/$l.so"*) ;; *) echo "$l.so for $a is not in the APK"; exit 1 ;; esac; done; done
 BADGING=$("$AAPT2" dump badging "$APK")
 VERSION=$(echo "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
 [ -n "$VERSION" ] || { echo "no versionName in the APK"; exit 1; }

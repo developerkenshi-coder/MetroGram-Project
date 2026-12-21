@@ -1,7 +1,5 @@
 # The media library of the calls
 
-**Not run yet**: nothing here has been compiled. The app has the signaling, the screens and the audio of one-to-one calls behind the `CallEngine` interface, and shows no call button until an engine is set.
-
 `build.sh` builds `libmetrocalls.so` (tgcalls, WebRTC, libvpx, Opus, libyuv, libsrtp, rnnoise, abseil, OpenSSL) from source and copies the Java classes of WebRTC into `app/src/main/java/org/`. The CMake recipes are those of Telegram X (GPL-3.0). Every input is pinned to a git commit.
 
 ```
@@ -11,13 +9,9 @@ scripts/calls/build.sh     # ABIS="arm64-v8a" to build one only
 
 Sources are kept in `~/.cache/metrowin-calls` (`CALLS_CACHE`). The libraries and the copied Java are generated and not in git.
 
-Still to do after the first good build:
+Run it before the first build of the app: `TgCallsEngine` compiles against the copied Java. A library adds 11 to 18 MB per ABI to the APK (`-PabiSplit` for one APK per processor).
 
-1. `metrocalls.cpp`: pass the log path of `CallConfig` to tgcalls (`config.logPath`).
-2. `call/NativeCall.kt`, `call/TgCallsEngine.kt` (implements `CallEngine`), `org/telegram/messenger/voip/VideoCapturerDevice.java`; set `Calls.engine`.
-3. R8 keep rules for `org.webrtc.**`, `org.jni_zero.**`, the JNI classes and `org.telegram.messenger.voip.**`.
-4. The same step in `.github/workflows/ci.yml` and `release.yml`; the libraries in `THIRD_PARTY.md`.
-5. A real call between two accounts.
+On-device check (the library loads, every version starts and stops, the camera opens): `./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.metrowin.metrogram.CallEngineTest`.
 
 ## Trying a real call
 

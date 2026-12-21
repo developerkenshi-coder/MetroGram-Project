@@ -148,7 +148,8 @@ fun CallScreen(call: CallUi, hidden: Boolean, route: AudioRoute, now: () -> Long
                 else if (!showRemote && !hidden) TgAvatar(name, 140.dp, face = call.person?.face)
             }
             if (views != null && call.camera && call.phase != CallPhase.Ended) Box(Modifier.align(Alignment.End).size(110.dp, 160.dp)) {
-                AndroidView({ views.second }, Modifier.fillMaxSize().testTag("call:local"))
+                // The own picture is drawn over the one of the other side, not under it.
+                AndroidView({ views.second.also { (it as? android.view.SurfaceView)?.setZOrderMediaOverlay(true) } }, Modifier.fillMaxSize().testTag("call:local"))
             }
             Box(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {

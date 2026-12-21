@@ -11,6 +11,7 @@
 
 #include <api/environment/environment_factory.h>
 #include <rtc_base/ssl_adapter.h>
+#include <rtc_base/thread.h>
 #include <modules/utility/include/jvm_android.h>
 #include <sdk/android/native_api/audio_device_module/audio_device_android.h>
 #include <sdk/android/native_api/base/init.h>
@@ -198,7 +199,7 @@ NATIVE(jint, maxLayer)(JNIEnv *env, jclass) {
 }
 
 NATIVE(jlong, create)(JNIEnv *env, jclass, jstring version, jboolean outgoing, jbyteArray key, jboolean p2p, jint maxLayer, jstring customParameters, jobjectArray serverList,
-                      jstring statePath, jint network, jboolean micMuted, jlong capture, jobject listener) {
+                      jstring logPath, jstring statePath, jint network, jboolean micMuted, jobject listener) {
   initialize(env);
   const auto secret = bytes(env, key);
   if (secret.size() != tgcalls::EncryptionKey::kSize) return 0;
@@ -211,6 +212,7 @@ NATIVE(jlong, create)(JNIEnv *env, jclass, jstring version, jboolean outgoing, j
   auto l = context->listener;
 
   tgcalls::Config config;
+  config.logPath.data = str(env, logPath);
   config.initializationTimeout = 30.0;
   config.receiveTimeout = 20.0;
   config.enableP2P = p2p == JNI_TRUE;
@@ -229,7 +231,6 @@ NATIVE(jlong, create)(JNIEnv *env, jclass, jstring version, jboolean outgoing, j
   };
   servers(env, serverList, d.endpoints, d.rtcServers);
   readState(context->statePath, d.persistentState);
-  if (capture != 0) d.videoCapture = cam(capture)->capture;
 
   d.stateUpdated = [l](tgcalls::State state) {
     onListener(l, "onState", "(I)V", [state](JNIEnv *e, jobject o, jmethodID m) { e->CallVoidMethod(o, m, (jint) state); });

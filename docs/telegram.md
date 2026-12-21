@@ -190,10 +190,10 @@ Fuori da questo giro: chiamate di gruppo, bot a pagamento, storie, Premium.
   - 92 Widget e tile rapido: widget «chat non lette» (`TgWidgetProvider`): solo numeri di serie, i nomi (al massimo 5, con un tocco che apre quella chat) solo se li permetti; con l'app bloccata, o al primo avvio del processo con un codice, mostra solo «bloccato». I dati sono un file sigillato `widget.dat`, scritto dalla sessione aperta dopo 1 secondo di quiete, cancellato con l'uscita e con la cancellazione dei dati. Tile delle Impostazioni rapide «Messaggi salvati» (`SavedTileService`): titolo fisso, nessun contenuto, un tocco apre l'app sulla chat con se stessi (dietro il blocco). NON provati su un telefono vero: aggiunta del widget, ridisegno dopo il blocco, tile nel pannello.
   - Modalità demo (`TgDemo`): la ricerca per parola (`dinner`) dà tre righe finte; le statistiche si riempiono con i messaggi in arrivo della demo.
 
-## Chiamate 1 a 1 (in corso)
+## Chiamate 1 a 1
 
 - Segnalazione con TDLib (`call/CallController`): richiesta, squillo, scambio delle chiavi, quattro emoji di verifica, chiusura, voto, log. I media stanno dietro l'interfaccia `CallEngine`.
 - Sistema: servizio in primo piano, notifica a schermo intero, uscite audio, sensore di prossimità, blocco dell'app (il nome si nasconde).
-- Manca il motore vero (tgcalls + WebRTC): script in `scripts/calls`, mai eseguito. Senza motore l'app non mostra il tasto di chiamata.
+- Motore (`TgCallsEngine`, `NativeCall`, `VideoCapturerDevice`): tgcalls + WebRTC da `scripts/calls/build.sh`. Provato su emulatore solo che ogni versione parte e si ferma e che la fotocamera si apre (`CallEngineTest`). Nessuna chiamata vera ancora.
 - Limiti: nel modo notifiche «solo quando è aperta» una chiamata non arriva ad app chiusa; niente picture-in-picture nella chiamata video.
 - Demo: scrivere `ring` o `ring video` in una chat privata fa arrivare una chiamata finta dopo 3 secondi.

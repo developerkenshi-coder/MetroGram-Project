@@ -20,3 +20,6 @@ app/build/
 
 # Output of scripts/release.sh (the signed APK and its hash)
 /release/
+# Calls: the Java classes of WebRTC, copied by scripts/calls/build.sh
+/app/src/main/java/org/webrtc/
+/app/src/main/java/org/jni_zero/

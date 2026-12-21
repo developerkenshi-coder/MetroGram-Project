@@ -53,13 +53,17 @@ done
 T=$CACHE/tree
 rm -rf "$T"; mkdir -p "$T/deps/webrtc_deps" "$T/recipes"
 for d in tgcalls webrtc abseil-cpp libsrtp rnnoise; do ln -s "$SRC/$d" "$T/deps/$d"; done
-ln -s "$SRC/third_party" "$T/deps/webrtc_deps/third_party"
+# Chromium's third_party, plus the libraries WebRTC includes as "third_party/<name>/..." and Chromium keeps in repositories of their own.
+mkdir "$T/deps/webrtc_deps/third_party"
+for d in "$SRC"/third_party/*/; do ln -s "${d%/}" "$T/deps/webrtc_deps/third_party/$(basename "$d")"; done
+for d in libyuv libsrtp; do rm -f "$T/deps/webrtc_deps/third_party/$d"; ln -s "$SRC/$d" "$T/deps/webrtc_deps/third_party/$d"; done
 ln -s "$SRC/tgx/app/jni/tgvoip/third_party/webrtc_deps/experiments" "$T/deps/webrtc_deps/experiments"
 R=$SRC/tgx/app/jni/tgvoip
 cp "$R"/Build{LibSRTP,Absl,Json11,RNNoise}.cmake "$T/recipes/"
 # Calls work with VP8, VP9 (libvpx) and the H.264/H.265 of the phone (MediaCodec): no software H.264, no ffmpeg.
 sed -E '/(openh264|avcodec|WEBRTC_USE_H264|WEBRTC_OPUS_SUPPORT_DRED|h264_decoder_impl|h264_encoder_impl|h264_color_space)/d' "$R/BuildWebRTC.cmake" > "$T/recipes/BuildWebRTC.cmake"
-sed -E '/TGCALLS_ENABLE_OPUS_DRED/d' "$R/BuildTgCalls.cmake" > "$T/recipes/BuildTgCalls.cmake"
+# -Werror goes too: the pinned sources warn with the clang of this NDK.
+sed -E -e '/TGCALLS_ENABLE_OPUS_DRED/d' -e 's/ -Werror / /' "$R/BuildTgCalls.cmake" > "$T/recipes/BuildTgCalls.cmake"
 # The JNI sources of the Java SDK of WebRTC, the same list Telegram X builds.
 { echo 'set(SDK_SOURCES'; grep -E '^\s*"\$\{(WEBRTC_DIR\}/sdk|TGCALLS_DEPS_DIR\}/webrtc_deps/third_party/jni_zero)' "$R/CMakeLists.txt"; echo ')'; } > "$T/recipes/SdkSources.cmake"
 

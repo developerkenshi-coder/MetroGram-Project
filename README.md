@@ -15,7 +15,7 @@ Also done: focus and alerts (page in the notification settings): quiet hours wit
 
 Also done: integrations and data: share into MetroGram from other apps (you choose the chat and say yes first; chats in the share sheet only if you turn them on), a launcher tile fixed to one chat with a name you type, one search across all chats (also offline, with filters for person, type and date), export of a chat (text, HTML, JSON, with an optional passphrase), an encrypted backup of settings, labels and notes (AES-256-GCM, PBKDF2 with 600,000 rounds), a widget of unread chats (numbers only unless you allow names, nothing while the app is locked), a quick settings tile for Saved messages, a diagnostics screen without contents, and personal statistics that stay on the phone. Not tried on a real phone yet.
 
-One-to-one voice and video calls are **not available yet**: signaling, call screen, incoming call over the lock screen, audio routes, call rows in the chat and the privacy choices are written and tried only with a made-up engine; the media library ([`scripts/calls/README.md`](scripts/calls/README.md)) has not been built, so the app shows no call button.
+One-to-one voice and video calls (tgcalls and WebRTC, built from source by [`scripts/calls/build.sh`](scripts/calls/README.md)): signaling, call screen, incoming call over the lock screen, audio routes, call rows in the chat, privacy choices. **Not tried with a real call yet**: the screens are tried with a made-up engine, the media library only starts and stops on an emulator.
 
 The real login has not been tried on a real account yet: the screens are tried with a fake TDLib in the tests and with a demo mode in the debug build.
 
@@ -38,7 +38,13 @@ You need the Android SDK (platform 36, NDK 27.2.12479018, CMake 3.22.1), JDK 21,
    scripts/tdlib/build.sh
    ```
 
-3. **The app.**
+3. **The calls.** `scripts/calls/build.sh` builds tgcalls and WebRTC (needs TDLib built first: OpenSSL comes from there). Without it the app does not compile: the Java classes of WebRTC come from this step. See [`scripts/calls/README.md`](scripts/calls/README.md).
+
+   ```
+   scripts/calls/build.sh
+   ```
+
+4. **The app.**
 
    ```
    JAVA_HOME=/path/to/jdk21 ./gradlew testDebugUnitTest assembleDebug
@@ -89,7 +95,7 @@ Fatto anche: concentrazione e avvisi (pagina nelle impostazioni delle notifiche)
 
 Fatto anche: integrazioni e dati: condividere in MetroGram da altre app (scegli la chat e dici prima di sì; le chat nel foglio di condivisione solo se le accendi), una tile del launcher fissata a una chat con un nome scelto da te, una sola ricerca su tutte le chat (anche offline, con filtri per persona, tipo e data), esportazione di una chat (testo, HTML, JSON, con passphrase facoltativa), backup cifrato di impostazioni, etichette e note (AES-256-GCM, PBKDF2 a 600 000 giri), un widget con le chat non lette (solo numeri a meno che tu permetta i nomi, niente con l'app bloccata), un tile delle Impostazioni rapide per i Messaggi salvati, una schermata diagnostica senza contenuti e statistiche personali che restano sul telefono. Non ancora provato su un telefono vero.
 
-Le chiamate vocali e video 1 a 1 **non sono ancora disponibili**: segnalazione, schermata di chiamata, chiamata in arrivo sopra il blocco schermo, uscite audio, righe delle chiamate in chat e scelte di privacy sono scritte e provate solo con un motore finto; la libreria multimediale ([`scripts/calls/README.md`](scripts/calls/README.md)) non è stata compilata, quindi l'app non mostra il tasto di chiamata.
+Chiamate vocali e video 1 a 1 (tgcalls e WebRTC, compilati dai sorgenti da [`scripts/calls/build.sh`](scripts/calls/README.md)): segnalazione, schermata di chiamata, chiamata in arrivo sopra il blocco schermo, uscite audio, righe delle chiamate in chat, scelte di privacy. **Non ancora provate con una chiamata vera**: le schermate si provano con un motore finto, la libreria multimediale solo parte e si ferma su un emulatore.
 
 L'accesso vero non è ancora stato provato con un account reale: le schermate si provano con un finto TDLib nei test e con una modalità dimostrativa nella build debug.
 
@@ -108,7 +114,13 @@ Servono Android SDK (piattaforma 36, NDK 27.2.12479018, CMake 3.22.1), JDK 21, `
 
 2. **TDLib.** `scripts/tdlib/build.sh` compila TDLib e OpenSSL dai sorgenti e mette le librerie in `app/src/main/jniLibs/` e il binding Java in `app/src/main/java/org/drinkless/tdlib/`. Entrambi sono generati e fuori da git. La prima volta servono decine di minuti, le successive pochi secondi. Versioni e checksum sono fissati nello script; vedi [`scripts/tdlib/README.md`](scripts/tdlib/README.md).
 
-3. **L'app.**
+3. **Le chiamate.** `scripts/calls/build.sh` compila tgcalls e WebRTC (prima serve TDLib: OpenSSL viene da lì). Senza, l'app non compila: le classi Java di WebRTC arrivano da questo passo. Vedi [`scripts/calls/README.md`](scripts/calls/README.md).
+
+   ```
+   scripts/calls/build.sh
+   ```
+
+4. **L'app.**
 
    ```
    JAVA_HOME=/percorso/jdk21 ./gradlew testDebugUnitTest assembleDebug

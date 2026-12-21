@@ -36,6 +36,8 @@ object Calls {
     @Synchronized
     fun attach(context: Context, s: TgSession) {
         val app = context.applicationContext
+        // The demo sets an engine of its own before this.
+        if (engine() == null) TgCallsEngine.load(app)?.let { e -> engine = { e } }
         watching?.cancel()
         val c = CallController(
             scope,
