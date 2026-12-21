@@ -41,6 +41,9 @@ android {
         // ./gradlew -Pcoverage createDebugUnitTestCoverageReport: the report of what the unit tests run (app/build/reports/coverage). Off by default.
         debug {
             if (official != null) signingConfig = official
+            // The commit in the version name: on a phone it says which build is installed (without git the name stays plain).
+            val sha = providers.exec { commandLine("git", "rev-parse", "--short", "HEAD"); isIgnoreExitValue = true }.standardOutput.asText.get().trim()
+            if (sha.isNotEmpty()) versionNameSuffix = "-$sha"
             enableUnitTestCoverage = providers.gradleProperty("coverage").isPresent
         }
         release {
