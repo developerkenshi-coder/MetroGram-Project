@@ -2,6 +2,7 @@ package com.metrowin.metrogram.call
 
 import android.view.View
 import com.metrowin.metrogram.telegram.TgFace
+import com.metrowin.metrogram.telegram.TgRisk
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +31,27 @@ data class CallUi(
     val end: CallEnd? = null,
     /** The server asks how the call went. */
     val rate: Boolean = false,
+    /** The video of this phone goes to the other side (false while the person only looks at themselves). */
+    val sharing: Boolean = true,
+    /** The video that goes is the screen. */
+    val screen: Boolean = false,
+    val remoteLowBattery: Boolean = false,
+    val info: CallInfo = CallInfo(),
+    /** The engine version and whether the two phones may talk directly. */
+    val link: String = "",
+    /** The person asked, for this call, to go through the servers of Telegram and not show their address. */
+    val relayOnly: Boolean = false,
+)
+
+/** What this phone knows about the other person, shown while the call rings and runs. */
+data class CallInfo(
+    val contact: Boolean = true,
+    /** The card of a stranger. */
+    val risk: TgRisk? = null,
+    /** The question only the real person can answer, written by the user for this contact. */
+    val secret: String = "",
+    /** The line the caller wrote just before calling. */
+    val reason: String = "",
 )
 
 /** What the controller needs from the phone; the tests give made-up ones. */
@@ -39,6 +61,10 @@ class CallEnv(
     val logFile: (Int) -> File,
     val stateFile: File,
     val network: () -> Int,
+    val options: () -> CallOptions = { CallOptions() },
+    val info: suspend (Long, Boolean) -> CallInfo = { _, _ -> CallInfo() },
+    /** A call left the line: for the missed call notification and the diagnostics. */
+    val ended: (CallUi) -> Unit = {},
 )
 
 /**
@@ -89,10 +115,12 @@ class CallController(
         val e = engine() ?: return
         if (busy) return
         cancelRequested = false
-        _state.value = CallUi(NO_ID, userId, null, outgoing = true, video = video, phase = CallPhase.Requesting, camera = video)
+        _state.value = CallUi(NO_ID, userId, null, outgoing = true, video = video, phase = CallPhase.Requesting, camera = video, sharing = !env.options().previewFirst)
         scope.launch {
             val who = person(userId)
             edit { if (it.userId == userId && it.outgoing) it.copy(person = who) else it }
+            val info = env.info(userId, true)
+            edit { if (it.userId == userId && it.outgoing) it.copy(info = info) else it }
         }
         scope.launch {
             val full = td(TdApi.GetUserFullInfo(userId)) as? TdApi.UserFullInfo
@@ -127,6 +155,8 @@ class CallController(
             _state.value = CallUi(call.id, call.userId, null, outgoing = false, video = call.isVideo, phase = CallPhase.Incoming)
             val who = person(call.userId)
             edit { if (it.id == call.id) it.copy(person = who) else it }
+            val info = env.info(call.userId, false)
+            edit { if (it.id == call.id) it.copy(info = info) else it }
             return
         }
         if (cur!!.phase == CallPhase.Ended) return
@@ -158,22 +188,25 @@ class CallController(
         val own = versions(e)
         val version = s.protocol.libraryVersions.firstOrNull { it in own } ?: return run { hangUp(); finish(CallEnd.Outdated) }
         val cur = _state.value ?: return
-        edit { it.copy(phase = CallPhase.Connecting, emojis = s.emojis.toList()) }
+        val options = env.options()
+        val p2p = !cur.relayOnly && s.allowP2p && s.protocol.udpP2p && (cur.info.contact || !options.shieldStrangers)
+        edit { it.copy(phase = CallPhase.Connecting, emojis = s.emojis.toList(), link = "tgcalls $version, ${if (p2p) "p2p" else "relay"}") }
         val config = CallConfig(
-            version, call.isOutgoing, s.encryptionKey, s.allowP2p && s.protocol.udpP2p, s.protocol.maxLayer, s.customParameters,
-            s.servers.map(::endpoint), env.logFile(call.id).path, env.stateFile.path, env.network(), cur.micMuted,
+            version, call.isOutgoing, s.encryptionKey, p2p, s.protocol.maxLayer, s.customParameters,
+            s.servers.map(::endpoint), env.logFile(call.id).path, env.stateFile.path, env.network(), cur.micMuted, options.dataSaving,
         )
         val id = call.id
         val events = object : CallEvents {
             override fun state(state: Int) { scope.launch { if (_state.value?.id == id) engineState(state) } }
             override fun signalBars(bars: Int) { scope.launch { if (_state.value?.id == id) edit { it.copy(bars = bars) } } }
             override fun remoteMedia(muted: Boolean, video: Boolean) { scope.launch { if (_state.value?.id == id) edit { it.copy(remoteMuted = muted, remoteVideo = video) } } }
+            override fun remoteBattery(low: Boolean) { scope.launch { if (_state.value?.id == id) edit { it.copy(remoteLowBattery = low) } } }
             override fun signaling(data: ByteArray) { scope.launch { td(TdApi.SendCallSignalingData(id, data)) } }
         }
         val started = runCatching { e.start(config, events) }.getOrNull() ?: return run { hangUp(); finish(CallEnd.Failed) }
         session = started
         remoteView?.let(started::remoteView)
-        if (cur.camera) { openCamera(e); started.camera(cam) }
+        if (cur.camera) { openCamera(e); if (_state.value?.sharing == true) started.camera(cam) }
         early.remove(id)?.forEach(started::signaling)
     }
 
@@ -192,7 +225,7 @@ class CallController(
         val cur = _state.value ?: return
         val e = engine() ?: return
         if (cur.phase != CallPhase.Incoming) return
-        edit { it.copy(phase = CallPhase.Connecting, camera = cur.video) }
+        edit { it.copy(phase = CallPhase.Connecting, camera = cur.video, sharing = !env.options().previewFirst) }
         if (cur.video) openCamera(e)
         scope.launch {
             val r = td(TdApi.AcceptCall(cur.id, protocol(e)))
@@ -224,6 +257,7 @@ class CallController(
         early.remove(cur.id)
         cam?.close()
         cam = null
+        env.ended(_state.value!!)
         val s = session
         session = null
         val file = env.logFile(cur.id)
@@ -259,19 +293,42 @@ class CallController(
         val cur = _state.value ?: return
         val e = engine() ?: return
         if (cur.phase == CallPhase.Ended) return
-        if (cur.camera) {
-            edit { it.copy(camera = false) }
-            session?.camera(null)
-            cam?.close()
-            cam = null
-        } else {
-            edit { it.copy(camera = true) }
-            openCamera(e)
-            session?.camera(cam)
-        }
+        val on = !cur.camera || cur.screen
+        session?.camera(null)
+        cam?.close()
+        cam = null
+        edit { it.copy(camera = on, screen = false, sharing = !env.options().previewFirst) }
+        if (!on) return
+        openCamera(e)
+        if (_state.value?.sharing == true) session?.camera(cam)
     }
 
+    /** The person looked at themselves and lets the other side see. */
+    fun show() {
+        if (_state.value?.camera != true) return
+        edit { it.copy(sharing = true) }
+        session?.camera(cam)
+    }
+
+    /** The screen of this phone takes the place of the camera; [permission] is what Android answered. */
+    fun shareScreen(context: android.content.Context, permission: android.content.Intent) {
+        val cur = _state.value ?: return
+        val e = engine() ?: return
+        if (cur.phase == CallPhase.Ended) return
+        val screen = e.screen(context, permission) ?: return
+        session?.camera(null)
+        cam?.close()
+        cam = screen
+        edit { it.copy(camera = true, screen = true, sharing = true) }
+        session?.camera(screen)
+    }
+
+    fun hideIp() = edit { it.copy(relayOnly = !it.relayOnly) }
+
+    fun lowBattery(low: Boolean) { session?.lowBattery(low) }
+
     fun flipCamera() {
+        if (_state.value?.screen == true) return
         val front = !(_state.value ?: return).front
         edit { it.copy(front = front) }
         cam?.flip(front)

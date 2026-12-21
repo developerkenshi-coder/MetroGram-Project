@@ -21,7 +21,7 @@ class TgCallsEngine private constructor() : CallEngine {
         val session = Session(events)
         session.ptr = NativeCall.create(
             config.version, config.outgoing, config.key, config.p2p, config.maxLayer, config.customParameters, config.servers.toTypedArray(),
-            config.logPath, config.statePath, config.network, config.micMuted, session,
+            config.logPath, config.statePath, config.network, config.micMuted, config.dataSaving, session,
         )
         check(session.ptr != 0L) { "no engine for ${config.version}" }
         return session
@@ -29,7 +29,13 @@ class TgCallsEngine private constructor() : CallEngine {
 
     override fun camera(context: Context, front: Boolean): CallCamera {
         egl
-        return Camera(NativeCall.captureCreate(front), front).also { NativeCall.captureActive(it.ptr, true) }
+        return Camera(NativeCall.captureCreate(if (front) "front" else "back", false), front).also { NativeCall.captureActive(it.ptr, true) }
+    }
+
+    override fun screen(context: Context, permission: android.content.Intent): CallCamera {
+        egl
+        VideoCapturerDevice.projection = permission
+        return Camera(NativeCall.captureCreate("screen", true), false).also { NativeCall.captureActive(it.ptr, true) }
     }
 
     override fun videoView(context: Context): View = SurfaceViewRenderer(context).apply {
@@ -53,6 +59,7 @@ class TgCallsEngine private constructor() : CallEngine {
         override fun network(type: Int) = alive { NativeCall.network(it, type) }
         override fun camera(camera: CallCamera?) = alive { NativeCall.setCapture(it, (camera as? Camera)?.ptr ?: 0L) }
         override fun remoteView(view: View?) = alive { NativeCall.remoteSink(it, view) }
+        override fun lowBattery(low: Boolean) = alive { NativeCall.lowBattery(it, low) }
         override fun relayId(): Long = synchronized(this) { if (ptr != 0L) NativeCall.relayId(ptr) else 0L }
         override fun stop(done: (String) -> Unit) = alive {
             this.done = done
@@ -65,6 +72,7 @@ class TgCallsEngine private constructor() : CallEngine {
         // tgcalls::VideoState: 0 inactive, 1 paused, 2 active.
         override fun onRemoteMedia(muted: Boolean, video: Int) = events.remoteMedia(muted, video == 2)
         override fun onSignaling(data: ByteArray) = events.signaling(data)
+        override fun onRemoteBattery(low: Boolean) = events.remoteBattery(low)
         override fun onStopped(log: String) { done?.invoke(log) }
     }
 

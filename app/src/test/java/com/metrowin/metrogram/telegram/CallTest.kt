@@ -2,6 +2,9 @@ package com.metrowin.metrogram.telegram
 
 import android.content.Context
 import android.view.View
+import androidx.compose.ui.test.onAllNodesWithTag
+import com.metrowin.metrogram.call.CallOptions
+import com.metrowin.metrogram.call.CallInfo
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -178,5 +181,46 @@ class CallTest {
         compose.onNodeWithTag("call:answer").performClick()
         compose.waitForIdle()
         assertEquals(1, answered)
+    }
+
+    @Test
+    fun strangersGoThroughTheServersAndTheVideoWaitsToBeShown() {
+        val missed = mutableListOf<CallUi>()
+        val shy = CallController(
+            CoroutineScope(Dispatchers.Unconfined),
+            td = { f -> sent += f; TdApi.Ok() },
+            person = { CallPerson("Eve", null) },
+            engine = { engine },
+            env = CallEnv(
+                { now }, { File("build/call-test.log") }, File("build/call-state"), { 6 },
+                options = { CallOptions(dataSaving = 2, previewFirst = true) },
+                info = { _, _ -> CallInfo(contact = false) },
+                ended = { missed += it },
+            ),
+            camera = { _, _ -> object : CallCamera { override fun flip(front: Boolean) {}; override fun preview(view: View?) {}; override fun close() {} } },
+        )
+        shy.onUpdate(TdApi.UpdateCall(TdApi.Call(9, 0, 42, false, true, TdApi.CallStatePending(true, false))))
+        shy.accept()
+        assertEquals(false, shy.state.value!!.sharing)
+        shy.onUpdate(TdApi.UpdateCall(TdApi.Call(9, 0, 42, false, true, ready())))
+        assertEquals(false, engine.config!!.p2p)
+        assertEquals(2, engine.config!!.dataSaving)
+        shy.show()
+        assertTrue(shy.state.value!!.sharing)
+        shy.onUpdate(TdApi.UpdateCall(TdApi.Call(9, 0, 42, false, true, TdApi.CallStateDiscarded(TdApi.CallDiscardReasonHungUp(), false, false, false))))
+        assertEquals(1, missed.size)
+    }
+
+    @Test
+    fun aMessageInsteadOfAnswering() {
+        val written = mutableListOf<String>()
+        val actions = CallActions({}, {}, {}, {}, {}, {}, { _, _, _ -> }, {}, message = { written += it })
+        compose.setContent { CallScreen(CallUi(1, 42, CallPerson("Ada", null), false, false, CallPhase.Incoming, info = CallInfo(secret = "Our dog?", reason = "dinner")), false, AudioRoute.Earpiece, { 0L }, null, actions) }
+        compose.onNodeWithTag("call:secret").assertExists()
+        compose.onNodeWithTag("call:reason").assertExists()
+        compose.onNodeWithTag("call:reply").performClick()
+        compose.onAllNodesWithTag("call:quick")[0].performClick()
+        compose.waitForIdle()
+        assertEquals(1, written.size)
     }
 }

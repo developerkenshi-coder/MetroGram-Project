@@ -32,6 +32,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- Only used when the person chose the periodic or the real time mode: the job comes back after a restart, the service is started again. In the mode "only when open" nothing runs. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Never asked by itself: only a button in the settings, at the touch of the person, opens the question of the system. -->
@@ -73,7 +74,6 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:supportsPictureInPicture="true"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:windowSoftInputMode="adjustResize">
             <!-- No LAUNCHER filter here: the icon in the launcher is one of the aliases below. -->
             <!-- t.me links, when the person picks this app for them. No android:autoVerify: the domain is not claimed, nothing opens without the choice of the person,
@@ -205,16 +205,18 @@
         <!-- Calls: the page of a call (over the lock screen, never in the recent apps), its foreground service and the hang up button of its notification. -->
         <activity
             android:name=".call.CallActivity"
+            android:supportsPictureInPicture="true"
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
             android:taskAffinity=".call"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"
             android:theme="@style/Theme.MetroGram" />
+        <activity android:name=".call.CallsActivity" android:exported="false" android:theme="@style/Theme.MetroGram" />
         <service
             android:name=".call.CallService"
             android:exported="false"
-            android:foregroundServiceType="phoneCall|microphone|camera" />
+            android:foregroundServiceType="phoneCall|microphone|camera|mediaProjection" />
         <receiver android:name=".call.CallReceiver" android:exported="false" />
         <!-- A mini app of a bot: its own process, never exported, closes when it leaves the screen (see TgWebAppActivity and docs/telegram.md). Safe Browsing is on. -->
         <activity

@@ -108,4 +108,9 @@ for d in "$W/rtc_base/java/src" "$W/sdk/android/api" "$W/sdk/android/src/java" "
   (cd "$d" && find org -name '*.java' ! -name JniResetterRule.java ! -name Dav1dDecoder.java ! -name LibaomAv1Encoder.java | while read -r f; do mkdir -p "$J/$(dirname "$f")"; cp "$f" "$J/$f"; done)
 done
 
+# Live captions: a copy of what goes to the speaker is handed to PlaybackTap (app code).
+T_JAVA=$J/org/webrtc/audio/WebRtcAudioTrack.java
+perl -pi -e 's/^(\s*)(int bytesWritten = audioTrack\.write\(byteBuffer, sizeInBytes, AudioTrack\.WRITE_BLOCKING\);)/$1org.telegram.messenger.voip.PlaybackTap.samples(byteBuffer, sizeInBytes, audioTrack.getSampleRate(), audioTrack.getChannelCount());\n$1$2/' "$T_JAVA"
+grep -q PlaybackTap "$T_JAVA" || { echo "WebRtcAudioTrack changed: the captions tap did not apply" >&2; exit 1; }
+
 echo "calls library installed:"; ls -l "$ROOT"/app/src/main/jniLibs/*/libmetrocalls.so

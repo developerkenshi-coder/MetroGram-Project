@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the signed release APK of MetroGram: release/MetroGram-<version>.apk and release/MetroGram-<version>.apk.sha256.
+# Builds the signed release APKs of MetroGram: release/MetroGram-<version>.apk (every processor), one -<abi>.apk for each, and their .sha256.
 # Needs, both outside git (never commit them):
 #   local.properties     telegram.api_id=... and telegram.api_hash=...   (my.telegram.org)
 #   keystore.properties  storeFile=..., storePassword=..., keyAlias=..., keyPassword=...   (see docs/rilascio.md)
@@ -40,8 +40,8 @@ for a in $ABIS; do [ -f "app/src/main/jniLibs/$a/libmetrocalls.so" ] || missing=
 [ -f app/src/main/java/org/webrtc/SurfaceViewRenderer.java ] || missing=1
 [ $missing = 0 ] || scripts/calls/build.sh
 
-./gradlew clean assembleRelease --no-daemon -q
-APK=app/build/outputs/apk/release/app-release.apk
+./gradlew clean assembleRelease -PabiSplit --no-daemon -q
+APK=app/build/outputs/apk/release/app-universal-release.apk
 [ -f "$APK" ] || { echo "no $APK: the release was not signed (check keystore.properties)"; exit 1; }
 
 # The APK must be signed by the release key (v2 or better), nothing else, and have both native libraries for every ABI.
@@ -58,6 +58,12 @@ mkdir -p release
 OUT=release/MetroGram-$VERSION.apk
 cp "$APK" "$OUT"
 ( cd release && shasum -a 256 "MetroGram-$VERSION.apk" > "MetroGram-$VERSION.apk.sha256" )
+# One smaller APK for each processor, next to the universal one.
+for a in $ABIS; do
+  cp "app/build/outputs/apk/release/app-$a-release.apk" "release/MetroGram-$VERSION-$a.apk"
+  "$APKSIGNER" verify "release/MetroGram-$VERSION-$a.apk"
+  ( cd release && shasum -a 256 "MetroGram-$VERSION-$a.apk" > "MetroGram-$VERSION-$a.apk.sha256" )
+done
 
 echo
 echo "$OUT"

@@ -13,7 +13,7 @@ class CallEndpoint(
 /** What the media engine needs to start, once the keys are exchanged. */
 class CallConfig(
     val version: String, val outgoing: Boolean, val key: ByteArray, val p2p: Boolean, val maxLayer: Int, val customParameters: String,
-    val servers: List<CallEndpoint>, val logPath: String, val statePath: String, val network: Int, val micMuted: Boolean,
+    val servers: List<CallEndpoint>, val logPath: String, val statePath: String, val network: Int, val micMuted: Boolean, val dataSaving: Int = 0,
 )
 
 /** What the engine says while the call runs. It may call from any thread. */
@@ -21,6 +21,7 @@ interface CallEvents {
     fun state(state: Int)
     fun signalBars(bars: Int)
     fun remoteMedia(muted: Boolean, video: Boolean)
+    fun remoteBattery(low: Boolean) {}
     /** To be sent to the other side through TDLib. */
     fun signaling(data: ByteArray)
 }
@@ -48,6 +49,7 @@ interface CallSession {
     fun camera(camera: CallCamera?)
     fun remoteView(view: View?)
     fun relayId(): Long
+    fun lowBattery(low: Boolean) {}
     /** Ends the engine; [done] comes with its debug log. */
     fun stop(done: (String) -> Unit)
 }
@@ -61,4 +63,6 @@ interface CallEngine {
     /** A view that shows video; used by [CallCamera.preview] and [CallSession.remoteView]. */
     fun videoView(context: Context): View
     fun releaseView(view: View) {}
+    /** The screen of this phone as a source of video, with the permission the person just gave; null when the engine cannot. */
+    fun screen(context: Context, permission: android.content.Intent): CallCamera? = null
 }

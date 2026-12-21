@@ -67,6 +67,8 @@ data class TgLocalData(
     val vips: Set<Long> = emptySet(),
     val keywords: List<String> = emptyList(),
     val personal: Map<Long, TgPersonal> = emptyMap(),
+    /** For a person, a question only the real one can answer, shown while they call: against a copied voice. */
+    val secrets: Map<Long, String> = emptyMap(),
     /** Ghost mode: the incoming messages seen in each chat while nobody was told, so that the number on the list keeps going down (Telegram keeps its own count). */
     val ghostSeen: Map<Long, Set<Long>> = emptyMap(),
 ) {
@@ -93,6 +95,7 @@ data class TgLocalData(
         put("vips", JSONArray(vips.toList()))
         put("keywords", JSONArray(keywords))
         put("personal", JSONObject().also { o -> personal.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(v.sound, v.vib, v.name))) } })
+        put("secrets", JSONObject().also { o -> secrets.forEach { (k, v) -> o.put(k.toString(), v) } })
         put("ghostSeen", JSONObject().also { o -> ghostSeen.forEach { (k, v) -> o.put(k.toString(), JSONArray(v.toList())) } })
     }.toString()
 
@@ -124,6 +127,7 @@ data class TgLocalData(
                 vips = j.optJSONArray("vips")?.longs()?.toSet().orEmpty(),
                 keywords = j.optJSONArray("keywords")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
                 personal = j.each("personal") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgPersonal(a.getString(0), a.getInt(1), a.getString(2)) } }.toMap(),
+                secrets = j.each("secrets") { k, v -> k.toLong() to v.toString() }.toMap(),
                 ghostSeen = j.each("ghostSeen") { k, v -> k.toLong() to (v as JSONArray).longs().toSet() }.toMap(),
             )
         }
@@ -164,6 +168,8 @@ class TgLocal(private val file: File? = null, crypt: Crypt? = null) {
 
     /** Keeps [text] as the private note of the chat or person [id] (a blank text takes the note away). */
     fun setNote(id: Long, text: String) = update { d -> val t = text.trim().take(MAX_NOTE); d.copy(notes = if (t.isEmpty()) d.notes - id else d.notes + (id to t)) }
+
+    fun setSecret(id: Long, text: String) = update { d -> val t = text.trim().take(200); d.copy(secrets = if (t.isEmpty()) d.secrets - id else d.secrets + (id to t)) }
 
     // ---- labels
 

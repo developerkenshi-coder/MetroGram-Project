@@ -77,6 +77,12 @@ class CallAudio(private val context: Context) {
     /** The routes to choose from, in the order the button goes through them. */
     fun routes(): List<AudioRoute> = AudioRoute.entries.filter { it in available }
 
+    fun pick(to: AudioRoute) {
+        if (to !in available) return
+        chosen = to
+        apply(to)
+    }
+
     fun next() {
         val all = routes()
         if (all.isEmpty()) return

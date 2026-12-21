@@ -21,6 +21,10 @@ object Calls {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var watching: Job? = null
 
+    /** The person to tell about as soon as they are online (0: nobody); only while the app runs. */
+    @Volatile
+    var waitingFor = 0L
+
     /** Null when this build has no call library (scripts/calls/build.sh was not run): nothing of calls is offered. */
     @Volatile
     var engine: () -> CallEngine? = { null }
@@ -32,6 +36,12 @@ object Calls {
         private set
 
     val available get() = controller?.available == true
+
+    /** The account the calls belong to, for the screens of the calls. */
+    @Volatile
+    @android.annotation.SuppressLint("StaticFieldLeak")
+    var session: TgSession? = null
+        private set
 
     @Synchronized
     fun attach(context: Context, s: TgSession) {
@@ -52,11 +62,29 @@ object Calls {
                 { id -> File(app.cacheDir, "call-$id.log") },
                 File(app.noBackupFilesDir, "call-state.json"),
                 { CallAudio.networkType(app) },
+                options = { CallPrefs.load(app) },
+                info = { id, outgoing -> CallExtras.info(s, id, outgoing) },
+                ended = { call ->
+                    CallPrefs.report(app, "${call.link.ifEmpty { "-" }}: ${call.end}")
+                    if (!call.outgoing && call.end == CallEnd.Missed) CallExtras.missed(app, call.userId, call.person?.name.orEmpty(), call.video)
+                },
             ),
             camera = { e, front -> e.camera(app, front) },
         )
         controller = c
+        session = s
         s.observe(c::onUpdate)
+        s.observe { u ->
+            // "Tell me when they are online": asked for one person at a time, answered once.
+            if (u is TdApi.UpdateUserStatus && u.userId == waitingFor && u.status is TdApi.UserStatusOnline) {
+                val id = u.userId
+                waitingFor = 0
+                scope.launch {
+                    val who = s.store.callTd(TdApi.GetUser(id)) as? TdApi.User
+                    CallExtras.online(app, id, listOfNotNull(who?.firstName, who?.lastName).filter { it.isNotBlank() }.joinToString(" "))
+                }
+            }
+        }
         watching = scope.launch {
             // The service shows the call (ringing included) and holds what a running call needs; it ends itself when the call is over.
             c.state.map { it != null && it.phase != CallPhase.Ended }.distinctUntilChanged().collect { on ->
@@ -68,6 +96,9 @@ object Calls {
             }
         }
     }
+
+    /** Work for a screen of the calls that must outlive it. */
+    fun run(work: suspend () -> Unit) { scope.launch { work() } }
 
     /** Places a call from a chat: the screen asks for the microphone (and the camera) and then starts it. */
     fun place(context: Context, userId: Long, video: Boolean) {

@@ -132,7 +132,13 @@ class TelegramActivity : MetroActivity() {
         }
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
             LockGate(onForgot = { LocalData.wipe(it) }) {
-                CompositionLocalProvider(LocalAskNotifications provides true) { TelegramScreen { Telegram.session(context) } }
+                CompositionLocalProvider(LocalAskNotifications provides true) {
+                    val call = com.metrowin.metrogram.call.Calls.controller?.state?.collectAsState()?.value
+                    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize()) {
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) { TelegramScreen { Telegram.session(context) } }
+                        com.metrowin.metrogram.call.CallBanner(call)
+                    }
+                }
             }
             // The question of the panic key lies over the lock as well.
             TgPanicHost()
