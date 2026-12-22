@@ -832,7 +832,7 @@ private fun Bubbles(
     if (newestAtOpen == Long.MIN_VALUE && c.bubbles.isNotEmpty() && !c.loading) newestAtOpen = c.bubbles.maxOf { it.id }
     val entered = remember { HashSet<Long>() }
     Box(Modifier.fillMaxSize()) {
-        ChatBackdrop(bg, Modifier.matchParentSize())
+        ChatBackdrop(bg, Modifier.matchParentSize()) { listState.firstVisibleItemIndex / 60f }
         LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = 16.dp).pinchText(pinchContext).testTag("tg:bubbles"), state = listState, reverseLayout = true,
             verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -993,6 +993,6 @@ private fun DayHeader(millis: Long, tag: Modifier = Modifier.testTag("tg:day"), 
 
 /** Opens an address outside the app as the person chose (a tab over the app or the browser, see [TgLinks]); a word says so when nothing on the phone can. */
 internal fun openLink(context: Context, url: String) {
-    val toolbar = MetroAccents[Look.accent].toArgb()
+    val toolbar = Look.accentColor(context).toArgb()
     if (!TgLinks.open(context, url, TgLook.linksInTab, toolbar)) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_l7_link_none)
 }

@@ -96,4 +96,19 @@
     <string name="tg_shoot">Auslösen</string>
     <string name="tg_flip">Kamera wechseln</string>
     <string name="tg_flash">Blitz</string>
+    <string name="tg_acc_custom">Eigene Farbe</string>
+    <string name="tg_acc_system">Vom Telefon</string>
+    <string name="tg_acc_chat">Farbe dieses Chats</string>
+    <string name="tg_acc_app">App-Farbe</string>
+    <string name="tg_bg_pattern">Muster</string>
+    <string name="tg_bg_gradient">Verlauf</string>
+    <string name="tg_veil">Abdunkeln</string>
+    <string name="tg_blur">Unschärfe</string>
+    <string name="tg_tail">Sprechblasen-Spitze</string>
+    <string name="tg_dense_normal">Normal</string>
+    <string name="tg_dense_wide">Weit</string>
+    <string name="tg_dense_tight">Kompakt</string>
+    <string name="tg_theme_edit">Design-Editor</string>
+    <string name="tg_page_colour">Seitenfarbe</string>
+    <string name="tg_pin_icon">Symbol in dieser Farbe zum Startbildschirm</string>
 </resources>

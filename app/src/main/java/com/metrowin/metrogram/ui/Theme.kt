@@ -47,6 +47,10 @@ val LocalReduceMotion = staticCompositionLocalOf { false }
 @Composable
 private fun themeColors(dark: Boolean): MetroColors {
     val base = when {
+        Look.paper != 0 -> Color(Look.paper).let { page ->
+            val ink = if (dark) Color.White else Color(0xFF212121)
+            MetroColors(dark, page, ink, lerp(page, ink, 0.66f), lerp(page, ink, 0.12f))
+        }
         !dark -> LightColors
         Look.grey -> MetroColors(true, Color(0xFF1B1B1B), Color.White, DarkColors.subtle, Color(0xFF2D2D2D))
         else -> DarkColors
@@ -102,6 +106,24 @@ object Look {
 
     var accent by mutableIntStateOf(DEFAULT_ACCENT)
         private set
+    /** The colour picked on the wheel (when [accent] is [CUSTOM]) and the colour of the page of the own theme (0: none). */
+    var custom by mutableIntStateOf(0)
+        private set
+    var paper by mutableIntStateOf(0)
+        private set
+    const val CUSTOM = -1
+    const val PHONE = -2
+
+    /** The accent as a colour: one of the 21, the own one, or the one Android takes from the wallpaper. */
+    fun accentColor(context: Context): Color = when {
+        accent == CUSTOM && custom != 0 -> Color(custom)
+        accent == PHONE && android.os.Build.VERSION.SDK_INT >= 31 -> Color(context.getColor(android.R.color.system_accent1_600))
+        else -> MetroAccents.getOrElse(accent) { MetroAccents[DEFAULT_ACCENT] }
+    }
+
+    fun chooseCustom(context: Context, argb: Int) { custom = argb; accent = CUSTOM; prefs(context).edit { putInt("custom", argb); putInt("accent", CUSTOM) } }
+    fun choosePhone(context: Context) { accent = PHONE; prefs(context).edit { putInt("accent", PHONE) } }
+    fun choosePaper(context: Context, argb: Int) { paper = argb; prefs(context).edit { putInt("paper", argb) } }
     var theme by mutableIntStateOf(SYSTEM)
         private set
     /** The hours (0 to 23) between which the theme "night" is dark: from 21:00 to 7:00 unless chosen. */
@@ -126,7 +148,9 @@ object Look {
 
     fun load(context: Context) {
         val p = prefs(context)
-        accent = p.getInt("accent", DEFAULT_ACCENT).takeIf { it in MetroAccents.indices } ?: DEFAULT_ACCENT
+        accent = p.getInt("accent", DEFAULT_ACCENT).takeIf { it in MetroAccents.indices || it == CUSTOM || it == PHONE } ?: DEFAULT_ACCENT
+        custom = p.getInt("custom", 0)
+        paper = p.getInt("paper", 0)
         theme = p.getInt("theme", SYSTEM).takeIf { it in SYSTEM..NIGHT } ?: SYSTEM
         nightFrom = p.getInt("nightFrom", 21).coerceIn(0, 23)
         nightTo = p.getInt("nightTo", 7).coerceIn(0, 23)
@@ -162,7 +186,7 @@ object Look {
     }
 
     /** Whether the page is dark now: [systemDark] is the choice of the phone, [hour] the hour of the day (0 to 23). */
-    fun dark(systemDark: Boolean, hour: Int): Boolean = when (theme) {
+    fun dark(systemDark: Boolean, hour: Int): Boolean = if (paper != 0) Color(paper).luminance() < 0.4f else when (theme) {
         DARK -> true
         LIGHT -> false
         NIGHT -> isNight(hour, nightFrom, nightTo) || systemDark

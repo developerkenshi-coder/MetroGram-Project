@@ -44,7 +44,7 @@ abstract class MetroActivity : ComponentActivity() {
             var hour by remember { mutableIntStateOf(LocalTime.now().hour) }
             LaunchedEffect(Unit) { while (true) { delay(60_000); hour = LocalTime.now().hour } }
             val dark = Look.dark(isSystemInDarkTheme(), hour)
-            val accent = MetroAccents[Look.accent]
+            val accent = Look.accentColor(this@MetroActivity)
             MetroTheme(accent, dark, reduce) {
                 // Light page: dark icons in the bars.
                 LaunchedEffect(dark) {

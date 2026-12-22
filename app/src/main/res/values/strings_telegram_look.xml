@@ -96,4 +96,19 @@
     <string name="tg_shoot">Take photo</string>
     <string name="tg_flip">Turn camera</string>
     <string name="tg_flash">Flash</string>
+    <string name="tg_acc_custom">Own colour</string>
+    <string name="tg_acc_system">From the phone</string>
+    <string name="tg_acc_chat">Colour of this chat</string>
+    <string name="tg_acc_app">App colour</string>
+    <string name="tg_bg_pattern">Drawings</string>
+    <string name="tg_bg_gradient">Shade</string>
+    <string name="tg_veil">Darkening</string>
+    <string name="tg_blur">Blur</string>
+    <string name="tg_tail">Bubble tail</string>
+    <string name="tg_dense_normal">Normal</string>
+    <string name="tg_dense_wide">Wide</string>
+    <string name="tg_dense_tight">Compact</string>
+    <string name="tg_theme_edit">Theme editor</string>
+    <string name="tg_page_colour">Page colour</string>
+    <string name="tg_pin_icon">Add an icon of this colour to the home screen</string>
 </resources>

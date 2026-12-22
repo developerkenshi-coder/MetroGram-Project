@@ -17,11 +17,11 @@ import com.metrowin.metrogram.ui.MetroAccents
 import java.io.File
 
 /** What fills the page behind the bubbles: the page of the theme, a faint tint of the accent, a faint tint of one of the 21 colours, or the picture the person chose. */
-enum class TgBgKind { Theme, Accent, Solid, Picture }
+enum class TgBgKind { Theme, Accent, Solid, Picture, Pattern, Gradient }
 
 /** A background: the kind and, for [TgBgKind.Solid], the index of the colour among [MetroAccents]. Written as text ("t", "a", "s7", "p") so that it can be kept with the chats. */
 data class TgBg(val kind: TgBgKind = TgBgKind.Theme, val color: Int = 0) {
-    fun encode(): String = when (kind) { TgBgKind.Theme -> "t"; TgBgKind.Accent -> "a"; TgBgKind.Solid -> "s$color"; TgBgKind.Picture -> "p" }
+    fun encode(): String = when (kind) { TgBgKind.Theme -> "t"; TgBgKind.Accent -> "a"; TgBgKind.Solid -> "s$color"; TgBgKind.Picture -> "p"; TgBgKind.Pattern -> "d$color"; TgBgKind.Gradient -> "g$color" }
 
     /** The tint over the page colour [page], or null when the page is left as it is (the theme, or the picture, which has its own drawing). The tint is faint on purpose: the ink of the theme keeps its contrast. */
     fun tint(page: Color, accent: Color): Color? = when (kind) {
@@ -37,6 +37,8 @@ data class TgBg(val kind: TgBgKind = TgBgKind.Theme, val color: Int = 0) {
         fun decode(text: String?): TgBg = when {
             text == "a" -> TgBg(TgBgKind.Accent)
             text == "p" -> TgBg(TgBgKind.Picture)
+            text != null && text.startsWith("d") -> TgBg(TgBgKind.Pattern, (text.drop(1).toIntOrNull() ?: 0).coerceIn(0, 2))
+            text != null && text.startsWith("g") -> TgBg(TgBgKind.Gradient, (text.drop(1).toIntOrNull() ?: 0).coerceAtLeast(0))
             text != null && text.startsWith("s") -> text.drop(1).toIntOrNull()?.takeIf { it in MetroAccents.indices }?.let { TgBg(TgBgKind.Solid, it) } ?: TgBg()
             else -> TgBg()
         }
@@ -110,6 +112,26 @@ object TgLook {
         private set
     var background by mutableStateOf(TgBg())
         private set
+    /** How much of the page covers a picture of one's own (never less than the reading needs), and how blurred it is, in dp. */
+    var veil by mutableStateOf(VEIL)
+        private set
+    var blur by mutableIntStateOf(0)
+        private set
+    /** Whether the last bubble of a run points at who wrote, and whether the list of chats is airy. */
+    var tail by mutableStateOf(true)
+        private set
+    var wide by mutableStateOf(false)
+        private set
+    /** The colour of the chats that have one of their own. */
+    val chatAccents = androidx.compose.runtime.mutableStateMapOf<Long, Int>()
+    fun chooseVeil(context: Context, v: Float) { veil = v.coerceIn(VEIL, 0.92f); put(context) { putFloat("veil", veil) } }
+    fun chooseBlur(context: Context, dp: Int) { blur = dp; put(context) { putInt("blur", dp) } }
+    fun chooseTail(context: Context, on: Boolean) { tail = on; put(context) { putBoolean("tail", on) } }
+    fun chooseWide(context: Context, on: Boolean) { wide = on; put(context) { putBoolean("wide", on) } }
+    fun chooseChatAccent(context: Context, chat: Long, index: Int?) {
+        if (index == null) chatAccents.remove(chat) else chatAccents[chat] = index
+        put(context) { putString("chataccents", chatAccents.entries.joinToString(",") { "${it.key}:${it.value}" }) }
+    }
     /** Links open in a tab of the browser inside this window (Custom Tabs) when true, or in the browser itself. Either way: never in a view of this app. */
     var linksInTab by mutableStateOf(false)
         private set
@@ -137,6 +159,12 @@ object TgLook {
         val p = prefs(context)
         avatar = p.getInt("avatar", 50).takeIf { it in AVATARS } ?: 50
         compact = p.getBoolean("compact", false)
+        veil = p.getFloat("veil", VEIL).coerceIn(VEIL, 0.92f)
+        blur = p.getInt("blur", 0).coerceIn(0, 24)
+        tail = p.getBoolean("tail", true)
+        wide = p.getBoolean("wide", false)
+        chatAccents.clear()
+        p.getString("chataccents", null)?.split(',')?.forEach { e -> val (c, i) = e.split(':').takeIf { it.size == 2 } ?: return@forEach; val chat = c.toLongOrNull(); val index = i.toIntOrNull(); if (chat != null && index != null && index in MetroAccents.indices) chatAccents[chat] = index }
         textScale = p.getInt("text", 100).takeIf { it in TEXT_SCALES } ?: 100
         corners = TgCorners.entries.getOrNull(p.getInt("corners", 0)) ?: TgCorners.Square
         bigEmoji = p.getBoolean("bigEmoji", true)

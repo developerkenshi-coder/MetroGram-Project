@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.graphics.toArgb
+import com.metrowin.metrogram.ui.underWhite
+import com.metrowin.metrogram.ui.ColorWheel
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -185,7 +188,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
             MetroFrame(ime = true) {
                 key(r) {
                     when (r) {
-                        is TgRoute.Chat -> TgConversationPage(r.id, r.topic, s, offline, onBack = { set(stack.dropLast(1)) }, onOpen = ::jump, onInfo = { push(TgRoute.Info(r.id)) }, onThread = { chat, t -> push(TgRoute.Chat(chat, t)) }, onTimeline = { push(TgRoute.Timeline(r.id)) })
+                        is TgRoute.Chat -> ChatAccent(r.id) { TgConversationPage(r.id, r.topic, s, offline, onBack = { set(stack.dropLast(1)) }, onOpen = ::jump, onInfo = { push(TgRoute.Info(r.id)) }, onThread = { chat, t -> push(TgRoute.Chat(chat, t)) }, onTimeline = { push(TgRoute.Timeline(r.id)) }) }
                         is TgRoute.Info -> Over { TgInfoPage(r.id, s, onBack = { set(stack.dropLast(1)) }, onMembers = { push(TgRoute.Members(r.id)) }, onOpen = ::jump, onGone = { set(emptyList()) }, onTimeline = { push(TgRoute.Timeline(r.id)) }, onFind = { push(TgRoute.Find(r.id)) }, onRoute = ::push) }
                         is TgRoute.Members -> TgMembersPage(r.id, s, onOpen = ::jump)
                         is TgRoute.Topics -> TgTopicsPage(r.id, s, onPick = { t -> push(TgRoute.Chat(r.id, TgTopic.Forum(t))) }, onInfo = { push(TgRoute.Info(r.id)) })
@@ -654,9 +657,9 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier, f
     // With big text the date at the side would leave no room for the name: it goes on a line of its own.
     val big = LocalDensity.current.fontScale >= 1.3f
     val date: @Composable () -> Unit = { if (row.date > 0) MetroText(whenText(row.date * 1000L), size = listSp(14), weight = FontWeight.Normal, color = colors.subtle, maxLines = 1) }
-    Row(modifier.fillMaxWidth().padding(vertical = if (TgLook.compact) 3.dp else 7.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(vertical = if (TgLook.compact) 3.dp else if (TgLook.wide) 14.dp else 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Box {
-            TgAvatar(row.title, if (TgLook.compact) 44.dp else 56.dp, face.takeOff("face:${row.title}"), face = row.face)
+            TgAvatar(row.title, if (TgLook.compact) 44.dp else if (TgLook.wide) 68.dp else 56.dp, face.takeOff("face:${row.title}"), face = row.face)
             if (row.online) Box(Modifier.align(Alignment.BottomEnd).size(14.dp).background(colors.background, CircleShape).padding(2.dp).background(OnlineGreen, CircleShape).testTag("tg:online"))
         }
         Box(Modifier.size(10.dp))
@@ -762,7 +765,7 @@ internal fun LookSettings() {
         listOf(Look.SYSTEM to R.string.ui_theme_system, Look.DARK to R.string.ui_theme_dark, Look.LIGHT to R.string.ui_theme_light, Look.NIGHT to R.string.tg_l7_theme_night).forEach { (mode, label) ->
             val on = Look.theme == mode
             Box(
-                Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.metroPress(onClick = { Look.chooseTheme(context, mode) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
+                Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.metroPress(onClick = { Look.chooseTheme(context, mode); Look.choosePaper(context, 0) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
                     .padding(horizontal = 4.dp, vertical = 8.dp).testTag("tg:theme:$mode"),
                 contentAlignment = Alignment.Center,
             ) {
@@ -789,6 +792,46 @@ internal fun LookSettings() {
                     ) { if (index == Look.accent) MarkIcon(Mark.Check, 22.dp, color = Color.White) }
                 }
             }
+        }
+    }
+    var wheel by remember { mutableStateOf(false) }
+    var editor by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MetroButton(stringResource(R.string.tg_acc_custom), Modifier.weight(1f).testTag("tg:accent:custom"), if (Look.accent == Look.CUSTOM) ButtonRole.Primary else ButtonRole.Normal) { wheel = true }
+        if (android.os.Build.VERSION.SDK_INT >= 31) MetroButton(stringResource(R.string.tg_acc_system), Modifier.weight(1f).testTag("tg:accent:phone"), if (Look.accent == Look.PHONE) ButtonRole.Primary else ButtonRole.Normal) { Look.choosePhone(context) }
+    }
+    MetroButton(stringResource(R.string.tg_theme_edit), Modifier.fillMaxWidth().testTag("tg:theme:editor")) { editor = true }
+    MetroButton(stringResource(R.string.tg_pin_icon), Modifier.fillMaxWidth().testTag("tg:pinicon")) { TgPinIcon.add(context, Look.accentColor(context).toArgb()) }
+    if (wheel) DialogFrame({ wheel = false }, title = stringResource(R.string.tg_acc_custom)) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ColorWheel(accent, 0.9f, Modifier.testTag("tg:wheel")) { Look.chooseCustom(context, underWhite(it).toArgb()) }
+            Box(Modifier.fillMaxWidth().height(48.dp).background(accent))
+            MetroButton(stringResource(android.R.string.ok), Modifier.fillMaxWidth().testTag("tg:wheel:ok")) { wheel = false }
+        }
+    }
+    if (editor) ThemeEditor { editor = false }
+}
+
+/** The theme of one's own: the colour of the page and the accent, on two wheels, with a sample that changes as the finger moves. */
+@Composable
+private fun ThemeEditor(onClose: () -> Unit) {
+    val context = LocalContext.current
+    val accent = LocalAccent.current
+    var dark by remember { mutableStateOf(true) }
+    DialogFrame(onClose, title = stringResource(R.string.tg_theme_edit)) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().background(LocalMetroColors.current.background).padding(10.dp).testTag("tg:theme:sample")) { Sample() }
+            MetroText(stringResource(R.string.tg_page_colour), size = 14.sp, weight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetroButton(stringResource(R.string.ui_theme_dark), Modifier.weight(1f), if (dark) ButtonRole.Primary else ButtonRole.Normal) { dark = true }
+                MetroButton(stringResource(R.string.ui_theme_light), Modifier.weight(1f), if (!dark) ButtonRole.Primary else ButtonRole.Normal) { dark = false }
+            }
+            // Dark pages are picked among dark colours and light ones among pale colours, so the words stay readable.
+            ColorWheel(null, 1f, Modifier.testTag("tg:wheel:page")) { c -> Look.choosePaper(context, androidx.compose.ui.graphics.lerp(c, if (dark) Color.Black else Color.White, 0.85f).toArgb()) }
+            MetroText(stringResource(R.string.tg_acc_app), size = 14.sp, weight = FontWeight.SemiBold)
+            ColorWheel(accent, 0.9f, Modifier.testTag("tg:wheel:accent")) { Look.chooseCustom(context, underWhite(it).toArgb()) }
+            MetroButton(stringResource(R.string.tg_l7_bg_remove), Modifier.fillMaxWidth().testTag("tg:theme:plain")) { Look.choosePaper(context, 0) }
+            MetroButton(stringResource(android.R.string.ok), Modifier.fillMaxWidth().testTag("tg:theme:ok"), ButtonRole.Primary, onClick = onClose)
         }
     }
 }

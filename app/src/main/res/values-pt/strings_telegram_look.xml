@@ -96,4 +96,19 @@
     <string name="tg_shoot">Fotografar</string>
     <string name="tg_flip">Trocar de câmera</string>
     <string name="tg_flash">Flash</string>
+    <string name="tg_acc_custom">Cor própria</string>
+    <string name="tg_acc_system">Do telefone</string>
+    <string name="tg_acc_chat">Cor desta conversa</string>
+    <string name="tg_acc_app">Cor do app</string>
+    <string name="tg_bg_pattern">Desenhos</string>
+    <string name="tg_bg_gradient">Degradê</string>
+    <string name="tg_veil">Escurecer</string>
+    <string name="tg_blur">Desfoque</string>
+    <string name="tg_tail">Ponta do balão</string>
+    <string name="tg_dense_normal">Normal</string>
+    <string name="tg_dense_wide">Ampla</string>
+    <string name="tg_dense_tight">Compacta</string>
+    <string name="tg_theme_edit">Editor de tema</string>
+    <string name="tg_page_colour">Cor da página</string>
+    <string name="tg_pin_icon">Adicionar à tela inicial um ícone desta cor</string>
 </resources>

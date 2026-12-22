@@ -99,7 +99,7 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
     val fill = if (failed) Danger else if (b.outgoing) accent else colors.surface
     val ink = if (failed) Color.White else if (b.outgoing) onAccent() else colors.foreground
     val faint = if (failed) Color.White.copy(alpha = 0.85f) else if (b.outgoing) onAccent().copy(alpha = 0.75f) else colors.subtle
-    val shape: Shape = BubbleShape(b.outgoing, TgLook.corners.radius, pointed)
+    val shape: Shape = BubbleShape(b.outgoing, TgLook.corners.radius, pointed && TgLook.tail)
     // A message of one to three emoji is drawn large; the text size is the choice of the person.
     val emoji = if (TgLook.bigEmoji && b.media == null && b.parts.isEmpty() && b.reply == null) TgBigEmoji.onlyEmoji(b.text) else 0
     val textSize = TgBigEmoji.size(18f, TgLook.textScale, emoji, TgLook.bigEmoji)
