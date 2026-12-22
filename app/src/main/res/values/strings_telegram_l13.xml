@@ -22,7 +22,7 @@
     <string name="tg_l13_pri_find">Who can find me by my number</string>
     <string name="tg_l13_pri_calls">Who can call me</string>
     <string name="tg_l13_reset">Reset all notification settings</string>
-    <string name="tg_l13_reset_text">Every setting of notifications (the account\'s, per kind of chat and per chat) goes back to the start. Chats and messages stay.</string>
+    <string name="tg_l13_reset_text">Every setting of notifications (the account’s, per kind of chat and per chat) goes back to the start. Chats and messages stay.</string>
     <string name="tg_l13_reset_yes">Reset</string>
     <string name="tg_l13_del_btn">Delete my account</string>
     <string name="tg_l13_del_text">The account, its chats, contacts and messages in the cloud are deleted for good. It can not be undone, and the number is free again for anybody. Secret chats and the files on this phone go away too.</string>

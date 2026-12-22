@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tg_l15_heard">Segna come ascoltato</string>
-    <string name="tg_l15_album">Scarica tutto l\'album</string>
+    <string name="tg_l15_album">Scarica tutto l’album</string>
     <plurals name="tg_l15_album_started">
         <item quantity="one">Scaricamento avviato per %d file</item>
         <item quantity="many">Scaricamento avviato per %d file</item>
         <item quantity="other">Scaricamento avviato per %d file</item>
     </plurals>
-    <string name="tg_l15_photo_copy">Copia l\'immagine</string>
+    <string name="tg_l15_photo_copy">Copia l’immagine</string>
     <string name="tg_l15_photo_copied">Immagine copiata</string>
-    <string name="tg_l15_photo_copy_fail">Non sono riuscito a copiare l\'immagine</string>
+    <string name="tg_l15_photo_copy_fail">Non sono riuscito a copiare l’immagine</string>
     <string name="tg_l15_remove">Togli il file da questo telefono</string>
     <string name="tg_l15_remove_fail">Non sono riuscito a togliere il file</string>
     <string name="tg_l15_by_size">Ordina per dimensione</string>

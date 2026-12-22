@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -64,10 +66,10 @@ internal fun PrivacyExceptionsDialog(k: TgPrivacy, s: TgSession, onClose: () -> 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PageNote(stringResource(R.string.tg_l22_exc_note))
             errorText(error)?.let { ErrorText(it, "tg:pex:error") }
-            MetroText(stringResource(R.string.tg_l22_exc_allow), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+            MetroText(stringResource(R.string.tg_l22_exc_allow), modifier = Modifier.semantics { heading() }, size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
             NameRows(now.allow, s, "tg:pex:allow") { id -> save(now.copy(allow = now.allow - id)) }
             MetroButton(stringResource(R.string.tg_l22_exc_add), Modifier.fillMaxWidth().testTag("tg:pex:add:allow")) { picking = 1 }
-            MetroText(stringResource(R.string.tg_l22_exc_deny), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+            MetroText(stringResource(R.string.tg_l22_exc_deny), modifier = Modifier.semantics { heading() }, size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
             NameRows(now.deny, s, "tg:pex:deny") { id -> save(now.copy(deny = now.deny - id)) }
             MetroButton(stringResource(R.string.tg_l22_exc_add), Modifier.fillMaxWidth().testTag("tg:pex:add:deny")) { picking = 2 }
         }

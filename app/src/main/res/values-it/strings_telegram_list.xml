@@ -12,7 +12,7 @@
     <string name="tg_l11_top">Più contattati</string>
     <string name="tg_l11_autodelete_desc">I messaggi spariscono da soli</string>
     <string name="tg_l11_reaction_desc">Reazioni non viste</string>
-    <string name="tg_l11_ar_title">Archivio, sull\'account (uguale su ogni dispositivo)</string>
+    <string name="tg_l11_ar_title">Archivio, sull’account (uguale su ogni dispositivo)</string>
     <string name="tg_l11_ar_new">Archivia e silenzia le nuove chat di chi non è un contatto</string>
     <string name="tg_l11_ar_unmuted">Tieni archiviate le chat silenziate quando arriva un messaggio</string>
     <string name="tg_l11_ar_folders">Tieni archiviate le chat delle cartelle quando arriva un messaggio</string>

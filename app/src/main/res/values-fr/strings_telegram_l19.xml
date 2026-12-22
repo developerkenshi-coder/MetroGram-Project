@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tg_l19_topic_new">%1$s a créé le sujet « %2$s »</string>
+    <string name="tg_l19_topic_new">%1$s a créé le sujet « %2$s »</string>
     <string name="tg_l19_topic_edit">%1$s a modifié un sujet</string>
     <string name="tg_l19_topic_closed">%1$s a fermé un sujet</string>
     <string name="tg_l19_topic_open">%1$s a rouvert un sujet</string>
@@ -19,8 +19,8 @@
     <string name="tg_l19_owner">Le propriétaire de la discussion a changé</string>
     <string name="tg_l19_boost">%1$s a boosté la discussion</string>
     <string name="tg_l19_expired">Cette photo, vidéo ou ce message vocal a expiré.</string>
-    <string name="tg_l19_game">Jeu : %1$s</string>
-    <string name="tg_l19_invoice">Facture : %1$s (les paiements ne font pas partie de cette appli)</string>
+    <string name="tg_l19_game">Jeu : %1$s</string>
+    <string name="tg_l19_invoice">Facture : %1$s (les paiements ne font pas partie de cette appli)</string>
     <string name="tg_l19_story">Une story (cette appli n’affiche pas les stories)</string>
     <string name="tg_l19_paid">Contenu payant (cette appli ne l’affiche pas)</string>
     <string name="tg_l19_gift">Un cadeau (cette appli n’affiche pas les cadeaux)</string>

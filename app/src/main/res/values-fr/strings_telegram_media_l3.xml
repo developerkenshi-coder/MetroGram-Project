@@ -7,7 +7,7 @@
     <string name="tg_m_gallery">Tous les médias</string>
     <string name="tg_m_space">Place par discussion</string>
     <string name="tg_m_data">Données par discussion</string>
-    <string name="tg_m_rules_note">Pour chaque réseau, type de discussion et type de média, le plus gros fichier reçu sans toucher. Touchez une taille pour la changer. « auto » garde l’ancien choix des réglages.</string>
+    <string name="tg_m_rules_note">Pour chaque réseau, type de discussion et type de média, le plus gros fichier reçu sans toucher. Touchez une taille pour la changer. « auto » garde l’ancien choix des réglages.</string>
     <string name="tg_m_net_wifi">Wi-Fi</string>
     <string name="tg_m_net_mobile">Données mobiles</string>
     <string name="tg_m_net_roaming">Itinérance</string>
@@ -29,7 +29,7 @@
     <string name="tg_m_fav_on">☆ Favorite pour les médias</string>
     <string name="tg_m_fav_off">★ Favorite</string>
     <string name="tg_m_tr_none">Rien n’est en cours de téléchargement.</string>
-    <string name="tg_m_tr_note">Les gros fichiers attendent ici et arrivent trois à la fois, les plus prioritaires d’abord. Les envois ne peuvent pas être mis en pause : Telegram les fait seul.</string>
+    <string name="tg_m_tr_note">Les gros fichiers attendent ici et arrivent trois à la fois, les plus prioritaires d’abord. Les envois ne peuvent pas être mis en pause : Telegram les fait seul.</string>
     <string name="tg_m_state_running">en cours</string>
     <string name="tg_m_state_waiting">en attente</string>
     <string name="tg_m_state_smart">attend le Wi-Fi et le chargeur</string>
@@ -47,7 +47,7 @@
     <string name="tg_m_gal_none">Pas encore de photos ni de vidéos.</string>
     <string name="tg_m_gal_failed">Telegram n’a pas répondu. Réessayez.</string>
     <string name="tg_m_sp_total">%1$s de fichiers</string>
-    <string name="tg_m_sp_days_off">Nettoyer les vieux fichiers : non</string>
+    <string name="tg_m_sp_days_off">Nettoyer les vieux fichiers : non</string>
     <plurals name="tg_m_sp_days">
         <item quantity="one">Nettoyer les fichiers non ouverts depuis %1$d jour</item>
         <item quantity="many">Nettoyer les fichiers non ouverts depuis %1$d jours</item>
@@ -55,9 +55,9 @@
     </plurals>
     <string name="tg_m_sp_keep">Garder les discussions favorites</string>
     <string name="tg_m_sp_clean">Nettoyer</string>
-    <string name="tg_m_sp_confirm_title">Nettoyer cette discussion ?</string>
+    <string name="tg_m_sp_confirm_title">Nettoyer cette discussion ?</string>
     <string name="tg_m_sp_confirm">Les fichiers de cette discussion sur ce téléphone sont supprimés. Ils sont retéléchargés à l’ouverture.</string>
-    <string name="tg_m_sp_note">Le nettoyage automatique a lieu une fois par jour, appli ouverte. Les fichiers ne sont que des copies : Telegram les garde.</string>
+    <string name="tg_m_sp_note">Le nettoyage automatique a lieu une fois par jour, appli ouverte. Les fichiers ne sont que des copies : Telegram les garde.</string>
     <string name="tg_m_sp_other">Autres</string>
     <string name="tg_m_data_note">Ce que chaque discussion a échangé en Wi-Fi, données mobiles et itinérance, compté sur ce téléphone.</string>
     <string name="tg_m_data_none">Rien de compté pour l’instant.</string>
@@ -82,11 +82,11 @@
     <string name="tg_m_once_photo">◉ Photo à voir une fois</string>
     <string name="tg_m_once_video">◉ Vidéo à voir une fois</string>
     <string name="tg_m_once_sent">Envoyé pour une vue unique</string>
-    <string name="tg_m_once_title">L’ouvrir une fois ?</string>
+    <string name="tg_m_once_title">L’ouvrir une fois ?</string>
     <string name="tg_m_once_ask">Elle disparaît à la fermeture. Vous ne pouvez ni l’enregistrer ni la transférer, et l’écran ne peut pas être capturé.</string>
     <string name="tg_m_once_open">Ouvrir</string>
     <string name="tg_m_att_round">Vidéo ronde</string>
-    <string name="tg_m_round_failed">La vidéo est inutilisable : vide ou de plus d’une minute.</string>
+    <string name="tg_m_round_failed">La vidéo est inutilisable : vide ou de plus d’une minute.</string>
     <string name="tg_m_rec_paused">En pause</string>
     <string name="tg_m_rec_pause">Pause</string>
     <string name="tg_m_rec_resume">Reprendre</string>
@@ -95,7 +95,7 @@
     <string name="tg_m_vq_add">Ajouter à la file des vocaux</string>
     <string name="tg_m_vq_from">Lire les non écoutés à partir d’ici</string>
     <string name="tg_m_vq_none">Aucun vocal téléchargé et non écouté.</string>
-    <string name="tg_m_vq_count">File des vocaux : %1$d sur %2$d</string>
+    <string name="tg_m_vq_count">File des vocaux : %1$d sur %2$d</string>
     <string name="tg_m_vq_prev">Précédent</string>
     <string name="tg_m_vq_next">Suivant</string>
     <string name="tg_m_vq_title">Messages vocaux</string>

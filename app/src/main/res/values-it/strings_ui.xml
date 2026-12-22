@@ -8,5 +8,5 @@
     <string name="ui_theme_system">Come il telefono</string>
     <string name="ui_theme_dark">Scuro</string>
     <string name="ui_theme_light">Chiaro</string>
-    <string name="ui_accent">Colore d\'accento</string>
+    <string name="ui_accent">Colore d’accento</string>
 </resources>

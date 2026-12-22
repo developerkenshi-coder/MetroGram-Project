@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tg_l17_forum">Sujets : diviser le groupe en sujets</string>
+    <string name="tg_l17_forum">Sujets : diviser le groupe en sujets</string>
     <string name="tg_l17_who">Qui a rejoint</string>
-    <string name="tg_l17_who_none">Personne n\'a encore rejoint avec ce lien.</string>
+    <string name="tg_l17_who_none">Personne n’a encore rejoint avec ce lien.</string>
     <string name="tg_l17_mine_title">Mes discussions publiques</string>
     <string name="tg_l17_mine_btn">Discussions publiques et inactives</string>
     <string name="tg_l17_public">Discussions publiques que vous avez créées</string>
@@ -14,11 +14,11 @@
     <string name="tg_l17_up">Monter</string>
     <string name="tg_l17_down">Descendre</string>
     <string name="tg_l17_topic_delete">Supprimer le sujet</string>
-    <string name="tg_l17_topic_delete_text">Supprimer le sujet \"%s\" et tous ses messages ? C\'est irréversible.</string>
+    <string name="tg_l17_topic_delete_text">Supprimer le sujet \"%s\" et tous ses messages ? C’est irréversible.</string>
     <string name="tg_l17_link_edit">Modifier</string>
     <string name="tg_l17_link_save">Enregistrer le lien</string>
     <string name="tg_l17_drop_revoked">Supprimer les liens révoqués</string>
-    <string name="tg_l17_drop_revoked_text">Tous vos liens révoqués sont supprimés définitivement. C\'est irréversible.</string>
+    <string name="tg_l17_drop_revoked_text">Tous vos liens révoqués sont supprimés définitivement. C’est irréversible.</string>
     <string name="tg_l17_upgrade">Passer en supergroupe</string>
-    <string name="tg_l17_upgrade_text">Le groupe devient un supergroupe, qui accueille plus de membres et offre plus d\'outils. C\'est irréversible.</string>
+    <string name="tg_l17_upgrade_text">Le groupe devient un supergroupe, qui accueille plus de membres et offre plus d’outils. C’est irréversible.</string>
 </resources>

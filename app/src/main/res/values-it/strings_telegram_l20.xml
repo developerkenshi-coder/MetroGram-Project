@@ -27,7 +27,7 @@
     <string name="tg_l20_share">Condividi la cartella</string>
     <string name="tg_l20_cant_share">Un link può condividere solo una cartella di chat scelte: niente tipi di chat e niente esclusioni.</string>
     <string name="tg_l20_delete_title">Elimina la cartella %1$s</string>
-    <string name="tg_l20_delete_text">La cartella sparisce. Le sue chat restano nell\'elenco.</string>
+    <string name="tg_l20_delete_text">La cartella sparisce. Le sue chat restano nell’elenco.</string>
     <string name="tg_l20_leave_text">Queste chat sono solo in questa cartella. Spunta quelle da lasciare anche:</string>
     <string name="tg_l20_share_note">Chi apre il link riceve questa cartella con le chat spuntate. Telegram permette di condividere solo chat dove puoi invitare persone.</string>
     <string name="tg_l20_share_none">Nessun gruppo o canale di questa cartella si può condividere.</string>

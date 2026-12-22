@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,7 +42,7 @@ internal fun BotIntro(botId: Long, chatId: Long, s: TgSession, modifier: Modifie
     var working by remember(chatId) { mutableStateOf(false) }
     Column(modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()).testTag("tg:botintro"), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
         if (text.isNotBlank()) {
-            MetroText(stringResource(R.string.tg_l18_bot_what), size = 20.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+            MetroText(stringResource(R.string.tg_l18_bot_what), modifier = Modifier.semantics { heading() }, size = 20.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
             MetroText(text, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:botintro:text"))
         }
         MetroButton(stringResource(R.string.tg_l18_bot_start), Modifier.fillMaxWidth().testTag("tg:botintro:start"), ButtonRole.Primary) {

@@ -48,7 +48,7 @@
     <string name="tg_l9_person_sound_default">Sound of the phone</string>
     <string name="tg_l9_person_vib">Vibration</string>
     <string name="tg_l9_person_full">Too many people have a sound of their own (at most %1$d).</string>
-    <string name="tg_l9_pat_0">Phone\'s</string>
+    <string name="tg_l9_pat_0">Phone’s</string>
     <string name="tg_l9_pat_1">Short</string>
     <string name="tg_l9_pat_2">Double</string>
     <string name="tg_l9_pat_3">Long</string>

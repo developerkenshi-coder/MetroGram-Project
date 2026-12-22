@@ -28,8 +28,8 @@
     <string name="tg_l22_photo_pick">Choisir une photo rien que pour moi</string>
     <string name="tg_l22_photo_remove">Retirer ma photo de ce contact</string>
     <string name="tg_l22_sg_h">Telegram suggère</string>
-    <string name="tg_l22_sg_check_password">Vous souvenez-vous encore du mot de passe de la double vérification ? Vérifiez-le dans sa page.</string>
-    <string name="tg_l22_sg_check_phone">Le numéro du compte est-il toujours le vôtre ? Vous pouvez le changer dans la page de confidentialité.</string>
+    <string name="tg_l22_sg_check_password">Vous souvenez-vous encore du mot de passe de la double vérification ? Vérifiez-le dans sa page.</string>
+    <string name="tg_l22_sg_check_phone">Le numéro du compte est-il toujours le vôtre ? Vous pouvez le changer dans la page de confidentialité.</string>
     <string name="tg_l22_sg_set_password">Ajoutez un mot de passe en deux étapes pour protéger le compte.</string>
     <string name="tg_l22_sg_archive">Archiver et mettre en sourdine les discussions d’inconnus.</string>
     <string name="tg_l22_sg_birthdate">Ajoutez votre date de naissance.</string>

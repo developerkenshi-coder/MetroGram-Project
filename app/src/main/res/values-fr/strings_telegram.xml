@@ -23,7 +23,7 @@
     <string name="tg_title_password">mot de passe</string>
     <string name="tg_password_note">Ton compte a la validation en deux étapes. Saisis ton mot de passe.</string>
     <string name="tg_password_hint">Mot de passe</string>
-    <string name="tg_password_tip">Indice : %1$s</string>
+    <string name="tg_password_tip">Indice : %1$s</string>
     <string name="tg_title_register">nouveau compte</string>
     <string name="tg_register_note">Ce numéro n’a pas encore de compte Telegram. Saisis ton nom pour en créer un.</string>
     <string name="tg_first_hint">Prénom</string>
@@ -33,7 +33,7 @@
     <string name="tg_ready_as">Connecté en tant que %1$s.</string>
     <string name="tg_ready_plain">Connecté.</string>
     <string name="tg_logout">Se déconnecter</string>
-    <string name="tg_logout_title">Se déconnecter de Telegram ?</string>
+    <string name="tg_logout_title">Se déconnecter de Telegram ?</string>
     <string name="tg_logout_text">Ce téléphone est retiré de tes appareils Telegram et ce que Telegram gardait ici est effacé. Tu pourras te reconnecter.</string>
     <string name="tg_logout_yes">Déconnecter</string>
     <string name="tg_starting">Connexion à Telegram…</string>
@@ -47,7 +47,7 @@
     <string name="tg_err_flood0">Trop de tentatives. Attends un peu et réessaie.</string>
     <string name="tg_err_other">Telegram ne l’a pas accepté. Réessaie dans un instant.</string>
     <string name="tg_title_missing">clés manquantes</string>
-    <string name="tg_missing_text">Cette version n’a pas d’api_id ni d’api_hash de Telegram, et Telegram veut les vôtres.\n1. Touchez le bouton ci-dessous et connectez-vous à my.telegram.org avec votre numéro.\n2. Ouvrez « API development tools » et créez une application (nom libre).\n3. Copiez les deux valeurs, revenez et collez-les ici, ou copiez-les ensemble et touchez « Coller ».</string>
+    <string name="tg_missing_text">Cette version n’a pas d’api_id ni d’api_hash de Telegram, et Telegram veut les vôtres.\n1. Touchez le bouton ci-dessous et connectez-vous à my.telegram.org avec votre numéro.\n2. Ouvrez « API development tools » et créez une application (nom libre).\n3. Copiez les deux valeurs, revenez et collez-les ici, ou copiez-les ensemble et touchez « Coller ».</string>
     <string name="tg_open_my_telegram">Ouvrir my.telegram.org</string>
     <string name="tg_api_id_hint">api_id (ex. 123456)</string>
     <string name="tg_api_hash_hint">api_hash</string>
@@ -55,12 +55,12 @@
     <string name="tg_save_keys">Enregistrer les clés</string>
     <string name="tg_err_invalid_keys">Saisis un api_id valide (chiffres uniquement) et un api_hash.</string>
     <string name="tg_title_error">ne démarre pas</string>
-    <string name="tg_nokeystore">Le stockage sécurisé de clés du téléphone ne peut pas garder la clé de la base de données de Telegram : Telegram ne démarre pas.</string>
+    <string name="tg_nokeystore">Le stockage sécurisé de clés du téléphone ne peut pas garder la clé de la base de données de Telegram : Telegram ne démarre pas.</string>
     <string name="tg_failed">Telegram n’a pas pu ouvrir sa base de données. Ferme l’application et réessaie.</string>
     <string name="tg_unsupported">Cette étape de connexion n’est pas encore prise en charge. Connecte-toi une fois avec une autre application Telegram, puis réessaie.</string>
     <string name="tg_err_rejected_head">Telegram ne l’a pas accepté.</string>
     <string name="tg_err_toolong">Le message est trop long.</string>
     <string name="tg_err_gone">Le message n’existe plus, ou rien n’a changé.</string>
-    <string name="tg_err_net">Telegram n’a pas répondu à temps : la connexion est faible ou absente.</string>
+    <string name="tg_err_net">Telegram n’a pas répondu à temps : la connexion est faible ou absente.</string>
     <string name="tg_err_rejected_code">(%1$s) Réessaie dans un instant.</string>
 </resources>

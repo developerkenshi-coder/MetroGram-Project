@@ -2,14 +2,14 @@
 <resources>
     <!-- The account: sessions, two steps, privacy, blocked people, proxy, storage -->
     <!-- Active sessions -->
-    <string name="tg_acc_ses_note">Voici les appareils où ton compte est connecté. Termine ceux que tu ne connais pas : quiconque s’y est connecté peut lire tes discussions.</string>
+    <string name="tg_acc_ses_note">Voici les appareils où ton compte est connecté. Termine ceux que tu ne connais pas : quiconque s’y est connecté peut lire tes discussions.</string>
     <string name="tg_acc_ses_unknown">Appli inconnue</string>
     <string name="tg_acc_ses_this">Cet appareil</string>
     <string name="tg_acc_ses_unconfirmed">Un nouvel appareil s’est connecté et attend que tu dises si c’était toi.</string>
     <string name="tg_acc_ses_me">C’était moi</string>
     <string name="tg_acc_ses_notme">Ce n’était pas moi</string>
     <string name="tg_acc_ses_end">Terminer la session</string>
-    <string name="tg_acc_ses_end_title">Terminer la session ?</string>
+    <string name="tg_acc_ses_end_title">Terminer la session ?</string>
     <string name="tg_acc_ses_end_text">Cet appareil est déconnecté tout de suite et ne peut plus lire tes discussions avant de se reconnecter.</string>
     <string name="tg_acc_ses_endall">Terminer toutes les autres sessions</string>
     <string name="tg_acc_ses_endall_text">Tous les appareils sauf celui-ci sont déconnectés tout de suite.</string>
@@ -65,19 +65,19 @@
     <string name="tg_acc_prx_pass">mot de passe (facultatif)</string>
     <string name="tg_acc_prx_test">Tester</string>
     <string name="tg_acc_prx_testing">Test en cours…</string>
-    <string name="tg_acc_prx_works">Ça marche : Telegram a répondu par ce proxy.</string>
-    <string name="tg_acc_prx_fails">Ça ne marche pas : pas de réponse de Telegram par ce proxy.</string>
+    <string name="tg_acc_prx_works">Ça marche : Telegram a répondu par ce proxy.</string>
+    <string name="tg_acc_prx_fails">Ça ne marche pas : pas de réponse de Telegram par ce proxy.</string>
     <string name="tg_acc_prx_invalid">Saisis le serveur et un port de 1 à 65535 (et le secret pour MTProto).</string>
     <string name="tg_acc_prx_add_go">Ajouter et utiliser</string>
     <!-- Data and storage -->
-    <string name="tg_acc_sto_files">Fichiers téléchargés : %1$s (%2$d)</string>
-    <string name="tg_acc_sto_db">Base des discussions : %1$s</string>
-    <string name="tg_acc_sto_traffic">Données utilisées par Telegram dans cette appli : %1$s envoyées, %2$s reçues.</string>
+    <string name="tg_acc_sto_files">Fichiers téléchargés : %1$s (%2$d)</string>
+    <string name="tg_acc_sto_db">Base des discussions : %1$s</string>
+    <string name="tg_acc_sto_traffic">Données utilisées par Telegram dans cette appli : %1$s envoyées, %2$s reçues.</string>
     <string name="tg_acc_sto_clear">Vider le cache</string>
     <string name="tg_acc_sto_clear_text">Supprime les photos, vidéos et fichiers téléchargés qui peuvent être retéléchargés. Les discussions restent.</string>
     <string name="tg_acc_sto_clear_yes">Vider</string>
-    <string name="tg_acc_sto_note">Cela ne supprime pas les messages : ils vivent chez Telegram et reviennent à l’ouverture de la discussion.</string>
-    <string name="tg_acc_sto_where">Tout est gardé dans le dossier privé de cette appli, hors des sauvegardes. La base est chiffrée avec une clé du Keystore Android ; les fichiers téléchargés ne le sont pas.</string>
+    <string name="tg_acc_sto_note">Cela ne supprime pas les messages : ils vivent chez Telegram et reviennent à l’ouverture de la discussion.</string>
+    <string name="tg_acc_sto_where">Tout est gardé dans le dossier privé de cette appli, hors des sauvegardes. La base est chiffrée avec une clé du Keystore Android ; les fichiers téléchargés ne le sont pas.</string>
     <!-- Signing out -->
-    <string name="tg_logout_wipe">Effacer aussi ce que l’appli garde sur le téléphone : ses réglages, le code de verrouillage et les fichiers temporaires.</string>
+    <string name="tg_logout_wipe">Effacer aussi ce que l’appli garde sur le téléphone : ses réglages, le code de verrouillage et les fichiers temporaires.</string>
 </resources>

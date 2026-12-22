@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
 import android.widget.Toast
@@ -473,7 +474,7 @@ internal fun PollDialog(channel: Boolean, onSend: (TgPollDraft) -> TgPollProblem
             }
             if (!quiz) Toggle(stringResource(R.string.tg_l23_revoting), revoting, "tg:poll:new:revote", Modifier.fillMaxWidth()) { revoting = !revoting }
             Toggle(stringResource(R.string.tg_l23_shuffle), shuffle, "tg:poll:new:shuffle", Modifier.fillMaxWidth()) { shuffle = !shuffle }
-            MetroText(stringResource(R.string.tg_l23_timer), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+            MetroText(stringResource(R.string.tg_l23_timer), modifier = Modifier.semantics { heading() }, size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(0, 30, 60, 300, 600).forEach { t -> Toggle(if (t == 0) stringResource(R.string.tg_l23_timer_off) else if (t < 60) "${t}s" else "${t / 60}m", timer == t, "tg:poll:new:timer$t", Modifier.weight(1f)) { timer = t } }
             }

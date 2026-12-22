@@ -26,7 +26,7 @@
     <string name="tg_a_link_name">Nom (visible par vous seul)</string>
     <string name="tg_a_link_expire">Cesse de fonctionner après</string>
     <string name="tg_a_link_limit">Personnes admises</string>
-    <string name="tg_a_link_approve">Demander l’approbation : les personnes demandent à entrer et un administrateur répond</string>
+    <string name="tg_a_link_approve">Demander l’approbation : les personnes demandent à entrer et un administrateur répond</string>
     <string name="tg_a_link_make">Créer le lien</string>
     <string name="tg_a_limit_n">%1$d</string>
     <string name="tg_a_link_expires">Expire %1$s</string>
@@ -74,9 +74,9 @@
     <string name="tg_a_ev_username">%1$s a changé le nom public</string>
     <string name="tg_a_ev_photo">%1$s a changé la photo</string>
     <string name="tg_a_ev_permissions">%1$s a changé ce que les membres peuvent faire</string>
-    <string name="tg_a_ev_slow">%1$s a réglé le mode lent : %2$s</string>
-    <string name="tg_a_ev_auto">%1$s a réglé le délai des messages éphémères : %2$s</string>
-    <string name="tg_a_ev_setting">%1$s a changé un réglage : %2$s (%3$s)</string>
+    <string name="tg_a_ev_slow">%1$s a réglé le mode lent : %2$s</string>
+    <string name="tg_a_ev_auto">%1$s a réglé le délai des messages éphémères : %2$s</string>
+    <string name="tg_a_ev_setting">%1$s a changé un réglage : %2$s (%3$s)</string>
     <string name="tg_a_set_protected">contenu protégé</string>
     <string name="tg_a_set_invites">les membres peuvent ajouter des personnes</string>
     <string name="tg_a_set_sign">messages signés</string>
@@ -105,11 +105,11 @@
     <string name="tg_a_st_sender_line">%1$d messages, %2$d caractères en moyenne</string>
     <string name="tg_a_st_admin_line">%1$d supprimés, %2$d bannis, %3$d restreints</string>
     <string name="tg_a_st_inviter_line">%1$d ajoutés</string>
-    <string name="tg_a_st_graphs">Les graphiques de Telegram ne sont pas dessinés ici : seulement les chiffres.</string>
+    <string name="tg_a_st_graphs">Les graphiques de Telegram ne sont pas dessinés ici : seulement les chiffres.</string>
     <string name="tg_a_st_none">Telegram n’a pas de statistiques pour cette discussion (seulement pour les plus grandes).</string>
     <string name="tg_a_ban_for">Bannir pour un temps…</string>
     <string name="tg_a_ban_for_text">%1$s sera banni pendant %2$s et pourra revenir ensuite.</string>
-    <string name="tg_a_for_title">Pendant combien de temps ?</string>
+    <string name="tg_a_for_title">Pendant combien de temps ?</string>
     <string name="tg_a_perms">Autorisations…</string>
     <string name="tg_a_p_messages">Envoyer des messages</string>
     <string name="tg_a_p_media">Envoyer photos, vidéos, fichiers, musique et voix</string>
@@ -125,7 +125,7 @@
     <string name="tg_a_rp_title">Signaler</string>
     <string name="tg_a_rp_wait">Demande à Telegram…</string>
     <string name="tg_a_rp_text_hint">Quelques mots sur le problème</string>
-    <string name="tg_a_rp_optional">Facultatif : vous pouvez laisser vide.</string>
+    <string name="tg_a_rp_optional">Facultatif : vous pouvez laisser vide.</string>
     <string name="tg_a_rp_send">Envoyer le signalement</string>
     <string name="tg_a_rp_done">Telegram a reçu votre signalement. Merci.</string>
     <string name="tg_a_rp_messages">Telegram a besoin des messages concernés. Fermez, appuyez longuement sur un message et choisissez Signaler.</string>

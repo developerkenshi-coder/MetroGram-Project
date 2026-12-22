@@ -19,7 +19,7 @@
     <string name="tg_kind_secret">secret</string>
     <string name="tg_typing">écrit…</string>
     <string name="tg_typing_names">%1$s écrit…</string>
-    <string name="tg_draft">Brouillon : %1$s</string>
+    <string name="tg_draft">Brouillon : %1$s</string>
     <string name="tg_pinned">Épinglé</string>
     <string name="tg_muted">En sourdine</string>
     <string name="tg_k_photo">Photo</string>
@@ -38,9 +38,9 @@
     <string name="tg_k_other">Message</string>
     <string name="tg_new_hint">@nomutilisateur</string>
     <string name="tg_new_open">Ouvrir la discussion</string>
-    <string name="tg_not_found">Personne n\'a ce nom.</string>
+    <string name="tg_not_found">Personne n’a ce nom.</string>
     <string name="tg_contacts_empty">Aucun contact.</string>
-    <string name="tg_api_note">Cette application n\'est pas faite par Telegram. Elle utilise l\'API de Telegram avec la clé de son développeur, et vos messages vont uniquement aux serveurs de Telegram.</string>
+    <string name="tg_api_note">Cette application n’est pas faite par Telegram. Elle utilise l’API de Telegram avec la clé de son développeur, et vos messages vont uniquement aux serveurs de Telegram.</string>
     <string name="tg_msg_hint">Message</string>
     <string name="tg_send">Envoyer</string>
     <string name="tg_reply">Répondre</string>
@@ -50,7 +50,7 @@
     <string name="tg_forward">Transférer</string>
     <string name="tg_edit">Modifier</string>
     <string name="tg_delete">Supprimer</string>
-    <string name="tg_delete_title">Supprimer le message ?</string>
+    <string name="tg_delete_title">Supprimer le message ?</string>
     <string name="tg_delete_me">Supprimer pour moi</string>
     <string name="tg_delete_all">Supprimer pour tous</string>
     <string name="tg_forward_title">Transférer à</string>
@@ -62,7 +62,7 @@
     <string name="tg_jump">Dernier message</string>
     <string name="tg_cannot_write">Vous ne pouvez pas écrire dans cette discussion.</string>
     <string name="tg_search_in">Rechercher dans cette discussion</string>
-    <string name="tg_link_title">Ouvrir ce lien ?</string>
+    <string name="tg_link_title">Ouvrir ce lien ?</string>
     <string name="tg_link_open">Ouvrir</string>
     <string name="tg_archive_hide">Masquer les archives</string>
     <string name="tg_archive_show">Afficher les archives</string>
@@ -73,8 +73,8 @@
     <string name="tg_fol_fav">Afficher ce dossier au retour</string>
     <string name="tg_fol_unfav">Ne plus afficher ce dossier au retour</string>
     <string name="tg_sv_registered">%1$s est maintenant sur Telegram</string>
-    <string name="tg_sv_created">%1$s a créé le groupe « %2$s »</string>
-    <string name="tg_sv_title">%1$s a changé le nom en « %2$s »</string>
+    <string name="tg_sv_created">%1$s a créé le groupe « %2$s »</string>
+    <string name="tg_sv_title">%1$s a changé le nom en « %2$s »</string>
     <string name="tg_sv_joined">%1$s a rejoint le groupe</string>
     <string name="tg_sv_added">%1$s a ajouté %2$s</string>
     <string name="tg_sv_joined_link">%1$s a rejoint le groupe avec un lien</string>

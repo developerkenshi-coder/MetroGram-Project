@@ -37,7 +37,7 @@
     <string name="tg_l8_file_no">Do not open</string>
     <string name="tg_l8_scam_h">Fraud alarm</string>
     <string name="tg_l8_scam">Warn about possible frauds</string>
-    <string name="tg_l8_scam_note">Under a message appears a line when a name imitates one of your contacts or a service, a link looks like a bank\'s or a shop\'s, a link says one site and goes to another, or the words are those of a fraud. All of it is checked on this phone; no word of a message leaves it. It is a hint, not a verdict, and no message is hidden.</string>
+    <string name="tg_l8_scam_note">Under a message appears a line when a name imitates one of your contacts or a service, a link looks like a bank’s or a shop’s, a link says one site and goes to another, or the words are those of a fraud. All of it is checked on this phone; no word of a message leaves it. It is a hint, not a verdict, and no message is hidden.</string>
     <string name="tg_l8_scam_line">Possible fraud: %1$s</string>
     <string name="tg_l8_sc_imitates">the name is that of a contact of yours, but it is not them</string>
     <string name="tg_l8_sc_official">the name claims to be a service</string>

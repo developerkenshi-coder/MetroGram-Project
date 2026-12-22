@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -84,7 +85,7 @@ internal fun FolderEditor(id: Int, s: TgSession, start: Int = 0, onClose: () -> 
     DialogFrame(onClose, title = stringResource(if (id == 0) R.string.tg_l20_new else R.string.tg_l20_edit)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroTextField(d.name, { draft = d.copy(name = it.take(FOLDER_NAME_MAX)) }, stringResource(R.string.tg_l20_name), Modifier.testTag("tg:fed:name"), capital = KeyboardCapitalization.Words)
-            MetroText(stringResource(R.string.tg_l20_include), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+            MetroText(stringResource(R.string.tg_l20_include), modifier = Modifier.semantics { heading() }, size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Choice(stringResource(R.string.tg_l20_contacts), d.contacts, "tg:fed:contacts", Modifier.weight(1f)) { draft = d.copy(contacts = !d.contacts) }
                 Choice(stringResource(R.string.tg_l20_noncontacts), d.nonContacts, "tg:fed:noncontacts", Modifier.weight(1f)) { draft = d.copy(nonContacts = !d.nonContacts) }
@@ -95,7 +96,7 @@ internal fun FolderEditor(id: Int, s: TgSession, start: Int = 0, onClose: () -> 
                 Choice(stringResource(R.string.tg_l20_bots), d.bots, "tg:fed:bots", Modifier.weight(1f)) { draft = d.copy(bots = !d.bots) }
             }
             MetroButton(stringResource(R.string.tg_l20_chats_n, d.included.size), Modifier.fillMaxWidth().testTag("tg:fed:in"), onClick = { open = 1 })
-            MetroText(stringResource(R.string.tg_l20_leave_out), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+            MetroText(stringResource(R.string.tg_l20_leave_out), modifier = Modifier.semantics { heading() }, size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Choice(stringResource(R.string.tg_l20_muted), d.excludeMuted, "tg:fed:muted", Modifier.weight(1f)) { draft = d.copy(excludeMuted = !d.excludeMuted) }
                 Choice(stringResource(R.string.tg_l20_read), d.excludeRead, "tg:fed:read", Modifier.weight(1f)) { draft = d.copy(excludeRead = !d.excludeRead) }

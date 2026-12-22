@@ -10,17 +10,17 @@
     <string name="tg_c_quote">Citation</string>
     <string name="tg_c_link">Lien</string>
     <string name="tg_c_templates">Réponses rapides</string>
-    <string name="tg_c_options">Options d\'envoi</string>
+    <string name="tg_c_options">Options d’envoi</string>
     <string name="tg_c_silent">Envoyer sans son</string>
     <string name="tg_c_tools">Outils de texte</string>
     <string name="tg_c_preview">Aperçu du lien</string>
-    <string name="tg_c_pv_normal">Tel qu\'il vient</string>
+    <string name="tg_c_pv_normal">Tel qu’il vient</string>
     <string name="tg_c_pv_off">Aucun</string>
     <string name="tg_c_pv_above">Au-dessus du texte</string>
     <string name="tg_c_pv_small">Petit</string>
     <string name="tg_c_pv_large">Grand</string>
     <string name="tg_c_schedule">Programmer ce message</string>
-    <string name="tg_c_schedule_empty">Écris d\'abord le message.</string>
+    <string name="tg_c_schedule_empty">Écris d’abord le message.</string>
     <string name="tg_c_scheduled">Messages programmés</string>
     <string name="tg_c_done">Terminé</string>
     <string name="tg_c_when">Choisir une heure</string>
@@ -29,7 +29,7 @@
     <string name="tg_c_when_bad">Choisis une heure plus tard, dans un an au plus.</string>
     <string name="tg_c_when_online">Quand en ligne</string>
     <string name="tg_c_set">Programmer</string>
-    <string name="tg_c_change">Changer l\'heure</string>
+    <string name="tg_c_change">Changer l’heure</string>
     <string name="tg_c_edit">Modifier</string>
     <string name="tg_c_send_now">Envoyer maintenant</string>
     <string name="tg_c_quote_title">Citer une partie</string>
@@ -50,13 +50,13 @@
     </plurals>
     <string name="tg_c_delete_n">%1$d messages seront supprimés.</string>
     <string name="tg_c_tpl_empty">Pas encore de réponses rapides.</string>
-    <string name="tg_c_tpl_help">Utilise {nom}, {date} et {heure} : ils se remplissent à l\'utilisation. Seulement sur ce téléphone, jamais envoyés ailleurs.</string>
+    <string name="tg_c_tpl_help">Utilise {nom}, {date} et {heure} : ils se remplissent à l’utilisation. Seulement sur ce téléphone, jamais envoyés ailleurs.</string>
     <string name="tg_c_tpl_new">Nouvelle réponse rapide</string>
     <string name="tg_c_tpl_keep">Garder</string>
     <string name="tg_c_drafts">Brouillons</string>
     <string name="tg_c_drafts_note">Textes commencés et non envoyés. Telegram garde chacun avec sa discussion.</string>
     <string name="tg_c_discard">Écarter le brouillon</string>
-    <string name="tg_c_outbox">Boîte d\'envoi</string>
-    <string name="tg_c_outbox_note">Messages encore en envoi ou non partis, depuis l\'ouverture de l\'app. Un message non parti n\'est jamais caché.</string>
+    <string name="tg_c_outbox">Boîte d’envoi</string>
+    <string name="tg_c_outbox_note">Messages encore en envoi ou non partis, depuis l’ouverture de l’app. Un message non parti n’est jamais caché.</string>
     <string name="tg_bar_attach">Joindre</string>
 </resources>

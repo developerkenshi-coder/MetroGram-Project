@@ -9,12 +9,12 @@
     <string name="tg_l17_idle">Chat inattive</string>
     <string name="tg_l17_idle_note">I gruppi e i canali dove sei inattivo da più tempo. Lasciane qualcuno per far posto quando Telegram dice che hai raggiunto il limite.</string>
     <string name="tg_l17_none">Nessuna.</string>
-    <string name="tg_l17_pin">Fissa l\'argomento</string>
-    <string name="tg_l17_unpin">Stacca l\'argomento</string>
+    <string name="tg_l17_pin">Fissa l’argomento</string>
+    <string name="tg_l17_unpin">Stacca l’argomento</string>
     <string name="tg_l17_up">Sposta su</string>
     <string name="tg_l17_down">Sposta giù</string>
-    <string name="tg_l17_topic_delete">Elimina l\'argomento</string>
-    <string name="tg_l17_topic_delete_text">Eliminare l\'argomento \"%s\" e tutti i suoi messaggi? Non si può annullare.</string>
+    <string name="tg_l17_topic_delete">Elimina l’argomento</string>
+    <string name="tg_l17_topic_delete_text">Eliminare l’argomento \"%s\" e tutti i suoi messaggi? Non si può annullare.</string>
     <string name="tg_l17_link_edit">Modifica</string>
     <string name="tg_l17_link_save">Salva il link</string>
     <string name="tg_l17_drop_revoked">Elimina i link revocati</string>

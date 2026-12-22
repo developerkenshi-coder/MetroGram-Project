@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tg_err_forbidden">Telegram ne le permet pas ici (%1$s).</string>
-    <string name="tg_err_privacy">Cette personne ne peut pas être ajoutée : ses réglages de confidentialité, ou le groupe est plein.</string>
+    <string name="tg_err_privacy">Cette personne ne peut pas être ajoutée : ses réglages de confidentialité, ou le groupe est plein.</string>
     <string name="tg_err_badlink">Le lien ou le nom n’est pas valide, est pris ou a expiré.</string>
     <string name="tg_g_online">en ligne</string>
     <string name="tg_g_seen">vu pour la dernière fois %1$s</string>
@@ -31,7 +31,7 @@
         <item quantity="other">%1$d membres</item>
     </plurals>
     <string name="tg_g_copy_link">Copier le lien</string>
-    <string name="tg_g_protected">Le contenu de cette discussion est protégé : il ne peut être ni copié, ni enregistré, ni transféré.</string>
+    <string name="tg_g_protected">Le contenu de cette discussion est protégé : il ne peut être ni copié, ni enregistré, ni transféré.</string>
     <string name="tg_g_join">Rejoindre</string>
     <string name="tg_g_notifications">Notifications</string>
     <string name="tg_g_members">Membres</string>
@@ -57,7 +57,7 @@
     <string name="tg_g_clear_me">Effacer pour moi</string>
     <string name="tg_g_delete_chat">Supprimer la discussion</string>
     <string name="tg_g_leave">Quitter</string>
-    <string name="tg_g_leave_title">Quitter cette discussion ?</string>
+    <string name="tg_g_leave_title">Quitter cette discussion ?</string>
     <string name="tg_g_leave_text">Elle disparaît de votre liste. Pour revenir, il faut une invitation, ou que le groupe ou le canal soit public.</string>
     <string name="tg_g_leave_yes">Quitter</string>
     <string name="tg_g_add_members">Ajouter des membres</string>
@@ -72,15 +72,15 @@
     <string name="tg_g_promote">Nommer admin</string>
     <string name="tg_g_ban_text">Cette personne est retirée du groupe et ne peut revenir tant que le bannissement n’est pas levé.</string>
     <string name="tg_g_restrict_text">Cette personne reste dans le groupe mais ne peut que lire.</string>
-    <string name="tg_g_promote_text">Cette personne devient administrateur : peut supprimer des messages, limiter et bannir des membres, épingler et inviter. Rien de plus.</string>
+    <string name="tg_g_promote_text">Cette personne devient administrateur : peut supprimer des messages, limiter et bannir des membres, épingler et inviter. Rien de plus.</string>
     <string name="tg_g_demote_text">Cette personne n’est plus administrateur.</string>
     <string name="tg_g_new_title">Nouveau groupe ou canal</string>
     <string name="tg_g_kind_group">Groupe</string>
     <string name="tg_g_kind_channel">Canal</string>
     <string name="tg_g_name_hint">Nom</string>
     <string name="tg_g_about_hint">Description (facultative)</string>
-    <string name="tg_g_username_hint">Nom public (vide : privé)</string>
-    <string name="tg_g_username_note">Un canal avec un nom public peut être trouvé par tous sur t.me/nom. Sans nom il est privé : seulement avec un lien d’invitation.</string>
+    <string name="tg_g_username_hint">Nom public (vide : privé)</string>
+    <string name="tg_g_username_note">Un canal avec un nom public peut être trouvé par tous sur t.me/nom. Sans nom il est privé : seulement avec un lien d’invitation.</string>
     <string name="tg_g_pick_note">Choisissez les personnes à ajouter (vous pourrez en ajouter d’autres ensuite).</string>
     <string name="tg_g_create">Créer</string>
     <string name="tg_g_link_note">Rien n’est ouvert ni rejoint tant que vous ne le dites pas.</string>
@@ -106,11 +106,11 @@
     <string name="tg_g_noauthor">Sans l’auteur</string>
     <string name="tg_g_send_n">Envoyer (%1$d)</string>
     <string name="tg_g_sponsored">Sponsorisé</string>
-    <string name="tg_g_why">Pourquoi je vois ça ?</string>
+    <string name="tg_g_why">Pourquoi je vois ça ?</string>
     <string name="tg_g_why_text">Telegram affiche des messages sponsorisés dans les canaux publics. Voici ce que disent le sponsor et Telegram à propos de celui-ci.</string>
     <string name="tg_g_report">Signaler ce message</string>
     <string name="tg_g_report_failed">Telegram n’a pas pris le signalement.</string>
-    <string name="tg_g_report_premium">Masquer les publicités demande Telegram Premium : cette appli ne le propose pas.</string>
+    <string name="tg_g_report_premium">Masquer les publicités demande Telegram Premium : cette appli ne le propose pas.</string>
     <string name="tg_g_topics">Sujets</string>
     <string name="tg_g_closed">fermé</string>
 </resources>

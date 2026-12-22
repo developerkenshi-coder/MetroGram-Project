@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tg_l14_title">Plus de notifications</string>
-    <string name="tg_l14_react">Réactions à mes messages : qui me prévient</string>
+    <string name="tg_l14_react">Réactions à mes messages : qui me prévient</string>
     <string name="tg_l14_react_none">Personne</string>
     <string name="tg_l14_react_contacts">Contacts</string>
     <string name="tg_l14_react_all">Tout le monde</string>
@@ -15,9 +15,9 @@
     <string name="tg_l14_mute_24h">Sourdine 1 jour</string>
     <string name="tg_l14_mentions">Les mentions passent même si la discussion est en sourdine</string>
     <string name="tg_l14_pinned">Les messages épinglés alertent</string>
-    <string name="tg_l14_mentions_note">Une discussion en sourdine prévient quand même d\'une mention si c\'est activé. Telegram garde ces réglages, ils sont donc les mêmes sur chaque appareil.</string>
+    <string name="tg_l14_mentions_note">Une discussion en sourdine prévient quand même d’une mention si c’est activé. Telegram garde ces réglages, ils sont donc les mêmes sur chaque appareil.</string>
     <string name="tg_l14_exceptions">Discussions avec réglages propres</string>
-    <string name="tg_l14_exceptions_none">Aucune discussion n\'a de réglages propres.</string>
+    <string name="tg_l14_exceptions_none">Aucune discussion n’a de réglages propres.</string>
     <string name="tg_l14_exc_muted">En sourdine</string>
     <string name="tg_l14_exc_loud">Passe quand même</string>
     <string name="tg_l14_exc_custom">Son ou aperçu propres</string>

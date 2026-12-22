@@ -6,7 +6,7 @@
     <string name="tg_l11_report_reaction">Segnala</string>
     <string name="tg_l11_reported">Segnalato.</string>
     <string name="tg_l11_quick_done">%s è ora la tua reazione rapida.</string>
-    <string name="tg_l11_who_saw">Chi l\'ha visto</string>
+    <string name="tg_l11_who_saw">Chi l’ha visto</string>
     <string name="tg_l11_read_all">Segna tutto come letto</string>
     <string name="tg_l11_reactions_list">Reazioni</string>
     <string name="tg_l11_del_by">Elimina tutti i messaggi di %s</string>
@@ -21,7 +21,7 @@
     <string name="tg_l11_purge_ask">I messaggi di questo periodo sono eliminati per tutti dove Telegram lo permette, altrimenti per te. Non si può annullare.</string>
     <string name="tg_l11_clear_both">Svuota per entrambi</string>
     <string name="tg_l11_clear_both_text">Tutta la cronologia sparisce dal tuo telefono e dal suo. Non si può annullare.</string>
-    <string name="tg_l11_cap_above">Didascalia sopra l\'immagine</string>
+    <string name="tg_l11_cap_above">Didascalia sopra l’immagine</string>
     <string name="tg_l11_more">Mostra tutto</string>
     <string name="tg_l11_less">Mostra meno</string>
     <string name="tg_l11_nocaption">Senza la didascalia</string>
@@ -36,5 +36,5 @@
     <string name="tg_l11_link_at">Link a un istante</string>
     <string name="tg_l11_link_at_hint">Tempo, come 1:23</string>
     <string name="tg_l11_link_at_bad">Scrivi un tempo come 1:23.</string>
-    <string name="tg_l11_key_edit">Modifica l\'ultimo messaggio inviato</string>
+    <string name="tg_l11_key_edit">Modifica l’ultimo messaggio inviato</string>
 </resources>

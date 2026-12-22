@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.heading
 import android.os.Build
 import android.text.format.DateUtils
 import android.widget.Toast
@@ -335,7 +336,7 @@ internal fun RiskCard(risk: TgRisk) {
     fun day(seconds: Int) = DateUtils.formatDateTime(context, seconds * 1000L, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR)
     val locale = currentLocale()
     Column(Modifier.fillMaxWidth().testTag("tg:risk"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        MetroText(stringResource(R.string.tg_l8_risk_title), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+        MetroText(stringResource(R.string.tg_l8_risk_title), modifier = Modifier.semantics { heading() }, size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
         MetroText(
             stringResource(when (level) { TgRiskLevel.Low -> R.string.tg_l8_risk_low; TgRiskLevel.Medium -> R.string.tg_l8_risk_med; TgRiskLevel.High -> R.string.tg_l8_risk_high }),
             Modifier.testTag("tg:risk:level"), size = 24.sp, weight = FontWeight.Light, color = if (level == TgRiskLevel.High) Danger else LocalMetroColors.current.foreground,

@@ -2,19 +2,19 @@
 <resources>
     <string name="tg_o_all">Tutte le chat</string>
     <string name="tg_o_organize_title">Elenco chat</string>
-    <string name="tg_o_organize_note">Come funziona l\'elenco delle chat: cosa fa uno scorrimento, la regola dell\'archivio, cartelle, etichette e cose da leggere dopo.</string>
+    <string name="tg_o_organize_note">Come funziona l’elenco delle chat: cosa fa uno scorrimento, la regola dell’archivio, cartelle, etichette e cose da leggere dopo.</string>
     <string name="tg_o_swipe_left">Scorri a sinistra su una chat</string>
     <string name="tg_o_swipe_right">Scorri a destra su una chat</string>
-    <string name="tg_o_swipe_help">Un lato con un\'azione tiene lo scorrimento per la riga; senza azione, lo scorrimento gira la pagina del pivot come sempre.</string>
+    <string name="tg_o_swipe_help">Un lato con un’azione tiene lo scorrimento per la riga; senza azione, lo scorrimento gira la pagina del pivot come sempre.</string>
     <string name="tg_o_swipe_none">Niente</string>
     <string name="tg_o_swipe_mute">Silenzia</string>
     <string name="tg_o_swipe_read">Letta / non letta</string>
     <string name="tg_o_archive">Archivia</string>
-    <string name="tg_o_unarchive">Riporta dall\'archivio</string>
+    <string name="tg_o_unarchive">Riporta dall’archivio</string>
     <string name="tg_o_archive_rule">Archivia da sola le chat silenziate di non contatti</string>
-    <string name="tg_o_archive_rule_note">Solo chat private con chi non è tra i tuoi contatti, silenziate, non fissate. Una chat che riporti fuori dall\'archivio non viene più toccata. La regola gira su questo telefono.</string>
+    <string name="tg_o_archive_rule_note">Solo chat private con chi non è tra i tuoi contatti, silenziate, non fissate. Una chat che riporti fuori dall’archivio non viene più toccata. La regola gira su questo telefono.</string>
     <string name="tg_o_folders">Cartelle</string>
-    <string name="tg_o_folders_note">Le cartelle del tuo account, nell\'ordine che Telegram tiene per ogni dispositivo. Tocca un nome per cambiarla; le frecce la spostano.</string>
+    <string name="tg_o_folders_note">Le cartelle del tuo account, nell’ordine che Telegram tiene per ogni dispositivo. Tocca un nome per cambiarla; le frecce la spostano.</string>
     <string name="tg_o_folders_none">Ancora nessuna cartella.</string>
     <string name="tg_o_labels">Etichette</string>
     <string name="tg_o_labels_note">Colori e nomi tuoi per ordinare le chat. Restano su questo telefono: Telegram non li vede mai.</string>
@@ -53,7 +53,7 @@
     <string name="tg_o_timeline_note">I giorni di questa chat con messaggi, una data a cui andare e cosa è successo in questo giorno negli anni scorsi. La conversazione non si muove.</string>
     <string name="tg_o_date_go">Vai a una data</string>
     <string name="tg_o_date_open">Mostra %1$s</string>
-    <string name="tg_o_day_none">Quel giorno non c\'è niente di scritto.</string>
+    <string name="tg_o_day_none">Quel giorno non c’è niente di scritto.</string>
     <string name="tg_o_that_day">In questo giorno</string>
     <string name="tg_o_days">Giorni con messaggi</string>
     <string name="tg_o_day_count">messaggi: %1$d</string>
@@ -82,7 +82,7 @@
     <string name="tg_o_unpin_all">Stacca tutti i messaggi</string>
     <string name="tg_o_unpin_all_ask">Sicuro? Stacca tutti i messaggi</string>
     <string name="tg_o_topic_new">Nuovo argomento</string>
-    <string name="tg_o_topic_name">Nome dell\'argomento</string>
+    <string name="tg_o_topic_name">Nome dell’argomento</string>
     <string name="tg_o_topic_rename">Rinomina argomento</string>
     <string name="tg_o_topic_close">Chiudi argomento</string>
     <string name="tg_o_topic_reopen">Riapri argomento</string>

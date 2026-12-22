@@ -7,7 +7,7 @@
     <string name="tg_l25_f_restricted">Limités</string>
     <string name="tg_l25_f_banned">Bannis</string>
     <string name="tg_l25_owner">Nommer propriétaire</string>
-    <string name="tg_l25_owner_text">%s sera le propriétaire de cette discussion. Vous restez administrateur, mais vous ne pouvez pas la reprendre : seul le nouveau propriétaire peut la donner à quelqu’un d’autre. Telegram demande le mot de passe du compte pour cela.</string>
+    <string name="tg_l25_owner_text">%s sera le propriétaire de cette discussion. Vous restez administrateur, mais vous ne pouvez pas la reprendre : seul le nouveau propriétaire peut la donner à quelqu’un d’autre. Telegram demande le mot de passe du compte pour cela.</string>
     <string name="tg_l25_owner_nopass">Pour céder une discussion, le compte a besoin d’un mot de passe en deux étapes. Définissez-en un d’abord dans les réglages du compte.</string>
     <string name="tg_l25_owner_freshpass">Le mot de passe en deux étapes est trop récent. Telegram demande d’attendre environ une semaine après l’avoir défini.</string>
     <string name="tg_l25_owner_freshsession">Cette session est trop récente. Telegram demande d’attendre environ un jour après la connexion.</string>

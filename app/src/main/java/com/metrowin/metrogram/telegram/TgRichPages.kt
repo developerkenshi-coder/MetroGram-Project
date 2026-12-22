@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,14 +43,14 @@ internal fun TgRichPage(s: TgSession, onRoute: (TgRoute) -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     AccountPage(R.string.tg_r_title, "tg:rich") {
-        MetroText(stringResource(R.string.tg_r_tr_title), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+        MetroText(stringResource(R.string.tg_r_tr_title), modifier = Modifier.semantics { heading() }, size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
         PageNote(stringResource(R.string.tg_r_tr_note))
         MetroButton(
             if (d.translateTo.isEmpty()) stringResource(R.string.tg_r_tr_phone, TgLanguages.name(content.language())) else TgLanguages.name(d.translateTo),
             Modifier.fillMaxWidth().testTag("tg:rich:lang"),
         ) { content.rich.setTranslateTo(TgLanguages.next(d.translateTo)) }
 
-        MetroText(stringResource(R.string.tg_r_read_title), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp))
+        MetroText(stringResource(R.string.tg_r_read_title), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.semantics { heading() }.padding(top = 8.dp))
         PageNote(stringResource(R.string.tg_r_read_note))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TgReading.SIZES.forEachIndexed { i, sp -> Toggle("A$sp", d.readSize == i, "tg:rich:size$i", Modifier.weight(1f)) { content.rich.setReading(i, d.readWidth, d.readPaged) } }
@@ -59,7 +61,7 @@ internal fun TgRichPage(s: TgSession, onRoute: (TgRoute) -> Unit) {
         Toggle(stringResource(if (d.readPaged) R.string.tg_r_read_paged_on else R.string.tg_r_read_paged_off), d.readPaged, "tg:rich:paged", Modifier.fillMaxWidth()) { content.rich.setReading(d.readSize, d.readWidth, !d.readPaged) }
         MetroText(stringResource(R.string.tg_r_read_sample), Modifier.testTag("tg:rich:sample"), size = TgReading.SIZES[d.readSize].sp, weight = FontWeight.Normal)
 
-        MetroText(stringResource(R.string.tg_r_live_title), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp))
+        MetroText(stringResource(R.string.tg_r_live_title), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.semantics { heading() }.padding(top = 8.dp))
         val live = d.live.filter { it.until > System.currentTimeMillis() / 1000 }
         LaunchedEffect(live.size) { if (live.isEmpty()) TgLiveService.stop(context) }
         if (live.isEmpty()) PageNote(stringResource(R.string.tg_r_live_none), Modifier.testTag("tg:rich:livenone"))
@@ -129,7 +131,7 @@ internal fun TgStickersPage(s: TgSession) {
     if (trending) TrendingSetsDialog(s) { trending = false; tick++ }
     AccountPage(R.string.tg_r_sg_title, "tg:sg") {
         PageNote(stringResource(R.string.tg_r_sg_note))
-        MetroText(stringResource(R.string.tg_r_stickers), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+        MetroText(stringResource(R.string.tg_r_stickers), modifier = Modifier.semantics { heading() }, size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
         if (sets?.isEmpty() == true) PageNote(stringResource(R.string.tg_r_sg_nosets), Modifier.testTag("tg:sg:nosets"))
         MetroButton(stringResource(R.string.tg_l21_trending), Modifier.fillMaxWidth().testTag("tg:sg:trending")) { trending = true }
         val order = sets.orEmpty()
@@ -145,7 +147,7 @@ internal fun TgStickersPage(s: TgSession) {
             }
         }
         MetroButton(stringResource(R.string.tg_r_sg_clear), Modifier.fillMaxWidth().testTag("tg:sg:clear")) { scope.launch { content.clearRecentStickers() } }
-        MetroText(stringResource(R.string.tg_r_sg_gifs), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp))
+        MetroText(stringResource(R.string.tg_r_sg_gifs), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.semantics { heading() }.padding(top = 8.dp))
         if (gifs?.isEmpty() == true) PageNote(stringResource(R.string.tg_r_sg_nogifs), Modifier.testTag("tg:sg:nogifs"))
         gifs.orEmpty().forEach { g ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

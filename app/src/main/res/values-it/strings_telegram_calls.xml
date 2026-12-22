@@ -59,7 +59,7 @@
     <string name="tg_call_msg_video_in">Videochiamata ricevuta</string>
     <string name="tg_call_msg_missed">Chiamata persa</string>
     <string name="tg_call_msg_declined">Chiamata rifiutata</string>
-    <string name="tg_call_pri_direct">Con chi la chiamata può andare diretta (l\'altro vede l\'indirizzo di rete)</string>
+    <string name="tg_call_pri_direct">Con chi la chiamata può andare diretta (l’altro vede l’indirizzo di rete)</string>
     <string name="tg_call_cam_denied">Nessun permesso per la fotocamera.</string>
     <string name="tg_call_show_me">mostrami</string>
     <string name="tg_call_they_nocam">%1$s ha la fotocamera spenta</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tg_l16_title">Modifier</string>
-    <string name="tg_l16_btn">Modifier le nom, l\'image et les règles</string>
+    <string name="tg_l16_btn">Modifier le nom, l’image et les règles</string>
     <string name="tg_l16_name">Nom</string>
     <string name="tg_l16_name_save">Enregistrer le nom</string>
     <string name="tg_l16_about">Description</string>
@@ -15,10 +15,10 @@
     <string name="tg_l16_request">Les nouveaux membres attendent un administrateur</string>
     <string name="tg_l16_jointosend">Écrire seulement après avoir rejoint</string>
     <string name="tg_l16_history">Les nouveaux membres voient les messages précédents</string>
-    <string name="tg_l16_locked">Contenu protégé : ni transfert, ni copie, ni enregistrement</string>
+    <string name="tg_l16_locked">Contenu protégé : ni transfert, ni copie, ni enregistrement</string>
     <string name="tg_l16_reactions">Réactions autorisées</string>
     <string name="tg_l16_r_all">Toutes</string>
     <string name="tg_l16_r_none">Aucune</string>
     <string name="tg_l16_discussion">Groupe des commentaires</string>
-    <string name="tg_l16_discussion_note">Le groupe où l\'on répond aux messages de ce canal.</string>
+    <string name="tg_l16_discussion_note">Le groupe où l’on répond aux messages de ce canal.</string>
 </resources>

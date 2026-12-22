@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.heading
 import com.metrowin.metrogram.ui.clockText
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -432,14 +433,14 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
             if (searching && q.isEmpty() && (recent.isNotEmpty() || top.isNotEmpty())) {
                 if (recent.isNotEmpty()) item(key = "recent") {
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        MetroText(stringResource(R.string.tg_l11_recent), Modifier.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+                        MetroText(stringResource(R.string.tg_l11_recent), Modifier.semantics { heading() }.weight(1f), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
                         MetroText(stringResource(R.string.tg_l11_recent_clear), Modifier.metroPress(onClick = { scope.launch { if (s.lists.clearRecent()) recent = emptyList() } }).padding(6.dp).testTag("tg:recent:clear"), size = 13.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle, maxLines = 1)
                     }
                 }
                 items(recent.size, key = { "recent:${recent[it].id}" }) { i -> MetroText(recent[i].title, Modifier.fillMaxWidth().metroPress(onClick = { onOpen(recent[i].id) }).padding(vertical = 8.dp).testTag("tg:recent:row"), size = 20.sp, weight = FontWeight.Light, maxLines = 1) }
                 if (top.isNotEmpty()) item(key = "top") {
                     Column(Modifier.fillMaxWidth()) {
-                        MetroText(stringResource(R.string.tg_l11_top), Modifier.padding(top = 10.dp), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+                        MetroText(stringResource(R.string.tg_l11_top), Modifier.semantics { heading() }.padding(top = 10.dp), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             top.forEach { r -> MetroText(r.title, Modifier.metroPress(onClick = { onOpen(r.id) }).padding(vertical = 8.dp).testTag("tg:top:row"), size = 18.sp, weight = FontWeight.Light, maxLines = 1) }
                         }

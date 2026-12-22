@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tg_l10_title">Dati e integrazioni</string>
-    <string name="tg_l10_intro">Tutto qui resta su questo telefono. Niente va a nessuno, tranne dove scegli tu un file o un\'altra app.</string>
+    <string name="tg_l10_intro">Tutto qui resta su questo telefono. Niente va a nessuno, tranne dove scegli tu un file o un’altra app.</string>
     <string name="tg_l10_working">Un momento…</string>
-    <string name="tg_l10_pass_hint">Frase d\'accesso</string>
+    <string name="tg_l10_pass_hint">Frase d’accesso</string>
     <plurals name="tg_l10_pass_short">
         <item quantity="one">Almeno %d carattere.</item>
         <item quantity="many">Almeno %d caratteri.</item>
         <item quantity="other">Almeno %d caratteri.</item>
     </plurals>
     <string name="tg_l10_backup_title">Backup delle scelte</string>
-    <string name="tg_l10_backup_intro">Un file con impostazioni, etichette e note private, cifrato con una frase d\'accesso (AES-256, chiave da PBKDF2 con 600.000 giri). Conservalo dove vuoi.</string>
+    <string name="tg_l10_backup_intro">Un file con impostazioni, etichette e note private, cifrato con una frase d’accesso (AES-256, chiave da PBKDF2 con 600.000 giri). Conservalo dove vuoi.</string>
     <string name="tg_l10_backup_what">Non ci sono: il codice di blocco, le scelte di sicurezza, i proxy, e i messaggi e i file delle chat (li tiene Telegram).</string>
     <string name="tg_l10_backup_save">Salva il backup in un file</string>
     <string name="tg_l10_backup_restore">Ripristina da un file</string>
@@ -23,7 +23,7 @@
     <string name="tg_l10_backup_lost">La frase non è salvata da nessuna parte: se la perdi, il file non si apre più.</string>
     <string name="tg_l10_export_title">Esporta questa chat</string>
     <string name="tg_l10_export_intro">Scrive i messaggi di questa chat in un file: testo semplice, pagina web (HTML) o JSON. Scegli tu dove va.</string>
-    <string name="tg_l10_export_seal">Cifra il file con una frase d\'accesso</string>
+    <string name="tg_l10_export_seal">Cifra il file con una frase d’accesso</string>
     <string name="tg_l10_export_go">Esporta</string>
     <string name="tg_l10_export_me">Io</string>
     <plurals name="tg_l10_export_progress">
@@ -68,7 +68,7 @@
     <string name="tg_l10_diag_connection">Connessione</string>
     <string name="tg_l10_diag_server">Server</string>
     <string name="tg_l10_diag_network">Rete</string>
-    <string name="tg_l10_diag_account">Stato dell\'account</string>
+    <string name="tg_l10_diag_account">Stato dell’account</string>
     <string name="tg_l10_diag_tdlib">TDLib</string>
     <string name="tg_l10_diag_queues">Code</string>
     <string name="tg_l10_diag_outbox">In uscita: %1$d (non andati %2$d)</string>
@@ -92,16 +92,16 @@
     <string name="tg_l10_tile_name_use">Usa il nome della chat</string>
     <string name="tg_l10_tile_name_warn">Questo nome si vede sulla Start anche quando MetroGram è bloccata. Senza nome si vede solo il numero.</string>
     <string name="tg_l10_share_section">Condividi con MetroGram</string>
-    <string name="tg_l10_share_note">In qualsiasi app, «Condividi» elenca MetroGram. Si prendono il testo e fino a 10 file; non parte nulla finché non scegli una chat e confermi. Se l\'app è bloccata, la sblocchi prima.</string>
+    <string name="tg_l10_share_note">In qualsiasi app, «Condividi» elenca MetroGram. Si prendono il testo e fino a 10 file; non parte nulla finché non scegli una chat e confermi. Se l’app è bloccata, la sblocchi prima.</string>
     <string name="tg_l10_share_direct">Chat nel foglio di condivisione (Direct Share)</string>
     <string name="tg_l10_share_max">Quante chat</string>
-    <string name="tg_l10_share_direct_note">Le ultime chat compaiono per nome nel foglio di condivisione di ogni app. I nomi spariscono dal telefono quando l\'app è bloccata, quando spegni questa scelta e quando esci dall\'account.</string>
+    <string name="tg_l10_share_direct_note">Le ultime chat compaiono per nome nel foglio di condivisione di ogni app. I nomi spariscono dal telefono quando l’app è bloccata, quando spegni questa scelta e quando esci dall’account.</string>
     <string name="tg_l10_share_title">Condividi in una chat</string>
     <string name="tg_l10_share_what">Condiviso con te: %1$d file, %2$d caratteri di testo.</string>
     <string name="tg_l10_share_asfile">Invia le immagini come file</string>
     <string name="tg_l10_share_ask">Inviare a %s?</string>
     <string name="tg_l10_widget_section">Widget e tile rapido</string>
-    <string name="tg_l10_widget_note">Il widget «Chat non lette» si mette nella schermata home del telefono. Conta le chat non silenziate. Mentre l\'app è bloccata mostra solo «Bloccato».</string>
+    <string name="tg_l10_widget_note">Il widget «Chat non lette» si mette nella schermata home del telefono. Conta le chat non silenziate. Mentre l’app è bloccata mostra solo «Bloccato».</string>
     <string name="tg_l10_widget_names">Mostra i nomi delle chat nel widget</string>
     <string name="tg_l10_widget_label">MetroGram chat non lette</string>
     <string name="tg_l10_widget_desc">Chat non lette di MetroGram; i nomi solo se li permetti.</string>

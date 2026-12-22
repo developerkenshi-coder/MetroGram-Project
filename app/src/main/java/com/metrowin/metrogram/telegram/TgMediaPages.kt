@@ -114,10 +114,10 @@ internal fun TgRulesPage(s: TgSession) {
         }
         MetroButton(stringResource(R.string.tg_l22_auto), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:rules:gallery")) { gallery = true }
         MetroButton(stringResource(R.string.tg_m_reset), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:rules:reset")) { box.update { it.copy(rules = emptyMap()) } }
-        MetroText(stringResource(R.string.tg_m_smart), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 12.dp))
+        MetroText(stringResource(R.string.tg_m_smart), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.semantics { heading() }.padding(top = 12.dp))
         PageNote(stringResource(R.string.tg_m_smart_note))
         MetroButton(stringResource(if (data.smart) R.string.tg_m_on else R.string.tg_m_off), Modifier.fillMaxWidth().testTag("tg:rules:smart"), if (data.smart) ButtonRole.Primary else ButtonRole.Normal) { box.setSmart(!data.smart) }
-        MetroText(stringResource(R.string.tg_m_favorites), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 12.dp))
+        MetroText(stringResource(R.string.tg_m_favorites), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.semantics { heading() }.padding(top = 12.dp))
         if (data.favorites.isEmpty()) PageNote(stringResource(R.string.tg_m_favorites_none), Modifier.testTag("tg:rules:nofav"))
         data.favorites.forEach { id ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
