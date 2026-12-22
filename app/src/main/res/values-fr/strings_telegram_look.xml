@@ -91,4 +91,9 @@
     <string name="tg_more_menu">Plus</string>
     <string name="tg_trim">Raccourcir</string>
     <string name="tg_trim_failed">Impossible de raccourcir la vidéo.</string>
+    <string name="tg_recent">Dernières photos</string>
+    <string name="tg_recent_send">Envoyer %1$d</string>
+    <string name="tg_shoot">Déclencher</string>
+    <string name="tg_flip">Changer de caméra</string>
+    <string name="tg_flash">Flash</string>
 </resources>

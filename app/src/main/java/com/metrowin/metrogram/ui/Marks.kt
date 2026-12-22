@@ -66,6 +66,7 @@ enum class Mark(internal val paths: List<String>) {
     Speaker(listOf("M14 36H30L52 18V82L30 64H14Z", "M66 36C74 44 74 56 66 64", "M76 24C92 40 92 60 76 76")),
     Screen(listOf("M12 20H88V66H12Z", "M38 82H62", "M50 66V82")),
     Text(listOf("M14 18H86V66H46L28 84V66H14Z", "M30 34H70", "M30 50H56")),
+    Flash(listOf("M58 8L26 56H46L40 92L74 42H52Z")),
     Flip(listOf("M20 44A32 32 0 0 1 76 30", "M78 12V32H58", "M80 56A32 32 0 0 1 24 70", "M22 88V68H42")),
 }
 

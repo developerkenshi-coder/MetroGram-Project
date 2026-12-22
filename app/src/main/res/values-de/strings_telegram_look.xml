@@ -91,4 +91,9 @@
     <string name="tg_more_menu">Mehr</string>
     <string name="tg_trim">Kürzen</string>
     <string name="tg_trim_failed">Das Video ließ sich nicht kürzen.</string>
+    <string name="tg_recent">Letzte Fotos</string>
+    <string name="tg_recent_send">%1$d senden</string>
+    <string name="tg_shoot">Auslösen</string>
+    <string name="tg_flip">Kamera wechseln</string>
+    <string name="tg_flash">Blitz</string>
 </resources>

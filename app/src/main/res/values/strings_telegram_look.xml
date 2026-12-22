@@ -91,4 +91,9 @@
     <string name="tg_more_menu">More</string>
     <string name="tg_trim">Trim</string>
     <string name="tg_trim_failed">The video could not be trimmed.</string>
+    <string name="tg_recent">Latest photos</string>
+    <string name="tg_recent_send">Send %1$d</string>
+    <string name="tg_shoot">Take photo</string>
+    <string name="tg_flip">Turn camera</string>
+    <string name="tg_flash">Flash</string>
 </resources>

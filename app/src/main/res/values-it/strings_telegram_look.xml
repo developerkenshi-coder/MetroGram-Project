@@ -91,4 +91,9 @@
     <string name="tg_more_menu">Altro</string>
     <string name="tg_trim">Taglia</string>
     <string name="tg_trim_failed">Non è stato possibile tagliare il video.</string>
+    <string name="tg_recent">Ultime foto</string>
+    <string name="tg_recent_send">Invia %1$d</string>
+    <string name="tg_shoot">Scatta</string>
+    <string name="tg_flip">Cambia fotocamera</string>
+    <string name="tg_flash">Flash</string>
 </resources>

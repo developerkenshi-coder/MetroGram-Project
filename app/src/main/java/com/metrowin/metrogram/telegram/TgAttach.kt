@@ -99,6 +99,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
     var editing by remember { mutableStateOf<TgOutgoing?>(null) }
     var replacing by remember { mutableStateOf(0L) }
     var working by remember { mutableStateOf(false) }
+    var inCamera by remember { mutableStateOf<File?>(null) }
     var trimming by remember { mutableStateOf<Uri?>(null) }
     var note by remember { mutableStateOf<Int?>(null) }
     var place by remember { mutableStateOf<Location?>(null) }
@@ -146,7 +147,8 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
         p.uris.singleOrNull()?.let { context.contentResolver.getType(it)?.let { m -> m.startsWith("image/") && m != "image/gif" } } == true
 
     val dialogs: @Composable () -> Unit = {
-        if (menu) DialogFrame({ menu = false }, title = stringResource(R.string.tg_attach)) {
+        if (menu) DialogFrame({ menu = false }, title = stringResource(R.string.tg_attach), bottom = true) {
+            RecentPhotos { uris -> menu = false; picked = Picked(uris, null, false); caption = ""; asFile = false; spoiler = false; once = false; above = false }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 3) {
                 AttachTile(stringResource(R.string.tg_att_gallery), Modifier.weight(1f).testTag("tg:att:gallery"), Mark.Photo) {
                     menu = false; gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
@@ -157,7 +159,8 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                     withCamera {
                         val f = TgOut.cameraTarget(context)
                         shot = f
-                        runCatching { camera.launch(FileProvider.getUriForFile(context, TgOut.authority(context), f)) }.onFailure { shot = null; TgOut.drop(f); note = R.string.tg_no_app }
+                        if (cameraFacing(context, false) != null) inCamera = f
+                        else runCatching { camera.launch(FileProvider.getUriForFile(context, TgOut.authority(context), f)) }.onFailure { shot = null; TgOut.drop(f); note = R.string.tg_no_app }
                     }
                 }
                 // The camera app records it (front camera if it can, at most a minute); the video goes as a round message with no tags or times.
@@ -189,6 +192,13 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                 if (content != null && kind() != TgChatKind.Secret) AttachTile(stringResource(R.string.tg_l23_dice), Modifier.weight(1f).testTag("tg:att:dice"), Mark.Die) { menu = false; diceOpen = true }
                 AttachTile(stringResource(R.string.tg_att_contact), Modifier.weight(1f).testTag("tg:att:contact"), Mark.Person) { menu = false; contacts = true }
                 AttachTile(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:att:no"), Mark.Close) { menu = false }
+            }
+        }
+        inCamera?.let { f ->
+            CameraScreen(f) { ok ->
+                inCamera = null
+                shot = null
+                if (ok != null) { picked = Picked(emptyList(), ok, false); caption = ""; asFile = false; spoiler = false; once = false; above = false } else TgOut.drop(f)
             }
         }
         picked?.let { p ->
