@@ -128,7 +128,7 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
         }
         return
     }
-    Row(Modifier.fillMaxWidth().swipeRow(pull != null, false, { pull?.invoke(b) }, {}), horizontalArrangement = if (b.outgoing) Arrangement.End else Arrangement.Start) {
+    Row(Modifier.fillMaxWidth().swipeRow(pull != null, false, { pull?.invoke(b) }, {}, leftMark = com.metrowin.metrogram.ui.Mark.Reply), horizontalArrangement = if (b.outgoing) Arrangement.End else Arrangement.Start) {
         Column(
             Modifier.widthIn(max = width).semantics { customActions = a11y?.invoke(b).orEmpty() }.background(fill, shape).then(if (marked) Modifier.border(3.dp, if (b.outgoing) onAccent() else accent, shape) else Modifier).testTag("tg:bubble")
                 .then(

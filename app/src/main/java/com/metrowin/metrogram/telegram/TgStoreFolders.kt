@@ -90,3 +90,6 @@ fun TgStore.mute(chatId: Long, seconds: Int) { synchronized(lock) { chats[chatId
 /** The link of a message (a public name or a private link of a channel or a group), or null when Telegram gives none. */
 suspend fun TgStore.messageLink(chatId: Long, messageId: Long, inThread: Boolean = false, seconds: Int = 0): String? =
     (call(TdApi.GetMessageLink(chatId, messageId, seconds, 0, "", false, inThread)).also(::fail) as? TdApi.MessageLink)?.link?.takeIf { it.isNotBlank() }
+
+/** The order of the pinned chats of a list, the first on top. */
+fun TgStore.orderPinned(ids: List<Long>, inArchive: Boolean = false) { fire(TdApi.SetPinnedChats(if (inArchive) TdApi.ChatListArchive() else TdApi.ChatListMain(), ids.toLongArray())) }

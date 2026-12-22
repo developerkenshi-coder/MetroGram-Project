@@ -1,5 +1,9 @@
 package com.metrowin.metrogram.ui
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.semantics.heading
 import androidx.activity.compose.BackHandler
@@ -122,6 +126,15 @@ fun DialogFrame(onCancel: () -> Unit, modifier: Modifier = Modifier, title: Stri
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // The MessageBox of Windows Phone has its title in small capitals above the text.
+            if (bottom) {
+                var pulled by remember { mutableStateOf(0f) }
+                Box(
+                    Modifier.fillMaxWidth().height(20.dp).pointerInput(Unit) {
+                        detectVerticalDragGestures(onDragStart = { pulled = 0f }, onVerticalDrag = { change, d -> change.consume(); pulled += d; if (pulled > 40.dp.toPx()) cancel() })
+                    }.testTag("metro:grip"),
+                    contentAlignment = Alignment.Center,
+                ) { Box(Modifier.width(48.dp).height(4.dp).background(colors.subtle)) }
+            }
             if (title != null) MetroText(title.uppercase(currentLocale()), size = MetroType.Note, weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             CompositionLocalProvider(LocalInDialog provides true) { content() }
         }

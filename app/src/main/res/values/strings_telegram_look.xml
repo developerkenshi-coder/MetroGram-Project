@@ -87,4 +87,6 @@
     <string name="tg_sub_tools">Data, export, integrations</string>
     <string name="tg_sub_security">Lock, privacy, devices</string>
     <string name="tg_more">more</string>
+    <string name="tg_reorder">Reorder</string>
+    <string name="tg_more_menu">More</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.drawMark
 import com.metrowin.metrogram.ui.onAccent
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -145,6 +146,9 @@ internal fun FolderMenu(id: Int, store: TgStore, folders: TgFolders, favorite: I
     val name = if (id == 0) stringResource(R.string.tg_o_all) else folders.items.firstOrNull { it.id == id }?.name.orEmpty()
     DialogFrame(onClose, title = name) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            var ordering by remember { mutableStateOf(false) }
+            if (folders.items.size > 1) MetroButton(stringResource(R.string.tg_reorder), Modifier.fillMaxWidth().testTag("tg:folmenu:order")) { ordering = true }
+            if (ordering) ReorderDialog(folders.items.map { it.id to it.name }, { store.reorderFolders(it, folders.mainAt) }, { ordering = false; onClose() })
             MetroButton(stringResource(R.string.tg_l11_read_all), Modifier.fillMaxWidth().testTag("tg:folmenu:read")) { onRead(); onClose() }
             val at = folders.items.indexOfFirst { it.id == id }
             if (at > 0) MetroButton(stringResource(R.string.tg_fol_left), Modifier.fillMaxWidth().testTag("tg:folmenu:left")) { moveFolder(store, folders, id, -1); onClose() }
@@ -352,6 +356,10 @@ internal fun ChatActions(row: TgChatRow, inArchive: Boolean, store: TgStore, onO
     val unread = row.unread > 0 || row.markedUnread
     DialogFrame(onClose, title = row.title) {
         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).testTag("tg:chatact"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            var ordering by remember { mutableStateOf(false) }
+            val pinnedRows = (if (inArchive) store.archive else store.main).collectAsState().value.filter { it.pinned }
+            if (row.pinned && pinnedRows.size > 1) MetroButton(stringResource(R.string.tg_reorder), Modifier.fillMaxWidth().testTag("tg:chatact:order")) { ordering = true }
+            if (ordering) ReorderDialog(pinnedRows.map { it.id to it.title }, { store.orderPinned(it, inArchive) }, { ordering = false; onClose() })
             if (onPeek != null) MetroButton(stringResource(R.string.tg_l8_peek), Modifier.fillMaxWidth().testTag("tg:chatact:peek")) { onClose(); onPeek() }
             MetroButton(stringResource(if (unread) R.string.tg_o_mark_read else R.string.tg_o_mark_unread), Modifier.fillMaxWidth().testTag("tg:chatact:read")) { onClose(); if (unread) store.markRead(row.id) else store.markUnread(row.id) }
             MetroButton(stringResource(if (row.pinned) R.string.tg_o_unpin_chat else R.string.tg_o_pin_chat), Modifier.fillMaxWidth().testTag("tg:chatact:pin")) { onClose(); store.pinChat(row.id, !row.pinned, inArchive) }
@@ -377,7 +385,7 @@ internal fun ChatActions(row: TgChatRow, inArchive: Boolean, store: TgStore, onO
  * is not taken until it goes the way of a side that has an action.
  */
 @Composable
-internal fun Modifier.swipeRow(left: Boolean, right: Boolean, onLeft: () -> Unit, onRight: () -> Unit): Modifier {
+internal fun Modifier.swipeRow(left: Boolean, right: Boolean, onLeft: () -> Unit, onRight: () -> Unit, leftMark: Mark? = null, rightMark: Mark? = null): Modifier {
     if (!left && !right) return this
     val limit = with(LocalDensity.current) { LIMIT.dp.toPx() }
     var dx by remember { mutableFloatStateOf(0f) }
@@ -404,6 +412,8 @@ internal fun Modifier.swipeRow(left: Boolean, right: Boolean, onLeft: () -> Unit
     }.drawBehind {
         // The room the line leaves fills with the accent: deeper once letting go does it.
         if (dx != 0f) drawRect(band.copy(alpha = if (kotlin.math.abs(dx) >= limit) 1f else 0.45f), androidx.compose.ui.geometry.Offset(if (dx < 0) size.width + dx else 0f, 0f), androidx.compose.ui.geometry.Size(kotlin.math.abs(dx), size.height))
+        val sign = if (dx < 0) leftMark else rightMark
+        if (sign != null && kotlin.math.abs(dx) > 32.dp.toPx()) drawMark(sign, androidx.compose.ui.geometry.Offset(if (dx < 0) size.width + dx / 2 else dx / 2, size.height / 2), 24.dp.toPx(), androidx.compose.ui.graphics.Color.White)
     }.offset { IntOffset(dx.roundToInt(), 0) }
 }
 

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.takeOff
 import com.metrowin.metrogram.ui.MetroType
 import com.metrowin.metrogram.ui.Danger
 import androidx.compose.ui.graphics.asImageBitmap
@@ -483,7 +484,7 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
                 val row = shown[i]
                 ChatRow(
                     row, local.chatLabels[row.id].orEmpty().mapNotNull { id -> local.labels.firstOrNull { it.id == id } },
-                    Modifier.animateItem().swipeRow(local.swipeLeft != TgSwipe.None, local.swipeRight != TgSwipe.None, { swipe(local.swipeLeft, row) }, { swipe(local.swipeRight, row) })
+                    Modifier.animateItem().swipeRow(local.swipeLeft != TgSwipe.None, local.swipeRight != TgSwipe.None, { swipe(local.swipeLeft, row) }, { swipe(local.swipeRight, row) }, swipeMark(local.swipeLeft), swipeMark(local.swipeRight))
                         .featherRow(i).metroPress(onClick = { if (q.isNotEmpty()) scope.launch { s.lists.remember(row.id) }; onOpen(row.id) }, onLongClick = { onAct(row, inArchive) }).testTag("tg:chat"),
                 )
             }
@@ -565,6 +566,14 @@ private fun kindMark(kind: TgKind): Mark? = when (kind) {
     else -> null
 }
 
+private fun swipeMark(s: TgSwipe): Mark? = when (s) {
+    TgSwipe.None -> null
+    TgSwipe.Archive -> Mark.Archive
+    TgSwipe.Mute -> Mark.Moon
+    TgSwipe.Pin -> Mark.Pin
+    TgSwipe.Read -> Mark.Check
+}
+
 private val OnlineGreen = androidx.compose.ui.graphics.Color(0xFF339933)
 
 /** What is typed in the search box, to show where a title has it. */
@@ -608,7 +617,7 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
     val date: @Composable () -> Unit = { if (row.date > 0) MetroText(whenText(row.date * 1000L), size = listSp(14), weight = FontWeight.Normal, color = colors.subtle, maxLines = 1) }
     Row(modifier.fillMaxWidth().padding(vertical = if (TgLook.compact) 3.dp else 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Box {
-            TgAvatar(row.title, if (TgLook.compact) 44.dp else 56.dp, face = row.face)
+            TgAvatar(row.title, if (TgLook.compact) 44.dp else 56.dp, Modifier.takeOff("face:${row.title}"), face = row.face)
             if (row.online) Box(Modifier.align(Alignment.BottomEnd).size(14.dp).background(colors.background, CircleShape).padding(2.dp).background(OnlineGreen, CircleShape).testTag("tg:online"))
         }
         Box(Modifier.size(10.dp))

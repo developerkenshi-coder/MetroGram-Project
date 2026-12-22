@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.ui
 
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -68,6 +70,14 @@ enum class Mark(internal val paths: List<String>) {
 }
 
 private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0Z"
+
+/** [mark] drawn [side] pixels wide with its middle at [center]. */
+fun DrawScope.drawMark(mark: Mark, center: Offset, side: Float, color: Color) {
+    val unit = side / 100f
+    translate(center.x - side / 2, center.y - side / 2) {
+        scale(unit, unit, pivot = Offset.Zero) { mark.paths.forEach { drawPath(PathParser().parsePathString(it).toPath(), color, style = Stroke(width = 2.dp.toPx() / unit)) } }
+    }
+}
 
 @Composable
 fun MarkIcon(mark: Mark, size: Dp, modifier: Modifier = Modifier, color: Color = LocalMetroColors.current.foreground) {

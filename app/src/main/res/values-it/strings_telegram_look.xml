@@ -87,4 +87,6 @@
     <string name="tg_sub_tools">Dati, esportazione, integrazioni</string>
     <string name="tg_sub_security">Blocco, privacy, dispositivi</string>
     <string name="tg_more">di più</string>
+    <string name="tg_reorder">Riordina</string>
+    <string name="tg_more_menu">Altro</string>
 </resources>

@@ -1,5 +1,9 @@
 package com.metrowin.metrogram.ui
 
+import com.metrowin.metrogram.R
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
@@ -45,14 +49,19 @@ fun AppBar(items: List<AppBarItem>, modifier: Modifier = Modifier) {
     if (WindowInsets.ime.getBottom(LocalDensity.current) > 0) return
     val colors = LocalMetroColors.current
     val still = LocalReduceMotion.current
-    val low = remember { androidx.compose.animation.core.Animatable(if (still) 0f else 1f) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { low.animateTo(0f, androidx.compose.animation.core.tween(260, delayMillis = 80)) }
-    Column(modifier.graphicsLayer { translationY = low.value * size.height }.fillMaxWidth().background(colors.surface).drawBehind { drawLine(colors.subtle.copy(alpha = 0.4f), Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }.padding(vertical = 8.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    var open by remember { mutableStateOf(false) }
+    Column(modifier.fillMaxWidth().background(colors.surface).drawBehind { drawLine(colors.subtle.copy(alpha = 0.4f), Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }.padding(vertical = 8.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val moreSaid = stringResource(R.string.tg_more_menu)
+        Box(Modifier.align(Alignment.End).height(16.dp).widthIn(min = 48.dp).metroPress(onClick = { open = !open }).semantics { contentDescription = moreSaid }.testTag("metro:more"), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Canvas(Modifier.size(20.dp, 4.dp)) { repeat(3) { drawRect(colors.foreground, Offset(it * 8.dp.toPx(), 0f), androidx.compose.ui.geometry.Size(4.dp.toPx(), 4.dp.toPx())) } }
+        }
         Row(Modifier.widthIn(max = PAGE_MAX_WIDTH).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            items.forEach { item ->
+            items.forEachIndexed { i, item ->
                 var pressed by remember { mutableStateOf(false) }
+                val low = remember { androidx.compose.animation.core.Animatable(if (still) 0f else 1f) }
+                androidx.compose.runtime.LaunchedEffect(Unit) { low.animateTo(0f, androidx.compose.animation.core.tween(240, delayMillis = 60 + 50 * i)) }
                 Column(
-                    Modifier.weight(1f).metroPress(onClick = item.onClick, onPressedChange = { pressed = it }).semantics { contentDescription = item.label },
+                    Modifier.weight(1f).graphicsLayer { translationY = low.value * size.height; alpha = 1f - low.value }.metroPress(onClick = item.onClick, onPressedChange = { pressed = it }).semantics { contentDescription = item.label },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     val ink = colors.foreground
@@ -63,6 +72,9 @@ fun AppBar(items: List<AppBarItem>, modifier: Modifier = Modifier) {
                     MetroText(item.label.replaceFirstChar { it.titlecase(currentLocale()) }, size = 12.sp, weight = FontWeight.Light, color = colors.subtle, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
                 }
             }
+        }
+        if (open) items.forEach { item ->
+            MetroText(item.label.lowercase(currentLocale()), Modifier.widthIn(max = PAGE_MAX_WIDTH).fillMaxWidth().metroPress(onClick = { open = false; item.onClick() }).padding(horizontal = 16.dp, vertical = 10.dp).testTag("metro:menu"), size = 24.sp, weight = FontWeight.Light, maxLines = 1)
         }
     }
 }

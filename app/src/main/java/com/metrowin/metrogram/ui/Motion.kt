@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.ui
 
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -235,6 +236,8 @@ fun <T : Any> PageSwitch(
     var composed by remember { mutableStateOf(page != null) }
     // The page that is on the screen; it keeps what it showed while it turns away, and a new page takes its place when the old one is turned away.
     var shown by remember { mutableStateOf<Any?>(page) }
+    // How far the finger that goes back has come, 0 to 1.
+    val dragged = remember { Animatable(0f) }
     LaunchedEffect(page) {
         when {
             page == null -> detailOn = false
@@ -267,7 +270,7 @@ fun <T : Any> PageSwitch(
     Box(modifier) {
         Box(
             Modifier.fillMaxSize()
-                .graphicsLayer { swing(listAway.value, style, reduced) }
+                .graphicsLayer { swing(if (dragged.value > 0f) 0f else listAway.value, style, reduced) }
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
@@ -279,8 +282,16 @@ fun <T : Any> PageSwitch(
                 .then(if (page != null) Modifier.clearAndSetSemantics { } else Modifier),
         ) { list() }
         if (composed) {
-            Box(Modifier.fillMaxSize().graphicsLayer { swing(away.value, style, reduced) }) {
-                if (page != null) BackHandler(onBack = onBack)
+            Box(Modifier.fillMaxSize().graphicsLayer { swing(away.value, style, reduced); if (dragged.value > 0f) { val k = 1f - 0.12f * dragged.value; scaleX = k; scaleY = k; translationX = size.width * 0.25f * dragged.value; alpha = 1f - 0.4f * dragged.value } }) {
+                if (page != null) PredictiveBackHandler { steps ->
+                    try {
+                        steps.collect { dragged.snapTo(it.progress) }
+                        dragged.snapTo(0f)
+                        onBack()
+                    } finally {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { dragged.snapTo(0f) }
+                    }
+                }
                 @Suppress("UNCHECKED_CAST")
                 (shown as T?)?.let { key(it) { detail(it) } }
             }

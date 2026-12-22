@@ -87,4 +87,6 @@
     <string name="tg_sub_tools">Données, export, intégrations</string>
     <string name="tg_sub_security">Verrou, confidentialité, appareils</string>
     <string name="tg_more">plus</string>
+    <string name="tg_reorder">Réorganiser</string>
+    <string name="tg_more_menu">Plus</string>
 </resources>

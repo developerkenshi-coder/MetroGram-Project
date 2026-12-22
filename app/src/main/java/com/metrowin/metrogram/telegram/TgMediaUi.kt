@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.takeOff
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.selected
@@ -188,7 +189,7 @@ private fun Thumb(b: TgBubble, store: TgStore?, onView: (Long) -> Unit, onLong: 
     }
     Box(
         modifier.background(Color.Black.copy(alpha = 0.15f)).metroPress(onClick = { if (hidden) hidden = false else tap() }, onLongClick = onLong)
-            .then(if (hidden) Modifier.semantics { contentDescription = cover } else Modifier).testTag("tg:media"),
+            .then(if (hidden) Modifier.semantics { contentDescription = cover } else Modifier).takeOff("media:${b.id}").testTag("tg:media"),
         contentAlignment = Alignment.Center,
     ) {
         if (hidden) {

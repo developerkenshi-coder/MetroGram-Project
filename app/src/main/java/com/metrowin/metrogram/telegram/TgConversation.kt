@@ -1,5 +1,10 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.BoxScope
+import com.metrowin.metrogram.ui.land
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.gestures.calculateZoom
@@ -726,7 +731,7 @@ private fun PinnedBar(b: TgBubble, modifier: Modifier) {
 private fun ThreadTitle(title: String, secret: Boolean, typing: String?, face: TgFace?, onInfo: () -> Unit, onCall: ((Boolean) -> Unit)? = null) {
     // A tap on the title opens the page of information of the chat.
     Row(Modifier.fillMaxWidth().metroPress(onClick = onInfo).padding(start = 24.dp, end = 16.dp, top = 10.dp, bottom = 6.dp).testTag("tg:titlebar"), verticalAlignment = Alignment.CenterVertically) {
-        TgAvatar(title, 44.dp, face = face)
+        TgAvatar(title, 44.dp, Modifier.land("face:$title"), face = face)
         Box(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -821,19 +826,28 @@ private fun Bubbles(
     TgKeyHandler(TgShortcut.ScrollOlder) { page(1) }
     TgKeyHandler(TgShortcut.ScrollNewer) { page(-1) }
     val pinchContext = LocalContext.current
+    // Only what arrives while the chat is on screen makes an entrance, and only once.
+    var newestAtOpen by remember { androidx.compose.runtime.mutableLongStateOf(Long.MIN_VALUE) }
+    if (newestAtOpen == Long.MIN_VALUE && c.bubbles.isNotEmpty() && !c.loading) newestAtOpen = c.bubbles.maxOf { it.id }
+    val entered = remember { HashSet<Long>() }
     Box(Modifier.fillMaxSize()) {
         ChatBackdrop(bg, Modifier.matchParentSize())
         LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = 16.dp).pinchText(pinchContext).testTag("tg:bubbles"), state = listState, reverseLayout = true,
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
+            // Who is writing shows where their message will appear.
+            if (c.typing != null) item(key = "typing") {
+                Row(Modifier.animateItem().background(LocalMetroColors.current.surface).padding(horizontal = 14.dp, vertical = 10.dp).testTag("tg:typing:bubble")) { TypingDots() }
+            }
             // The sponsored messages of a channel sit at the end of the history, as Telegram asks: every one that Telegram sends is shown, none is left out.
             items(c.sponsored, key = { "ad:${it.id}" }) { ad -> SponsoredCard(ad, store, onAd) }
             itemsIndexed(desc, key = { _, b -> b.id }) { i, b ->
                 val older = desc.getOrNull(i + 1)
                 val newer = desc.getOrNull(i - 1)
                 // A new message makes room for itself and the others move up; a deleted one fades and they close over it.
-                Column(Modifier.animateItem().padding(top = if (older?.outgoing != b.outgoing) 6.dp else 0.dp)) {
+                val arriving = newestAtOpen != Long.MIN_VALUE && b.id > newestAtOpen && b.id !in entered
+                Column(Modifier.animateItem().arrive(arriving, b.outgoing) { entered.add(b.id) }.padding(top = if (older?.outgoing != b.outgoing) 6.dp else 0.dp)) {
                     if (dayChanged(older?.date, b.date)) DayHeader(b.date * 1000L)
                     if (i == firstUnread) MetroText(stringResource(R.string.tg_unread_line), Modifier.fillMaxWidth().padding(vertical = 6.dp).background(LocalAccent.current.copy(alpha = 0.25f)).padding(vertical = 4.dp).testTag("tg:unreadline"), size = 13.sp, weight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                     // In a group the face of who writes stands by the last message of each run of theirs.
@@ -852,6 +866,7 @@ private fun Bubbles(
         // While the list moves, the day of what is at the top stays in sight.
         val topDay by remember(desc) { derivedStateOf { if (!listState.isScrollInProgress) null else listState.layoutInfo.visibleItemsInfo.lastOrNull { it.key is Long }?.key?.let { id -> desc.firstOrNull { it.id == id }?.date } } }
         topDay?.let { Box(Modifier.align(Alignment.TopCenter).padding(top = 6.dp).background(LocalMetroColors.current.surface).padding(horizontal = 14.dp)) { DayHeader(it * 1000L, Modifier.testTag("tg:day:float"), wide = false) } }
+        ScrollGrip(listState, Modifier.align(Alignment.TopEnd))
         if (!atBottom) {
             // The jump to the last message, with the number of the ones that came while the person was reading above.
             val said = if (fresh > 0) stringResource(R.string.tg_new_messages, fresh) else stringResource(R.string.tg_jump)
@@ -909,6 +924,46 @@ private fun Modifier.popIn(): Modifier {
 
 /** The name of who wrote [b]: the bubbles of a run carry it only on the first one. */
 private fun senderOf(all: List<TgBubble>, b: TgBubble): String = b.sender ?: all.firstOrNull { it.senderId == b.senderId && it.sender != null }?.sender.orEmpty()
+
+/** A message that arrives comes up from where messages are written (one's own) or turns in from the side (the other's). */
+@Composable
+private fun Modifier.arrive(now: Boolean, outgoing: Boolean, done: () -> Unit): Modifier {
+    val still = com.metrowin.metrogram.ui.LocalReduceMotion.current
+    val away = remember { androidx.compose.animation.core.Animatable(if (now && !still) 1f else 0f) }
+    LaunchedEffect(Unit) { if (away.value > 0f) { done(); away.animateTo(0f, androidx.compose.animation.core.tween(300, easing = com.metrowin.metrogram.ui.Motion.Decelerate)) } }
+    return graphicsLayer {
+        val k = away.value
+        if (k > 0f) {
+            if (outgoing) { translationY = k * 56.dp.toPx(); alpha = 1f - k }
+            else { transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 1f); rotationZ = -6f * k; translationX = -k * 32.dp.toPx(); alpha = 1f - k }
+        }
+    }
+}
+
+/** A grip at the right edge that runs through a long history while it is dragged; it shows while the list moves. */
+@Composable
+private fun BoxScope.ScrollGrip(state: androidx.compose.foundation.lazy.LazyListState, modifier: Modifier) {
+    var held by remember { mutableStateOf(false) }
+    var height by remember { androidx.compose.runtime.mutableIntStateOf(1) }
+    val scope = rememberCoroutineScope()
+    val show by remember { derivedStateOf { state.layoutInfo.totalItemsCount > 30 && (held || state.isScrollInProgress) } }
+    Box(Modifier.matchParentSize().onSizeChanged { height = it.height.coerceAtLeast(1) })
+    if (!show) return
+    val grip = with(LocalDensity.current) { 48.dp.toPx() }
+    // The list is reversed: the first item is at the bottom.
+    val at = 1f - state.firstVisibleItemIndex.toFloat() / (state.layoutInfo.totalItemsCount - 1).coerceAtLeast(1)
+    Box(
+        modifier.offset { androidx.compose.ui.unit.IntOffset(0, (at * (height - grip)).toInt()) }.size(24.dp, 48.dp).background(LocalAccent.current)
+            .pointerInput(Unit) {
+                var from = 0f
+                detectDragGestures(onDragStart = { held = true; from = 1f - state.firstVisibleItemIndex.toFloat() / (state.layoutInfo.totalItemsCount - 1).coerceAtLeast(1) }, onDragEnd = { held = false }, onDragCancel = { held = false }) { change, d ->
+                    change.consume()
+                    from = (from + d.y / (height - grip).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    scope.launch { state.scrollToItem(((1f - from) * (state.layoutInfo.totalItemsCount - 1)).toInt()) }
+                }
+            }.testTag("tg:scrollgrip"),
+    )
+}
 
 /** Whether [b] goes on the run of messages of [older]: the same side, the same person, the same day. */
 private fun sameRun(b: TgBubble, older: TgBubble): Boolean = b.outgoing == older.outgoing && b.senderId == older.senderId && !dayChanged(older.date, b.date)

@@ -141,7 +141,7 @@ private fun <T> Choice(options: List<Pair<T, Int>>, now: T, tag: String, onPick:
 internal fun SendOptionsDialog(
     hasLink: Boolean, link: TgLinkOpt, onLink: (TgLinkOpt) -> Unit, canSchedule: Boolean, hasScheduled: Boolean, onSchedule: () -> Unit, onScheduled: () -> Unit, onClose: () -> Unit,
 ) {
-    DialogFrame(onClose, title = stringResource(R.string.tg_c_options)) {
+    DialogFrame(onClose, title = stringResource(R.string.tg_c_options), bottom = true) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (hasLink) {
                 PageNote(stringResource(R.string.tg_c_preview))

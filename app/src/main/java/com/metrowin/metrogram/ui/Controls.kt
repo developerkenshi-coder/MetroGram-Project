@@ -69,9 +69,10 @@ fun MetroButton(text: String, modifier: Modifier = Modifier, role: ButtonRole = 
         ButtonRole.Primary -> LocalAccent.current
         ButtonRole.Danger -> Danger
     }
-    val surface = if (!enabled) pressable.border(BUTTON_BORDER, colors.subtle.copy(alpha = 0.5f))
-    else if (fill != null) pressable.border(BUTTON_BORDER, fill).background(fill)
-    else pressable.border(BUTTON_BORDER, colors.foreground).background(if (pressed) LocalAccent.current else Color.Transparent)
+    val moving = if (LocalInDialog.current) pressable.cascade() else pressable
+    val surface = if (!enabled) moving.border(BUTTON_BORDER, colors.subtle.copy(alpha = 0.5f))
+    else if (fill != null) moving.border(BUTTON_BORDER, fill).background(fill)
+    else moving.border(BUTTON_BORDER, colors.foreground).background(if (pressed) LocalAccent.current else Color.Transparent)
     val ink = when {
         !enabled -> colors.subtle
         role == ButtonRole.Danger -> Color.White

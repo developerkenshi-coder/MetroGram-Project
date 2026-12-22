@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.land
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.border
 import android.os.Build
@@ -102,7 +103,8 @@ internal fun TgViewer(items: List<TgBubble>, startId: Long, store: TgStore, onFo
     }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = (1f - closing / 600f).coerceIn(0.3f, 1f))).testTag("tg:viewer")) {
         HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = !zoomed, key = { items.getOrNull(it)?.id ?: it }) { page ->
-            ViewerPage(items[page], pager.currentPage == page, store, { z -> if (pager.currentPage == page) zoomed = z }, { chrome = !chrome }, { closing = it }, onClose)
+            val opened = remember { startId }
+            Box(if (items[page].id == opened) Modifier.fillMaxSize().land("media:$opened") else Modifier.fillMaxSize()) { ViewerPage(items[page], pager.currentPage == page, store, { z -> if (pager.currentPage == page) zoomed = z }, { chrome = !chrome }, { closing = it }, onClose) }
         }
         val pip by TgPip.active.collectAsState()
         if (chrome && !pip) {
