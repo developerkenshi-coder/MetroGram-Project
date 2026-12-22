@@ -132,7 +132,7 @@ internal fun TgStore.row(c: TdApi.Chat, list: TdApi.ChatList): TgChatRow {
     val n = c.notificationSettings
     val draft = (c.draftMessage?.content as? TdApi.DraftMessageContentText)?.text?.text?.takeIf { it.isNotBlank() }
     return TgChatRow(
-        c.id, c.title.orEmpty(), kindOf(c), previewMsg(c.lastMessage), c.lastMessage?.date ?: 0, (if (isForum(c)) maxOf(c.unreadCount, forumUnread[c.id] ?: 0) else c.unreadCount).minus(ghostSeen[c.id]?.size ?: 0).coerceAtLeast(0),
+        c.id, c.title.orEmpty(), kindOf(c), previewMsg(c.lastMessage), c.lastMessage?.date ?: 0, (if (isForum(c)) maxOf(c.unreadCount, forumUnread[c.id] ?: 0) else c.unreadCount),
         n != null && !n.useDefaultMuteFor && n.muteFor > 0, position(c, list)?.isPinned == true, draft, writingNames(c.id), face(c.photo), c.unreadMentionCount, isSaved(c), c.isMarkedAsUnread,
         requestOf(c), c.unreadReactionCount, c.messageAutoDeleteTime,
         c.lastMessage?.takeIf { it.isOutgoing && !isSaved(c) }?.let { m ->
@@ -250,7 +250,7 @@ internal fun TgStore.apply(u: TdApi.Object) {
             c.positions = c.positions.orEmpty().filter { !sameList(it.list, u.position.list) }.let { if (u.position.order != 0L) it + u.position else it }.toTypedArray()
             publish()
         }
-        is TdApi.UpdateChatReadInbox -> chat(u.chatId)?.let { if (u.lastReadInboxMessageId > it.lastReadInboxMessageId && ghostSeen.remove(u.chatId) != null) saveGhost(); it.lastReadInboxMessageId = u.lastReadInboxMessageId; it.unreadCount = u.unreadCount; publish() }
+        is TdApi.UpdateChatReadInbox -> chat(u.chatId)?.let { it.lastReadInboxMessageId = u.lastReadInboxMessageId; it.unreadCount = u.unreadCount; publish() }
         is TdApi.UpdateChatReadOutbox -> chat(u.chatId)?.let { it.lastReadOutboxMessageId = u.lastReadOutboxMessageId; publish() }
         is TdApi.UpdateChatActionBar -> chat(u.chatId)?.let { it.actionBar = u.actionBar; publish() }
         is TdApi.UpdateChatNotificationSettings -> chat(u.chatId)?.let { it.notificationSettings = u.notificationSettings; publish(); ruleFor(it) }
@@ -342,16 +342,5 @@ internal fun TgStore.apply(u: TdApi.Object) {
             track(u.message)
             if (u.message.chatId == openId) { msgs.remove(u.oldMessageId); msgs[u.message.id] = u.message; publishConv() }
         }
-    }
-}
-
-/** Keeps what ghost mode saw in the sealed local file, a moment after the last change (a scroll changes it many times). */
-internal fun TgStore.saveGhost() {
-    if (ghostSaving) return
-    ghostSaving = true
-    scope.launch {
-        delay(2_000)
-        val snap = synchronized(lock) { ghostSaving = false; ghostSeen.mapValues { it.value.toSet() } }
-        local.update { it.copy(ghostSeen = snap) }
     }
 }

@@ -52,7 +52,7 @@
     <string name="tg_l8_req_block">Blockieren</string>
     <string name="tg_l8_req_peek">Vorschau</string>
     <string name="tg_l8_peek">Vorschau</string>
-    <string name="tg_l8_peek_note">Ein Blick auf die letzten Nachrichten, ohne den Chat zu öffnen. Sie werden nicht als gelesen markiert: Absender sehen sie weiter als ungelesen, bis du den Chat öffnest. Das ist kein Geistermodus: Lese- und Schreibstatus sind immer die echten.</string>
+    <string name="tg_l8_peek_note">Ein Blick auf die letzten Nachrichten, ohne den Chat zu öffnen. Sie werden nicht als gelesen markiert: Absender sehen sie weiter als ungelesen, bis du den Chat öffnest. Lese- und Schreibstatus sind immer die echten.</string>
     <string name="tg_l8_peek_empty">Nichts anzuzeigen.</string>
     <string name="tg_l8_peek_open">Chat öffnen</string>
     <string name="tg_l8_peek_close">Schließen</string>

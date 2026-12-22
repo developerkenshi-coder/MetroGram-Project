@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tg_f1_audio">Audio en lecture</string>
-    <string name="tg_f1_ghost_h">Mode fantôme</string>
-    <string name="tg_f1_ghost">Mode fantôme</string>
-    <string name="tg_f1_ghost_note">Lisez les messages et écoutez les vocaux sans que l’autre voie la coche de lecture ni la marque d’écoute. Les discussions restent non lues ici et les mentions restent ouvertes tant que le mode est actif. Envoyer un message ou marquer une discussion comme lue à la main le lui signale quand même.</string>
 </resources>

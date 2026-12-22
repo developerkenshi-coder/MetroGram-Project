@@ -43,9 +43,6 @@ object TgSafe {
         private set
     var panicConfirm by mutableStateOf(true)
         private set
-    /** Ghost mode: messages are read and voice messages heard without the other side being told. Off until the person turns it on. */
-    var ghost by mutableStateOf(false)
-        private set
 
     val CLIP_CHOICES = listOf(0, 15, 30, 60)
 
@@ -63,7 +60,6 @@ object TgSafe {
         clipSeconds = p.getInt("clip", 30).takeIf { it in CLIP_CHOICES } ?: 30
         panic = p.getBoolean("panic", false)
         panicConfirm = p.getBoolean("panicConfirm", true)
-        ghost = p.getBoolean("ghost", false)
     }
 
     private fun put(context: Context, f: android.content.SharedPreferences.Editor.() -> Unit) = prefs(context).edit { f() }
@@ -77,7 +73,6 @@ object TgSafe {
     fun chooseClip(context: Context, seconds: Int) { if (seconds in CLIP_CHOICES) { clipSeconds = seconds; put(context) { putInt("clip", seconds) } } }
     fun choosePanic(context: Context, on: Boolean) { panic = on; put(context) { putBoolean("panic", on) } }
     fun choosePanicConfirm(context: Context, on: Boolean) { panicConfirm = on; put(context) { putBoolean("panicConfirm", on) } }
-    fun chooseGhost(context: Context, on: Boolean) { ghost = on; put(context) { putBoolean("ghost", on) } }
 
     private fun saveTrackers(context: Context, list: List<String>) { trackers = list; put(context) { putString("trackers", list.joinToString(",")) } }
 

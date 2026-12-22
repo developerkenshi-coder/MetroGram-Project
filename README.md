@@ -24,8 +24,6 @@ Everything in detail: [features and security](docs/features.md) · [privacy](PRI
 
 **Status:** version 0.2.0, work in progress. The login has not been tried on a real account by the tests, and animated stickers show as emoji.
 
-**Ghost mode** (off by default) stops read marks. Telegram's API terms may not allow it: turn it on at your own risk.
-
 ## Build
 
 You need the Android SDK (platform 36, NDK 27.2.12479018, CMake 3.22.1), JDK 21, `git curl perl make gperf ninja` and the OpenSSL headers of your computer (for the generator of the bindings only).
@@ -89,8 +87,6 @@ Parla con Telegram tramite TDLib, la libreria ufficiale, compilata dai sorgenti.
 Tutto nel dettaglio: [funzioni e sicurezza](docs/features.md#italiano) · [privacy](PRIVACY.md#italiano).
 
 **Stato:** versione 0.2.0, in lavorazione. I test non hanno provato l'accesso con un account vero; gli adesivi animati si vedono come emoji.
-
-**Modalità fantasma** (spenta di default): ferma le conferme di lettura. I termini delle API di Telegram potrebbero non permetterla: la accendi a tuo rischio.
 
 ### Come compilare
 

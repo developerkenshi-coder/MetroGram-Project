@@ -52,7 +52,7 @@
     <string name="tg_l8_req_block">Bloquear</string>
     <string name="tg_l8_req_peek">Vista previa</string>
     <string name="tg_l8_peek">Vista previa</string>
-    <string name="tg_l8_peek_note">Un vistazo a los últimos mensajes sin abrir el chat. No se marcan como leídos: quien los escribió los sigue viendo como no leídos hasta que abras el chat. No es un modo fantasma: las marcas de lectura y de escritura son siempre las verdaderas.</string>
+    <string name="tg_l8_peek_note">Un vistazo a los últimos mensajes sin abrir el chat. No se marcan como leídos: quien los escribió los sigue viendo como no leídos hasta que abras el chat. Las marcas de lectura y de escritura son siempre las verdaderas.</string>
     <string name="tg_l8_peek_empty">Nada que mostrar.</string>
     <string name="tg_l8_peek_open">Abrir el chat</string>
     <string name="tg_l8_peek_close">Cerrar</string>

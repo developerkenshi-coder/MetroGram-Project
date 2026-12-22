@@ -26,7 +26,7 @@ internal fun TgStore.replyOf(to: Long, quote: TgQuote?, external: TgExternal?): 
     else -> null
 }
 
-/** The options of a send that are not the plain ones (null when none is): no sound for the people who read it, and the time it waits for. No ghost mode here: nothing hides reading or writing. */
+/** The options of a send that are not the plain ones (null when none is): no sound for the people who read it, and the time it waits for. */
 internal fun TgStore.options(silent: Boolean, scheduling: TdApi.MessageSchedulingState?): TdApi.MessageSendOptions? =
     if (!silent && scheduling == null) null else TdApi.MessageSendOptions(null, silent, false, false, false, 0, false, scheduling, 0, 0, false)
 
@@ -48,8 +48,8 @@ fun TgStore.canReplace(messageId: Long): Boolean = synchronized(lock) { msgs[mes
 /** The person looked at a one view picture or video: Telegram starts its self-destruction. */
 fun TgStore.openContent(chatId: Long, messageId: Long) { fire(TdApi.OpenMessageContent(chatId, messageId)) }
 
-/** A voice message started to play: the sender sees it as heard, and a mention in it is read. Not in ghost mode. */
-fun TgStore.heard(chatId: Long, messageId: Long) { if (!ghost()) openContent(chatId, messageId) }
+/** A voice message started to play: the sender sees it as heard, and a mention in it is read. */
+fun TgStore.heard(chatId: Long, messageId: Long) { openContent(chatId, messageId) }
 
 /** Removes [ids] of the open chat: for the person only, or for everybody when [forAll] (the screen asks Telegram first whether it may). */
 fun TgStore.delete(ids: List<Long>, forAll: Boolean) {

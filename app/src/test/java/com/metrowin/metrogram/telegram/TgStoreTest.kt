@@ -290,10 +290,9 @@ class TgStoreTest {
     }
 
     @Test
-    fun aReactionOnMyOwnMessageIsSeenWhenItIsOnTheScreenEvenInGhostModeAndAgainWhenAnotherComes() {
+    fun aReactionOnMyOwnMessageIsSeenWhenItIsOnTheScreenAndAgainWhenAnotherComes() {
         val c = chatOf(1, "Ada").apply { lastReadInboxMessageId = 9 }
         openWith(textMsg(4, 1, "mine", outgoing = true).apply { unreadReactions = arrayOf(TdApi.UnreadReaction()) }, chat = c)
-        store.ghost = { true }
         store.view(listOf(4))
         assertEquals(4L, all<TdApi.ViewMessages>().single().messageIds.single())
         store.view(listOf(4))
@@ -305,23 +304,6 @@ class TgStoreTest {
         store.onUpdate(TdApi.UpdateMessageUnreadReactions(1, 4, arrayOf(TdApi.UnreadReaction()), 1))
         store.view(listOf(4))
         assertEquals(2, all<TdApi.ViewMessages>().size)
-    }
-
-    @Test
-    fun ghostModeReadsNothingAndHearsNothingUntilItIsOff() {
-        var ghost = true
-        store.ghost = { ghost }
-        openWith(textMsg(5, 1, "d"))
-        store.view(listOf(5))
-        store.heard(1, 5)
-        assertTrue(all<TdApi.ViewMessages>().isEmpty())
-        assertTrue(all<TdApi.OpenMessageContent>().isEmpty())
-        // Off again: what was left is read now (nothing was marked as seen on the way), and a voice message that starts is heard.
-        ghost = false
-        store.view(listOf(5))
-        store.heard(1, 5)
-        assertEquals(listOf(5L), all<TdApi.ViewMessages>().single().messageIds.toList())
-        assertEquals(5L, all<TdApi.OpenMessageContent>().single().messageId)
     }
 
     @Test

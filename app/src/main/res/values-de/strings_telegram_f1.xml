@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tg_f1_audio">Audio wird abgespielt</string>
-    <string name="tg_f1_ghost_h">Geistermodus</string>
-    <string name="tg_f1_ghost">Geistermodus</string>
-    <string name="tg_f1_ghost_note">Nachrichten lesen und Sprachnachrichten anhören, ohne dass die andere Seite ein Lesezeichen oder ein „Gehört“-Zeichen sieht. Chats bleiben hier ungelesen und Erwähnungen offen, bis du den Modus ausschaltest. Eine Nachricht senden oder einen Chat von Hand als gelesen markieren sagt es der anderen Seite trotzdem.</string>
 </resources>

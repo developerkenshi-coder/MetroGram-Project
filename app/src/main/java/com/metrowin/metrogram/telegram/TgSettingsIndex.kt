@@ -6,7 +6,7 @@ import java.text.Normalizer
 
 /**
  * One thing the person can find in the settings: its [label], the [page] it lives on and the [route] of that page (null: it is on the main page of the settings, already in front).
- * [keys] is a string of words that name it in other ways ("invisible" for the ghost mode); the words are in the language of the app, like the labels.
+ * [keys] is a string of words that name it in other ways ("vpn" for the proxy); the words are in the language of the app, like the labels.
  */
 internal class TgSetting(@param:StringRes val label: Int, @param:StringRes val page: Int, val route: TgRoute?, @param:StringRes val keys: Int = 0)
 
@@ -72,7 +72,6 @@ internal val TG_SETTINGS: List<TgSetting> = listOf(
     // on the main page
     TgSetting(R.string.tg_auto, R.string.tg_l28_here, null, R.string.tg_l28_kw_auto),
     TgSetting(R.string.ui_theme, R.string.tg_l28_here, null, R.string.tg_l28_kw_theme),
-    TgSetting(R.string.tg_f1_ghost_h, R.string.tg_l28_here, null, R.string.tg_l28_kw_ghost),
     // look and gestures
     TgSetting(R.string.tg_l7_bg, R.string.tg_l7_title, TgRoute.Look),
     TgSetting(R.string.tg_l7_text, R.string.tg_l7_title, TgRoute.Look, R.string.tg_l28_kw_text),
@@ -91,7 +90,6 @@ internal val TG_SETTINGS: List<TgSetting> = listOf(
     TgSetting(R.string.tg_l8_priv_h, R.string.tg_l8_title, TgRoute.Guard),
     TgSetting(R.string.tg_l8_link_h, R.string.tg_l8_title, TgRoute.Guard),
     TgSetting(R.string.tg_l8_file_h, R.string.tg_l8_title, TgRoute.Guard),
-    TgSetting(R.string.tg_f1_ghost_h, R.string.tg_l8_title, TgRoute.Guard, R.string.tg_l28_kw_ghost),
     TgSetting(R.string.tg_l8_scam_h, R.string.tg_l8_title, TgRoute.Guard),
     TgSetting(R.string.tg_l8_req_h, R.string.tg_l8_title, TgRoute.Guard),
     TgSetting(R.string.tg_l8_sens_h, R.string.tg_l8_title, TgRoute.Guard),

@@ -175,7 +175,6 @@ object Telegram {
         return TgSession(scope, params, key, { root.deleteRecursively() }, { gateway() }, current?.closed, { TgPrefs.auto(app) }, { TgPrefs.onWifi(app) }, attach(app, slot), TgLocalBook.of(app), TgMediaBoxBook.of(app), { TgPrefs.net(app) }, { TgPrefs.charging(app) }, TgRichBook.of(app)).also { sess ->
             current = sess
             sess.store.serviceText = { code, args -> TgServiceText.of(app, code, args) }
-            sess.store.ghost = { TgSafe.ghost }
             // The pictures and videos the account wants in the gallery (its choice is kept by Telegram; off until the person turns it on).
             sess.store.saveGallery = { file, name, video -> TgOut.saveToGallery(app, file, name, if (video) "video/mp4" else "image/jpeg") }
             // What the person downloads is also copied into Downloads/Media MetroGram, with a line to say so.

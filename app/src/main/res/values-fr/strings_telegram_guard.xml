@@ -52,7 +52,7 @@
     <string name="tg_l8_req_block">Bloquer</string>
     <string name="tg_l8_req_peek">Aperçu</string>
     <string name="tg_l8_peek">Aperçu</string>
-    <string name="tg_l8_peek_note">Un coup d’œil aux derniers messages sans ouvrir la discussion. Ils ne sont pas marqués comme lus : l’expéditeur les voit toujours comme non lus tant que vous n’ouvrez pas la discussion. Ce n’est pas un mode fantôme : les marques de lecture et d’écriture sont toujours les vraies.</string>
+    <string name="tg_l8_peek_note">Un coup d’œil aux derniers messages sans ouvrir la discussion. Ils ne sont pas marqués comme lus : l’expéditeur les voit toujours comme non lus tant que vous n’ouvrez pas la discussion. Les marques de lecture et d’écriture sont toujours les vraies.</string>
     <string name="tg_l8_peek_empty">Rien à afficher.</string>
     <string name="tg_l8_peek_open">Ouvrir la discussion</string>
     <string name="tg_l8_peek_close">Fermer</string>

@@ -34,10 +34,6 @@ This is the part I like most. Over time I added things that I kept wishing Teleg
 
 **Dangerous files.** A file called `invoice.pdf.exe` gets a warning before you can open it.
 
-**Ghost mode.** Read messages and listen to voice messages without the other person seeing the read mark. Chats stay unread in your list until you turn it off. Sending a message still tells the other side, because that would be lying otherwise.
-
-![Ghost mode in the settings](06-ghost-mode.png)
-
 **Blur until touched.** Messages (and the last line in the list) are blurred, and a touch shows just one. Good for the train.
 
 ![Safety and fraud](07-safety.png)
@@ -48,9 +44,7 @@ This is the part I like most. Over time I added things that I kept wishing Teleg
 
 ## Finding things in the settings
 
-An app that has this many options needs a way to find them. The settings have a search at the top. Type "invisible" and you find the ghost mode, type "fingerprint" and you find the lock, type "vpn" and you find the proxy. It ignores accents and capitals, and you can write more than one word.
-
-![Search in the settings](05-settings-search.png)
+An app that has this many options needs a way to find them. The settings have a search at the top. Type "fingerprint" and you find the lock, type "vpn" and you find the proxy. It ignores accents and capitals, and you can write more than one word.
 
 ![The settings](08-settings.png)
 

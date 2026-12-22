@@ -105,10 +105,6 @@ internal fun TgGuardPage(s: TgSession, onRequests: () -> Unit) {
         Switch(stringResource(R.string.tg_l8_file_warn), TgSafe.fileWarn, "tg:guard:file") { TgSafe.chooseFileWarn(context, it) }
         PageNote(stringResource(R.string.tg_l8_file_note))
 
-        Heading(stringResource(R.string.tg_f1_ghost_h))
-        Switch(stringResource(R.string.tg_f1_ghost), TgSafe.ghost, "tg:guard:ghost") { TgSafe.chooseGhost(context, it) }
-        PageNote(stringResource(R.string.tg_f1_ghost_note))
-
         Heading(stringResource(R.string.tg_l8_scam_h))
         Switch(stringResource(R.string.tg_l8_scam), TgSafe.scamAlarm, "tg:guard:scam") { TgSafe.chooseScamAlarm(context, it) }
         PageNote(stringResource(R.string.tg_l8_scam_note))

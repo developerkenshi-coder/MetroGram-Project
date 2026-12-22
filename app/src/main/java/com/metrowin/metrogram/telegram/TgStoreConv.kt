@@ -13,8 +13,7 @@ fun TgStore.open(chatId: Long, topic: TgTopic? = null) {
         closeLocked()
         openId = chatId
         openTopic = topic
-        // In ghost mode what was seen before still counts as read here (when it was all seen, nothing waits); else the list starts after what Telegram says was read.
-        openUnread = if (topic == null) chats[chatId]?.takeIf { it.unreadCount - (ghostSeen[chatId]?.size ?: 0) > 0 }?.lastReadInboxMessageId else null
+        openUnread = if (topic == null) chats[chatId]?.takeIf { it.unreadCount > 0 }?.lastReadInboxMessageId else null
         atStart = false
         loadingOlder = false
         draftOpened = if (topic == null) (chats[chatId]?.draftMessage?.content as? TdApi.DraftMessageContentText)?.text?.text.orEmpty() else ""

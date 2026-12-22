@@ -19,12 +19,6 @@ class TgLocalTest {
     private fun file() = File.createTempFile("local", ".dat").also { it.delete() }
 
     @Test
-    fun whatGhostModeSawIsWrittenAndReadBack() {
-        val data = TgLocalData(ghostSeen = mapOf(5L to setOf(11L, 12L), 7L to setOf(3L)))
-        assertEquals(data.ghostSeen, TgLocalData.fromJson(data.toJson()).ghostSeen)
-    }
-
-    @Test
     fun noteIsKeptTrimmedAndBlankTakesItAway() {
         val l = TgLocal()
         assertTrue(l.setNote(5, "  call back  "))

@@ -234,9 +234,6 @@ class TgStore(
     internal val forumSaid = HashMap<String, String>()
     internal val forumBusy = HashSet<Long>()
     internal val forumAgain = HashSet<Long>()
-    /** Ghost mode tells nobody what was read, so Telegram keeps its count: the messages seen meanwhile are kept here (in memory) and taken off the number shown. */
-    internal val ghostSeen = HashMap<Long, HashSet<Long>>().also { m -> local.data.value.ghostSeen.forEach { (k, v) -> m[k] = HashSet(v) } }
-    internal var ghostSaving = false
     internal val _topicsTick = MutableStateFlow(0)
     /** Goes up each time something about the topics of a forum changed: the page of the topics asks again. */
     val topicsTick: StateFlow<Int> = _topicsTick.asStateFlow()
@@ -413,9 +410,6 @@ class TgStore(
     /** The chat that is open now (0 for none). */
     val openChatId: Long get() = synchronized(lock) { openId }
 
-    /** Ghost mode (set by whoever builds the store): true while nothing may tell the other side that a message was read or a voice message heard. */
-    @Volatile var ghost: () -> Boolean = { false }
-
     fun delete(messageId: Long, forAll: Boolean) = delete(listOf(messageId), forAll)
 
     /**
@@ -433,12 +427,10 @@ class TgStore(
      * each once. Nothing else marks a message as read.
      */
     fun view(ids: List<Long>) {
-        // The reactions on the screen are seen, on a message of the other side or of this account (they are what the heart of the chat counts). This tells nothing to anybody: ghost mode keeps it.
+        // The reactions on the screen are seen, on a message of the other side or of this account (they are what the heart of the chat counts).
         val seen: List<Long>
         synchronized(lock) { seen = if (openId == 0L) emptyList() else ids.filter { msgs[it]?.unreadReactions?.isNotEmpty() == true && viewedReactions.add(it) } }
         if (seen.isNotEmpty()) fire(TdApi.ViewMessages(synchronized(lock) { openId }, seen.toLongArray(), TdApi.MessageSourceChatHistory(), false))
-        // Ghost mode: the messages are shown and nothing is said to the other side; only the number on the list goes down here.
-        val ghosted = ghost()
         val id: Long
         val fresh: List<Long>
         synchronized(lock) {
@@ -446,12 +438,6 @@ class TgStore(
             id = openId
             val last = chats[id]?.lastReadInboxMessageId ?: 0
             // A message that still holds a mention is told about too when it is older than what was read (read on another phone, or its mention left open): that is what clears the mention.
-            // In ghost mode nothing is marked as seen: what was left is read when it goes off.
-            if (ghosted) {
-                val news = ids.filter { it > last && msgs[it]?.isOutgoing == false }
-                if (news.isNotEmpty() && ghostSeen.getOrPut(id) { HashSet() }.addAll(news)) { publish(); saveGhost() }
-                return
-            }
             fresh = ids.filter { (it > last || msgs[it]?.containsUnreadMention == true) && msgs[it]?.isOutgoing == false && viewed.add(it) }
         }
         if (fresh.isNotEmpty()) fire(TdApi.ViewMessages(id, fresh.toLongArray(), when (synchronized(lock) { openTopic }) { is TgTopic.Thread -> TdApi.MessageSourceMessageThreadHistory(); is TgTopic.Forum -> TdApi.MessageSourceForumTopicHistory(); null -> TdApi.MessageSourceChatHistory() }, false))

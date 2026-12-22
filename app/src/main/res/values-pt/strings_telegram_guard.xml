@@ -52,7 +52,7 @@
     <string name="tg_l8_req_block">Bloquear</string>
     <string name="tg_l8_req_peek">Prévia</string>
     <string name="tg_l8_peek">Prévia</string>
-    <string name="tg_l8_peek_note">Uma olhada nas últimas mensagens sem abrir a conversa. Elas não são marcadas como lidas: quem as escreveu continua vendo-as como não lidas até você abrir a conversa. Não é um modo fantasma: as marcas de leitura e de escrita são sempre as verdadeiras.</string>
+    <string name="tg_l8_peek_note">Uma olhada nas últimas mensagens sem abrir a conversa. Elas não são marcadas como lidas: quem as escreveu continua vendo-as como não lidas até você abrir a conversa. As marcas de leitura e de escrita são sempre as verdadeiras.</string>
     <string name="tg_l8_peek_empty">Nada para mostrar.</string>
     <string name="tg_l8_peek_open">Abrir a conversa</string>
     <string name="tg_l8_peek_close">Fechar</string>

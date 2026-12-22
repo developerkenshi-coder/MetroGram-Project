@@ -73,8 +73,6 @@ data class TgLocalData(
     /** For a person, a question only the real one can answer, shown while they call: against a copied voice. */
     val secrets: Map<Long, String> = emptyMap(),
     val calls: Map<Long, TgContactCall> = emptyMap(),
-    /** Ghost mode: the incoming messages seen in each chat while nobody was told, so that the number on the list keeps going down (Telegram keeps its own count). */
-    val ghostSeen: Map<Long, Set<Long>> = emptyMap(),
 ) {
     fun toJson(): String = JSONObject().apply {
         put("v", 1)
@@ -101,7 +99,6 @@ data class TgLocalData(
         put("personal", JSONObject().also { o -> personal.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(v.sound, v.vib, v.name))) } })
         put("calls", JSONObject().also { o -> calls.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(JSONArray(v.todos), v.nudgeDays, v.emergency, v.gain))) } })
         put("secrets", JSONObject().also { o -> secrets.forEach { (k, v) -> o.put(k.toString(), v) } })
-        put("ghostSeen", JSONObject().also { o -> ghostSeen.forEach { (k, v) -> o.put(k.toString(), JSONArray(v.toList())) } })
     }.toString()
 
     companion object {
@@ -134,7 +131,6 @@ data class TgLocalData(
                 personal = j.each("personal") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgPersonal(a.getString(0), a.getInt(1), a.getString(2)) } }.toMap(),
                 calls = j.each("calls") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgContactCall(a.getJSONArray(0).let { t -> (0 until t.length()).map { t.getString(it) } }, a.getInt(1), a.getBoolean(2), a.getInt(3)) } }.toMap(),
                 secrets = j.each("secrets") { k, v -> k.toLong() to v.toString() }.toMap(),
-                ghostSeen = j.each("ghostSeen") { k, v -> k.toLong() to (v as JSONArray).longs().toSet() }.toMap(),
             )
         }
     }

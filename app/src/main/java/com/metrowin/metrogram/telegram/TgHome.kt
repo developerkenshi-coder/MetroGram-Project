@@ -726,9 +726,6 @@ private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -
         SettingRow(Mark.Calendar, stringResource(R.string.tg_bd_open), stringResource(R.string.tg_sub_birthdays), "tg:birthdays", onBirthdays)
         AccountsSection()
         SettingRow(Mark.Photo, stringResource(R.string.tg_l7_title), stringResource(R.string.tg_sub_look), "tg:look", onLook)
-        // Ghost mode here, on the front page of the settings: it used to be inside the page of safety.
-        Switch(stringResource(R.string.tg_f1_ghost), TgSafe.ghost, "tg:ghost") { TgSafe.chooseGhost(context, it) }
-        FoldNote(stringResource(R.string.tg_f1_ghost_note))
         SettingRow(Mark.Tasks, stringResource(R.string.tg_o_organize_title), stringResource(R.string.tg_sub_organize), "tg:organize", onOrganize)
         SettingRow(Mark.File, stringResource(R.string.tg_m_title), stringResource(R.string.tg_sub_mediahub), "tg:mediahub", onMedia)
         SettingRow(Mark.Text, stringResource(R.string.tg_r_title), stringResource(R.string.tg_sub_richhub), "tg:richhub", onRich)

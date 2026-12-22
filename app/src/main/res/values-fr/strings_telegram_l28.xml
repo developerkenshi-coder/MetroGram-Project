@@ -3,7 +3,6 @@
     <string name="tg_l28_search">Chercher dans les réglages</string>
     <string name="tg_l28_none">Rien trouvé. Essayez un autre mot.</string>
     <string name="tg_l28_here">Réglages</string>
-    <string name="tg_l28_kw_ghost">invisible caché lu vu coche écouté fantôme</string>
     <string name="tg_l28_kw_panic">urgence effacer masquer panique</string>
     <string name="tg_l28_kw_auto">téléchargement automatique wifi données photos vidéos fichiers</string>
     <string name="tg_l28_kw_theme">sombre clair nuit accent couleur thème</string>

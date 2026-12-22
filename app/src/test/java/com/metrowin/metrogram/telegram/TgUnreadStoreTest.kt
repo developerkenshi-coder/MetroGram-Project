@@ -96,33 +96,4 @@ class TgUnreadStoreTest {
         repeat(5) { store.onUpdate(TdApi.UpdateForumTopic().apply { chatId = 6; forumTopicId = 1 }) }
         assertTrue("asked $asked times", asked <= 2)
     }
-
-    @Test
-    fun inGhostModeNothingIsToldAndTheNumberGoesDownHereOnly() {
-        serve(history(13))
-        store.ghost = { true }
-        store.onUpdate(TdApi.UpdateNewChat(chatOf(5, "Ada", unread = 3).apply { lastReadInboxMessageId = 10 }))
-        store.open(5)
-        store.view(listOf(12L, 13L))
-        assertTrue(sent.none { it is TdApi.ViewMessages })
-        assertEquals(1, store.main.value.single().unread)
-        // The same messages seen again are not counted twice.
-        store.view(listOf(12L, 13L))
-        assertEquals(1, store.main.value.single().unread)
-        store.view(listOf(11L))
-        assertEquals(0, store.main.value.single().unread)
-        // A new message brings the number back by one; a read made elsewhere gives Telegram's own count.
-        store.onUpdate(TdApi.UpdateChatReadInbox(5, 10, 4))
-        assertEquals(1, store.main.value.single().unread)
-        store.onUpdate(TdApi.UpdateChatReadInbox(5, 14, 0))
-        assertEquals(0, store.main.value.single().unread)
-    }
-
-    @Test
-    fun whatGhostModeSawBeforeCountsWhenTheStoreStarts() {
-        val local = TgLocal().also { it.update { d -> d.copy(ghostSeen = mapOf(5L to setOf(11L, 12L))) } }
-        val again = TgStore(scope, { f -> sent += f; answer(f) }, { 1_000_000L }, local = local)
-        again.onUpdate(TdApi.UpdateNewChat(chatOf(5, "Ada", unread = 3).apply { lastReadInboxMessageId = 10 }))
-        assertEquals(1, again.main.value.single().unread)
-    }
 }
