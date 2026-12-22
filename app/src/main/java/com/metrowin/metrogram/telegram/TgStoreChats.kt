@@ -135,6 +135,21 @@ internal fun TgStore.row(c: TdApi.Chat, list: TdApi.ChatList): TgChatRow {
         c.id, c.title.orEmpty(), kindOf(c), previewMsg(c.lastMessage), c.lastMessage?.date ?: 0, (if (isForum(c)) maxOf(c.unreadCount, forumUnread[c.id] ?: 0) else c.unreadCount).minus(ghostSeen[c.id]?.size ?: 0).coerceAtLeast(0),
         n != null && !n.useDefaultMuteFor && n.muteFor > 0, position(c, list)?.isPinned == true, draft, writingNames(c.id), face(c.photo), c.unreadMentionCount, isSaved(c), c.isMarkedAsUnread,
         requestOf(c), c.unreadReactionCount, c.messageAutoDeleteTime,
+        c.lastMessage?.takeIf { it.isOutgoing && !isSaved(c) }?.let { m ->
+            when {
+                m.sendingState is TdApi.MessageSendingStateFailed -> TgSend.Failed
+                m.sendingState != null -> TgSend.Sending
+                m.id <= c.lastReadOutboxMessageId -> TgSend.Read
+                else -> TgSend.Sent
+            }
+        },
+        // A picture behind a spoiler or seen once shows nothing here either.
+        when (val content = c.lastMessage?.content) {
+            is TdApi.MessagePhoto -> content.photo?.minithumbnail?.data?.takeUnless { content.hasSpoiler || content.isSecret }
+            is TdApi.MessageVideo -> content.video?.minithumbnail?.data?.takeUnless { content.hasSpoiler || content.isSecret }
+            else -> null
+        },
+        (c.type as? TdApi.ChatTypePrivate)?.userId?.let { id -> id != meId && (users[id]?.status as? TdApi.UserStatusOnline)?.let { it.expires > System.currentTimeMillis() / 1000 } == true } == true,
     )
 }
 
@@ -239,6 +254,8 @@ internal fun TgStore.apply(u: TdApi.Object) {
         }
         is TdApi.UpdateChatDraftMessage -> chat(u.chatId)?.let { it.draftMessage = u.draftMessage; if (u.positions != null) it.positions = u.positions; publish() }
         is TdApi.UpdateUser -> { users[u.user.id] = u.user; publish(); if (local.data.value.archiveRule && !u.user.isContact) chats.values.filter { (it.type as? TdApi.ChatTypePrivate)?.userId == u.user.id }.forEach(::ruleFor) }
+        // Only the person of a chat on screen matters (the id of a private chat is the id of the person).
+        is TdApi.UpdateUserStatus -> { users[u.userId]?.let { it.status = u.status; if (u.userId in chats) publish() } }
         is TdApi.UpdateSupergroup -> { supergroups[u.supergroup.id] = u.supergroup; publish() }
         is TdApi.UpdateBasicGroup -> { basicGroups[u.basicGroup.id] = u.basicGroup; publish() }
         is TdApi.UpdateChatPermissions -> chat(u.chatId)?.let { it.permissions = u.permissions; publish() }

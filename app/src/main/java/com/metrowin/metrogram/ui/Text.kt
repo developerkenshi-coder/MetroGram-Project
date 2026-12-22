@@ -51,12 +51,22 @@ fun MetroText(
     textAlign: TextAlign = TextAlign.Unspecified,
     minScale: Float = DEFAULT_MIN_SCALE,
     letterSpacing: TextUnit = TextUnit.Unspecified,
+    /** A part of [text] to make stand out: what was searched for. */
+    highlight: String = "",
 ) {
     // An accent used as the colour of text is made to read on the page (the yellow accent on the white of the light theme would not).
     val ink = if (color == LocalAccent.current) readableOn(color, LocalMetroColors.current.background) else color
     val style = TextStyle(color = ink, fontSize = size, fontWeight = weight, fontFamily = MetroFont, lineHeight = lineHeight, textAlign = textAlign, letterSpacing = letterSpacing)
     val shaped = if (minScale < 1f) modifier.shrinkToFit(minScale, singleLine = maxLines == 1) else modifier
-    BasicText(text = text, modifier = shaped, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    val at = if (highlight.isBlank()) -1 else text.indexOf(highlight, ignoreCase = true)
+    if (at < 0) BasicText(text = text, modifier = shaped, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    else {
+        val accent = readableOn(LocalAccent.current, LocalMetroColors.current.background)
+        BasicText(
+            text = androidx.compose.ui.text.buildAnnotatedString { append(text); addStyle(androidx.compose.ui.text.SpanStyle(color = accent, fontWeight = FontWeight.SemiBold), at, at + highlight.length) },
+            modifier = shaped, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /**

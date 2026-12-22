@@ -105,7 +105,7 @@
     <string name="tg_call_diag_engine">Engine versions: %1$s</string>
     <string name="tg_call_diag_network">Network type: %1$d</string>
     <string name="tg_call_diag_last">Last call: %1$s</string>
-    <string name="tg_call_more">more about calls</string>
+    <string name="tg_call_more">More about calls</string>
     <string name="tg_call_reason_hint">Why you are calling</string>
     <string name="tg_call_with_reason">send the reason and call</string>
     <string name="tg_call_remind">Remind me to call</string>

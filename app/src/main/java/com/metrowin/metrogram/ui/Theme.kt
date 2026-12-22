@@ -32,7 +32,7 @@ const val DEFAULT_ACCENT = 4
 /** The two Windows Phone backgrounds: dark (the default) and light. */
 class MetroColors(val dark: Boolean, val background: Color, val foreground: Color, val subtle: Color, val surface: Color)
 
-val DarkColors = MetroColors(true, Color(0xFF000000), Color(0xFFFFFFFF), Color(0xFF999999), Color(0xFF1F1F1F))
+val DarkColors = MetroColors(true, Color(0xFF000000), Color(0xFFFFFFFF), Color(0xFFA6A6A6), Color(0xFF1F1F1F))
 
 // 87% black as the light theme of Windows Phone; its grey for secondary text is under 4.5:1, so the subtle colour is darker.
 val LightColors = MetroColors(false, Color(0xFFFFFFFF), Color(0xFF212121), Color(0xFF666666), Color(0xFFE6E6E6))

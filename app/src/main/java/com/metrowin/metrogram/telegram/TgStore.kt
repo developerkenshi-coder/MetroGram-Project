@@ -30,6 +30,12 @@ data class TgChatRow(
     val request: Long = 0,
     /** Messages with a reaction not seen yet; the time after which new messages of the chat go (seconds, 0 for none). */
     val reactions: Int = 0, val autoDelete: Int = 0,
+    /** How far the own last message got; null when the last one is not of this account. */
+    val sent: TgSend? = null,
+    /** The tiny picture of the last message, when it is a photo or a video. */
+    val thumb: ByteArray? = null,
+    /** The person of a private chat is online now. */
+    val online: Boolean = false,
 )
 
 /** A folder of chats of the account (Telegram keeps them, so they come on every device). */

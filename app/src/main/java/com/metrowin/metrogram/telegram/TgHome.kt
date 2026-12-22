@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.Danger
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideOutVertically
@@ -434,6 +436,7 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
             )
         }
         if (shown.isEmpty() && q.isNotEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:empty"))
+        androidx.compose.runtime.CompositionLocalProvider(LocalFind provides q) {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).nestedScroll(pull).scrollIndicator(listState).testTag("tg:chats"), state = listState) {
             // Holds the top: a folder whose chats arrive a moment later would otherwise keep what was on screen (the line of the next page) and land at the bottom.
             item(key = "head") { Box(Modifier.size(1.dp)) }
@@ -483,6 +486,7 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
             }
             // The end of what is here: the next page of chats is asked for, and again each time one came and the end is still on screen.
             if (q.isEmpty()) item(key = "more") { LaunchedEffect(shown.size, loads, inArchive, folder) { if (!inArchive && folder != 0) store.loadFolder() else store.loadMore(inArchive) } }
+        }
         }
     }
     folderMenu?.let { FolderMenu(it, store, folders, local.favoriteFolder, onRead = { scope.launch { s.lists.readList(it) } }, onEdit = { f, step -> folderEdit = f to step }) { folderMenu = null } }
@@ -543,6 +547,26 @@ private fun Tile(mark: Mark) {
     Box(Modifier.padding(end = 10.dp).size(56.dp).background(LocalAccent.current), contentAlignment = Alignment.Center) { MarkIcon(mark, 26.dp, color = onAccent()) }
 }
 
+/** The sign in front of the preview of a message that is not words. */
+private fun kindMark(kind: TgKind): Mark? = when (kind) {
+    TgKind.Photo -> Mark.Photo
+    TgKind.Video, TgKind.Animation -> Mark.Video
+    TgKind.Voice -> Mark.Mic
+    TgKind.VideoNote -> Mark.Round
+    TgKind.Audio -> Mark.Speaker
+    TgKind.Document -> Mark.File
+    TgKind.Location -> Mark.Place
+    TgKind.Contact -> Mark.Person
+    TgKind.Poll -> Mark.Poll
+    TgKind.Call -> Mark.Phone
+    else -> null
+}
+
+private val OnlineGreen = androidx.compose.ui.graphics.Color(0xFF339933)
+
+/** What is typed in the search box, to show where a title has it. */
+private val LocalFind = androidx.compose.runtime.compositionLocalOf { "" }
+
 @Composable
 internal fun Badge(n: Int) {
     val spoken = pluralStringResource(R.plurals.tg_a11y_unread, n, n)
@@ -580,21 +604,32 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
     val big = LocalDensity.current.fontScale >= 1.3f
     val date: @Composable () -> Unit = { if (row.date > 0) MetroText(whenText(row.date * 1000L), size = listSp(14), weight = FontWeight.Normal, color = colors.subtle, maxLines = 1) }
     Row(modifier.fillMaxWidth().padding(vertical = if (TgLook.compact) 3.dp else 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        TgAvatar(row.title, if (TgLook.compact) 44.dp else 56.dp, face = row.face)
+        Box {
+            TgAvatar(row.title, if (TgLook.compact) 44.dp else 56.dp, face = row.face)
+            if (row.online) Box(Modifier.align(Alignment.BottomEnd).size(14.dp).background(colors.background, CircleShape).padding(2.dp).background(OnlineGreen, CircleShape).testTag("tg:online"))
+        }
         Box(Modifier.size(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (row.kind == TgChatKind.Private) MarkIcon(Mark.Person, 18.dp, Modifier.padding(end = 4.dp), colors.subtle)
                 else if (row.kind == TgChatKind.Secret) MarkIcon(Mark.Lock, 18.dp, Modifier.padding(end = 4.dp).semantics { contentDescription = secretDescription }.testTag("tg:lockicon"), accent)
-                MetroText(row.title, Modifier.weight(1f, fill = false), size = listSp(24), weight = if (row.unread > 0) FontWeight.SemiBold else FontWeight.Light, maxLines = 1)
-                kind?.let { MetroText(it, Modifier.padding(start = 6.dp).testTag("tg:kind"), size = listSp(14), weight = FontWeight.SemiBold, color = accent, maxLines = 1) }
-                labels.take(2).forEach { l -> MetroText("#" + l.name, Modifier.padding(start = 6.dp).testTag("tg:rowlabel"), size = listSp(14), weight = FontWeight.SemiBold, color = labelColor(l.color), maxLines = 1) }
+                MetroText(row.title, Modifier.weight(1f, fill = false).alignByBaseline(), highlight = LocalFind.current, size = listSp(24), weight = if (row.unread > 0) FontWeight.SemiBold else FontWeight.Light, maxLines = 1)
+                kind?.let { MetroText(it, Modifier.padding(start = 6.dp).alignByBaseline().testTag("tg:kind"), size = listSp(14), weight = FontWeight.SemiBold, color = accent, maxLines = 1) }
+                labels.take(2).forEach { l -> MetroText("#" + l.name, Modifier.padding(start = 6.dp).alignByBaseline().testTag("tg:rowlabel"), size = listSp(14), weight = FontWeight.SemiBold, color = labelColor(l.color), maxLines = 1) }
             }
             if (big) date()
             // The privacy screen blurs the last words of a chat in the list (what is typed now, or being written, is not a message).
-            MetroText(line.first, Modifier.covered(TgSafe.privacy && !line.second, stringResource(R.string.tg_l8_priv_line)), size = listSp(17), weight = FontWeight.Normal, color = if (line.second) accent else colors.subtle, maxLines = if (TgLook.compact) 1 else 2)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val plain = row.typing == null && row.draft == null
+                // The own last message: one tick sent, two read.
+                if (plain) row.sent?.let { MarkIcon(if (it == TgSend.Read) Mark.Checks else if (it == TgSend.Sending) Mark.Clock else Mark.Check, 16.dp, Modifier.padding(end = 4.dp), if (it == TgSend.Failed) Danger else accent) }
+                val small = remember(row.thumb) { row.thumb?.let { runCatching { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull()?.asImageBitmap() } }
+                if (plain && small != null && !TgSafe.privacy) androidx.compose.foundation.Image(small, null, Modifier.padding(end = 6.dp).size(22.dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                else if (plain) kindMark(row.preview.kind)?.let { MarkIcon(it, 16.dp, Modifier.padding(end = 4.dp), colors.subtle) }
+                MetroText(line.first, Modifier.covered(TgSafe.privacy && !line.second, stringResource(R.string.tg_l8_priv_line)), size = listSp(17), weight = FontWeight.Normal, color = if (row.typing == null && row.draft != null) Danger else if (line.second) accent else colors.subtle, maxLines = if (TgLook.compact) 1 else 2)
+            }
         }
-        Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
+        Column(Modifier.padding(start = 8.dp).align(Alignment.Top).padding(top = 4.dp), horizontalAlignment = Alignment.End) {
             if (!big) date()
             Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (row.muted) MarkIcon(Mark.Moon, 18.dp, Modifier.semantics { contentDescription = muted }, colors.subtle)
@@ -652,12 +687,27 @@ private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -
 }
 
 /** The look: the theme (like the phone, dark, light) and the accent among the colours of Windows Phone. Nothing private is kept: two numbers. */
+/** A phone as small as a tile, in the colours of a theme: the two halves of "as the phone" and of "dark at night". */
+@Composable
+private fun ThemePreview(mode: Int, accent: androidx.compose.ui.graphics.Color) {
+    val black = androidx.compose.ui.graphics.Color.Black
+    val white = androidx.compose.ui.graphics.Color.White
+    androidx.compose.foundation.Canvas(Modifier.size(30.dp, 40.dp)) {
+        val half = androidx.compose.ui.geometry.Size(size.width / 2, size.height)
+        drawRect(if (mode == Look.LIGHT || mode == Look.NIGHT) white else black)
+        if (mode == Look.SYSTEM) drawRect(white, androidx.compose.ui.geometry.Offset(size.width / 2, 0f), half)
+        if (mode == Look.NIGHT) drawRect(black, size = half)
+        repeat(3) { drawRect(accent, androidx.compose.ui.geometry.Offset(4.dp.toPx(), (6 + 11 * it).dp.toPx()), androidx.compose.ui.geometry.Size(8.dp.toPx(), 8.dp.toPx())) }
+        drawRect(androidx.compose.ui.graphics.Color.Gray, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+    }
+}
+
 @Composable
 private fun LookSettings() {
     val context = LocalContext.current
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
-    PageNote(stringResource(R.string.ui_theme))
+    Heading(stringResource(R.string.ui_theme))
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(Look.SYSTEM to R.string.ui_theme_system, Look.DARK to R.string.ui_theme_dark, Look.LIGHT to R.string.ui_theme_light, Look.NIGHT to R.string.tg_l7_theme_night).forEach { (mode, label) ->
             val on = Look.theme == mode
@@ -665,22 +715,29 @@ private fun LookSettings() {
                 Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.metroPress(onClick = { Look.chooseTheme(context, mode) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
                     .padding(horizontal = 4.dp, vertical = 8.dp).testTag("tg:theme:$mode"),
                 contentAlignment = Alignment.Center,
-            ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ThemePreview(mode, accent)
+                    MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center)
+                }
+            }
         }
     }
     if (Look.theme == Look.NIGHT) NightHours()
-    PageNote(stringResource(R.string.ui_accent), Modifier.padding(top = 4.dp))
+    Heading(stringResource(R.string.ui_accent))
     val name = stringResource(R.string.ui_accent)
     // Seven colours in a row, three rows: the 21 of Windows Phone.
-    MetroAccents.chunked(7).forEachIndexed { row, colours ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            colours.forEachIndexed { i, colour ->
-                val index = row * 7 + i
-                Box(
-                    Modifier.weight(1f).height(48.dp).background(colour).metroPress(onClick = { Look.chooseAccent(context, index) })
-                        .semantics { contentDescription = "$name ${index + 1}"; selected = index == Look.accent }.testTag("tg:accent:$index"),
-                    contentAlignment = Alignment.Center,
-                ) { if (index == Look.accent) MarkIcon(Mark.Check, 22.dp, color = Color.White) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        MetroAccents.chunked(7).forEachIndexed { row, colours ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                colours.forEachIndexed { i, colour ->
+                    val index = row * 7 + i
+                    Box(
+                        Modifier.weight(1f).height(48.dp).background(colour).metroPress(onClick = { Look.chooseAccent(context, index) })
+                            .semantics { contentDescription = "$name ${index + 1}"; selected = index == Look.accent }.testTag("tg:accent:$index"),
+                        contentAlignment = Alignment.Center,
+                    ) { if (index == Look.accent) MarkIcon(Mark.Check, 22.dp, color = Color.White) }
+                }
             }
         }
     }

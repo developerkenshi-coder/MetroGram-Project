@@ -105,7 +105,7 @@
     <string name="tg_call_diag_engine">Versions du moteur : %1$s</string>
     <string name="tg_call_diag_network">Type de réseau : %1$d</string>
     <string name="tg_call_diag_last">Dernier appel : %1$s</string>
-    <string name="tg_call_more">plus sur les appels</string>
+    <string name="tg_call_more">Plus sur les appels</string>
     <string name="tg_call_reason_hint">Pourquoi vous appelez</string>
     <string name="tg_call_with_reason">envoyer le motif et appeler</string>
     <string name="tg_call_remind">Me rappeler d’appeler</string>

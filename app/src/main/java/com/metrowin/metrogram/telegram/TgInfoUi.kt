@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
 import com.metrowin.metrogram.ui.Loading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -194,7 +197,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
                 roleText(d.rights.role)?.let { MetroText(it, size = 13.sp, weight = FontWeight.SemiBold, modifier = Modifier.testTag("tg:info:role")) }
             }
         }
-        if (d.description.isNotBlank()) MetroText(d.description, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:info:description"))
+        if (d.description.isNotBlank()) MetroText(d.description, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.padding(vertical = 6.dp).testTag("tg:info:description"))
         d.about?.let { a ->
             if (a.description.isNotBlank()) MetroText(a.description, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:info:botabout"))
             if (a.commands.isNotEmpty()) {
@@ -223,10 +226,10 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
         if (d.muteFor in 1..365 * 86_400) PageNote(stringResource(R.string.tg_g_muted_until, whenText(System.currentTimeMillis() + d.muteFor * 1000L)), Modifier.testTag("tg:info:mutedlabel"))
         val choices = listOf(0) + TgMute.choices
         choices.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { sec ->
                     val on = if (sec == 0) d.muteFor <= 0 else sec == TgMute.FOREVER && d.muteFor > 365 * 86_400
-                    Choice(stringResource(muteLabel(sec)), on, "tg:mute:$sec", Modifier.weight(1f)) { scope.launch { if (s.info.mute(chatId, sec)) refresh++ } }
+                    Choice(stringResource(muteLabel(sec)), on, "tg:mute:$sec", Modifier.weight(1f).fillMaxHeight()) { scope.launch { if (s.info.mute(chatId, sec)) refresh++ } }
                 }
                 repeat(3 - row.size) { Box(Modifier.weight(1f)) }
             }

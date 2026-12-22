@@ -77,7 +77,7 @@ fun MetroButton(text: String, modifier: Modifier = Modifier, role: ButtonRole = 
         else -> colors.foreground
     }
     val label = if (LocalInDialog.current) text.lowercase(currentLocale()) else text
-    Box(surface.padding(horizontal = 16.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
+    Box(surface.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
         if (mark != null) MarkIcon(mark, 22.dp, Modifier.align(Alignment.CenterStart), ink)
         MetroText(label, Modifier.padding(horizontal = if (mark != null) 30.dp else 0.dp), size = 17.sp, weight = FontWeight.SemiBold, color = ink, textAlign = TextAlign.Center)
     }
@@ -104,8 +104,8 @@ private fun Modifier.hideKeyboardWhenGone(): Modifier {
 }
 
 /**
- * The TextBox of Windows Phone: a filled box at rest (75% white with black text on the dark theme, 15% black on the light one), and
- * while it is typed in a white box (dark) or the page itself (light) with a border of 3 px in the accent.
+ * The TextBox of Windows Phone, quiet in both themes: a filled box at rest (a grey that does not glare on black), and while it is typed in
+ * the page itself with a border of 3 px in the accent.
  */
 @Composable
 fun MetroTextField(
@@ -128,14 +128,14 @@ fun MetroTextField(
 ) {
     val colors = LocalMetroColors.current
     var focused by remember { mutableStateOf(false) }
-    val ink = if (colors.dark) Color.Black else colors.foreground
+    val ink = colors.foreground
     val accent = LocalAccent.current
     val surface = modifier.fillMaxWidth().heightIn(min = 52.dp)
-        .background(if (focused) (if (colors.dark) Color.White else Color.Transparent) else (if (colors.dark) Color.White.copy(alpha = 0.75f) else Color.Black.copy(alpha = 0.15f)))
+        .background(if (focused) Color.Transparent else if (colors.dark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.12f))
         .border(BUTTON_BORDER, if (focused) accent else Color.Transparent)
     Row(surface.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) MetroText(placeholder, size = 19.sp, color = ink.copy(alpha = 0.6f))
+            if (value.isEmpty()) MetroText(placeholder, size = 19.sp, color = ink.copy(alpha = 0.72f))
             // The selection of Windows Phone is the accent itself.
             CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(accent, accent.copy(alpha = 0.5f))) {
                 BasicTextField(
@@ -180,13 +180,13 @@ fun MetroTextField(
 fun MetroTextBox(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit, placeholder: String, modifier: Modifier = Modifier, readOnly: Boolean = false) {
     val colors = LocalMetroColors.current
     var focused by remember { mutableStateOf(false) }
-    val ink = if (colors.dark) Color.Black else colors.foreground
+    val ink = colors.foreground
     val accent = LocalAccent.current
     val surface = modifier.fillMaxWidth().heightIn(min = 52.dp)
-        .background(if (focused) (if (colors.dark) Color.White else Color.Transparent) else (if (colors.dark) Color.White.copy(alpha = 0.75f) else Color.Black.copy(alpha = 0.15f)))
+        .background(if (focused) Color.Transparent else if (colors.dark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.12f))
         .border(BUTTON_BORDER, if (focused) accent else Color.Transparent)
     Box(surface.padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.CenterStart) {
-        if (value.text.isEmpty()) MetroText(placeholder, size = 19.sp, color = ink.copy(alpha = 0.6f))
+        if (value.text.isEmpty()) MetroText(placeholder, size = 19.sp, color = ink.copy(alpha = 0.72f))
         CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(accent, accent.copy(alpha = 0.5f))) {
             BasicTextField(
                 value = value,

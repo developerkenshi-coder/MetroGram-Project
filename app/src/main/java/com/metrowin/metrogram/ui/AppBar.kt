@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.ui
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -41,7 +43,7 @@ fun AppBar(items: List<AppBarItem>, modifier: Modifier = Modifier) {
     // The room the keyboard takes (not its "visible" flag, which some phones report true with no keyboard up).
     if (WindowInsets.ime.getBottom(LocalDensity.current) > 0) return
     val colors = LocalMetroColors.current
-    Column(modifier.fillMaxWidth().background(colors.surface).padding(vertical = 8.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.fillMaxWidth().background(colors.surface).drawBehind { drawLine(colors.subtle.copy(alpha = 0.4f), Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }.padding(vertical = 8.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.widthIn(max = PAGE_MAX_WIDTH).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             items.forEach { item ->
                 var pressed by remember { mutableStateOf(false) }
