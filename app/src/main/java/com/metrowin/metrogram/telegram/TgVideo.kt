@@ -7,6 +7,8 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import android.app.Activity
 import android.media.MediaPlayer
 import android.media.PlaybackParams
+import android.os.Handler
+import android.os.HandlerThread
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -50,6 +52,12 @@ import com.metrowin.metrogram.ui.metroPress
 import kotlinx.coroutines.delay
 
 /**
+ * The thread of the video player. A call into [MediaPlayer] can wait for a read that is waiting for the download (see [TgStreamSource]): on the thread of the screen
+ * that froze the app. The player is made, told and listened to only here.
+ */
+private val videoThread by lazy { Handler(HandlerThread("tg-video").apply { start() }.looper) }
+
+/**
  * The page of a video in the viewer. It plays the file with the player of Android on a surface of its own: the whole file when it is down, or, for a video that Telegram marks as streaming,
  * the part that is down while the rest still comes (a read waits for its bytes, see [TgStreamSource]). From the bar: pause, a touch on the line to go to a place, the speed (1, 1.5, 2, slow),
  * the small window (picture-in-picture). Where the video was left is kept (only in the middle of it) and taken up the next time. The download starts at a touch, never by itself.
@@ -60,7 +68,9 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
     val file by rememberUpdatedState(m.file)
     val loop = m.kind == ClipKind.Animation
     // Any video plays while it comes: one that keeps its index at the end is read from there by a jump of the download (see [TgStreamSource]).
-    val ready = file.path != null && (file.done || file.prefix >= STREAM_MIN || (m.kind != ClipKind.Animation && file.loading))
+    // Once open it stays open: after a jump nothing is counted from the start any more, and a read that waits asks for what it needs.
+    val opened = remember(m.file.id) { booleanArrayOf(false) }
+    val ready = file.path != null && (opened[0] || file.done || file.prefix >= STREAM_MIN || (m.kind != ClipKind.Animation && file.loading))
     var surface by remember { mutableStateOf<Surface?>(null) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var paused by remember { mutableStateOf(false) }
@@ -78,33 +88,41 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
         val sf = surface
         val path = file.path
         if (!ready || !active || sf == null || path == null) return@DisposableEffect onDispose {}
-        val mp = MediaPlayer()
-        var stream: TgStreamSource? = null
-        try {
-            if (file.done) mp.setDataSource(path) else mp.setDataSource(TgStreamSource(path, file.size, { file.prefix }, { file.done }, prefixAt = { o -> store.downloadedFrom(file.id, o) }, fetchFrom = { o -> store.downloadFrom(file.id, o) }).also { stream = it })
-            mp.setSurface(sf)
-            mp.isLooping = loop
-            if (loop) mp.setVolume(0f, 0f)
-            val start = if (loop) 0 else store.box.position(m.file.id)
-            mp.setOnPreparedListener { p -> len = p.duration; if (start > 0 && start < p.duration) p.seekTo(start); p.start(); applySpeed(p); paused = false }
-            mp.setOnErrorListener { _, _, _ -> true }
-            mp.prepareAsync()
-            player = mp
-        } catch (_: Exception) { runCatching { mp.release() } }
+        opened[0] = true
+        val stream = if (file.done) null else TgStreamSource(path, file.size, { file.prefix }, { file.done }, prefixAt = { o -> store.downloadedFrom(file.id, o) }, fetchFrom = { o -> store.downloadFrom(file.id, o) })
+        val startAt = if (loop) 0 else store.box.position(m.file.id)
+        var made: MediaPlayer? = null
+        videoThread.post {
+            val mp = MediaPlayer()
+            try {
+                if (stream == null) mp.setDataSource(path) else mp.setDataSource(stream)
+                mp.setSurface(sf)
+                mp.isLooping = loop
+                if (loop) mp.setVolume(0f, 0f)
+                mp.setOnPreparedListener { p -> runCatching { len = p.duration; if (startAt > 0 && startAt < p.duration) p.seekTo(startAt); p.start(); applySpeed(p); paused = false } }
+                mp.setOnErrorListener { _, _, _ -> true }
+                mp.prepareAsync()
+                made = mp
+                player = mp
+            } catch (_: Exception) { runCatching { mp.release() } }
+        }
         onDispose {
-            if (!loop) store.box.setPosition(m.file.id, runCatching { mp.currentPosition }.getOrDefault(0), runCatching { mp.duration }.getOrDefault(0))
             TgPip.playing = false
-            // A read that waits for bytes is let go first: release() would wait for it on the thread of the screen.
-            runCatching { stream?.close() }
-            runCatching { mp.release() }
-            if (player === mp) player = null
+            // A read that waits for bytes is let go first, so that the thread of the player comes free.
+            stream?.close()
+            videoThread.post {
+                val mp = made ?: return@post
+                if (!loop) store.box.setPosition(m.file.id, runCatching { mp.currentPosition }.getOrDefault(0), runCatching { mp.duration }.getOrDefault(0))
+                runCatching { mp.release() }
+                if (player === mp) player = null
+            }
         }
     }
     LaunchedEffect(player, active) {
         var sinceSave = 0
         while (active && player != null) {
             player?.let { p ->
-                runCatching { pos = p.currentPosition; len = p.duration; TgPip.playing = p.isPlaying; if (p.isPlaying && TgPip.ratio.numerator != m.w && m.w > 0) TgPip.ratio = TgPip.shape(m.w, m.h) }
+                videoThread.post { runCatching { pos = p.currentPosition; len = p.duration; TgPip.playing = p.isPlaying; if (p.isPlaying && TgPip.ratio.numerator != m.w && m.w > 0) TgPip.ratio = TgPip.shape(m.w, m.h) } }
             }
             if (!loop && ++sinceSave >= 20) { sinceSave = 0; store.box.setPosition(m.file.id, pos, len) }
             delay(250)
@@ -129,14 +147,14 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
             if (!pip) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp).fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 MetroText(
                     if (paused) "▶" else "❚❚",
-                    Modifier.metroPress(onClick = { player?.let { p -> if (p.isPlaying) { p.pause(); paused = true } else { p.start(); applySpeed(p); paused = false } } }).padding(8.dp).testTag("tg:viewer:pause"),
+                    Modifier.metroPress(onClick = { player?.let { p -> videoThread.post { runCatching { if (p.isPlaying) { p.pause(); paused = true } else { p.start(); applySpeed(p); paused = false } } } } }).padding(8.dp).testTag("tg:viewer:pause"),
                     size = 20.sp, weight = FontWeight.SemiBold, color = Color.White,
                 )
                 Box(
-                    Modifier.weight(1f).height(28.dp).pointerInput(len) { detectTapGestures { o -> player?.takeIf { len > 0 }?.let { p -> p.seekTo((len * (o.x / size.width)).toInt()) } } }
+                    Modifier.weight(1f).height(28.dp).pointerInput(len) { detectTapGestures { o -> player?.takeIf { len > 0 }?.let { p -> val to = (len * (o.x / size.width)).toInt(); videoThread.post { runCatching { p.seekTo(to) } } } } }
                         .pointerInput(len) {
                             detectHorizontalDragGestures(
-                                onDragEnd = { scrub?.let { at -> player?.takeIf { len > 0 }?.seekTo((len * at).toInt()) }; scrub = null },
+                                onDragEnd = { scrub?.let { at -> player?.takeIf { len > 0 }?.let { p -> val to = (len * at).toInt(); videoThread.post { runCatching { p.seekTo(to) } } } }; scrub = null },
                                 onDragCancel = { scrub = null },
                             ) { change, _ -> change.consume(); scrub = (change.position.x / size.width).coerceIn(0f, 1f) }
                         }.testTag("tg:viewer:seek"),
@@ -146,7 +164,7 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
                     Box(Modifier.fillMaxWidth(if (len > 0) (pos.toFloat() / len).coerceIn(0f, 1f) else 0f).height(4.dp).background(Color.White))
                 }
                 if (!loop) MetroText(
-                    speedText(speed), Modifier.padding(start = 8.dp).border(1.dp, Color.White).metroPress(onClick = { speed = nextVideoSpeed(speed); player?.takeIf { it.isPlaying }?.let(::applySpeed) }).padding(horizontal = 8.dp, vertical = 4.dp).testTag("tg:viewer:speed"),
+                    speedText(speed), Modifier.padding(start = 8.dp).border(1.dp, Color.White).metroPress(onClick = { speed = nextVideoSpeed(speed); player?.let { p -> videoThread.post { runCatching { if (p.isPlaying) applySpeed(p) } } } }).padding(horizontal = 8.dp, vertical = 4.dp).testTag("tg:viewer:speed"),
                     size = 14.sp, weight = FontWeight.SemiBold, color = Color.White,
                 )
                 MetroText(
