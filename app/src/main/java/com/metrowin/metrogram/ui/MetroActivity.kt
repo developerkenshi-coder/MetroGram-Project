@@ -5,6 +5,8 @@ import androidx.core.graphics.drawable.toDrawable
 import android.app.ActivityManager
 import android.graphics.Bitmap
 import android.content.res.Configuration
+import android.hardware.display.DisplayManager
+import android.view.Display
 import android.graphics.Color
 import android.os.Bundle
 import android.provider.Settings
@@ -29,6 +31,13 @@ abstract class MetroActivity : ComponentActivity() {
     @Composable
     protected abstract fun Content()
 
+    /** 0 leaves the choice to Android. */
+    private fun askRefreshRate(fast: Boolean) {
+        val display = getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY) ?: return
+        val id = if (fast) fastestMode(display.mode, display.supportedModes) else 0
+        window.attributes = window.attributes.apply { preferredDisplayModeId = id }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -45,6 +54,7 @@ abstract class MetroActivity : ComponentActivity() {
             LaunchedEffect(Unit) { while (true) { delay(60_000); hour = LocalTime.now().hour } }
             val dark = Look.dark(isSystemInDarkTheme(), hour)
             val accent = Look.accentColor(this@MetroActivity)
+            LaunchedEffect(Look.fast) { askRefreshRate(Look.fast) }
             MetroTheme(accent, dark, reduce) {
                 // Light page: dark icons in the bars.
                 LaunchedEffect(dark) {
@@ -66,3 +76,7 @@ abstract class MetroActivity : ComponentActivity() {
         }
     }
 }
+
+/** The mode with the highest refresh rate among those of the same size as [now]: the resolution never changes. */
+internal fun fastestMode(now: Display.Mode, modes: Array<Display.Mode>): Int =
+    modes.filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }.maxByOrNull { it.refreshRate }?.modeId ?: 0

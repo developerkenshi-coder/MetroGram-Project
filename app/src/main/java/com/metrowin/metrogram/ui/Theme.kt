@@ -144,6 +144,11 @@ object Look {
     fun chooseContrast(context: Context, on: Boolean) { contrast = on; prefs(context).edit { putBoolean("contrast", on) } }
     fun chooseSystemFont(context: Context, on: Boolean) { systemFont = on; prefs(context).edit { putBoolean("sysfont", on) } }
 
+    /** The screen at its highest refresh rate while the app is in front; on unless turned off. */
+    var fast by mutableStateOf(true)
+        private set
+    fun chooseFast(context: Context, on: Boolean) { fast = on; prefs(context).edit { putBoolean("fast", on) } }
+
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("look", Context.MODE_PRIVATE)
 
     fun load(context: Context) {
@@ -158,6 +163,7 @@ object Look {
         grey = p.getBoolean("grey", false)
         contrast = p.getBoolean("contrast", false)
         systemFont = p.getBoolean("sysfont", false)
+        fast = p.getBoolean("fast", true)
     }
 
     fun chooseAccent(context: Context, index: Int) {

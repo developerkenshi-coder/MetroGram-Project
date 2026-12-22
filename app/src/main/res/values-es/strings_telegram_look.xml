@@ -128,4 +128,6 @@
     <string name="tg_gr_content">Mensajes por tipo</string>
     <string name="tg_pf_groups">grupos</string>
     <string name="tg_call_all">Todas</string>
+    <string name="tg_l7_fast">Frecuencia de actualización máxima</string>
+    <string name="tg_l7_fast_note">Desplazamiento y animaciones más fluidos; gasta algo más de batería. Android aún puede bajarla para ahorrar.</string>
 </resources>

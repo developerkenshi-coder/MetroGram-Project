@@ -290,6 +290,8 @@ internal fun TgLookPage() {
             }
         }
         PageNote(stringResource(R.string.tg_l7_motion_note))
+        Switch(stringResource(R.string.tg_l7_fast), Look.fast, "tg:look:fast") { Look.chooseFast(context, it) }
+        PageNote(stringResource(R.string.tg_l7_fast_note))
 
         Heading(stringResource(R.string.tg_l7_gestures))
         Switch(stringResource(R.string.tg_l7_g_shake), TgLook.shake, "tg:look:shake") { TgLook.chooseShake(context, it) }

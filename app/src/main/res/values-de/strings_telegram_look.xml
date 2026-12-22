@@ -128,4 +128,6 @@
     <string name="tg_gr_content">Nachrichten nach Art</string>
     <string name="tg_pf_groups">Gruppen</string>
     <string name="tg_call_all">Alle</string>
+    <string name="tg_l7_fast">Höchste Bildwiederholrate</string>
+    <string name="tg_l7_fast_note">Flüssigeres Scrollen und Animationen; braucht etwas mehr Akku. Android kann sie zum Sparen trotzdem senken.</string>
 </resources>

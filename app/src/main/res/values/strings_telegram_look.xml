@@ -128,4 +128,6 @@
     <string name="tg_gr_content">Messages by kind</string>
     <string name="tg_pf_groups">groups</string>
     <string name="tg_call_all">All</string>
+    <string name="tg_l7_fast">Highest refresh rate</string>
+    <string name="tg_l7_fast_note">Smoother scrolling and animations; uses a little more battery. Android may still lower it to save power.</string>
 </resources>
