@@ -265,7 +265,6 @@ internal fun TgLookPage() {
         Switch(stringResource(R.string.tg_l7_grey), com.metrowin.metrogram.ui.Look.grey, "tg:look:grey") { com.metrowin.metrogram.ui.Look.chooseGrey(context, it) }
         Switch(stringResource(R.string.tg_l7_contrast), com.metrowin.metrogram.ui.Look.contrast, "tg:look:contrast") { com.metrowin.metrogram.ui.Look.chooseContrast(context, it) }
         Switch(stringResource(R.string.tg_l7_sysfont), com.metrowin.metrogram.ui.Look.systemFont, "tg:look:sysfont") { com.metrowin.metrogram.ui.Look.chooseSystemFont(context, it) }
-        Switch(stringResource(R.string.tg_l7_compact), TgLook.compact, "tg:look:compact") { TgLook.chooseCompact(context, it); if (it) TgLook.chooseWide(context, false) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Toggle(stringResource(R.string.tg_dense_tight), TgLook.compact, "tg:look:dense:0", Modifier.weight(1f)) { TgLook.chooseCompact(context, true); TgLook.chooseWide(context, false) }
             Toggle(stringResource(R.string.tg_dense_normal), !TgLook.compact && !TgLook.wide, "tg:look:dense:1", Modifier.weight(1f)) { TgLook.chooseCompact(context, false); TgLook.chooseWide(context, false) }
