@@ -25,6 +25,14 @@ import androidx.compose.ui.unit.dp
  */
 enum class Mark(internal val paths: List<String>) {
     Add(listOf("M50 18V82", "M18 50H82")),
+    Smile(listOf(circle(50f, 50f, 38f), "M30 60C38 76 62 76 70 60", "M36 34V44", "M64 34V44")),
+    Send(listOf("M12 16L90 50L12 84L26 50Z", "M26 50H56")),
+    Clock(listOf(circle(50f, 50f, 38f), "M50 26V52L68 62")),
+    Box(listOf("M18 18H82V82H18Z")),
+    BoxOn(listOf("M18 18H82V82H18Z", "M30 50L44 66L72 34")),
+    Check(listOf("M12 52L38 78L88 26")),
+    Checks(listOf("M4 52L28 76L70 30", "M44 68L52 76L96 30")),
+    Down(listOf("M20 38L50 68L80 38")),
     Search(listOf(circle(42f, 42f, 26f), "M62 62L88 88")),
     Moon(listOf("M62 12A40 40 0 1 0 88 62A32 32 0 0 1 62 12Z")),
     Pin(listOf("M36 14H64", "M42 14V44L30 58H70L58 44V14", "M50 58V90")),

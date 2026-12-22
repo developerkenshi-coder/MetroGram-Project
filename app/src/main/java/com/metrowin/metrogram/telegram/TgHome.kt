@@ -416,10 +416,10 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
         if (!inArchive && q.isEmpty()) ChatFilters(folders, local.labels, TgView(folder, label), onFolderMenu = { folderMenu = it }, unread = folderUnread, onNew = { folderEdit = 0 to 0 }) { folder = it.folder; label = it.label }
         // Only the unread ones, or all of the list read with one call: shown when there is something unread (or the filter is on).
         if (q.isEmpty() && !searching && (unreadHere > 0 || onlyUnread)) Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            MetroText(
-                (if (onlyUnread) "☑ " else "☐ ") + stringResource(R.string.tg_l11_only_unread), Modifier.semantics { selected = onlyUnread }.metroPress(onClick = { onlyUnread = !onlyUnread }).padding(vertical = 6.dp).testTag("tg:onlyunread"),
-                size = 14.sp, weight = FontWeight.SemiBold, color = if (onlyUnread) LocalAccent.current else LocalMetroColors.current.subtle, maxLines = 1,
-            )
+            Row(Modifier.semantics { selected = onlyUnread }.metroPress(onClick = { onlyUnread = !onlyUnread }).padding(vertical = 6.dp).testTag("tg:onlyunread"), verticalAlignment = Alignment.CenterVertically) {
+                MarkIcon(if (onlyUnread) Mark.BoxOn else Mark.Box, 16.dp, Modifier.padding(end = 6.dp), if (onlyUnread) LocalAccent.current else LocalMetroColors.current.subtle)
+                MetroText(stringResource(R.string.tg_l11_only_unread), size = 14.sp, weight = FontWeight.SemiBold, color = if (onlyUnread) LocalAccent.current else LocalMetroColors.current.subtle, maxLines = 1)
+            }
             if (label == 0 && unreadHere > 0) MetroText(
                 stringResource(R.string.tg_l11_read_all), Modifier.metroPress(onClick = { scope.launch { s.lists.readList(if (inArchive) -1 else folder) } }).padding(vertical = 6.dp).testTag("tg:readall"),
                 size = 14.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle, maxLines = 1,
@@ -643,7 +643,7 @@ private fun LookSettings() {
             val on = Look.theme == mode
             Box(
                 Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.metroPress(onClick = { Look.chooseTheme(context, mode) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
-                    .padding(vertical = 8.dp).testTag("tg:theme:$mode"),
+                    .padding(horizontal = 4.dp, vertical = 8.dp).testTag("tg:theme:$mode"),
                 contentAlignment = Alignment.Center,
             ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
         }
@@ -660,7 +660,7 @@ private fun LookSettings() {
                     Modifier.weight(1f).height(48.dp).background(colour).metroPress(onClick = { Look.chooseAccent(context, index) })
                         .semantics { contentDescription = "$name ${index + 1}"; selected = index == Look.accent }.testTag("tg:accent:$index"),
                     contentAlignment = Alignment.Center,
-                ) { if (index == Look.accent) Box(Modifier.size(12.dp).background(Color.White)) }
+                ) { if (index == Look.accent) MarkIcon(Mark.Check, 22.dp, color = Color.White) }
             }
         }
     }

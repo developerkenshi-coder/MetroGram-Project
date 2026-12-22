@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -367,10 +368,10 @@ internal fun TgConversationPage(
         NoticeLine(store, Modifier.padding(horizontal = 24.dp))
         if (c != null && c.kind == TgChatKind.Secret) SecretBanner(c, s)
         c?.pinned?.let { p -> PinnedBar(p, Modifier.metroPress(onClick = { list = LIST_PINNED }).testTag("tg:pinbar")) }
-        if (c?.hasScheduled == true) MetroText(
-            "⏰ " + stringResource(R.string.tg_c_scheduled), Modifier.padding(horizontal = 24.dp, vertical = 4.dp).metroPress(onClick = { scheduledList = true }).testTag("tg:scheduledbar"),
-            size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1,
-        )
+        if (c?.hasScheduled == true) Row(Modifier.padding(horizontal = 24.dp, vertical = 4.dp).metroPress(onClick = { scheduledList = true }).testTag("tg:scheduledbar"), verticalAlignment = Alignment.CenterVertically) {
+            MarkIcon(Mark.Clock, 18.dp, Modifier.padding(end = 6.dp), LocalAccent.current)
+            MetroText(stringResource(R.string.tg_c_scheduled), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+        }
         if (searching) MetroTextField(query, { query = it }, stringResource(R.string.tg_search_in), Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("tg:insearch"), action = ImeAction.Search)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (searching && query.isNotBlank()) {
@@ -458,26 +459,26 @@ internal fun TgConversationPage(
                 val keyboard = LocalSoftwareKeyboardController.current
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).testTag("tg:bar"), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     // Without the right to send media the "+" is not offered.
-                    if (editing == null && !recording && c.rights.canMedia) MetroText(
-                        "+", Modifier.size(BAR_BUTTON).border(2.dp, LocalAccent.current).metroPress(onClick = attach.open).wrapContentSize().semantics { contentDescription = resources.getString(R.string.tg_bar_attach) }.testTag("tg:attach"),
-                        size = 28.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, textAlign = TextAlign.Center,
-                    )
+                    if (editing == null && !recording && c.rights.canMedia) Box(
+                        Modifier.size(BAR_BUTTON).border(2.dp, LocalAccent.current).metroPress(onClick = attach.open).semantics { contentDescription = resources.getString(R.string.tg_bar_attach) }.testTag("tg:attach"),
+                        contentAlignment = Alignment.Center,
+                    ) { MarkIcon(Mark.Add, 24.dp, color = LocalAccent.current) }
                     if (recording) RecordingBar(cancelling, Modifier.weight(1f))
                     else Box(Modifier.weight(1f).heightIn(max = 140.dp)) {
                         MetroTextBox(box, { v -> val grew = v.text != box.text; box = v.copy(text = v.text.take(TgStore.MAX_TEXT)); if (grew && v.text.isNotEmpty() && editing == null) store.typing() }, stringResource(R.string.tg_msg_hint), Modifier.testTag("tg:field"))
                     }
-                    if (editing == null && !recording) MetroText(
-                        "☺", Modifier.size(BAR_BUTTON).border(2.dp, if (panel) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = { panel = !panel; if (panel) keyboard?.hide() }).wrapContentSize()
+                    if (editing == null && !recording) Box(
+                        Modifier.size(BAR_BUTTON).border(2.dp, if (panel) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = { panel = !panel; if (panel) keyboard?.hide() })
                             .semantics { contentDescription = resources.getString(R.string.tg_r_panel) }.testTag("tg:panelbtn"),
-                        size = 20.sp, weight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                    )
+                        contentAlignment = Alignment.Center,
+                    ) { MarkIcon(Mark.Smile, 26.dp) }
                     // Hold to record (Android 10 and later: the system makes OGG with Opus only from there); the box says how to cancel. It is the last button, so it does not move when the others come and go.
                     if (micShown) MicButton(recorder, { store.sendVoice(it.file, it.seconds) }, { on, cancel -> recording = on; cancelling = cancel }, Modifier, onLocked = { locked = true; recording = true })
-                    else if (!recording) MetroText(
-                        "➤", Modifier.size(BAR_BUTTON).background(LocalAccent.current).metroPress(onClick = sendNow, onLongClick = { if (editing == null) options = true }).wrapContentSize()
+                    else if (!recording) Box(
+                        Modifier.size(BAR_BUTTON).background(LocalAccent.current).metroPress(onClick = sendNow, onLongClick = { if (editing == null) options = true })
                             .semantics { contentDescription = resources.getString(R.string.tg_send) }.testTag("tg:send"),
-                        size = 20.sp, weight = FontWeight.SemiBold, color = onAccent(), textAlign = TextAlign.Center,
-                    )
+                        contentAlignment = Alignment.Center,
+                    ) { MarkIcon(Mark.Send, 24.dp, color = onAccent()) }
                 }
             }
         }
@@ -712,17 +713,16 @@ private fun PinnedBar(b: TgBubble, modifier: Modifier) {
 @Composable
 private fun ThreadTitle(title: String, secret: Boolean, typing: String?, face: TgFace?, onInfo: () -> Unit, onCall: ((Boolean) -> Unit)? = null) {
     // A tap on the title opens the page of information of the chat.
-    Row(Modifier.fillMaxWidth().metroPress(onClick = onInfo).padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp).testTag("tg:titlebar"), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().metroPress(onClick = onInfo).padding(start = 24.dp, end = 16.dp, top = 10.dp, bottom = 6.dp).testTag("tg:titlebar"), verticalAlignment = Alignment.CenterVertically) {
         TgAvatar(title, 44.dp, face = face)
         Box(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            AppTitleLine()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (secret) {
                     val description = stringResource(R.string.tg_sc_lock_desc)
                     MarkIcon(Mark.Lock, 24.dp, Modifier.padding(end = 6.dp).semantics { contentDescription = description }.testTag("tg:lock"), LocalAccent.current)
                 }
-                MetroText(title.lowercase(currentLocale()), size = 36.sp, maxLines = 1, modifier = Modifier.testTag("tg:title"))
+                MetroText(title.lowercase(currentLocale()), size = 30.sp, maxLines = 1, modifier = Modifier.testTag("tg:title"))
             }
             typing?.let { MetroText(it, size = 13.sp, weight = FontWeight.Normal, color = LocalAccent.current, maxLines = 1, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("tg:typing")) }
         }
@@ -812,22 +812,31 @@ private fun Bubbles(
             items(c.sponsored, key = { "ad:${it.id}" }) { ad -> SponsoredCard(ad, store, onAd) }
             itemsIndexed(desc, key = { _, b -> b.id }) { i, b ->
                 val older = desc.getOrNull(i + 1)
+                val newer = desc.getOrNull(i - 1)
                 Column(Modifier.padding(top = if (older?.outgoing != b.outgoing) 6.dp else 0.dp)) {
                     if (dayChanged(older?.date, b.date)) DayHeader(b.date * 1000L)
-                    Bubble(if (sameSenderAsOlder(b, older)) b.copy(sender = null) else b, onLink, onLong, onView, onReact, onThread, marked = marked.isNotEmpty() && (b.id in marked || b.parts.any { it.id in marked }), onDouble = onDouble, scam = scam)
+                    Bubble(if (sameSenderAsOlder(b, older)) b.copy(sender = null) else b, onLink, onLong, onView, onReact, onThread, marked = marked.isNotEmpty() && (b.id in marked || b.parts.any { it.id in marked }), onDouble = onDouble, scam = scam, pointed = newer == null || !sameRun(newer, b))
                 }
             }
             if (!c.atStart) item(key = "more") { LaunchedEffect(c.bubbles.size) { store.loadOlder() } }
         }
         if (!atBottom) {
             // The jump to the last message, with the number of the ones that came while the person was reading above.
-            MetroButton(
-                if (fresh > 0) stringResource(R.string.tg_new_messages, fresh) else stringResource(R.string.tg_jump),
-                Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp).background(LocalMetroColors.current.background).testTag("tg:jump"),
-            ) { scope.launch { listState.animateScrollToItem(0) } }
+            val said = if (fresh > 0) stringResource(R.string.tg_new_messages, fresh) else stringResource(R.string.tg_jump)
+            Row(
+                Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp).heightIn(min = 48.dp).widthIn(min = 48.dp).background(LocalMetroColors.current.background)
+                    .border(2.dp, LocalMetroColors.current.foreground).metroPress(onClick = { scope.launch { listState.animateScrollToItem(0) } }).semantics { contentDescription = said }.padding(horizontal = 12.dp).testTag("tg:jump"),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+            ) {
+                if (fresh > 0) MetroText(fresh.toString(), Modifier.padding(end = 8.dp), size = 16.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+                MarkIcon(Mark.Down, 22.dp)
+            }
         }
     }
 }
+
+/** Whether [b] goes on the run of messages of [older]: the same side, the same person, the same day. */
+private fun sameRun(b: TgBubble, older: TgBubble): Boolean = b.outgoing == older.outgoing && b.senderId == older.senderId && !dayChanged(older.date, b.date)
 
 /** A message of the same person as the one before it, on the same day: the name is not repeated over it. */
 internal fun sameSenderAsOlder(b: TgBubble, older: TgBubble?): Boolean =
@@ -848,7 +857,7 @@ private fun DayHeader(millis: Long) {
         today.minusDays(1) -> stringResource(R.string.messages_yesterday)
         else -> DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL)
     }
-    MetroText(text, size = 12.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).testTag("tg:day"))
+    MetroText(text.replaceFirstChar { it.titlecase(currentLocale()) }, size = 12.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).testTag("tg:day"))
 }
 
 /** Opens an address outside the app as the person chose (a tab over the app or the browser, see [TgLinks]); a word says so when nothing on the phone can. */

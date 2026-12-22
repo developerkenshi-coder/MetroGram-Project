@@ -66,7 +66,8 @@ fun whenText(millis: Long, now: Long = System.currentTimeMillis()): String {
     val context = LocalContext.current
     val today = dayOf(now)
     val day = when (dayOf(millis)) {
-        today -> stringResource(R.string.live_today)
+        // A message of today needs no word: the hour says it.
+        today -> return DateFormat.getTimeFormat(context).format(millis)
         today.minusDays(1) -> stringResource(R.string.messages_yesterday)
         else -> DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL)
     }
@@ -74,7 +75,7 @@ fun whenText(millis: Long, now: Long = System.currentTimeMillis()): String {
 }
 
 /** The bubble of Windows Phone: square corners (or rounded ones by [corner], the choice of the person) and a small tail under the side of whoever wrote it. */
-class BubbleShape(private val outgoing: Boolean, private val corner: Dp = 0.dp) : Shape {
+class BubbleShape(private val outgoing: Boolean, private val corner: Dp = 0.dp, private val pointed: Boolean = true) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val tail = with(density) { TAIL.toPx() }
         val inset = with(density) { maxOf(10.dp, corner + 4.dp).toPx() }
@@ -84,10 +85,8 @@ class BubbleShape(private val outgoing: Boolean, private val corner: Dp = 0.dp) 
             if (radius > 0f) addRoundRect(RoundRect(Rect(0f, 0f, size.width, body), CornerRadius(radius))) else addRect(Rect(0f, 0f, size.width, body))
             val edge = if (outgoing) size.width - inset else inset
             val toward = if (outgoing) -tail else tail
-            moveTo(edge + toward, body)
-            lineTo(edge, body)
-            lineTo(edge, body + tail)
-            close()
+            // Only the last message of a run of the same person has the tail. It starts a pixel inside the body, so no seam shows.
+            if (pointed) { moveTo(edge + toward, body - 1f); lineTo(edge, body - 1f); lineTo(edge, body + tail); close() }
         }
         return Outline.Generic(path)
     }

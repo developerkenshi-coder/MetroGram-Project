@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.MarkIcon
+import com.metrowin.metrogram.ui.Mark
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.content.Intent
 import android.media.RingtoneManager
@@ -104,7 +106,7 @@ internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView
             )
         }
         // A new folder from the list itself (the same editor as in the settings).
-        if (onNew != null) MetroText("＋", Modifier.metroPress(onClick = onNew).padding(vertical = 8.dp, horizontal = 4.dp).semantics { contentDescription = newFolder }.testTag("tg:filter:new"), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+        if (onNew != null) Box(Modifier.size(40.dp).metroPress(onClick = onNew).semantics { contentDescription = newFolder }.testTag("tg:filter:new"), contentAlignment = Alignment.Center) { MarkIcon(Mark.Add, 20.dp, color = LocalAccent.current) }
         labels.forEach { l ->
             val on = view.label == l.id
             MetroText(

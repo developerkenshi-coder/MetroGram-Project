@@ -1,5 +1,17 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import com.metrowin.metrogram.ui.readableOn
+import com.metrowin.metrogram.ui.MetroAccents
+import com.metrowin.metrogram.ui.MarkIcon
+import com.metrowin.metrogram.ui.Mark
 import androidx.compose.ui.semantics.selected
 import android.widget.Toast
 import android.text.format.DateFormat
@@ -69,7 +81,7 @@ import androidx.compose.ui.platform.LocalDensity
 
 /** One message: who wrote it in a group, what it forwards and answers, its words with their styles, and under them the time, "edited" and how far it went. */
 @Composable
-internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) -> Unit)?, onView: (Long) -> Unit, onReact: (TgBubble, TgReaction) -> Unit, onThread: (TgBubble) -> Unit, marked: Boolean = false, onDouble: ((TgBubble) -> Unit)? = null, scam: ((TgBubble) -> List<TgScamReason>)? = null) {
+internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble) -> Unit)?, onView: (Long) -> Unit, onReact: (TgBubble, TgReaction) -> Unit, onThread: (TgBubble) -> Unit, marked: Boolean = false, onDouble: ((TgBubble) -> Unit)? = null, scam: ((TgBubble) -> List<TgScamReason>)? = null, pointed: Boolean = true) {
     val onRange = LocalTgRange.current
     val view = androidx.compose.ui.platform.LocalView.current
     val a11y = LocalTgA11y.current
@@ -84,7 +96,7 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
     val fill = if (failed) Danger else if (b.outgoing) accent else colors.surface
     val ink = if (failed) Color.White else if (b.outgoing) onAccent() else colors.foreground
     val faint = if (failed) Color.White.copy(alpha = 0.85f) else if (b.outgoing) onAccent().copy(alpha = 0.75f) else colors.subtle
-    val shape: Shape = BubbleShape(b.outgoing, TgLook.corners.radius)
+    val shape: Shape = BubbleShape(b.outgoing, TgLook.corners.radius, pointed)
     // A message of one to three emoji is drawn large; the text size is the choice of the person.
     val emoji = if (TgLook.bigEmoji && b.media == null && b.parts.isEmpty() && b.reply == null) TgBigEmoji.onlyEmoji(b.text) else 0
     val textSize = TgBigEmoji.size(18f, TgLook.textScale, emoji, TgLook.bigEmoji)
@@ -109,11 +121,11 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
                 .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp + tail),
         ) {
             if (marked) MetroText("✓", size = 14.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:sel:mark"))
-            b.sender?.let { MetroText(it, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1) }
+            b.sender?.let { MetroText(it, size = 13.sp, weight = FontWeight.SemiBold, color = if (b.outgoing || failed) ink else readableOn(MetroAccents[Math.floorMod(b.senderId.hashCode(), MetroAccents.size)], colors.surface), maxLines = 1) }
             b.forwardedFrom?.let { MetroText(stringResource(R.string.tg_forwarded, it), (b.fromTarget?.let { t -> Modifier.metroPress(onClick = { onLink(t) }) } ?: Modifier).testTag("tg:forwarded"), size = 12.sp, weight = if (b.fromTarget != null) FontWeight.SemiBold else FontWeight.Normal, color = faint, maxLines = 1) }
             b.reply?.let { r ->
-                Row(Modifier.padding(vertical = 3.dp).testTag("tg:quote"), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(3.dp).heightIn(min = 28.dp).background(faint))
+                Row(Modifier.padding(vertical = 3.dp).height(IntrinsicSize.Min).testTag("tg:quote"), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(3.dp).fillMaxHeight().background(faint))
                     ReplyThumb(r.media, Modifier.padding(start = 6.dp).size(36.dp))
                     Column(Modifier.padding(start = 6.dp)) {
                         r.who?.let { MetroText(it, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1) }
@@ -160,7 +172,18 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
             val meta = listOfNotNull(b.signature, if (b.views > 0) pluralStringResource(R.plurals.tg_g_views, b.views, b.views) else null, if (b.edited) stringResource(R.string.tg_edited) else null, state)
             val tick = if (b.outgoing && b.send == TgSend.Sent) stringResource(R.string.tg_a11y_sent) else if (b.outgoing && b.send == TgSend.Read) stringResource(R.string.tg_a11y_read) else null
             val heard = tick?.let { (meta.dropLast(1) + time + it).joinToString(", ") }
-            MetroText(meta.joinToString(" · "), size = 11.sp, weight = FontWeight.Normal, color = faint, modifier = (if (heard != null) Modifier.semantics { contentDescription = heard } else Modifier).testTag("tg:state"))
+            // The ticks are drawn (the font has none); their letters stay in the text for whoever reads or copies it.
+            val line = meta.joinToString(" · ")
+            val ticks = line.takeLastWhile { it == '✓' }
+            BasicText(
+                buildAnnotatedString {
+                    append(line.dropLast(ticks.length))
+                    if (ticks.isNotEmpty()) appendInlineContent("ticks", ticks)
+                },
+                (if (b.outgoing) Modifier.align(Alignment.End) else Modifier).then(if (heard != null) Modifier.semantics { contentDescription = heard } else Modifier).testTag("tg:state"),
+                style = TextStyle(color = faint, fontSize = 11.sp, fontWeight = FontWeight.Normal, fontFamily = MetroFont),
+                inlineContent = mapOf("ticks" to InlineTextContent(Placeholder(1.4.em, 1.em, PlaceholderVerticalAlign.TextCenter)) { MarkIcon(if (ticks.length > 1) Mark.Checks else Mark.Check, 13.dp, color = faint) }),
+            )
         }
     }
 }
@@ -222,7 +245,7 @@ internal fun RichText(text: String, spans: List<TgSpan>, color: Color, faint: Co
                     TgStyle.Link -> s.target?.let { t ->
                         // A link inside a spoiler is not offered while it is covered.
                         if (!(covered && spans.any { x -> x.style == TgStyle.Spoiler && x.start <= s.start && x.end >= s.end })) {
-                            addLink(LinkAnnotation.Clickable("tg", TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline, fontWeight = FontWeight.SemiBold))) { link.value(t) }, s.start, s.end)
+                            addLink(LinkAnnotation.Clickable("tg", TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))) { link.value(t) }, s.start, s.end)
                         }
                     }
                 }

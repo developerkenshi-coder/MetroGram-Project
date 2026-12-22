@@ -81,6 +81,7 @@ fun PivotHeader(titles: List<String>, pagerState: PagerState, modifier: Modifier
                         text = title.lowercase(currentLocale()),
                         size = if (short) 32.sp else MetroType.Pivot,
                         maxLines = 1,
+                        lineHeight = if (short) 42.sp else 72.sp,
                         // The same ink, fainter (as Windows Phone does).
                         color = colors.foreground.copy(alpha = 1f - (1f - MetroType.PivotIdleAlpha) * away),
                         modifier = Modifier

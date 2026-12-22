@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.MarkIcon
+import com.metrowin.metrogram.ui.Mark
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.Manifest
@@ -392,7 +394,7 @@ internal fun MicButton(recorder: VoiceRecorder, onVoice: (TgVoice) -> Unit, onRe
             }
         }.testTag("tg:mic"),
         contentAlignment = Alignment.Center,
-    ) { MetroText("●", size = 18.sp, weight = FontWeight.SemiBold, color = accent) }
+    ) { MarkIcon(Mark.Mic, 24.dp, color = accent) }
 }
 
 /** What the box of the conversation says while it records: the time and how to cancel. */
