@@ -15,11 +15,26 @@
         android:layout_height="wrap_content"
         android:fontFamily="sans-serif-light"
         android:maxLines="2"
-        android:textColor="#FF1BA1E2"
+        android:textColor="#FFFFFFFF"
         android:textSize="20sp" />
-    <TextView android:id="@+id/tg_widget_l1" style="@style/TgWidgetLine" />
-    <TextView android:id="@+id/tg_widget_l2" style="@style/TgWidgetLine" />
-    <TextView android:id="@+id/tg_widget_l3" style="@style/TgWidgetLine" />
-    <TextView android:id="@+id/tg_widget_l4" style="@style/TgWidgetLine" />
-    <TextView android:id="@+id/tg_widget_l5" style="@style/TgWidgetLine" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:id="@+id/tg_widget_f1" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginEnd="6dp" android:contentDescription="@null" android:scaleType="centerCrop" android:visibility="gone" />
+        <TextView android:id="@+id/tg_widget_l1" style="@style/TgWidgetLine" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:id="@+id/tg_widget_f2" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginEnd="6dp" android:contentDescription="@null" android:scaleType="centerCrop" android:visibility="gone" />
+        <TextView android:id="@+id/tg_widget_l2" style="@style/TgWidgetLine" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:id="@+id/tg_widget_f3" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginEnd="6dp" android:contentDescription="@null" android:scaleType="centerCrop" android:visibility="gone" />
+        <TextView android:id="@+id/tg_widget_l3" style="@style/TgWidgetLine" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:id="@+id/tg_widget_f4" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginEnd="6dp" android:contentDescription="@null" android:scaleType="centerCrop" android:visibility="gone" />
+        <TextView android:id="@+id/tg_widget_l4" style="@style/TgWidgetLine" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:id="@+id/tg_widget_f5" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginEnd="6dp" android:contentDescription="@null" android:scaleType="centerCrop" android:visibility="gone" />
+        <TextView android:id="@+id/tg_widget_l5" style="@style/TgWidgetLine" />
+    </LinearLayout>
 </LinearLayout>

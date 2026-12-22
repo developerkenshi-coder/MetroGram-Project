@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +41,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -136,7 +134,7 @@ private fun RoundButton(mark: Mark, label: String, tag: String, on: Boolean? = n
         },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(60.dp).clip(CircleShape).background(back).border(2.25.dp, fill ?: colors.foreground, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(72.dp, 64.dp).background(back).border(2.25.dp, fill ?: colors.foreground), contentAlignment = Alignment.Center) {
             MarkIcon(mark, 28.dp, color = ink)
         }
         MetroText(label, size = 12.sp, weight = FontWeight.Light, color = colors.subtle, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.width(76.dp).padding(top = 4.dp))

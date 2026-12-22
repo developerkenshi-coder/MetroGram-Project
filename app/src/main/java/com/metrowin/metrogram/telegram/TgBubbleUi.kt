@@ -346,6 +346,11 @@ internal fun MessageActions(
     val cleaner = c != null && c.kind == TgChatKind.Group && c.rights.canDelete && !b.outgoing && b.senderId != 0L && b.id > 0 && (store.chatOf(c.chatId)?.type as? TdApi.ChatTypeSupergroup)?.isChannel == false
     DialogFrame(onClose, bottom = true) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The message these commands are for, set apart in the colour of its side; a screen reader has just read it, so it is not read again.
+            Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = if (b.outgoing) Arrangement.End else Arrangement.Start) {
+                val own = b.outgoing
+                MetroText(lineOf(b.kind, b.text), Modifier.widthIn(max = 280.dp).background(if (own) LocalAccent.current else LocalMetroColors.current.subtle.copy(alpha = 0.3f)).padding(horizontal = 12.dp, vertical = 8.dp), size = 16.sp, weight = FontWeight.Normal, color = if (own) onAccent() else LocalMetroColors.current.foreground, maxLines = 4)
+            }
             if (reactions.isNotEmpty()) Row(Modifier.fillMaxWidth().testTag("tg:act:reactions"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 reactions.forEach { e ->
                     val mine = b.reactions.any { it.emoji == e && it.mine }

@@ -54,7 +54,7 @@ enum class TgFind(val filter: () -> TdApi.SearchMessagesFilter) {
 }
 
 /** One day of the timeline: [day] with [count] messages, [first] the id of one of them (the newest the calendar gives). */
-data class TgDay(val day: LocalDate, val count: Int, val messageId: Long)
+data class TgDay(val day: LocalDate, val count: Int, val messageId: Long, val thumb: ByteArray? = null)
 
 /** A page of days, newest first; [next] is where the following page starts (0: there is none). */
 data class TgCalendar(val days: List<TgDay>, val next: Long)
@@ -78,8 +78,16 @@ class TgOrganize(private val store: TgStore) {
     /** The days of [chatId] that have messages, from [from] (0: the newest) back in time. A secret chat has no calendar (Telegram says so): the list is empty. */
     suspend fun calendar(chatId: Long, from: Long = 0, zone: ZoneId = ZoneId.systemDefault()): TgCalendar {
         val r = call(TdApi.GetChatMessageCalendar(chatId, null, TdApi.SearchMessagesFilterEmpty(), from)).also(store::failed) as? TdApi.MessageCalendar ?: return TgCalendar(emptyList(), 0)
-        val days = r.days.orEmpty().filterNotNull().mapNotNull { d -> d.message?.let { TgDay(TgDays.dayOf(it.date.toLong(), zone), d.totalCount, it.id) } }
+        val days = r.days.orEmpty().filterNotNull().mapNotNull { d -> d.message?.let { TgDay(TgDays.dayOf(it.date.toLong(), zone), d.totalCount, it.id, smallOf(it.content)) } }
         return TgCalendar(days, if (days.isEmpty()) 0 else days.last().messageId)
+    }
+
+    private fun smallOf(c: TdApi.MessageContent?): ByteArray? = when (c) {
+        is TdApi.MessagePhoto -> c.photo?.minithumbnail?.data
+        is TdApi.MessageVideo -> c.video?.minithumbnail?.data
+        is TdApi.MessageAnimation -> c.animation?.minithumbnail?.data
+        is TdApi.MessageDocument -> c.document?.minithumbnail?.data
+        else -> null
     }
 
     /** The messages of one [day], oldest first (up to 100). */

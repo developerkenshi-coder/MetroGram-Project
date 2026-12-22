@@ -1,5 +1,9 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.onAccent
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.background
 import androidx.compose.ui.text.input.ImeAction
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
@@ -110,10 +114,20 @@ internal fun TgTimelinePage(chatId: Long, startDay: Long, s: TgSession, onFind: 
 
         PageNote(stringResource(R.string.tg_o_days), Modifier.padding(top = 6.dp))
         if (days?.isEmpty() == true) PageNote(stringResource(R.string.tg_g_nothing), Modifier.testTag("tg:tl:none"))
-        days.orEmpty().forEach { d ->
-            Row(Modifier.fillMaxWidth().metroPress(onClick = { show(d.day) }).padding(vertical = 6.dp).testTag("tg:tl:dayrow"), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                MetroText(fmt(d.day), Modifier.weight(1f), size = 18.sp, weight = FontWeight.Light, maxLines = 1)
-                MetroText(stringResource(R.string.tg_o_day_count, d.count), size = 12.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle, maxLines = 1)
+        days.orEmpty().chunked(3).forEach { part ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                part.forEach { d ->
+                    val small = remember(d.thumb) { d.thumb?.let { runCatching { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }.getOrNull() } }
+                    androidx.compose.foundation.layout.Box(Modifier.weight(1f).aspectRatio(1f).background(LocalAccent.current).metroPress(onClick = { show(d.day) }).testTag("tg:tl:dayrow")) {
+                        small?.let { androidx.compose.foundation.Image(it, null, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop, alpha = 0.55f) }
+                        Column(Modifier.padding(6.dp)) {
+                            MetroText(d.day.dayOfMonth.toString(), size = 30.sp, weight = FontWeight.Light, color = onAccent())
+                            MetroText(fmt(d.day), size = 11.sp, weight = FontWeight.SemiBold, color = onAccent(), maxLines = 2)
+                        }
+                        MetroText(stringResource(R.string.tg_o_day_count, d.count), Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(6.dp), size = 11.sp, weight = FontWeight.SemiBold, color = onAccent(), maxLines = 1)
+                    }
+                }
+                repeat(3 - part.size) { androidx.compose.foundation.layout.Box(Modifier.weight(1f)) }
             }
         }
         if (next != 0L) MetroButton(stringResource(R.string.tg_o_more), Modifier.fillMaxWidth().testTag("tg:tl:more")) {

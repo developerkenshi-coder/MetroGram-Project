@@ -419,7 +419,8 @@ internal fun TgStatsPage(chatId: Long, s: TgSession) {
                     }
                 }
             }
-            PageNote(stringResource(R.string.tg_a_st_graphs), Modifier.padding(top = 8.dp, bottom = 16.dp))
+            st.graphs.forEach { GraphCard(it) }
+            if (st.graphs.isEmpty()) PageNote(stringResource(R.string.tg_a_st_graphs), Modifier.padding(top = 8.dp, bottom = 16.dp))
         }
     }
 }

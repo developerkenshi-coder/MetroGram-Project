@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.horizontalScroll
 import com.metrowin.metrogram.ui.MarkIcon
 import com.metrowin.metrogram.ui.Mark
 import androidx.compose.foundation.layout.aspectRatio
@@ -162,6 +163,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
     var ask by remember { mutableStateOf<Ask?>(null) }
     var tab by remember { mutableStateOf<TgShared?>(null) }
     var commons by remember { mutableStateOf<List<TgChatRow>?>(null) }
+    var side by remember { mutableIntStateOf(0) }
     var invites by remember { mutableStateOf<List<TgInvite>?>(null) }
     var revoking by remember { mutableStateOf<String?>(null) }
     var newLink by remember { mutableStateOf(false) }
@@ -205,6 +207,53 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
                 if (line.isNotEmpty()) MetroText(line, size = 14.sp, weight = FontWeight.Normal, color = LocalAccent.current, modifier = Modifier.testTag("tg:info:line"))
                 roleText(d.rights.role)?.let { MetroText(it, size = 13.sp, weight = FontWeight.SemiBold, modifier = Modifier.testTag("tg:info:role")) }
             }
+        }
+        @Composable
+        fun Shared() {
+            // What is shared: photos and videos, files, links.
+            PageNote(stringResource(R.string.tg_g_shared), Modifier.padding(top = 6.dp))
+            val counts by produceState<Map<TgShared, Int>>(emptyMap(), chatId) { value = s.info.counts(chatId) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(TgShared.Media to R.string.tg_g_media, TgShared.Files to R.string.tg_g_files, TgShared.Links to R.string.tg_g_links).forEach { (k, label) ->
+                    Choice(stringResource(label) + counts[k]?.takeIf { it > 0 }?.let { " ($it)" }.orEmpty(), tab == k, "tg:shared:${k.name}", Modifier.weight(1f)) { tab = if (tab == k) null else k }
+                }
+            }
+            var bySize by remember { mutableStateOf(false) }
+            if (tab == TgShared.Files) Choice(stringResource(R.string.tg_l15_by_size), bySize, "tg:shared:bysize", Modifier.fillMaxWidth()) { bySize = !bySize }
+            if (tab != null) {
+                if (sharedItems.isEmpty()) PageNote(stringResource(R.string.tg_g_nothing), Modifier.testTag("tg:shared:empty"))
+                (if (bySize && tab == TgShared.Files) bySizeDesc(sharedItems, s.files::sizeOf) else sharedItems).forEach { b ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 3.dp).testTag("tg:shared:item")) {
+                        MetroText(lineOf(b.kind, b.text), size = 16.sp, weight = FontWeight.Normal, maxLines = 2)
+                        MetroText(whenText(b.date * 1000L) + s.files.sizeOf(b.media).takeIf { it > 0 }?.let { " · " + sizeText(it) }.orEmpty(), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
+                    }
+                }
+                if (sharedNext != 0L && sharedItems.isNotEmpty()) MetroButton(stringResource(R.string.tg_g_more), Modifier.fillMaxWidth().testTag("tg:shared:more")) {
+                    scope.launch { val k = tab ?: return@launch; val (items, next) = s.info.shared(chatId, k, sharedNext); sharedItems = sharedItems + items; sharedNext = next }
+                }
+            }
+        }
+        // The words of a pivot: everything about the chat, or only what was shared in it, or the groups in common.
+        val words = buildList {
+            add(0 to R.string.tg_pf_info); add(1 to R.string.tg_g_media); add(2 to R.string.tg_g_files); add(3 to R.string.tg_g_links)
+            if (d.userId != 0L && d.inCommon > 0) add(4 to R.string.tg_pf_groups)
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            words.forEach { (i, label) ->
+                MetroText(stringResource(label).lowercase(), Modifier.metroPress(onClick = {
+                    side = i
+                    tab = when (i) { 1 -> TgShared.Media; 2 -> TgShared.Files; 3 -> TgShared.Links; else -> null }
+                    if (i == 4) scope.launch { commons = s.info.inCommon(d.userId) }
+                }).padding(vertical = 6.dp).testTag("tg:info:pivot:$i"), size = 24.sp, weight = FontWeight.Light, color = if (side == i) LocalMetroColors.current.foreground else LocalMetroColors.current.subtle, maxLines = 1)
+            }
+        }
+        if (side == 4) {
+            commons?.let { RowsOf(it, "tg:common", onOpen) }
+            return@Column
+        }
+        if (side != 0) {
+            Shared()
+            return@Column
         }
         if (d.description.isNotBlank()) MetroText(d.description, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.padding(vertical = 6.dp).testTag("tg:info:description"))
         d.about?.let { a ->
@@ -273,29 +322,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
 
         AdminTools(d, chatId, s, onRoute, onReport = { reportOpen = true }) { refresh++ }
 
-        // What is shared: photos and videos, files, links.
-        PageNote(stringResource(R.string.tg_g_shared), Modifier.padding(top = 6.dp))
-        val counts by produceState<Map<TgShared, Int>>(emptyMap(), chatId) { value = s.info.counts(chatId) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(TgShared.Media to R.string.tg_g_media, TgShared.Files to R.string.tg_g_files, TgShared.Links to R.string.tg_g_links).forEach { (k, label) ->
-                Choice(stringResource(label) + counts[k]?.takeIf { it > 0 }?.let { " ($it)" }.orEmpty(), tab == k, "tg:shared:${k.name}", Modifier.weight(1f)) { tab = if (tab == k) null else k }
-            }
-        }
-        var bySize by remember { mutableStateOf(false) }
-        if (tab == TgShared.Files) Choice(stringResource(R.string.tg_l15_by_size), bySize, "tg:shared:bysize", Modifier.fillMaxWidth()) { bySize = !bySize }
-        if (tab != null) {
-            if (sharedItems.isEmpty()) PageNote(stringResource(R.string.tg_g_nothing), Modifier.testTag("tg:shared:empty"))
-            (if (bySize && tab == TgShared.Files) bySizeDesc(sharedItems, s.files::sizeOf) else sharedItems).forEach { b ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 3.dp).testTag("tg:shared:item")) {
-                    MetroText(lineOf(b.kind, b.text), size = 16.sp, weight = FontWeight.Normal, maxLines = 2)
-                    MetroText(whenText(b.date * 1000L) + s.files.sizeOf(b.media).takeIf { it > 0 }?.let { " · " + sizeText(it) }.orEmpty(), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
-                }
-            }
-            if (sharedNext != 0L && sharedItems.isNotEmpty()) MetroButton(stringResource(R.string.tg_g_more), Modifier.fillMaxWidth().testTag("tg:shared:more")) {
-                scope.launch { val k = tab ?: return@launch; val (items, next) = s.info.shared(chatId, k, sharedNext); sharedItems = sharedItems + items; sharedNext = next }
-            }
-        }
-
+        Shared()
         d.risk?.let { RiskCard(it) }
         if (d.kind == TgChatKind.Channel) {
             var similar by remember(chatId) { mutableStateOf<List<TgChatRow>?>(null) }

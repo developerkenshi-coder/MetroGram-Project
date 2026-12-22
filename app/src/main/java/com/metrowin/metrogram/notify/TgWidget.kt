@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.notify
 
+import androidx.compose.ui.graphics.toArgb
+import com.metrowin.metrogram.ui.underWhite
+import com.metrowin.metrogram.ui.Look
 import androidx.core.content.edit
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -52,21 +55,22 @@ object WidgetPrefs {
 }
 
 /** What the widget last knew: the number of unread chats and messages, and (only when the person allowed names) the busiest few as id, title and unread. */
-data class WidgetSnapshot(val chats: Int = 0, val messages: Int = 0, val top: List<Triple<Long, String, Int>> = emptyList()) {
+data class WidgetSnapshot(val chats: Int = 0, val messages: Int = 0, val top: List<Triple<Long, String, Int>> = emptyList(), /** The tiny pictures of the named chats, as Telegram sends them (base64). */ val faces: Map<Long, String> = emptyMap()) {
     fun toJson(): String = JSONObject().put("v", 1).put("c", chats).put("m", messages)
-        .put("t", JSONArray(top.map { (id, title, n) -> JSONArray(listOf(id, title, n)) })).toString()
+        .put("t", JSONArray(top.map { (id, title, n) -> JSONArray(listOf(id, title, n)) })).put("f", JSONObject(faces.mapKeys { it.key.toString() })).toString()
 
     companion object {
         fun fromJson(text: String): WidgetSnapshot = JSONObject(text).let { j ->
             require(j.optInt("v") == 1)
             val t = j.optJSONArray("t")
-            WidgetSnapshot(j.optInt("c"), j.optInt("m"), (0 until (t?.length() ?: 0)).map { i -> t!!.getJSONArray(i).let { Triple(it.getLong(0), it.getString(1), it.getInt(2)) } })
+            WidgetSnapshot(j.optInt("c"), j.optInt("m"), (0 until (t?.length() ?: 0)).map { i -> t!!.getJSONArray(i).let { Triple(it.getLong(0), it.getString(1), it.getInt(2)) } }, j.optJSONObject("f")?.let { f -> f.keys().asSequence().associate { it.toLong() to f.getString(it) } }.orEmpty())
         }
 
         /** The counting of unread chats that are not muted and not a message request; [names] keeps the first [SHOWN] by their order in the list. */
         fun of(rows: List<TgChatRow>, names: Boolean): WidgetSnapshot {
             val unread = rows.filter { !it.muted && it.request == 0L && (it.unread > 0 || it.markedUnread) }
-            return WidgetSnapshot(unread.size, unread.sumOf { it.unread }, if (names) unread.take(SHOWN).map { Triple(it.id, it.title.take(40), it.unread) } else emptyList())
+            val shown = if (names) unread.take(SHOWN) else emptyList()
+            return WidgetSnapshot(unread.size, unread.sumOf { it.unread }, shown.map { Triple(it.id, it.title.take(40), it.unread) }, shown.mapNotNull { r -> r.face?.mini?.let { r.id to java.util.Base64.getEncoder().encodeToString(it) } }.toMap())
         }
     }
 }
@@ -112,8 +116,15 @@ object TgWidget {
 
     private val LINES = intArrayOf(R.id.tg_widget_l1, R.id.tg_widget_l2, R.id.tg_widget_l3, R.id.tg_widget_l4, R.id.tg_widget_l5)
 
+    private val FACES = intArrayOf(R.id.tg_widget_f1, R.id.tg_widget_f2, R.id.tg_widget_f3, R.id.tg_widget_f4, R.id.tg_widget_f5)
+
     /** The widget as it is now: the lock is looked at here too, so a widget redrawn after a cold start never names a chat. */
-    fun views(context: Context, rows: WidgetRows): RemoteViews = RemoteViews(context.packageName, R.layout.tg_widget).also { v ->
+    fun views(context: Context, rows: WidgetRows, faces: Map<Long, String> = emptyMap()): RemoteViews = RemoteViews(context.packageName, R.layout.tg_widget).also { v ->
+        // The colour of the app fills the tile, as on a start screen.
+        Look.load(context)
+        v.setInt(R.id.tg_widget_root, "setBackgroundColor", underWhite(Look.accentColor(context)).toArgb())
+        v.setTextViewTextSize(R.id.tg_widget_head, android.util.TypedValue.COMPLEX_UNIT_SP, if (rows is WidgetRows.Count) 28f else 20f)
+        FACES.forEach { v.setViewVisibility(it, android.view.View.GONE) }
         v.setOnClickPendingIntent(R.id.tg_widget_root, open(context, 0, 0))
         LINES.forEach { v.setViewVisibility(it, android.view.View.GONE) }
         when (rows) {
@@ -125,6 +136,7 @@ object TgWidget {
                 rows.lines.forEachIndexed { i, (id, title, n) ->
                     v.setViewVisibility(LINES[i], android.view.View.VISIBLE)
                     v.setTextViewText(LINES[i], if (n > 0) "$title  $n" else title)
+                    faces[id]?.let { f -> runCatching { java.util.Base64.getDecoder().decode(f).let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } }.getOrNull() }?.let { v.setImageViewBitmap(FACES[i], it); v.setViewVisibility(FACES[i], android.view.View.VISIBLE) }
                     v.setOnClickPendingIntent(LINES[i], open(context, id, i + 1))
                 }
                 if (rows.more > 0) v.setTextViewText(R.id.tg_widget_head, context.getString(R.string.tg_l10_widget_head_more, rows.more))
@@ -137,8 +149,9 @@ object TgWidget {
         val manager = AppWidgetManager.getInstance(app)
         val ids = manager.getAppWidgetIds(ComponentName(app, TgWidgetProvider::class.java))
         if (ids.isEmpty()) return
-        val rows = widgetRows(read(app), WidgetPrefs.flow(app).value.names, AppLock.namesHidden(app))
-        ids.forEach { manager.updateAppWidget(it, views(app, rows)) }
+        val snapshot = read(app)
+        val rows = widgetRows(snapshot, WidgetPrefs.flow(app).value.names, AppLock.namesHidden(app))
+        ids.forEach { manager.updateAppWidget(it, views(app, rows, snapshot.faces)) }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.R
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -84,7 +85,7 @@ enum class TgTopKind { Senders, Admins, Inviters }
 
 /** A line of a "top" list: [parts] are its numbers (messages and length for senders; deleted, banned and restricted for administrators; added for inviters). */
 data class TgStatTop(val kind: TgTopKind, val name: String, val parts: List<Int>)
-data class TgStats(val channel: Boolean, val from: Int, val to: Int, val numbers: List<TgStatNumber>, val top: List<TgStatTop>)
+data class TgStats(val channel: Boolean, val from: Int, val to: Int, val numbers: List<TgStatNumber>, val top: List<TgStatTop>, val graphs: List<TgGraph> = emptyList())
 
 /** Somebody the person may post as in a chat: himself, the group, a channel he owns. */
 data class TgSender(val chat: Boolean, val id: Long, val name: String, val premium: Boolean, val current: Boolean) {
@@ -264,7 +265,7 @@ class TgAdmin(private val store: TgStore, private val now: () -> Long = System::
     // ---- idea 30: statistics
 
     /**
-     * The statistics of a channel or a supergroup for its administrators: the numbers of the period with their growth, and the top lists. The graphs are not drawn (Telegram sends each one apart, as a token).
+     * The statistics of a channel or a supergroup for its administrators: the numbers of the period with their growth, and the top lists.
      * Null when Telegram says no (it keeps them for chats with enough members) and the notice says why.
      */
     suspend fun statistics(chatId: Long): TgStats? {
@@ -278,6 +279,7 @@ class TgAdmin(private val store: TgStore, private val now: () -> Long = System::
                     TgStatNumber(TgStatKey.Notifications, r.enabledNotificationsPercentage, null),
                 ),
                 emptyList(),
+                graphs(chatId, R.string.tg_gr_members to r.memberCountGraph, R.string.tg_gr_joins to r.joinGraph, R.string.tg_gr_hours to r.viewCountByHourGraph),
             )
             is TdApi.ChatStatisticsSupergroup -> TgStats(
                 false, r.period?.startDate ?: 0, r.period?.endDate ?: 0,
@@ -285,9 +287,20 @@ class TgAdmin(private val store: TgStore, private val now: () -> Long = System::
                 r.topSenders.orEmpty().filterNotNull().take(TOP).map { TgStatTop(TgTopKind.Senders, nameOf(person(it.userId)), listOf(it.sentMessageCount, it.averageCharacterCount)) } +
                     r.topAdministrators.orEmpty().filterNotNull().take(TOP).map { TgStatTop(TgTopKind.Admins, nameOf(person(it.userId)), listOf(it.deletedMessageCount, it.bannedUserCount, it.restrictedUserCount)) } +
                     r.topInviters.orEmpty().filterNotNull().take(TOP).map { TgStatTop(TgTopKind.Inviters, nameOf(person(it.userId)), listOf(it.addedMemberCount)) },
+                graphs(chatId, R.string.tg_gr_members to r.memberCountGraph, R.string.tg_gr_joins to r.joinGraph, R.string.tg_gr_content to r.messageContentGraph),
             )
             else -> null
         }
+    }
+
+    /** Each graph comes with the numbers or with a token to ask for them; one that cannot be had is left out. */
+    private suspend fun graphs(chatId: Long, vararg of: Pair<Int, TdApi.StatisticalGraph?>): List<TgGraph> = of.mapNotNull { (title, g) ->
+        val data = when (g) {
+            is TdApi.StatisticalGraphData -> g
+            is TdApi.StatisticalGraphAsync -> call(TdApi.GetStatisticalGraph(chatId, g.token, 0)) as? TdApi.StatisticalGraphData
+            else -> null
+        } ?: return@mapNotNull null
+        graphLines(data.jsonData).takeIf { it.isNotEmpty() }?.let { TgGraph(title, it) }
     }
 
     // ---- idea 34: reports

@@ -121,4 +121,10 @@
     <string name="tg_sa_messages">messaggi</string>
     <string name="tg_sa_media">media</string>
     <string name="tg_sa_links">link</string>
+    <string name="tg_pf_info">info</string>
+    <string name="tg_gr_members">Iscritti</string>
+    <string name="tg_gr_joins">Entrati e usciti</string>
+    <string name="tg_gr_hours">Visualizzazioni per ora</string>
+    <string name="tg_gr_content">Messaggi per tipo</string>
+    <string name="tg_pf_groups">gruppi</string>
 </resources>
