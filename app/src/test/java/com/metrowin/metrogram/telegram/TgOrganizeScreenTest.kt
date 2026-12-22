@@ -120,6 +120,15 @@ class TgOrganizeScreenTest {
     }
 
     @Test
+    fun theRowOfFoldersGoesAlongWithTheChosenOne() {
+        start()
+        chat(chatOf(1, "Ada"))
+        push(TdApi.UpdateChatFolders((1..40).map { folder(it, "Folder number $it") }.toTypedArray(), 0, false))
+        click("tg:filter:f40")
+        rule.onNodeWithTag("tg:filter:f40").assertIsDisplayed()
+    }
+
+    @Test
     fun everyListOfChatsStartsFromTheTop() {
         start()
         // Forty chats; the last three, far down in "all", are in the folder.

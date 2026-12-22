@@ -104,7 +104,10 @@ internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView
     val at by androidx.compose.animation.core.animateFloatAsState(here?.first ?: 0f, label = "folder")
     val wide by androidx.compose.animation.core.animateFloatAsState(here?.second ?: 0f, label = "folderwidth")
     val line = LocalAccent.current
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 4.dp).drawBehind { if (wide > 0f) drawRect(line, androidx.compose.ui.geometry.Offset(at + 24.dp.toPx() * 0, size.height - 3.dp.toPx()), androidx.compose.ui.geometry.Size(wide, 3.dp.toPx())) }.testTag("tg:filters"), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+    // The row goes along with the choice (a swipe on the list, too): the chosen folder comes to the start.
+    val scroll = rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(view, here?.first) { here?.let { scroll.animateScrollTo(it.first.toInt()) } }
+    Row(Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = 24.dp).padding(bottom = 4.dp).drawBehind { if (wide > 0f) drawRect(line, androidx.compose.ui.geometry.Offset(at + 24.dp.toPx() * 0, size.height - 3.dp.toPx()), androidx.compose.ui.geometry.Size(wide, 3.dp.toPx())) }.testTag("tg:filters"), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         tabs.forEach { f ->
             val on = view.label == 0 && view.folder == f.id
             // The picture Telegram gave the folder comes first, and the number of chats with something unread (not silenced) after the name.
