@@ -7,12 +7,27 @@
     <group android:name="sign" android:pivotX="54" android:pivotY="54">
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M28,54 L82,30 L54,62 Z" />
+        android:pathData="M25,47 L52.7,38.6 L52.7,49.7 L30.6,49.7 Z" />
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M55.3,37.9 L78,31 L57.2,49.7 L55.3,49.7 Z" />
     <path
         android:fillColor="#CCFFFFFF"
-        android:pathData="M54,62 L82,30 L64,80 Z" />
+        android:pathData="M52.7,52.3 L52.7,53.8 L48,58 L36.1,52.3 Z" />
     <path
-        android:fillColor="#99FFFFFF"
-        android:pathData="M54,62 L58,74 L64,80 Z" />
+        android:fillColor="#B3FFFFFF"
+        android:pathData="M57.2,49.7 L78,31 L72.7,49.7 Z" />
+    <path
+        android:fillColor="#73FFFFFF"
+        android:pathData="M48,58 L52.7,53.8 L52.7,64.5 Z" />
+    <path
+        android:fillColor="#8CFFFFFF"
+        android:pathData="M71.9,52.3 L64,80 L55.3,68 L55.3,52.3 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M31,66 h9 v9 h-9 Z" />
+    <path
+        android:fillColor="#80FFFFFF"
+        android:pathData="M42.5,62 h4.5 v4.5 h-4.5 Z" />
     </group>
 </vector>
