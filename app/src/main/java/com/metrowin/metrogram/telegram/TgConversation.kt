@@ -14,7 +14,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import android.content.Intent
 import android.content.Context
-import android.widget.Toast
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
@@ -257,7 +256,7 @@ internal fun TgConversationPage(
         when (btn.kind) {
             TgBtnKind.Callback -> scope.launch {
                 content.callback(b.id, btn.payload)?.let { a ->
-                    if (a.url.isNotBlank()) tapLink(TgTarget.Url(a.url)) else if (a.alert) botAnswer = a else if (a.text.isNotBlank()) Toast.makeText(context, a.text, Toast.LENGTH_LONG).show()
+                    if (a.url.isNotBlank()) tapLink(TgTarget.Url(a.url)) else if (a.alert) botAnswer = a else if (a.text.isNotBlank()) com.metrowin.metrogram.ui.MetroToast.show(context, a.text)
                 }
             }
             TgBtnKind.Url -> tapLink(TgTarget.Url(btn.payload))
@@ -388,7 +387,7 @@ internal fun TgConversationPage(
             if (searching && query.isNotBlank()) {
                 if (results.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:noresults"))
                 LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp).testTag("tg:results"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    itemsIndexed(results, key = { _, b -> b.id }) { _, b -> Bubble(b, tapLink, null, {}, { _, _ -> }, {}) }
+                    itemsIndexed(results, key = { _, b -> b.id }) { _, b -> androidx.compose.runtime.CompositionLocalProvider(LocalTgFound provides query) { Bubble(b, tapLink, null, {}, { _, _ -> }, {}) } }
                 }
             } else if (c != null) {
                 // A chat with a bot where nobody wrote yet: what the bot says, and Start.
@@ -414,7 +413,7 @@ internal fun TgConversationPage(
                     TgClip.copy(context, joined)
                     selected = null
                 },
-                onSave = { val ids = selected.orEmpty().sorted(); selected = null; scope.launch { if (store.saveToSaved(ids)) Toast.makeText(context, R.string.tg_c_saved_done, Toast.LENGTH_SHORT).show() } },
+                onSave = { val ids = selected.orEmpty().sorted(); selected = null; scope.launch { if (store.saveToSaved(ids)) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_c_saved_done) } },
                 onDelete = { deleting = selected.orEmpty().sorted() },
                 onCancel = { selected = null },
             )
@@ -527,8 +526,8 @@ internal fun TgConversationPage(
             onQuote = { actions = null; quoting = b },
             onPrivate = { actions = null; scope.launch { store.replyInPrivate(b)?.let(onOpen) } },
             onSelect = { actions = null; selected = listOf(b.id) },
-            onDevice = { actions = null; if (b.media == null || !store.saveToDevice(chatId, b.media)) Toast.makeText(context, R.string.tg_save_device_no, Toast.LENGTH_SHORT).show() },
-            onSave = { actions = null; scope.launch { if (store.saveToSaved(listOf(b.id))) Toast.makeText(context, R.string.tg_c_saved_done, Toast.LENGTH_SHORT).show() } },
+            onDevice = { actions = null; if (b.media == null || !store.saveToDevice(chatId, b.media)) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_save_device_no) },
+            onSave = { actions = null; scope.launch { if (store.saveToSaved(listOf(b.id))) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_c_saved_done) } },
             onCopy = { actions = null; TgClip.copy(context, b.text); codeCopied(context, b.text) },
             onForward = { actions = null; forwarding = listOf(b.id) },
             onRetry = { actions = null; store.retry(b.id) },
@@ -537,7 +536,7 @@ internal fun TgConversationPage(
             onEdit = { actions = null; replyTo = null; quote = null; editing = b; put(TgMarks.toMarks(b.text, b.spans)) },
             onDelete = { actions = null; deleting = listOf(b.id) },
             onThread = { actions = null; openThread(b) },
-            onCopyLink = { actions = null; scope.launch { store.messageLink(chatId, b.id, topic is TgTopic.Thread)?.let { copy(context, it); Toast.makeText(context, R.string.tg_o_link_done, Toast.LENGTH_SHORT).show() } } },
+            onCopyLink = { actions = null; scope.launch { store.messageLink(chatId, b.id, topic is TgTopic.Thread)?.let { copy(context, it); com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_o_link_done) } } },
             onOpenLink = { actions = null; scope.launch { store.messageLink(chatId, b.id, topic is TgTopic.Thread)?.let { tapLink(TgTarget.Url(it)) } } },
             onLater = { actions = null; org = OrgDialog.Later(chatId, c?.title.orEmpty(), b.id) },
             onReport = { actions = null; reporting = b.id },
@@ -546,26 +545,26 @@ internal fun TgConversationPage(
                 onTranslate = {
                     actions = null
                     if (translations.containsKey(b.id)) translations.remove(b.id)
-                    else scope.launch { content.translate(chatId, b.id)?.let { translations[b.id] = it } ?: Toast.makeText(context, R.string.tg_r_tr_none, Toast.LENGTH_SHORT).show() }
+                    else scope.launch { content.translate(chatId, b.id)?.let { translations[b.id] = it } ?: com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_r_tr_none) }
                 },
                 onRead = { actions = null; reader = (c?.title.orEmpty()) to b.text },
-                onOffline = { actions = null; Toast.makeText(context, if (content.queuePost(chatId, b.id, c?.title.orEmpty())) R.string.tg_r_off_added else R.string.tg_r_off_full, Toast.LENGTH_SHORT).show(); scope.launch { content.prefetch() } },
-                onSaveGif = { id -> actions = null; scope.launch { if (content.saveGif(id)) Toast.makeText(context, R.string.tg_r_gif_kept, Toast.LENGTH_SHORT).show() } },
+                onOffline = { actions = null; com.metrowin.metrogram.ui.MetroToast.show(context, if (content.queuePost(chatId, b.id, c?.title.orEmpty())) R.string.tg_r_off_added else R.string.tg_r_off_full); scope.launch { content.prefetch() } },
+                onSaveGif = { id -> actions = null; scope.launch { if (content.saveGif(id)) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_r_gif_kept) } },
                 onStopLive = { actions = null; scope.launch { content.stopLive(chatId, b.id) } },
             ),
             tools = ToolActions(
                 canSeeViewers = { id -> s.conv.canSeeViewers(id) },
                 onReactors = { actions = null; reactorsOf = b },
                 onViewers = { actions = null; seenOf = b.id },
-                onQuick = { e -> scope.launch { if (s.conv.setQuickReaction(e)) Toast.makeText(context, resources.getString(R.string.tg_l11_quick_done, e), Toast.LENGTH_SHORT).show() } },
+                onQuick = { e -> scope.launch { if (s.conv.setQuickReaction(e)) com.metrowin.metrogram.ui.MetroToast.show(context, resources.getString(R.string.tg_l11_quick_done, e)) } },
                 onDeleteBy = { actions = null; delBy = b },
-                onSpam = { actions = null; scope.launch { if (s.conv.reportSpam(chatId, listOf(b.id))) Toast.makeText(context, R.string.tg_l11_spam_done, Toast.LENGTH_SHORT).show() } },
+                onSpam = { actions = null; scope.launch { if (s.conv.reportSpam(chatId, listOf(b.id))) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_l11_spam_done) } },
                 onLinkAt = { actions = null; linkAtOf = b.id },
                 onHeard = { actions = null; store.openContent(chatId, b.id) },
-                onAlbum = { actions = null; val n = s.files.fetchAlbum(b); Toast.makeText(context, resources.getQuantityString(R.plurals.tg_l15_album_started, n, n), Toast.LENGTH_SHORT).show() },
-                onRemoveFile = { actions = null; scope.launch { if (!s.files.removeLocal(b)) Toast.makeText(context, R.string.tg_l15_remove_fail, Toast.LENGTH_SHORT).show() } },
+                onAlbum = { actions = null; val n = s.files.fetchAlbum(b); com.metrowin.metrogram.ui.MetroToast.show(context, resources.getQuantityString(R.plurals.tg_l15_album_started, n, n)) },
+                onRemoveFile = { actions = null; scope.launch { if (!s.files.removeLocal(b)) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_l15_remove_fail) } },
                 onForwards = { actions = null; forwardsOf = b.id },
-                onCopyPhoto = { actions = null; Toast.makeText(context, if (copyPicture(context, s.files.fileOf(b.media)?.path)) R.string.tg_l15_photo_copied else R.string.tg_l15_photo_copy_fail, Toast.LENGTH_SHORT).show() },
+                onCopyPhoto = { actions = null; com.metrowin.metrogram.ui.MetroToast.show(context, if (copyPicture(context, s.files.fileOf(b.media)?.path)) R.string.tg_l15_photo_copied else R.string.tg_l15_photo_copy_fail) },
             ),
             onClose = { actions = null },
         )
@@ -939,5 +938,5 @@ private fun DayHeader(millis: Long, tag: Modifier = Modifier.testTag("tg:day"), 
 /** Opens an address outside the app as the person chose (a tab over the app or the browser, see [TgLinks]); a word says so when nothing on the phone can. */
 internal fun openLink(context: Context, url: String) {
     val toolbar = MetroAccents[Look.accent].toArgb()
-    if (!TgLinks.open(context, url, TgLook.linksInTab, toolbar)) Toast.makeText(context, R.string.tg_l7_link_none, Toast.LENGTH_SHORT).show()
+    if (!TgLinks.open(context, url, TgLook.linksInTab, toolbar)) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_l7_link_none)
 }

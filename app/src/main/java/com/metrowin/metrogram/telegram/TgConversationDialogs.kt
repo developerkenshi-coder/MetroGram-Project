@@ -71,12 +71,12 @@ internal fun SelectionBar(count: Int, c: TgConv?, locked: Boolean, onForward: ()
             MetroText("✕", Modifier.metroPress(onClick = onCancel).padding(8.dp).label(R.string.tg_a11y_close).testTag("tg:selbar:cancel"), size = 18.sp, weight = FontWeight.SemiBold)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!locked) MetroButton(stringResource(R.string.tg_forward), Modifier.weight(1f).testTag("tg:sel:forward"), onClick = onForward)
-            if (!locked) MetroButton(stringResource(R.string.tg_copy), Modifier.weight(1f).testTag("tg:sel:copy"), onClick = onCopy)
+            if (!locked) MetroButton(stringResource(R.string.tg_forward), Modifier.weight(1f).testTag("tg:sel:forward"), mark = com.metrowin.metrogram.ui.Mark.Forward, onClick = onForward)
+            if (!locked) MetroButton(stringResource(R.string.tg_copy), Modifier.weight(1f).testTag("tg:sel:copy"), mark = com.metrowin.metrogram.ui.Mark.Copy, onClick = onCopy)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!locked && c?.saved != true) MetroButton(stringResource(R.string.tg_c_save), Modifier.weight(1f).testTag("tg:sel:save"), onClick = onSave)
-            MetroButton(stringResource(R.string.tg_delete), Modifier.weight(1f).testTag("tg:sel:delete"), ButtonRole.Danger, onClick = onDelete)
+            if (!locked && c?.saved != true) MetroButton(stringResource(R.string.tg_c_save), Modifier.weight(1f).testTag("tg:sel:save"), mark = com.metrowin.metrogram.ui.Mark.Check, onClick = onSave)
+            MetroButton(stringResource(R.string.tg_delete), Modifier.weight(1f).testTag("tg:sel:delete"), ButtonRole.Danger, mark = com.metrowin.metrogram.ui.Mark.Trash, onClick = onDelete)
         }
     }
 }

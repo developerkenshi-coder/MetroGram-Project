@@ -17,7 +17,6 @@ import com.metrowin.metrogram.ui.MetroAccents
 import com.metrowin.metrogram.ui.MarkIcon
 import com.metrowin.metrogram.ui.Mark
 import androidx.compose.ui.semantics.selected
-import android.widget.Toast
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -177,21 +176,24 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
             val onWords: (TgTarget) -> Unit = { t -> if (t is TgTarget.Time) timeTap(b.id, t.seconds) else onLink(t) }
             var expanded by remember(b.id, b.text) { mutableStateOf(false) }
             val foldable = remember(b.text, b.spans) { b.spans.any { it.expandable && it.end - it.start > QUOTE_KEEP } }
-            val words: @Composable () -> Unit = {
+            val words: @Composable ((androidx.compose.ui.text.TextLayoutResult) -> Unit) -> Unit = { onLayout ->
                 if (b.text.isNotEmpty() && b.media !is TgMedia.Sticker && b.media !is TgMedia.Checklist) {
                     val (shown, marks) = remember(b.text, b.spans, expanded) { if (foldable && !expanded) collapseQuotes(b.text, b.spans, QUOTE_KEEP) else b.text to b.spans }
-                    RichText(shown, marks, ink, faint, onWords, textSize) { onLong?.invoke(b) }
+                    RichText(shown, marks, ink, faint, onWords, textSize, onLayout) { onLong?.invoke(b) }
                     if (foldable) MetroText(
                         stringResource(if (expanded) R.string.tg_l11_less else R.string.tg_l11_more), Modifier.metroPress(onClick = { expanded = !expanded }).padding(vertical = 4.dp).testTag("tg:quote:toggle"),
                         size = 13.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1,
                     )
                 }
             }
-            if (b.captionAbove && (b.media != null || b.parts.isNotEmpty())) words()
+            // Plain words with nothing under them share their last line with the time.
+            val inline = b.text.isNotEmpty() && !foldable && b.media == null && b.parts.isEmpty() && b.call == null && b.link == null && b.markup == null && b.reactions.isEmpty() && b.replies == 0 &&
+                (b.kind == TgKind.Text || b.kind == TgKind.Service) && reasons.isEmpty() && LocalTgTranslations.current[b.id] == null
+            if (b.captionAbove && (b.media != null || b.parts.isNotEmpty())) words {}
             if (b.media != null || b.parts.isNotEmpty()) MediaBlock(b, ink, faint, onView) { onLong?.invoke(b) }
             else if (b.call != null) CallLine(b.call, b.outgoing, ink, faint)
             else if (b.kind != TgKind.Text && !(b.kind == TgKind.Service && b.text.isNotEmpty())) MetroText(kindLabel(b.kind), size = 14.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
-            if (!(b.captionAbove && (b.media != null || b.parts.isNotEmpty()))) words()
+            if (!inline && !(b.captionAbove && (b.media != null || b.parts.isNotEmpty()))) words {}
             LocalTgTranslations.current[b.id]?.let { TranslatedLine(it, LocalTgContent.current?.language().orEmpty(), ink, faint) }
             b.link?.let { LinkCard(it, ink, faint, onLink) }
             if (reasons.isNotEmpty()) ScamLine(reasons, if (failed || b.outgoing) ink else Danger)
@@ -217,18 +219,25 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
             // The ticks are drawn (the font has none); their letters stay in the text for whoever reads or copies it.
             val line = meta.joinToString(" · ")
             val ticks = line.takeLastWhile { it == '✓' }
+            val state_: @Composable (Modifier) -> Unit = { at ->
             BasicText(
                 buildAnnotatedString {
                     append(line.dropLast(ticks.length))
                     if (ticks.isNotEmpty()) appendInlineContent("ticks", ticks)
                 },
-                (if (b.outgoing) Modifier.align(Alignment.End) else Modifier).then(if (heard != null) Modifier.semantics { contentDescription = heard } else Modifier).testTag("tg:state"),
+                at.then(if (heard != null) Modifier.semantics { contentDescription = heard } else Modifier).testTag("tg:state"),
                 style = TextStyle(color = faint, fontSize = 11.sp, fontWeight = FontWeight.Normal, fontFamily = MetroFont),
                 inlineContent = mapOf("ticks" to InlineTextContent(Placeholder(1.4.em, 1.em, PlaceholderVerticalAlign.TextCenter)) { MarkIcon(if (ticks.length > 1) Mark.Checks else Mark.Check, 13.dp, color = faint) }),
             )
+            }
+            if (inline) TextWithTail({ report -> words(report) }) { state_(Modifier) }
+            else state_(if (b.outgoing) Modifier.align(Alignment.End) else Modifier)
         }
     }
 }
+
+/** What is searched for in the chat, to show where a message has it. */
+internal val LocalTgFound = androidx.compose.runtime.compositionLocalOf { "" }
 
 /** Answers a message that was pulled to the left; null where nothing can be written. */
 internal val LocalTgSwipeReply = androidx.compose.runtime.staticCompositionLocalOf<((TgBubble) -> Unit)?> { null }
@@ -270,14 +279,18 @@ internal fun CallLine(call: TgCallInfo, outgoing: Boolean, ink: Color, faint: Co
  * the text uncovers all of it (a screen reader hears "spoiler", not the words, until then). [onLong] is the long press, which still opens the commands of the message.
  */
 @Composable
-internal fun RichText(text: String, spans: List<TgSpan>, color: Color, faint: Color, onLink: (TgTarget) -> Unit, size: Float = 18f, onLong: () -> Unit = {}) {
+internal fun RichText(text: String, spans: List<TgSpan>, color: Color, faint: Color, onLink: (TgTarget) -> Unit, size: Float = 18f, onLayout: (androidx.compose.ui.text.TextLayoutResult) -> Unit = {}, onLong: () -> Unit = {}) {
     val link = rememberUpdatedState(onLink)
     val hidesSomething = spans.any { it.style == TgStyle.Spoiler }
     var revealed by remember(text) { mutableStateOf(false) }
     val covered = hidesSomething && !revealed
-    val annotated = remember(text, spans, color, covered) {
+    val found = LocalTgFound.current
+    val mark = LocalAccent.current
+    val annotated = remember(text, spans, color, covered, found) {
         buildAnnotatedString {
             append(text)
+            var at = if (found.isBlank()) -1 else text.indexOf(found, ignoreCase = true)
+            while (at >= 0) { addStyle(SpanStyle(background = mark.copy(alpha = 0.55f), fontWeight = FontWeight.SemiBold), at, at + found.length); at = text.indexOf(found, at + found.length, ignoreCase = true) }
             spans.forEach { s ->
                 when (s.style) {
                     TgStyle.Bold -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), s.start, s.end)
@@ -309,6 +322,7 @@ internal fun RichText(text: String, spans: List<TgSpan>, color: Color, faint: Co
         annotated,
         Modifier.testTag("tg:text").then(if (covered) Modifier.metroPress(onClick = { revealed = true }, onLongClick = onLong).clearAndSetSemantics { contentDescription = label } else Modifier),
         style = TextStyle(color = color, fontSize = size.sp, fontWeight = FontWeight.Normal, fontFamily = MetroFont),
+        onTextLayout = onLayout,
     )
 }
 
@@ -390,7 +404,7 @@ internal fun MessageActions(
                     MetroButton(stringResource(R.string.tg_m_vq_from), Modifier.fillMaxWidth().testTag("tg:act:vq:from")) {
                         onClose()
                         val items = unheardFrom(c?.bubbles.orEmpty(), c?.chatId ?: 0, b.id)
-                        if (items.isEmpty()) Toast.makeText(context, R.string.tg_m_vq_none, Toast.LENGTH_SHORT).show() else TgVoiceQueue.of(context).playFrom(items)
+                        if (items.isEmpty()) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_m_vq_none) else TgVoiceQueue.of(context).playFrom(items)
                     }
                 }
                 if (b.outgoing && b.kind == TgKind.Text && canReply) MetroButton(stringResource(R.string.tg_edit), Modifier.fillMaxWidth().testTag("tg:act:edit"), mark = Mark.Text, onClick = onEdit)
@@ -406,5 +420,27 @@ internal fun MessageActions(
             }
             MetroButton(stringResource(R.string.tg_delete), Modifier.fillMaxWidth().testTag("tg:act:delete"), ButtonRole.Danger, mark = Mark.Trash, onClick = onDelete)
         }
+    }
+}
+
+/** [words] with [tail] on their last line when it fits there, else under them; the tail ends at the right. */
+@Composable
+private fun TextWithTail(words: @Composable ((androidx.compose.ui.text.TextLayoutResult) -> Unit) -> Unit, tail: @Composable () -> Unit) {
+    // Filled while the words are measured, read just after in the same pass.
+    val last = remember { arrayOfNulls<androidx.compose.ui.text.TextLayoutResult>(1) }
+    androidx.compose.ui.layout.Layout({
+        Box { words { last[0] = it } }
+        Box { tail() }
+    }) { (text, end), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val t = text.measure(loose)
+        val e = end.measure(loose)
+        val gap = 8.dp.roundToPx()
+        val line = last[0]
+        val right = line?.let { kotlin.math.ceil(it.getLineRight(it.lineCount - 1)).toInt() } ?: t.width
+        val beside = right + gap + e.width <= constraints.maxWidth
+        val width = maxOf(t.width, if (beside) right + gap + e.width else e.width, constraints.minWidth)
+        val height = if (beside) maxOf(t.height, e.height) else t.height + e.height
+        layout(width, height) { t.place(0, 0); e.place(width - e.width, height - e.height) }
     }
 }

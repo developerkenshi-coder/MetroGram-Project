@@ -174,12 +174,12 @@ class TgPeopleScreenTest {
         contacts()
         extra = { f -> if (f is TdApi.GetMe) userOf(100, "Me").apply { usernames = TdApi.Usernames(arrayOf("ada_l"), emptyArray(), "ada_l", emptyArray(), "") } else null }
         start(); openContacts()
-        click("tg:people:qr")
+        click("tg:people:options"); click("tg:people:qr")
         soon("tg:qrprofile:code")
         rule.onNodeWithText("https://t.me/ada_l").assertIsDisplayed()
         click("tg:qrprofile:close")
         extra = { f -> if (f is TdApi.GetMe) userOf(100, "Me") else null }
-        click("tg:people:qr")
+        click("tg:people:options"); click("tg:people:qr")
         soon("tg:qrprofile:none")
         assertFalse(exists("tg:qrprofile:code"))
     }
@@ -187,7 +187,7 @@ class TgPeopleScreenTest {
     @Test
     fun theInviteGoesThroughTheSystemShareAndNotThroughTelegram() {
         contacts(); start(); openContacts()
-        click("tg:people:invite")
+        click("tg:people:options"); click("tg:people:invite")
         rule.waitUntil(3000) { shadowOf(context as android.app.Application).nextStartedActivity != null }
         assertTrue(all<TdApi.SendMessage>().isEmpty())
     }

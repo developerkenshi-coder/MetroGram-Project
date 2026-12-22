@@ -93,6 +93,7 @@ internal fun TgRulesPage(s: TgSession) {
     var gallery by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     if (gallery) AutosaveDialog(s) { gallery = false }
     AccountPage(R.string.tg_m_rules, "tg:rules") {
+        MediaSettings()
         PageNote(stringResource(R.string.tg_m_rules_note))
         TgNet.entries.forEach { net ->
             MetroText(if (net == s.store.net()) stringResource(R.string.tg_m_now, netName(net)) else netName(net), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp))

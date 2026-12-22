@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.scrollIndicator
 import com.metrowin.metrogram.ui.Loading
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
@@ -229,7 +230,8 @@ internal fun TgRequestsPage(chatId: Long, s: TgSession) {
                 MetroButton(stringResource(R.string.tg_a_req_all_no), Modifier.weight(1f).testTag("tg:requests:allno"), ButtonRole.Danger) { ask = false }
             }
         }
-        LazyColumn(Modifier.weight(1f).testTag("tg:requests")) {
+        val list_requests = androidx.compose.foundation.lazy.rememberLazyListState()
+        LazyColumn(Modifier.weight(1f).scrollIndicator(list_requests).testTag("tg:requests"), state = list_requests) {
             items(list.orEmpty(), key = { it.userId }) { r ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("tg:request")) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -337,7 +339,8 @@ internal fun TgEventLogPage(chatId: Long, s: TgSession) {
         val list = events
         if (list == null) Loading(stringResource(R.string.tg_g_loading), Modifier.padding(top = 8.dp))
         else if (list.isEmpty()) PageNote(stringResource(R.string.tg_a_log_none), Modifier.padding(top = 8.dp).testTag("tg:log:empty"))
-        LazyColumn(Modifier.weight(1f).testTag("tg:log")) {
+        val list_log = androidx.compose.foundation.lazy.rememberLazyListState()
+        LazyColumn(Modifier.weight(1f).scrollIndicator(list_log).testTag("tg:log"), state = list_log) {
             items(list.orEmpty(), key = { it.id }) { e ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("tg:log:item")) {
                     MetroText(eventText(e), size = 16.sp, weight = FontWeight.Normal)

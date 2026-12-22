@@ -14,7 +14,6 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -45,10 +44,10 @@ class CallActivity : MetroActivity() {
         val then = pending
         pending = null
         if (!granted(Manifest.permission.RECORD_AUDIO)) {
-            Toast.makeText(this, R.string.tg_call_need_mic, Toast.LENGTH_LONG).show()
+            com.metrowin.metrogram.ui.MetroToast.show(this, R.string.tg_call_need_mic)
             if (Calls.controller?.state?.value == null) finish()
         } else if (needCamera && !granted(Manifest.permission.CAMERA)) {
-            Toast.makeText(this, R.string.tg_call_need_camera, Toast.LENGTH_LONG).show()
+            com.metrowin.metrogram.ui.MetroToast.show(this, R.string.tg_call_need_camera)
         } else then?.invoke()
     }
 

@@ -183,7 +183,7 @@ class TgLookScreenTest {
     @Test
     fun theNightThemeShowsItsHoursAndEachEndMovesByAnHour() {
         android.provider.Settings.System.putString(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver, android.provider.Settings.System.TIME_12_24, "24")
-        start(); tab(R.string.tg_tab_settings)
+        lookPage()
         assertFalse(exists("tg:night:hours"))
         clickScroll("tg:theme:${Look.NIGHT}")
         assertEquals(Look.NIGHT, Look.theme)

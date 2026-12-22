@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.provider.ContactsContract
 import android.webkit.MimeTypeMap
-import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -238,7 +237,7 @@ internal fun PlayErrorNotice(fileId: Int, play: TgPlay, store: TgStore?) {
         TgPlayer.clearError()
         val again = e == TgPlayError.Missing && !retried
         if (again) retried = true
-        val tell = { why: TgPlayError -> Toast.makeText(context, if (why == TgPlayError.Missing) R.string.tg_play_missing else R.string.tg_play_failed, Toast.LENGTH_LONG).show() }
+        val tell = { why: TgPlayError -> com.metrowin.metrogram.ui.MetroToast.show(context, if (why == TgPlayError.Missing) R.string.tg_play_missing else R.string.tg_play_failed) }
         scope.launch {
             val path = if (again) store?.fetchWhole(fileId) else null
             if (path == null) { tell(e); return@launch }
@@ -343,7 +342,7 @@ private fun DocRow(b: TgBubble, m: TgMedia.Doc, store: TgStore?, context: Contex
     val ext = m.name.substringAfterLast('.', "").take(4).uppercase().ifEmpty { "FILE" }
     // A file that looks dangerous (an installer, a double ending, a type that does not fit) asks before it opens, where the page can ask (idea 73).
     val guard = LocalTgFileGuard.current
-    val open = { if (!openFile(context, m)) Toast.makeText(context, R.string.tg_no_app, Toast.LENGTH_SHORT).show() }
+    val open = { if (!openFile(context, m)) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_no_app) }
     if (ext == "PDF") PdfFirstPage(m.file.path?.takeIf { m.file.done })
     Row(
         Modifier.width(MEDIA_WIDTH).metroPress(onClick = { tapFile(store, if (b.send == TgSend.Sending) null else m.file, true) { if (guard != null) guard(m, open) else open() } }, onLongClick = onLong).testTag("tg:doc"),
@@ -416,7 +415,7 @@ private fun PlaceCard(m: TgMedia.Place, context: Context, ink: Color, faint: Col
             size = 13.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:place:live"),
         )
         MetroButton(stringResource(R.string.tg_open_map), Modifier.fillMaxWidth().testTag("tg:place:open")) {
-            if (!start(context, Intent(Intent.ACTION_VIEW, geoUri(m.lat, m.lon).toUri()))) Toast.makeText(context, R.string.tg_no_app, Toast.LENGTH_SHORT).show()
+            if (!start(context, Intent(Intent.ACTION_VIEW, geoUri(m.lat, m.lon).toUri()))) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_no_app)
         }
     }
 }
@@ -430,13 +429,13 @@ private fun ContactCard(m: TgMedia.Card, context: Context, ink: Color, faint: Co
         }
         if (m.phone.isNotEmpty()) MetroText(m.phone, size = 14.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:card:phone"))
         if (m.phone.isNotEmpty()) MetroButton(stringResource(R.string.tg_call_voice), Modifier.fillMaxWidth().testTag("tg:card:call"), mark = com.metrowin.metrogram.ui.Mark.Phone) {
-            if (!start(context, Intent(Intent.ACTION_DIAL, "tel:${android.net.Uri.encode(m.phone)}".toUri()))) Toast.makeText(context, R.string.tg_no_app, Toast.LENGTH_SHORT).show()
+            if (!start(context, Intent(Intent.ACTION_DIAL, "tel:${android.net.Uri.encode(m.phone)}".toUri()))) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_no_app)
         }
         MetroButton(stringResource(R.string.tg_save_contact), Modifier.fillMaxWidth().testTag("tg:card:save")) {
             // The contacts app of the phone asks the user to confirm: nothing is written from here.
             val i = Intent(ContactsContract.Intents.Insert.ACTION).setType(ContactsContract.RawContacts.CONTENT_TYPE)
                 .putExtra(ContactsContract.Intents.Insert.NAME, m.name).putExtra(ContactsContract.Intents.Insert.PHONE, m.phone)
-            if (!start(context, i)) Toast.makeText(context, R.string.tg_no_app, Toast.LENGTH_SHORT).show()
+            if (!start(context, i)) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_no_app)
         }
     }
 }

@@ -77,4 +77,14 @@
     <string name="tg_l7_grey">Grau statt Schwarz</string>
     <string name="tg_l7_contrast">Hoher Kontrast</string>
     <string name="tg_l7_sysfont">Schrift des Telefons</string>
+    <string name="tg_sub_profile">Name, Foto, Benutzername</string>
+    <string name="tg_sub_birthdays">Wem und wann gratulieren</string>
+    <string name="tg_sub_look">Design, Farbe, Text, Gesten</string>
+    <string name="tg_sub_organize">Ordner, Labels, Archiv</string>
+    <string name="tg_sub_mediahub">Downloads, Speicher, Galerie</string>
+    <string name="tg_sub_richhub">Sticker, Emoji, Bots</string>
+    <string name="tg_sub_notify">Töne, Hinweise, Ausnahmen</string>
+    <string name="tg_sub_tools">Daten, Export, Integrationen</string>
+    <string name="tg_sub_security">Sperre, Privatsphäre, Geräte</string>
+    <string name="tg_more">mehr</string>
 </resources>

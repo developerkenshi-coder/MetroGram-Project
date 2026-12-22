@@ -3,7 +3,6 @@ package com.metrowin.metrogram.telegram
 import androidx.compose.ui.semantics.heading
 import android.os.Build
 import android.text.format.DateUtils
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -360,5 +359,5 @@ internal fun RiskCard(risk: TgRisk) {
 
 /** A toast that names the time a copied code stays in the clipboard (nothing when the choice is off or the text is no code). */
 internal fun codeCopied(context: android.content.Context, text: String) {
-    if (TgSafe.clipSeconds > 0 && TgCodeText.isCode(text)) Toast.makeText(context, context.resources.getQuantityString(R.plurals.tg_l8_clip_toast, TgSafe.clipSeconds, TgSafe.clipSeconds), Toast.LENGTH_SHORT).show()
+    if (TgSafe.clipSeconds > 0 && TgCodeText.isCode(text)) com.metrowin.metrogram.ui.MetroToast.show(context, context.resources.getQuantityString(R.plurals.tg_l8_clip_toast, TgSafe.clipSeconds, TgSafe.clipSeconds))
 }

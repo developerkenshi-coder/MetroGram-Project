@@ -24,7 +24,6 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.RequiresApi
@@ -92,7 +91,7 @@ class TgWebAppActivity : ComponentActivity() {
         w.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val ok = TgWebGuard.allowed(request.url.toString())
-                if (!ok) Toast.makeText(this@TgWebAppActivity, R.string.tg_r_app_blocked, Toast.LENGTH_SHORT).show()
+                if (!ok) com.metrowin.metrogram.ui.MetroToast.show(this@TgWebAppActivity, R.string.tg_r_app_blocked)
                 return !ok
             }
 

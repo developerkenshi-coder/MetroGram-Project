@@ -1,5 +1,9 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.border
 import com.metrowin.metrogram.ui.Mark
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.core.net.toUri
@@ -88,7 +92,7 @@ internal class PeopleState {
 
     /** The people ticked to be removed together; null when the list is not being chosen from. */
     var picked by mutableStateOf<Set<Long>?>(null)
-    var sort by mutableStateOf(TgPeopleSort.Chats)
+    var sort by mutableStateOf(TgPeopleSort.Name)
 }
 
 /** Sends [text] to another app of the phone to send it (the person chooses which): nothing leaves the phone by this app. */
@@ -131,27 +135,35 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
                 scope.launch { store.publicChat(name)?.let(onOpen) ?: run { missing = true } }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroButton(stringResource(R.string.tg_pe_phone), Modifier.weight(1f).testTag("tg:people:import")) { st.dialog = PeopleDialog.Import }
-            MetroButton(stringResource(R.string.tg_pe_add), Modifier.weight(1f).testTag("tg:people:add")) { st.dialog = PeopleDialog.Add }
-        }
-        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroButton(stringResource(R.string.tg_pe_qr), Modifier.weight(1f).testTag("tg:people:qr"), mark = Mark.Box) { st.dialog = PeopleDialog.Qr }
-            MetroButton(stringResource(R.string.tg_pe_invite), Modifier.weight(1f).testTag("tg:people:invite"), mark = Mark.Forward) {
-                scope.launch { shareText(context, TgPeople.inviteText(resources.getString(R.string.tg_pe_invite_text), people.profileLink())) }
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val picked = st.picked
-            if (picked == null) MetroButton(stringResource(R.string.tg_l12_select), Modifier.weight(1f).testTag("tg:people:select"), mark = Mark.BoxOn) { st.picked = emptySet() }
-            else {
-                MetroButton(stringResource(R.string.tg_l12_remove_n, picked.size), Modifier.weight(1f).testTag("tg:people:removepick"), ButtonRole.Danger) { if (picked.isNotEmpty()) st.dialog = PeopleDialog.Remove }
+            if (picked == null) {
+                MetroButton(stringResource(R.string.tg_pe_phone), Modifier.weight(1f).testTag("tg:people:import")) { st.dialog = PeopleDialog.Import }
+                MetroButton(stringResource(R.string.tg_pe_add), Modifier.weight(1f).testTag("tg:people:add")) { st.dialog = PeopleDialog.Add }
+                val more = stringResource(R.string.tg_l12_options)
+                Box(Modifier.size(48.dp).border(2.25.dp, LocalMetroColors.current.foreground).metroPress(onClick = { st.dialog = PeopleDialog.Options }).semantics { contentDescription = more }.testTag("tg:people:options"), contentAlignment = Alignment.Center) { MetroText("…", size = 22.sp, weight = FontWeight.SemiBold) }
+            } else {
+                MetroButton(stringResource(R.string.tg_l12_remove_n, picked.size), Modifier.weight(1f).testTag("tg:people:removepick"), ButtonRole.Danger, enabled = picked.isNotEmpty()) { st.dialog = PeopleDialog.Remove }
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:people:selectno")) { st.picked = null }
             }
-            if (picked == null) MetroButton(stringResource(R.string.tg_l12_options), Modifier.weight(1f).testTag("tg:people:options"), mark = Mark.Tasks) { st.dialog = PeopleDialog.Options }
         }
         if (st.full) PageNote(stringResource(R.string.tg_pe_fav_full), Modifier.testTag("tg:fav:full"))
         if (contacts != null && rows.isEmpty() && favorites.isEmpty()) PageNote(stringResource(R.string.tg_contacts_empty), Modifier.testTag("tg:contacts:empty"))
+        var jumping by remember { mutableStateOf(false) }
+        val jumpScope = rememberCoroutineScope()
+        if (jumping) DialogFrame({ jumping = false }) {
+            val initials = rows.map { it.name.trim().take(1).uppercase() }
+            initials.distinct().chunked(4).forEach { line ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    line.forEach { l ->
+                        Box(Modifier.weight(1f).height(72.dp).background(LocalAccent.current).metroPress(onClick = { jumping = false; jumpScope.launch { listState.scrollToItem(initials.indexOf(l) + if (favorites.isNotEmpty() && q.isEmpty()) 1 else 0) } }).testTag("tg:jumpletter"), contentAlignment = Alignment.BottomStart) {
+                            MetroText(l.lowercase(), Modifier.padding(start = 8.dp, bottom = 4.dp), size = 28.sp, weight = FontWeight.Light, color = com.metrowin.metrogram.ui.onAccent())
+                        }
+                    }
+                    repeat(4 - line.size) { Box(Modifier.weight(1f)) }
+                }
+            }
+        }
         val byName = remember(rows) { rows.zipWithNext().all { (a, b) -> a.name.compareTo(b.name, ignoreCase = true) <= 0 } }
         LazyColumn(Modifier.fillMaxSize().scrollIndicator(listState).testTag("tg:contacts"), state = listState) {
             if (favorites.isNotEmpty() && q.isEmpty()) item(key = "favorites") {
@@ -163,7 +175,7 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
                 val letter = c.name.trim().take(1).uppercase()
                 val before = rows.getOrNull(i - 1)?.name?.trim()?.take(1)?.uppercase()
                 // Only while the list runs by name (a letter for each would mean nothing in another order).
-                if (byName && letter != before) Box(Modifier.padding(top = 8.dp, bottom = 2.dp).size(44.dp).background(LocalAccent.current).testTag("tg:letter"), contentAlignment = Alignment.BottomStart) {
+                if (byName && letter != before) Box(Modifier.padding(top = 8.dp, bottom = 2.dp).size(44.dp).background(LocalAccent.current).metroPress(onClick = { jumping = true }).testTag("tg:letter"), contentAlignment = Alignment.BottomStart) {
                     MetroText(letter.lowercase(), Modifier.padding(start = 6.dp, bottom = 2.dp), size = 24.sp, weight = FontWeight.Light, color = com.metrowin.metrogram.ui.onAccent())
                 }
                 if (c.userId != 0L) Row(
@@ -230,6 +242,14 @@ internal fun PeopleDialogs(s: TgSession, st: PeopleState, onOpen: (Long) -> Unit
             LaunchedEffect(Unit) { joined = people.joinedNotices() }
             DialogFrame({ st.dialog = null }, title = stringResource(R.string.tg_l12_options)) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MetroButton(stringResource(R.string.tg_pe_qr), Modifier.fillMaxWidth().testTag("tg:people:qr"), mark = Mark.Box) { st.dialog = PeopleDialog.Qr }
+                    val invite = stringResource(R.string.tg_pe_invite_text)
+                    val shareFrom = androidx.compose.ui.platform.LocalContext.current
+                    MetroButton(stringResource(R.string.tg_pe_invite), Modifier.fillMaxWidth().testTag("tg:people:invite"), mark = Mark.Forward) {
+                        st.dialog = null
+                        scope.launch { shareText(shareFrom, TgPeople.inviteText(invite, people.profileLink())) }
+                    }
+                    MetroButton(stringResource(R.string.tg_l12_select), Modifier.fillMaxWidth().testTag("tg:people:select"), mark = Mark.BoxOn) { st.picked = emptySet(); st.dialog = null }
                     MetroButton(stringResource(when (st.sort) { TgPeopleSort.Chats -> R.string.tg_l12_sort_chats; TgPeopleSort.Name -> R.string.tg_l12_sort_name; TgPeopleSort.Seen -> R.string.tg_l12_sort_seen }), Modifier.fillMaxWidth().testTag("tg:people:sort")) {
                         st.sort = TgPeopleSort.entries[(st.sort.ordinal + 1) % TgPeopleSort.entries.size]
                     }

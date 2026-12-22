@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.core.graphics.drawable.toDrawable
 import android.app.ActivityManager
 import android.graphics.Bitmap
@@ -55,7 +56,12 @@ abstract class MetroActivity : ComponentActivity() {
                     @Suppress("DEPRECATION")
                     setTaskDescription(ActivityManager.TaskDescription(title.toString(), null as Bitmap?, accent.toArgb() or 0xFF000000.toInt()))
                 }
-                CompositionLocalProvider(LocalAppTitle provides title.toString()) { Content() }
+                CompositionLocalProvider(LocalAppTitle provides title.toString()) {
+                    Box {
+                        Content()
+                        MetroToast.Host()
+                    }
+                }
             }
         }
     }

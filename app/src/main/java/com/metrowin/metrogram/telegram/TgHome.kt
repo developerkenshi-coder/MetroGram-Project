@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.MetroType
 import com.metrowin.metrogram.ui.Danger
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.animation.fadeOut
@@ -14,7 +15,6 @@ import androidx.compose.ui.semantics.heading
 import com.metrowin.metrogram.ui.clockText
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import android.widget.Toast
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -500,7 +500,7 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
                 archiveMenu = false
                 revealed = false
                 store.local.setArchiveHidden(!local.archiveHidden)
-                if (!local.archiveHidden) Toast.makeText(context, R.string.tg_archive_hidden_note, Toast.LENGTH_LONG).show()
+                if (!local.archiveHidden) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_archive_hidden_note)
             }
             MetroButton(stringResource(R.string.tg_archive_read), Modifier.fillMaxWidth().testTag("tg:archive:read")) { archiveMenu = false; store.markArchiveRead() }
         }
@@ -670,21 +670,19 @@ private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -
             return@Column
         }
         PageNote(state.name?.let { stringResource(R.string.tg_ready_as, it) } ?: stringResource(R.string.tg_ready_plain), Modifier.testTag("tg:ready"))
-        MetroButton(stringResource(R.string.tg_pf_open), Modifier.fillMaxWidth().testTag("tg:profile"), mark = Mark.Person, onClick = onProfile)
-        MetroButton(stringResource(R.string.tg_bd_open), Modifier.fillMaxWidth().testTag("tg:birthdays"), mark = Mark.Calendar, onClick = onBirthdays)
+        SettingRow(Mark.Person, stringResource(R.string.tg_pf_open), stringResource(R.string.tg_sub_profile), "tg:profile", onProfile)
+        SettingRow(Mark.Calendar, stringResource(R.string.tg_bd_open), stringResource(R.string.tg_sub_birthdays), "tg:birthdays", onBirthdays)
         AccountsSection()
-        LookSettings()
-        MetroButton(stringResource(R.string.tg_l7_title), Modifier.fillMaxWidth().testTag("tg:look"), mark = Mark.Photo, onClick = onLook)
+        SettingRow(Mark.Photo, stringResource(R.string.tg_l7_title), stringResource(R.string.tg_sub_look), "tg:look", onLook)
         // Ghost mode here, on the front page of the settings: it used to be inside the page of safety.
         Switch(stringResource(R.string.tg_f1_ghost), TgSafe.ghost, "tg:ghost") { TgSafe.chooseGhost(context, it) }
-        PageNote(stringResource(R.string.tg_f1_ghost_note))
-        MediaSettings()
-        MetroButton(stringResource(R.string.tg_o_organize_title), Modifier.fillMaxWidth().testTag("tg:organize"), mark = Mark.Tasks, onClick = onOrganize)
-        MetroButton(stringResource(R.string.tg_m_title), Modifier.fillMaxWidth().testTag("tg:mediahub"), mark = Mark.File, onClick = onMedia)
-        MetroButton(stringResource(R.string.tg_r_title), Modifier.fillMaxWidth().testTag("tg:richhub"), mark = Mark.Text, onClick = onRich)
-        MetroButton(stringResource(R.string.tg_n_title), Modifier.fillMaxWidth().testTag("tg:notify"), mark = Mark.Speaker, onClick = onNotify)
-        MetroButton(stringResource(R.string.tg_l10_title), Modifier.fillMaxWidth().testTag("tg:tools"), mark = Mark.Flip, onClick = onTools)
-        MetroButton(stringResource(R.string.tg_sec_open), Modifier.fillMaxWidth().testTag("tg:security"), mark = Mark.Lock, onClick = onSecurity)
+        FoldNote(stringResource(R.string.tg_f1_ghost_note))
+        SettingRow(Mark.Tasks, stringResource(R.string.tg_o_organize_title), stringResource(R.string.tg_sub_organize), "tg:organize", onOrganize)
+        SettingRow(Mark.File, stringResource(R.string.tg_m_title), stringResource(R.string.tg_sub_mediahub), "tg:mediahub", onMedia)
+        SettingRow(Mark.Text, stringResource(R.string.tg_r_title), stringResource(R.string.tg_sub_richhub), "tg:richhub", onRich)
+        SettingRow(Mark.Speaker, stringResource(R.string.tg_n_title), stringResource(R.string.tg_sub_notify), "tg:notify", onNotify)
+        SettingRow(Mark.Flip, stringResource(R.string.tg_l10_title), stringResource(R.string.tg_sub_tools), "tg:tools", onTools)
+        SettingRow(Mark.Lock, stringResource(R.string.tg_sec_open), stringResource(R.string.tg_sub_security), "tg:security", onSecurity)
         MetroButton(stringResource(R.string.tg_logout), Modifier.fillMaxWidth().testTag("tg:exit"), ButtonRole.Danger, mark = Mark.Close, onClick = onExit)
         PageNote(stringResource(R.string.tg_api_note), Modifier.padding(top = 8.dp).testTag("tg:unofficial"))
     }
@@ -707,7 +705,7 @@ private fun ThemePreview(mode: Int, accent: androidx.compose.ui.graphics.Color) 
 }
 
 @Composable
-private fun LookSettings() {
+internal fun LookSettings() {
     val context = LocalContext.current
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
@@ -767,7 +765,7 @@ private fun NightHours() {
 
 /** What may come down without a tap: nothing (the default: the tiny preview is in the message, the file comes at a touch), on Wi-Fi only, or always. Only what is not too big (see [autoLimit]); video and music too. */
 @Composable
-private fun MediaSettings() {
+internal fun MediaSettings() {
     val context = LocalContext.current
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
@@ -783,5 +781,27 @@ private fun MediaSettings() {
             ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
         }
     }
-    PageNote(stringResource(R.string.tg_auto_note))
+    FoldNote(stringResource(R.string.tg_auto_note))
+}
+
+/** One entry of the settings, as on Windows Phone: its sign, its name large and under it what is inside. */
+@Composable
+private fun SettingRow(mark: Mark, title: String, under: String, tag: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().metroPress(onClick = onClick).padding(vertical = 6.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+        MarkIcon(mark, 28.dp, Modifier.padding(end = 16.dp), LocalAccent.current)
+        Column(Modifier.weight(1f)) {
+            MetroText(title, size = 24.sp, weight = FontWeight.Light, maxLines = 2)
+            MetroText(under, size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 2)
+        }
+    }
+}
+
+/** A long explanation shows its first lines and "more". */
+@Composable
+internal fun FoldNote(text: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().metroPress(onClick = { open = !open })) {
+        MetroText(text, size = MetroType.Note, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, lineHeight = 19.sp, maxLines = if (open) Int.MAX_VALUE else 2)
+        if (!open) MetroText(stringResource(R.string.tg_more), size = 13.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+    }
 }

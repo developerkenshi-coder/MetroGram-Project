@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.scrollIndicator
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -133,7 +134,8 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
                 }
             }
             if (adding) {
-                LazyColumn(Modifier.weight(1f).padding(horizontal = 24.dp).testTag("tg:add:list")) {
+                val list_list = androidx.compose.foundation.lazy.rememberLazyListState()
+                LazyColumn(Modifier.weight(1f).padding(horizontal = 24.dp).scrollIndicator(list_list).testTag("tg:add:list"), state = list_list) {
                     items(contacts.orEmpty().filter { c -> members.none { it.userId == c.id } }, key = { it.id }) { c ->
                         PersonRow(c.name, c.face, null, Modifier.metroPress(onClick = { picked = if (c.id in picked) picked - c.id else picked + c.id }).testTag("tg:add:contact"), mark = c.id in picked)
                     }
@@ -143,7 +145,8 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
                 }
             } else {
                 if (loaded && members.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:members:empty"))
-                LazyColumn(Modifier.weight(1f).padding(horizontal = 24.dp).testTag("tg:members")) {
+                val list_members = androidx.compose.foundation.lazy.rememberLazyListState()
+                LazyColumn(Modifier.weight(1f).padding(horizontal = 24.dp).scrollIndicator(list_members).testTag("tg:members"), state = list_members) {
                     items(members, key = { it.userId }) { m ->
                         val note = roleText(m.role) ?: m.tag.takeIf { it.isNotBlank() }
                         val canAct = (rights.canRestrict || rights.canPromote) && m.role != TgRole.Owner
@@ -260,7 +263,8 @@ internal fun TgCreatePage(s: TgSession, onDone: (Long) -> Unit, onMine: () -> Un
     var working by remember { mutableStateOf(false) }
     val contacts by s.store.contacts.collectAsState()
     LaunchedEffect(Unit) { s.store.loadContacts() }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).testTag("tg:create")) {
+    val list_create = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).scrollIndicator(list_create).testTag("tg:create"), state = list_create) {
         item {
             Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 MetroText(stringResource(R.string.tg_g_new_title).lowercase(), size = 36.sp, modifier = Modifier.testTag("tg:create:title"))
@@ -428,7 +432,8 @@ internal fun TgTopicsPage(chatId: Long, s: TgSession, onPick: (Long) -> Unit, on
         NoticeLine(s.store, Modifier.padding(horizontal = 24.dp))
         val list = topics
         if (list != null && list.isEmpty()) PageNote(stringResource(R.string.tg_g_nothing), Modifier.padding(horizontal = 24.dp).testTag("tg:topics:empty"))
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 24.dp).testTag("tg:topics")) {
+        val list_topics = androidx.compose.foundation.lazy.rememberLazyListState()
+        LazyColumn(Modifier.weight(1f).padding(horizontal = 24.dp).scrollIndicator(list_topics).testTag("tg:topics"), state = list_topics) {
             items(list.orEmpty(), key = { it.id }) { t ->
                 Row(Modifier.fillMaxWidth().metroPress(onClick = { onPick(t.id.toLong()) }, onLongClick = { menu = t }).padding(vertical = 8.dp).testTag("tg:topic"), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

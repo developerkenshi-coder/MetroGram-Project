@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.text.format.DateUtils
-import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -91,7 +90,7 @@ internal fun ReactorsDialog(chatId: Long, b: TgBubble, s: TgSession, canReport: 
                         val who = r.sender
                         val mine = (who as? org.drinkless.tdlib.TdApi.MessageSenderUser)?.userId == me
                         if (canReport && who != null && !mine) MetroText(
-                            stringResource(R.string.tg_l11_report_reaction), Modifier.metroPress(onClick = { scope.launch { if (s.conv.reportReaction(chatId, b.id, who)) { Toast.makeText(context, R.string.tg_l11_reported, Toast.LENGTH_SHORT).show(); tick++ } } }).padding(6.dp).testTag("tg:rx:report"),
+                            stringResource(R.string.tg_l11_report_reaction), Modifier.metroPress(onClick = { scope.launch { if (s.conv.reportReaction(chatId, b.id, who)) { com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_l11_reported); tick++ } } }).padding(6.dp).testTag("tg:rx:report"),
                             size = 13.sp, weight = FontWeight.SemiBold, color = LocalAccent.current,
                         )
                     }
@@ -139,7 +138,7 @@ internal fun PhoneDialog(number: String, s: TgSession, onOpenChat: (Long) -> Uni
             MetroButton(stringResource(R.string.tg_l11_phone_tg), Modifier.fillMaxWidth().testTag("tg:phone:tg")) {
                 scope.launch {
                     val chat = s.conv.chatOfPhone(number)
-                    if (chat != null) { onClose(); onOpenChat(chat) } else Toast.makeText(context, R.string.tg_l11_phone_none, Toast.LENGTH_SHORT).show()
+                    if (chat != null) { onClose(); onOpenChat(chat) } else com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_l11_phone_none)
                 }
             }
         }
@@ -223,7 +222,7 @@ internal fun LinkAtDialog(chatId: Long, messageId: Long, inThread: Boolean, s: T
             MetroButton(stringResource(R.string.tg_o_link_copy), Modifier.fillMaxWidth().testTag("tg:linkat:go"), ButtonRole.Primary) {
                 val at = parseClock(time)
                 if (at == null) bad = true else scope.launch {
-                    s.conv.linkAt(chatId, messageId, at, inThread)?.let { copy(context, it); Toast.makeText(context, R.string.tg_o_link_done, Toast.LENGTH_SHORT).show(); onClose() }
+                    s.conv.linkAt(chatId, messageId, at, inThread)?.let { copy(context, it); com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_o_link_done); onClose() }
                 }
             }
         }

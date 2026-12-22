@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.semantics.heading
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -87,7 +86,7 @@ internal fun BackgroundChooser(current: TgBg?, tag: String, general: Boolean, on
     val context = LocalContext.current
     val resources = LocalResources.current
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) { if (TgLook.savePicture(context, uri)) onPick(TgBg(TgBgKind.Picture)) else Toast.makeText(context, R.string.tg_l7_bg_bad, Toast.LENGTH_SHORT).show() }
+        if (uri != null) { if (TgLook.savePicture(context, uri)) onPick(TgBg(TgBgKind.Picture)) else com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_l7_bg_bad) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -198,6 +197,7 @@ internal fun TgLookPage() {
     var disguise by remember { mutableStateOf(TgDisguises.current(TgDisguises.states(context))) }
     var asking by remember { mutableStateOf<TgDisguise?>(null) }
     AccountPage(R.string.tg_l7_title, "tg:look") {
+        LookSettings()
         Heading(stringResource(R.string.tg_l7_bg))
         BackgroundChooser(TgLook.background, "tg:look:bg", general = false) { bg -> TgLook.chooseBackground(context, bg ?: TgBg()) }
         PageNote(stringResource(R.string.tg_l7_bg_note))

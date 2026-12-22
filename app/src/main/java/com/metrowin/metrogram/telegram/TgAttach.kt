@@ -13,7 +13,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.location.Location
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -104,7 +103,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
     var place by remember { mutableStateOf<Location?>(null) }
     var contacts by remember { mutableStateOf(false) }
     var shot by remember { mutableStateOf<File?>(null) }
-    LaunchedEffect(note) { note?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show(); note = null } }
+    LaunchedEffect(note) { note?.let { com.metrowin.metrogram.ui.MetroToast.show(context, it); note = null } }
 
     val fetchPlace = { TgOut.place(context) { loc -> if (loc == null) note = R.string.tg_loc_none else place = loc } }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
@@ -363,7 +362,7 @@ private fun pluralText(n: Int): String = if (n == 1) stringResource(R.string.tg_
 internal fun MicButton(recorder: VoiceRecorder, onVoice: (TgVoice) -> Unit, onRecording: (Boolean, Boolean) -> Unit, modifier: Modifier = Modifier, onLocked: () -> Unit = {}) {
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (!granted) Toast.makeText(context, R.string.tg_mic_denied, Toast.LENGTH_LONG).show()
+        if (!granted) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_mic_denied)
     }
     val accent = LocalAccent.current
     val label = stringResource(R.string.tg_att_voice)
@@ -377,7 +376,7 @@ internal fun MicButton(recorder: VoiceRecorder, onVoice: (TgVoice) -> Unit, onRe
                     return@awaitEachGesture
                 }
                 if (!recorder.start()) {
-                    Toast.makeText(context, R.string.tg_mic_failed, Toast.LENGTH_LONG).show()
+                    com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_mic_failed)
                     waitForUpOrCancellation()
                     return@awaitEachGesture
                 }

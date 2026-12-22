@@ -3,7 +3,6 @@ package com.metrowin.metrogram.telegram
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.border
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -98,7 +97,7 @@ internal fun TgViewer(items: List<TgBubble>, startId: Long, store: TgStore, onFo
         val src = toSave?.let(::pathOf)
         if (uri != null && src != null) scope.launch {
             val ok = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openOutputStream(uri)?.use { o -> File(src).inputStream().use { it.copyTo(o) } } != null }.getOrDefault(false) }
-            Toast.makeText(context, if (ok) R.string.tg_saved else R.string.tg_save_failed, Toast.LENGTH_SHORT).show()
+            com.metrowin.metrogram.ui.MetroToast.show(context, if (ok) R.string.tg_saved else R.string.tg_save_failed)
         }
     }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = (1f - closing / 600f).coerceIn(0.3f, 1f))).testTag("tg:viewer")) {
@@ -132,7 +131,7 @@ internal fun TgViewer(items: List<TgBubble>, startId: Long, store: TgStore, onFo
                         val mime = if (current.media is TgMedia.Clip) "video/mp4" else "image/jpeg"
                         if (Build.VERSION.SDK_INT >= 29) scope.launch {
                             val ok = withContext(Dispatchers.IO) { TgOut.saveToGallery(context, File(whole), nameOf(current), mime) }
-                            Toast.makeText(context, if (ok) R.string.tg_saved else R.string.tg_save_failed, Toast.LENGTH_SHORT).show()
+                            com.metrowin.metrogram.ui.MetroToast.show(context, if (ok) R.string.tg_saved else R.string.tg_save_failed)
                         } else { toSave = current; picker.launch(nameOf(current)) }
                     }
                     if (!blocked && !noForward) MetroButton(stringResource(R.string.tg_forward), Modifier.weight(1f).testTag("tg:viewer:forward")) { onForward(current) }
