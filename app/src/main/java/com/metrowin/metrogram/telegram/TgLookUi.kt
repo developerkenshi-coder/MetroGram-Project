@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.semantics.heading
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -159,13 +162,29 @@ internal fun ChatBackgroundDialog(d: OrgDialog.Background, local: TgLocal, onClo
     }
 }
 
-/** A line with a name and an On / Off pair, for a choice that is a yes or a no. */
+/** A line with a name and the switch of Windows Phone, for a choice that is a yes or a no: the left half turns it off, the right half on. */
 @Composable
 internal fun Switch(label: String, on: Boolean, tag: String, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    val colors = LocalMetroColors.current
+    val accent = LocalAccent.current
+    val at by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, label = "switch")
+    val yes = stringResource(R.string.tg_l7_on)
+    val no = stringResource(R.string.tg_l7_off)
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         MetroText(label, Modifier.weight(1f), size = 16.sp, weight = FontWeight.Normal)
-        Toggle(stringResource(R.string.tg_l7_on), on, "$tag:on", Modifier.widthIn(min = 64.dp)) { onChange(true) }
-        Toggle(stringResource(R.string.tg_l7_off), !on, "$tag:off", Modifier.widthIn(min = 64.dp)) { onChange(false) }
+        MetroText(if (on) yes else no, size = 14.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 1)
+        Box(Modifier.width(72.dp).height(48.dp)) {
+            androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                val h = 24.dp.toPx(); val top = (size.height - h) / 2; val stroke = 2.dp.toPx(); val gap = 3.dp.toPx(); val knob = 12.dp.toPx()
+                drawRect(colors.foreground, androidx.compose.ui.geometry.Offset(stroke / 2, top), androidx.compose.ui.geometry.Size(size.width - stroke, h), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                if (at > 0f) drawRect(accent, androidx.compose.ui.geometry.Offset(gap, top + gap), androidx.compose.ui.geometry.Size((size.width - 2 * gap) * at, h - 2 * gap))
+                drawRect(colors.foreground, androidx.compose.ui.geometry.Offset(at * (size.width - knob), top - stroke), androidx.compose.ui.geometry.Size(knob, h + 2 * stroke))
+            }
+            Row(Modifier.matchParentSize()) {
+                Box(Modifier.weight(1f).fillMaxHeight().metroPress(onClick = { onChange(false) }).semantics { contentDescription = "$label, $no"; selected = !on }.testTag("$tag:off"))
+                Box(Modifier.weight(1f).fillMaxHeight().metroPress(onClick = { onChange(true) }).semantics { contentDescription = "$label, $yes"; selected = on }.testTag("$tag:on"))
+            }
+        }
     }
 }
 
@@ -193,6 +212,13 @@ internal fun TgLookPage() {
                 Toggle(stringResource(label), TgLook.corners == c, "tg:look:corners:${c.name}", Modifier.weight(1f)) { TgLook.chooseCorners(context, c) }
             }
         }
+        Heading(stringResource(R.string.tg_l7_avatar))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(50 to R.string.tg_l7_corner_round, 20 to R.string.tg_l7_corner_soft, 0 to R.string.tg_l7_corner_square).forEach { (percent, label) ->
+                Toggle(stringResource(label), TgLook.avatar == percent, "tg:look:avatar:$percent", Modifier.weight(1f)) { TgLook.chooseAvatar(context, percent) }
+            }
+        }
+        Switch(stringResource(R.string.tg_l7_compact), TgLook.compact, "tg:look:compact") { TgLook.chooseCompact(context, it) }
         Switch(stringResource(R.string.tg_l7_emoji), TgLook.bigEmoji, "tg:look:emoji") { TgLook.chooseBigEmoji(context, it) }
         PageNote(stringResource(R.string.tg_l7_emoji_note))
         Sample(Modifier.testTag("tg:look:sample"))

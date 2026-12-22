@@ -1,5 +1,13 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.ui.semantics.heading
 import com.metrowin.metrogram.ui.clockText
 import androidx.compose.ui.text.input.ImeAction
@@ -451,16 +459,16 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
                 SavedRow(savedRow, Modifier.metroPress(onClick = { scope.launch { store.saved()?.let(onOpen) } }).testTag("tg:saved"))
             }
             if (plain && q.isEmpty() && local.later.isNotEmpty()) item(key = "later") {
-                CountRow(stringResource(R.string.tg_o_later), local.later.size, Modifier.metroPress(onClick = onLater).testTag("tg:laterrow"))
+                CountRow(stringResource(R.string.tg_o_later), local.later.size, Modifier.metroPress(onClick = onLater).testTag("tg:laterrow"), Mark.Clock)
             }
             if (plain && q.isEmpty() && drafts.isNotEmpty()) item(key = "drafts") {
-                CountRow(stringResource(R.string.tg_c_drafts), drafts.size, Modifier.metroPress(onClick = onDrafts).testTag("tg:draftsrow"))
+                CountRow(stringResource(R.string.tg_c_drafts), drafts.size, Modifier.metroPress(onClick = onDrafts).testTag("tg:draftsrow"), Mark.Text)
             }
             if (plain && q.isEmpty() && outbox.isNotEmpty()) item(key = "outbox") {
-                CountRow(stringResource(R.string.tg_c_outbox), outbox.size, Modifier.metroPress(onClick = onOutbox).testTag("tg:outboxrow"))
+                CountRow(stringResource(R.string.tg_c_outbox), outbox.size, Modifier.metroPress(onClick = onOutbox).testTag("tg:outboxrow"), Mark.Send)
             }
             if (plain && boxed.isNotEmpty()) item(key = "requests") {
-                CountRow(stringResource(R.string.tg_l8_req_h), boxed.size, Modifier.metroPress(onClick = onRequests).testTag("tg:reqrow"))
+                CountRow(stringResource(R.string.tg_l8_req_h), boxed.size, Modifier.metroPress(onClick = onRequests).testTag("tg:reqrow"), Mark.Person)
             }
             if (plain && q.isEmpty() && showArchive) item(key = "archive") {
                 ArchiveRow(archive.sumOf { it.unread }, archive.size, Modifier.testTag("tg:archive").metroPress(onClick = { inArchive = true }, onLongClick = { archiveMenu = true }))
@@ -469,7 +477,7 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
                 val row = shown[i]
                 ChatRow(
                     row, local.chatLabels[row.id].orEmpty().mapNotNull { id -> local.labels.firstOrNull { it.id == id } },
-                    Modifier.swipeRow(local.swipeLeft != TgSwipe.None, local.swipeRight != TgSwipe.None, { swipe(local.swipeLeft, row) }, { swipe(local.swipeRight, row) })
+                    Modifier.animateItem().swipeRow(local.swipeLeft != TgSwipe.None, local.swipeRight != TgSwipe.None, { swipe(local.swipeLeft, row) }, { swipe(local.swipeRight, row) })
                         .featherRow(i).metroPress(onClick = { if (q.isNotEmpty()) scope.launch { s.lists.remember(row.id) }; onOpen(row.id) }, onLongClick = { onAct(row, inArchive) }).testTag("tg:chat"),
                 )
             }
@@ -499,6 +507,7 @@ internal fun listSp(base: Int) = (base * TgLook.textScale / 100f).sp
 @Composable
 private fun SavedRow(row: TgChatRow?, modifier: Modifier) {
     Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Tile(Mark.Bookmark)
         Column(Modifier.weight(1f)) {
             MetroText(stringResource(R.string.tg_c_saved), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
             MetroText(row?.let { lineOf(it.preview.kind, it.preview.text) } ?: stringResource(R.string.tg_c_saved_note), size = listSp(16), weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
@@ -508,8 +517,9 @@ private fun SavedRow(row: TgChatRow?, modifier: Modifier) {
 
 /** A line of the list that stands for a list of its own (the drafts, the outbox), with how many it holds. */
 @Composable
-private fun CountRow(title: String, count: Int, modifier: Modifier) {
+private fun CountRow(title: String, count: Int, modifier: Modifier, mark: Mark) {
     Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Tile(mark)
         MetroText(title, Modifier.weight(1f), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
         Badge(count)
     }
@@ -518,6 +528,7 @@ private fun CountRow(title: String, count: Int, modifier: Modifier) {
 @Composable
 private fun ArchiveRow(unread: Int, count: Int, modifier: Modifier) {
     Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Tile(Mark.Archive)
         Column(Modifier.weight(1f)) {
             MetroText(stringResource(R.string.tg_archive), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
             MetroText(pluralStringResource(R.plurals.tg_archive_count, count, count), size = listSp(16), weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
@@ -526,11 +537,20 @@ private fun ArchiveRow(unread: Int, count: Int, modifier: Modifier) {
     }
 }
 
+/** A small square of the accent with a sign, in front of a line of the list that is not a chat. */
+@Composable
+private fun Tile(mark: Mark) {
+    Box(Modifier.padding(end = 10.dp).size(56.dp).background(LocalAccent.current), contentAlignment = Alignment.Center) { MarkIcon(mark, 26.dp, color = onAccent()) }
+}
+
 @Composable
 internal fun Badge(n: Int) {
     val spoken = pluralStringResource(R.plurals.tg_a11y_unread, n, n)
     Box(Modifier.clearAndSetSemantics { contentDescription = spoken }.heightIn(min = 26.dp).widthIn(min = 26.dp).clip(CircleShape).background(LocalAccent.current).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
-        MetroText(if (n > 999) "999+" else n.toString(), size = listSp(15), weight = FontWeight.SemiBold, color = onAccent(), maxLines = 1)
+        val still = LocalReduceMotion.current
+        AnimatedContent(n, transitionSpec = { if (still) EnterTransition.None togetherWith ExitTransition.None else slideInVertically { it } + fadeIn() togetherWith slideOutVertically { -it } + fadeOut() }, label = "badge") { shownCount ->
+            MetroText(if (shownCount > 999) "999+" else shownCount.toString(), size = listSp(15), weight = FontWeight.SemiBold, color = onAccent(), maxLines = 1)
+        }
     }
 }
 
@@ -559,8 +579,8 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
     // With big text the date at the side would leave no room for the name: it goes on a line of its own.
     val big = LocalDensity.current.fontScale >= 1.3f
     val date: @Composable () -> Unit = { if (row.date > 0) MetroText(whenText(row.date * 1000L), size = listSp(14), weight = FontWeight.Normal, color = colors.subtle, maxLines = 1) }
-    Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        TgAvatar(row.title, 56.dp, face = row.face)
+    Row(modifier.fillMaxWidth().padding(vertical = if (TgLook.compact) 3.dp else 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        TgAvatar(row.title, if (TgLook.compact) 44.dp else 56.dp, face = row.face)
         Box(Modifier.size(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -572,7 +592,7 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
             }
             if (big) date()
             // The privacy screen blurs the last words of a chat in the list (what is typed now, or being written, is not a message).
-            MetroText(line.first, Modifier.covered(TgSafe.privacy && !line.second, stringResource(R.string.tg_l8_priv_line)), size = listSp(17), weight = FontWeight.Normal, color = if (line.second) accent else colors.subtle, maxLines = 2)
+            MetroText(line.first, Modifier.covered(TgSafe.privacy && !line.second, stringResource(R.string.tg_l8_priv_line)), size = listSp(17), weight = FontWeight.Normal, color = if (line.second) accent else colors.subtle, maxLines = if (TgLook.compact) 1 else 2)
         }
         Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
             if (!big) date()
@@ -611,22 +631,22 @@ private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -
             return@Column
         }
         PageNote(state.name?.let { stringResource(R.string.tg_ready_as, it) } ?: stringResource(R.string.tg_ready_plain), Modifier.testTag("tg:ready"))
-        MetroButton(stringResource(R.string.tg_pf_open), Modifier.fillMaxWidth().testTag("tg:profile"), onClick = onProfile)
-        MetroButton(stringResource(R.string.tg_bd_open), Modifier.fillMaxWidth().testTag("tg:birthdays"), onClick = onBirthdays)
+        MetroButton(stringResource(R.string.tg_pf_open), Modifier.fillMaxWidth().testTag("tg:profile"), mark = Mark.Person, onClick = onProfile)
+        MetroButton(stringResource(R.string.tg_bd_open), Modifier.fillMaxWidth().testTag("tg:birthdays"), mark = Mark.Calendar, onClick = onBirthdays)
         AccountsSection()
         LookSettings()
-        MetroButton(stringResource(R.string.tg_l7_title), Modifier.fillMaxWidth().testTag("tg:look"), onClick = onLook)
+        MetroButton(stringResource(R.string.tg_l7_title), Modifier.fillMaxWidth().testTag("tg:look"), mark = Mark.Photo, onClick = onLook)
         // Ghost mode here, on the front page of the settings: it used to be inside the page of safety.
         Switch(stringResource(R.string.tg_f1_ghost), TgSafe.ghost, "tg:ghost") { TgSafe.chooseGhost(context, it) }
         PageNote(stringResource(R.string.tg_f1_ghost_note))
         MediaSettings()
-        MetroButton(stringResource(R.string.tg_o_organize_title), Modifier.fillMaxWidth().testTag("tg:organize"), onClick = onOrganize)
-        MetroButton(stringResource(R.string.tg_m_title), Modifier.fillMaxWidth().testTag("tg:mediahub"), onClick = onMedia)
-        MetroButton(stringResource(R.string.tg_r_title), Modifier.fillMaxWidth().testTag("tg:richhub"), onClick = onRich)
-        MetroButton(stringResource(R.string.tg_n_title), Modifier.fillMaxWidth().testTag("tg:notify"), onClick = onNotify)
-        MetroButton(stringResource(R.string.tg_l10_title), Modifier.fillMaxWidth().testTag("tg:tools"), onClick = onTools)
-        MetroButton(stringResource(R.string.tg_sec_open), Modifier.fillMaxWidth().testTag("tg:security"), onClick = onSecurity)
-        MetroButton(stringResource(R.string.tg_logout), Modifier.fillMaxWidth().testTag("tg:exit"), ButtonRole.Danger, onClick = onExit)
+        MetroButton(stringResource(R.string.tg_o_organize_title), Modifier.fillMaxWidth().testTag("tg:organize"), mark = Mark.Tasks, onClick = onOrganize)
+        MetroButton(stringResource(R.string.tg_m_title), Modifier.fillMaxWidth().testTag("tg:mediahub"), mark = Mark.File, onClick = onMedia)
+        MetroButton(stringResource(R.string.tg_r_title), Modifier.fillMaxWidth().testTag("tg:richhub"), mark = Mark.Text, onClick = onRich)
+        MetroButton(stringResource(R.string.tg_n_title), Modifier.fillMaxWidth().testTag("tg:notify"), mark = Mark.Speaker, onClick = onNotify)
+        MetroButton(stringResource(R.string.tg_l10_title), Modifier.fillMaxWidth().testTag("tg:tools"), mark = Mark.Flip, onClick = onTools)
+        MetroButton(stringResource(R.string.tg_sec_open), Modifier.fillMaxWidth().testTag("tg:security"), mark = Mark.Lock, onClick = onSecurity)
+        MetroButton(stringResource(R.string.tg_logout), Modifier.fillMaxWidth().testTag("tg:exit"), ButtonRole.Danger, mark = Mark.Close, onClick = onExit)
         PageNote(stringResource(R.string.tg_api_note), Modifier.padding(top = 8.dp).testTag("tg:unofficial"))
     }
 }

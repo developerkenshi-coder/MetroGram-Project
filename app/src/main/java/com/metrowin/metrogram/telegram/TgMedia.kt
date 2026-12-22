@@ -40,7 +40,7 @@ sealed interface TgMedia {
     class Clip(val kind: ClipKind, val file: TgFile, val thumb: TgPic?, override val mini: ByteArray?, val duration: Int, val w: Int, val h: Int, val name: String, val streams: Boolean = false) : TgMedia
     /** [listened] is false for a voice message of someone else that was not played yet. */
     /** [words] is what Telegram heard in the voice message (the part so far while [pending]); [failed] when it could not. */
-    class Voice(val file: TgFile, val duration: Int, val listened: Boolean = true, val words: String = "", val pending: Boolean = false, val failed: Boolean = false) : TgMedia
+    class Voice(val file: TgFile, val duration: Int, val listened: Boolean = true, val words: String = "", val pending: Boolean = false, val failed: Boolean = false, /** The loudness of the recording, five bits a sample, as Telegram sends it. */ val wave: ByteArray? = null) : TgMedia
     class Audio(val file: TgFile, val duration: Int, val title: String, val performer: String, val name: String) : TgMedia
     class Doc(val file: TgFile, val name: String, val mime: String, val thumb: TgPic?, override val mini: ByteArray?) : TgMedia
     class Sticker(val file: TgFile, val thumb: TgPic?, val emoji: String, val animated: Boolean, val w: Int, val h: Int, /** A TGS sticker (Lottie, compressed): the one kind of moving sticker this app plays. */ val tgs: Boolean = false) : TgMedia
@@ -78,7 +78,7 @@ fun mediaOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgMedia? = w
     is TdApi.MessageVideo -> c.video?.let { v -> f(v.video)?.let { TgMedia.Clip(ClipKind.Video, it, pic(v.thumbnail, f), v.minithumbnail?.data, v.duration, v.width, v.height, v.fileName.orEmpty(), v.supportsStreaming) } }
     is TdApi.MessageAnimation -> c.animation?.let { a -> f(a.animation)?.let { TgMedia.Clip(ClipKind.Animation, it, pic(a.thumbnail, f), a.minithumbnail?.data, a.duration, a.width, a.height, a.fileName.orEmpty()) } }
     is TdApi.MessageVideoNote -> c.videoNote?.let { v -> f(v.video)?.let { TgMedia.Clip(ClipKind.Round, it, pic(v.thumbnail, f), v.minithumbnail?.data, v.duration, v.length, v.length, "") } }
-    is TdApi.MessageVoiceNote -> c.voiceNote?.let { v -> f(v.voice)?.let { TgMedia.Voice(it, v.duration, c.isListened, speechWords(v.speechRecognitionResult), v.speechRecognitionResult is TdApi.SpeechRecognitionResultPending, v.speechRecognitionResult is TdApi.SpeechRecognitionResultError) } }
+    is TdApi.MessageVoiceNote -> c.voiceNote?.let { v -> f(v.voice)?.let { TgMedia.Voice(it, v.duration, c.isListened, speechWords(v.speechRecognitionResult), v.speechRecognitionResult is TdApi.SpeechRecognitionResultPending, v.speechRecognitionResult is TdApi.SpeechRecognitionResultError, v.waveform) } }
     is TdApi.MessageAudio -> c.audio?.let { a -> f(a.audio)?.let { TgMedia.Audio(it, a.duration, a.title.orEmpty(), a.performer.orEmpty(), a.fileName.orEmpty()) } }
     is TdApi.MessageDocument -> c.document?.let { d -> f(d.document)?.let { TgMedia.Doc(it, d.fileName.orEmpty(), d.mimeType.orEmpty(), pic(d.thumbnail, f), d.minithumbnail?.data) } }
     is TdApi.MessageSticker -> c.sticker?.let { s ->
@@ -224,4 +224,16 @@ fun groupAlbums(bubbles: List<TgBubble>): List<TgBubble> {
         i = j
     }
     return out
+}
+
+/** [bars] heights from 0 to 1 out of a waveform of Telegram (samples of 5 bits, packed with no gaps): the loudest sample of each stretch. */
+internal fun waveBars(wave: ByteArray?, bars: Int): List<Float> {
+    val samples = (wave?.size ?: 0) * 8 / 5
+    if (samples == 0) return emptyList()
+    fun sample(i: Int): Int {
+        val bit = i * 5
+        val two = (wave!![bit / 8].toInt() and 0xff) or (if (bit / 8 + 1 < wave.size) (wave[bit / 8 + 1].toInt() and 0xff) shl 8 else 0)
+        return (two shr (bit % 8)) and 31
+    }
+    return List(bars) { n -> (n * samples / bars until maxOf((n + 1) * samples / bars, n * samples / bars + 1)).maxOf { sample(it.coerceAtMost(samples - 1)) } / 31f }
 }

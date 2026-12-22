@@ -167,7 +167,7 @@ private fun Page(title: Int, offline: Boolean, content: @Composable ColumnScope.
 
 @Composable
 internal fun ErrorText(text: String, tag: String = "tg:error", modifier: Modifier = Modifier) {
-    MetroText(text, size = MetroType.Note, weight = FontWeight.Normal, color = Danger, modifier = modifier.testTag(tag))
+    MetroText(text, size = MetroType.Note, weight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White, modifier = modifier.background(Danger).padding(horizontal = 10.dp, vertical = 6.dp).testTag(tag))
 }
 
 @Composable

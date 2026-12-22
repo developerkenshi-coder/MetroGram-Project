@@ -71,4 +71,6 @@
     <string name="tg_l7_dis_ask">The name and the icon in the launcher change after a few seconds (some launchers take up to a minute). The app may close once: open it from the new icon. To go back: Settings, Look and gestures, Disguise, then the first choice.</string>
     <string name="tg_l7_dis_yes">Change</string>
     <string name="tg_l7_dis_now">Now: %1$s</string>
+    <string name="tg_l7_avatar">Shape of the pictures</string>
+    <string name="tg_l7_compact">Compact chat list</string>
 </resources>

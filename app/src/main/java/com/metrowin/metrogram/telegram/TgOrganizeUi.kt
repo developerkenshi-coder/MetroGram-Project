@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.draw.drawBehind
 import com.metrowin.metrogram.ui.MarkIcon
 import com.metrowin.metrogram.ui.Mark
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -98,10 +99,11 @@ internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView
             val on = view.label == 0 && view.folder == f.id
             // The picture Telegram gave the folder comes first, and the number of chats with something unread (not silenced) after the name.
             val glyph = folderGlyph(f.icon).let { if (it.isEmpty()) "" else "$it " }
+            val line = LocalAccent.current
             val count = unread[f.id]?.takeIf { it > 0 }?.let { " $it" }.orEmpty()
             MetroText(
                 (if (f.id == 0) stringResource(R.string.tg_o_all) else glyph + f.name) + count,
-                Modifier.metroPress(onClick = { onView(TgView(f.id, 0)) }, onLongClick = { if (folders.items.isNotEmpty()) onFolderMenu(f.id) }).padding(vertical = 8.dp).semantics { selected = on }.testTag("tg:filter:f${f.id}"),
+                Modifier.metroPress(onClick = { onView(TgView(f.id, 0)) }, onLongClick = { if (folders.items.isNotEmpty()) onFolderMenu(f.id) }).padding(vertical = 8.dp).semantics { selected = on }.drawBehind { if (on) drawRect(line, androidx.compose.ui.geometry.Offset(0f, size.height - 3.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 3.dp.toPx())) }.testTag("tg:filter:f${f.id}"),
                 size = listSp(20), weight = if (on) FontWeight.SemiBold else FontWeight.Light, color = if (on) LocalAccent.current else subtle, maxLines = 1,
             )
         }
@@ -369,6 +371,7 @@ internal fun Modifier.swipeRow(left: Boolean, right: Boolean, onLeft: () -> Unit
     if (!left && !right) return this
     val limit = with(LocalDensity.current) { LIMIT.dp.toPx() }
     var dx by remember { mutableFloatStateOf(0f) }
+    val band = LocalAccent.current
     val goLeft by rememberUpdatedState(onLeft)
     val goRight by rememberUpdatedState(onRight)
     return this.pointerInput(left, right) {
@@ -388,6 +391,9 @@ internal fun Modifier.swipeRow(left: Boolean, right: Boolean, onLeft: () -> Unit
             }
             dx = 0f
         }
+    }.drawBehind {
+        // The room the line leaves fills with the accent: deeper once letting go does it.
+        if (dx != 0f) drawRect(band.copy(alpha = if (kotlin.math.abs(dx) >= limit) 1f else 0.45f), androidx.compose.ui.geometry.Offset(if (dx < 0) size.width + dx else 0f, 0f), androidx.compose.ui.geometry.Size(kotlin.math.abs(dx), size.height))
     }.offset { IntOffset(dx.roundToInt(), 0) }
 }
 

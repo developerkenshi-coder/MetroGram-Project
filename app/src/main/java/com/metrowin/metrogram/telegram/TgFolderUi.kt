@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.Loading
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -74,7 +75,7 @@ internal fun FolderEditor(id: Int, s: TgSession, start: Int = 0, onClose: () -> 
     var open by remember { mutableIntStateOf(start) }
     val all by s.store.main.collectAsState()
     val d = draft
-    if (d == null) { DialogFrame(onClose, title = stringResource(R.string.tg_o_folders)) { PageNote(stringResource(R.string.tg_l20_loading)) }; return }
+    if (d == null) { DialogFrame(onClose, title = stringResource(R.string.tg_o_folders)) { Loading(stringResource(R.string.tg_l20_loading)) }; return }
     when (open) {
         1 -> { ChatPicker(stringResource(R.string.tg_l20_pick_in), all.filter { it.id !in d.excluded }, d.included, "tg:fed:in", { draft = d.copy(included = it, pinned = d.pinned.filter { p -> p in it }) }) { open = 0 }; return }
         2 -> { ChatPicker(stringResource(R.string.tg_l20_pick_out), all.filter { it.id !in d.included }, d.excluded, "tg:fed:out", { draft = d.copy(excluded = it) }) { open = 0 }; return }

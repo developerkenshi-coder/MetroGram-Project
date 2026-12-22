@@ -71,4 +71,6 @@
     <string name="tg_l7_dis_ask">Le nom et l’icône dans le lanceur changent après quelques secondes (certains lanceurs mettent jusqu’à une minute). L’app peut se fermer une fois : rouvrez-la depuis la nouvelle icône. Pour revenir : Réglages, Apparence et gestes, Camouflage, puis le premier choix.</string>
     <string name="tg_l7_dis_yes">Changer</string>
     <string name="tg_l7_dis_now">Actuellement : %1$s</string>
+    <string name="tg_l7_avatar">Forme des photos</string>
+    <string name="tg_l7_compact">Liste compacte</string>
 </resources>

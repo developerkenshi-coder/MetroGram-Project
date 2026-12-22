@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.Loading
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.Arrangement
@@ -153,7 +154,7 @@ internal fun SendAsDialog(chatId: Long, s: TgSession, onClose: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PageNote(stringResource(R.string.tg_a_as_note))
             NoticeLine(s.store)
-            if (list == null) PageNote(stringResource(R.string.tg_g_loading))
+            if (list == null) Loading(stringResource(R.string.tg_g_loading))
             list?.forEach { x ->
                 Choice(if (x.premium) x.name + " (" + stringResource(R.string.tg_a_as_premium) + ")" else x.name, x.current, "tg:sendas:item", Modifier.fillMaxWidth()) {
                     if (!x.premium) scope.launch { if (s.admin.setSender(chatId, x)) onClose() }
@@ -221,7 +222,7 @@ internal fun TgRequestsPage(chatId: Long, s: TgSession) {
             MetroText(stringResource(R.string.tg_a_req_title).lowercase(), size = 36.sp, modifier = Modifier.testTag("tg:requests:title"))
             NoticeLine(s.store)
             val l = list
-            if (l == null) PageNote(stringResource(R.string.tg_g_loading))
+            if (l == null) Loading(stringResource(R.string.tg_g_loading))
             else if (l.isEmpty()) PageNote(stringResource(R.string.tg_a_req_none), Modifier.testTag("tg:requests:empty"))
             else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MetroButton(stringResource(R.string.tg_a_req_all_yes), Modifier.weight(1f).testTag("tg:requests:allyes")) { ask = true }
@@ -334,7 +335,7 @@ internal fun TgEventLogPage(chatId: Long, s: TgSession) {
             MetroTextField(query, { query = it.take(64) }, stringResource(R.string.tg_a_log_search), Modifier.testTag("tg:log:search"), action = ImeAction.Search)
         }
         val list = events
-        if (list == null) PageNote(stringResource(R.string.tg_g_loading), Modifier.padding(top = 8.dp))
+        if (list == null) Loading(stringResource(R.string.tg_g_loading), Modifier.padding(top = 8.dp))
         else if (list.isEmpty()) PageNote(stringResource(R.string.tg_a_log_none), Modifier.padding(top = 8.dp).testTag("tg:log:empty"))
         LazyColumn(Modifier.weight(1f).testTag("tg:log")) {
             items(list.orEmpty(), key = { it.id }) { e ->
@@ -382,7 +383,7 @@ internal fun TgStatsPage(chatId: Long, s: TgSession) {
         MetroText(stringResource(R.string.tg_a_st_title).lowercase(), size = 36.sp, modifier = Modifier.testTag("tg:stats:title"))
         NoticeLine(s.store)
         val st = stats
-        if (!done) PageNote(stringResource(R.string.tg_g_loading))
+        if (!done) Loading(stringResource(R.string.tg_g_loading))
         else if (st == null) PageNote(stringResource(R.string.tg_a_st_none), Modifier.testTag("tg:stats:none"))
         else {
             if (st.to > 0) PageNote(stringResource(R.string.tg_a_st_period, dateText(st.from), dateText(st.to)), Modifier.testTag("tg:stats:period"))
@@ -445,7 +446,7 @@ internal fun PermsDialog(chatId: Long, m: TgMember, s: TgSession, onDone: () -> 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             NoticeLine(s.store)
             val p = perms
-            if (p == null) PageNote(stringResource(R.string.tg_g_loading))
+            if (p == null) Loading(stringResource(R.string.tg_g_loading))
             else {
                 PermRow(R.string.tg_a_p_messages, p.messages, "messages") { perms = p.copy(messages = it) }
                 PermRow(R.string.tg_a_p_media, p.media, "media") { perms = p.copy(media = it) }

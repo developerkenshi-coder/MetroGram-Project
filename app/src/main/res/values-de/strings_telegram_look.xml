@@ -71,4 +71,6 @@
     <string name="tg_l7_dis_ask">Name und Symbol im Launcher ändern sich nach einigen Sekunden (manche Launcher brauchen bis zu einer Minute). Die App kann sich einmal schließen: Öffne sie über das neue Symbol. Zurück: Einstellungen, Aussehen und Gesten, Tarnung, dann die erste Wahl.</string>
     <string name="tg_l7_dis_yes">Ändern</string>
     <string name="tg_l7_dis_now">Jetzt: %1$s</string>
+    <string name="tg_l7_avatar">Form der Bilder</string>
+    <string name="tg_l7_compact">Kompakte Chatliste</string>
 </resources>

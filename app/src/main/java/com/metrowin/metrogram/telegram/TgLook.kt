@@ -101,6 +101,10 @@ object TgLook {
     var textScale by mutableIntStateOf(100)
         private set
     var corners by mutableStateOf(TgCorners.Square)
+    /** The corners of the pictures of people and chats, in per cent: 50 is a circle, 0 a square tile. */
+    var avatar by mutableStateOf(50)
+    /** A tighter list of chats: one line of preview and smaller pictures. */
+    var compact by mutableStateOf(false)
         private set
     var bigEmoji by mutableStateOf(true)
         private set
@@ -131,6 +135,8 @@ object TgLook {
 
     fun load(context: Context) {
         val p = prefs(context)
+        avatar = p.getInt("avatar", 50).takeIf { it in AVATARS } ?: 50
+        compact = p.getBoolean("compact", false)
         textScale = p.getInt("text", 100).takeIf { it in TEXT_SCALES } ?: 100
         corners = TgCorners.entries.getOrNull(p.getInt("corners", 0)) ?: TgCorners.Square
         bigEmoji = p.getBoolean("bigEmoji", true)
@@ -147,6 +153,9 @@ object TgLook {
     private fun put(context: Context, f: android.content.SharedPreferences.Editor.() -> Unit) = prefs(context).edit { f() }
 
     fun chooseText(context: Context, percent: Int) { if (percent in TEXT_SCALES) { textScale = percent; put(context) { putInt("text", percent) } } }
+    val AVATARS = listOf(50, 20, 0)
+    fun chooseAvatar(context: Context, percent: Int) { if (percent in AVATARS) { avatar = percent; put(context) { putInt("avatar", percent) } } }
+    fun chooseCompact(context: Context, on: Boolean) { compact = on; put(context) { putBoolean("compact", on) } }
     fun chooseCorners(context: Context, c: TgCorners) { corners = c; put(context) { putInt("corners", c.ordinal) } }
     fun chooseBigEmoji(context: Context, on: Boolean) { bigEmoji = on; put(context) { putBoolean("bigEmoji", on) } }
     fun chooseBackground(context: Context, bg: TgBg) { background = bg; put(context) { putString("bg", bg.encode()) } }

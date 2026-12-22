@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.MetroProgress
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -350,8 +351,10 @@ internal fun TgConversationPage(
     val callBack: ((Boolean) -> Unit)? = if (c?.kind == TgChatKind.Private && !c.saved && com.metrowin.metrogram.call.Calls.available) {
         { video -> com.metrowin.metrogram.call.Calls.place(callContext, chatId, video) }
     } else null
+    // A message pulled to the left is answered.
+    val pullReply: ((TgBubble) -> Unit)? = if (c?.canWrite == true && !selecting) { b -> editing = null; quote = null; replyTo = b } else null
     CompositionLocalProvider(
-        LocalTgCallBack provides callBack,
+        LocalTgCallBack provides callBack, LocalTgSwipeReply provides pullReply,
         LocalTgA11y provides a11y, LocalTgRange provides (if (selecting) range else null), LocalTgButtons provides botButton, LocalTgTranslations provides translations, LocalTgPollCommand provides { b, cmd -> pollCmd = b to cmd }, LocalTgChatId provides chatId, LocalTgFileGuard provides fileGuard,
         LocalTgTimeTap provides { id, sec ->
             // A time in the words opens the video of that message (or of the one it answers) at that moment.
@@ -365,6 +368,7 @@ internal fun TgConversationPage(
     Column(Modifier.fillMaxSize()) {
         ThreadTitle(c?.title.orEmpty(), c?.kind == TgChatKind.Secret, c?.typing?.let { if (it.isBlank()) stringResource(R.string.tg_typing) else stringResource(R.string.tg_typing_names, it) }, c?.face, onInfo, callBack)
         ConnectionLine(offline, false, Modifier.padding(horizontal = 24.dp))
+        if (c?.loading == true) MetroProgress(Modifier.testTag("tg:progress"))
         NoticeLine(store, Modifier.padding(horizontal = 24.dp))
         if (c != null && c.kind == TgChatKind.Secret) SecretBanner(c, s)
         c?.pinned?.let { p -> PinnedBar(p, Modifier.metroPress(onClick = { list = LIST_PINNED }).testTag("tg:pinbar")) }
@@ -813,7 +817,8 @@ private fun Bubbles(
             itemsIndexed(desc, key = { _, b -> b.id }) { i, b ->
                 val older = desc.getOrNull(i + 1)
                 val newer = desc.getOrNull(i - 1)
-                Column(Modifier.padding(top = if (older?.outgoing != b.outgoing) 6.dp else 0.dp)) {
+                // A new message makes room for itself and the others move up; a deleted one fades and they close over it.
+                Column(Modifier.animateItem().padding(top = if (older?.outgoing != b.outgoing) 6.dp else 0.dp)) {
                     if (dayChanged(older?.date, b.date)) DayHeader(b.date * 1000L)
                     Bubble(if (sameSenderAsOlder(b, older)) b.copy(sender = null) else b, onLink, onLong, onView, onReact, onThread, marked = marked.isNotEmpty() && (b.id in marked || b.parts.any { it.id in marked }), onDouble = onDouble, scam = scam, pointed = newer == null || !sameRun(newer, b))
                 }

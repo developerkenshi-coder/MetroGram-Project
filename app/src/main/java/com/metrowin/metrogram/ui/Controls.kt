@@ -60,7 +60,7 @@ internal val LocalInDialog = staticCompositionLocalOf { false }
 
 /** Windows Phone buttons are plain outlined rectangles that fill with the accent while touched. A [role] other than [ButtonRole.Normal] fills it with the accent or the red of a danger. */
 @Composable
-fun MetroButton(text: String, modifier: Modifier = Modifier, role: ButtonRole = ButtonRole.Normal, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+fun MetroButton(text: String, modifier: Modifier = Modifier, role: ButtonRole = ButtonRole.Normal, onLongClick: (() -> Unit)? = null, mark: Mark? = null, onClick: () -> Unit) {
     val colors = LocalMetroColors.current
     var pressed by remember { mutableStateOf(false) }
     val pressable = modifier.metroPress(onClick = onClick, onLongClick = onLongClick, onPressedChange = { pressed = it })
@@ -78,7 +78,8 @@ fun MetroButton(text: String, modifier: Modifier = Modifier, role: ButtonRole = 
     }
     val label = if (LocalInDialog.current) text.lowercase(currentLocale()) else text
     Box(surface.padding(horizontal = 16.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
-        MetroText(label, size = 17.sp, weight = FontWeight.SemiBold, color = ink, textAlign = TextAlign.Center)
+        if (mark != null) MarkIcon(mark, 22.dp, Modifier.align(Alignment.CenterStart), ink)
+        MetroText(label, Modifier.padding(horizontal = if (mark != null) 30.dp else 0.dp), size = 17.sp, weight = FontWeight.SemiBold, color = ink, textAlign = TextAlign.Center)
     }
 }
 

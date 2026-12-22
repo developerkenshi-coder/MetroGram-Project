@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.Mark
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.core.net.toUri
 import android.Manifest
@@ -131,23 +132,23 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
             }
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroButton(stringResource(R.string.tg_pe_phone), Modifier.weight(1f).testTag("tg:people:import")) { st.dialog = PeopleDialog.Import }
-            MetroButton(stringResource(R.string.tg_pe_add), Modifier.weight(1f).testTag("tg:people:add")) { st.dialog = PeopleDialog.Add }
+            MetroButton(stringResource(R.string.tg_pe_phone), Modifier.weight(1f).testTag("tg:people:import"), mark = Mark.Phone) { st.dialog = PeopleDialog.Import }
+            MetroButton(stringResource(R.string.tg_pe_add), Modifier.weight(1f).testTag("tg:people:add"), mark = Mark.Add) { st.dialog = PeopleDialog.Add }
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroButton(stringResource(R.string.tg_pe_qr), Modifier.weight(1f).testTag("tg:people:qr")) { st.dialog = PeopleDialog.Qr }
-            MetroButton(stringResource(R.string.tg_pe_invite), Modifier.weight(1f).testTag("tg:people:invite")) {
+            MetroButton(stringResource(R.string.tg_pe_qr), Modifier.weight(1f).testTag("tg:people:qr"), mark = Mark.Box) { st.dialog = PeopleDialog.Qr }
+            MetroButton(stringResource(R.string.tg_pe_invite), Modifier.weight(1f).testTag("tg:people:invite"), mark = Mark.Forward) {
                 scope.launch { shareText(context, TgPeople.inviteText(resources.getString(R.string.tg_pe_invite_text), people.profileLink())) }
             }
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val picked = st.picked
-            if (picked == null) MetroButton(stringResource(R.string.tg_l12_select), Modifier.weight(1f).testTag("tg:people:select")) { st.picked = emptySet() }
+            if (picked == null) MetroButton(stringResource(R.string.tg_l12_select), Modifier.weight(1f).testTag("tg:people:select"), mark = Mark.BoxOn) { st.picked = emptySet() }
             else {
                 MetroButton(stringResource(R.string.tg_l12_remove_n, picked.size), Modifier.weight(1f).testTag("tg:people:removepick"), ButtonRole.Danger) { if (picked.isNotEmpty()) st.dialog = PeopleDialog.Remove }
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:people:selectno")) { st.picked = null }
             }
-            if (picked == null) MetroButton(stringResource(R.string.tg_l12_options), Modifier.weight(1f).testTag("tg:people:options")) { st.dialog = PeopleDialog.Options }
+            if (picked == null) MetroButton(stringResource(R.string.tg_l12_options), Modifier.weight(1f).testTag("tg:people:options"), mark = Mark.Tasks) { st.dialog = PeopleDialog.Options }
         }
         if (st.full) PageNote(stringResource(R.string.tg_pe_fav_full), Modifier.testTag("tg:fav:full"))
         if (contacts != null && rows.isEmpty() && favorites.isEmpty()) PageNote(stringResource(R.string.tg_contacts_empty), Modifier.testTag("tg:contacts:empty"))

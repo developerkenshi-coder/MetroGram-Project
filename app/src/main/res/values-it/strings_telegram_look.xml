@@ -71,4 +71,6 @@
     <string name="tg_l7_dis_ask">Il nome e l’icona nel launcher cambiano dopo qualche secondo (alcuni launcher impiegano fino a un minuto). L’app può chiudersi una volta: riaprila dalla nuova icona. Per tornare indietro: Impostazioni, Aspetto e gesti, Mimetizzazione, poi la prima scelta.</string>
     <string name="tg_l7_dis_yes">Cambia</string>
     <string name="tg_l7_dis_now">Ora: %1$s</string>
+    <string name="tg_l7_avatar">Forma delle foto</string>
+    <string name="tg_l7_compact">Lista chat compatta</string>
 </resources>

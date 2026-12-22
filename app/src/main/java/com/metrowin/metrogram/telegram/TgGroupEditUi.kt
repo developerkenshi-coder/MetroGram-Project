@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.Loading
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -64,7 +65,7 @@ internal fun TgGroupEditPage(chatId: Long, s: TgSession) {
     AccountPage(R.string.tg_l16_title, "tg:ge") {
         NoticeLine(s.store)
         val x = d
-        if (x == null) PageNote(stringResource(R.string.tg_g_loading)) else {
+        if (x == null) Loading(stringResource(R.string.tg_g_loading)) else {
             if (x.canInfo) {
                 MetroTextField(title, { title = it.take(MAX_GROUP_TITLE) }, stringResource(R.string.tg_l16_name), Modifier.fillMaxWidth().testTag("tg:ge:name"), capital = KeyboardCapitalization.Words)
                 MetroButton(stringResource(R.string.tg_l16_name_save), Modifier.fillMaxWidth().testTag("tg:ge:name:save")) { change { s.groups.setTitle(chatId, title) } }
@@ -139,7 +140,7 @@ internal fun LinkMembersDialog(chatId: Long, link: String, s: TgSession, onClose
     DialogFrame(onClose, title = stringResource(R.string.tg_l17_who)) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val l = list
-            if (l == null) PageNote(stringResource(R.string.tg_g_loading))
+            if (l == null) Loading(stringResource(R.string.tg_g_loading))
             else if (l.isEmpty()) PageNote(stringResource(R.string.tg_l17_who_none), Modifier.testTag("tg:linkwho:empty"))
             else l.forEach { (name, date) ->
                 Column(Modifier.fillMaxWidth().testTag("tg:linkwho:item")) {
@@ -162,12 +163,12 @@ internal fun TgGroupsMinePage(s: TgSession, onOpen: (Long) -> Unit) {
     AccountPage(R.string.tg_l17_mine_title, "tg:mine") {
         NoticeLine(s.store)
         PageNote(stringResource(R.string.tg_l17_public))
-        open.let { l -> if (l == null) PageNote(stringResource(R.string.tg_g_loading)) else if (l.isEmpty()) PageNote(stringResource(R.string.tg_l17_none), Modifier.testTag("tg:mine:public:none")) else l.forEach { (id, name) ->
+        open.let { l -> if (l == null) Loading(stringResource(R.string.tg_g_loading)) else if (l.isEmpty()) PageNote(stringResource(R.string.tg_l17_none), Modifier.testTag("tg:mine:public:none")) else l.forEach { (id, name) ->
             MetroText(name, Modifier.fillMaxWidth().metroPress(onClick = { onOpen(id) }).padding(vertical = 6.dp).testTag("tg:mine:public"), size = 18.sp, weight = FontWeight.Normal, maxLines = 1)
         } }
         PageNote(stringResource(R.string.tg_l17_idle), Modifier.padding(top = 6.dp))
         PageNote(stringResource(R.string.tg_l17_idle_note))
-        idle.let { l -> if (l == null) PageNote(stringResource(R.string.tg_g_loading)) else if (l.isEmpty()) PageNote(stringResource(R.string.tg_l17_none), Modifier.testTag("tg:mine:idle:none")) else l.forEach { c ->
+        idle.let { l -> if (l == null) Loading(stringResource(R.string.tg_g_loading)) else if (l.isEmpty()) PageNote(stringResource(R.string.tg_l17_none), Modifier.testTag("tg:mine:idle:none")) else l.forEach { c ->
             Row(Modifier.fillMaxWidth().testTag("tg:mine:idle"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MetroText(c.second, Modifier.weight(1f).metroPress(onClick = { onOpen(c.first) }).padding(vertical = 6.dp), size = 18.sp, weight = FontWeight.Normal, maxLines = 1)
                 MetroButton(stringResource(R.string.tg_g_leave), Modifier.testTag("tg:mine:leave"), ButtonRole.Danger) { leaving = c }

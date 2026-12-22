@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.Loading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +25,7 @@ import kotlinx.coroutines.launch
 internal fun InternalLinkDialog(link: String, s: TgSession, onOpenChat: (Long) -> Unit, onClose: () -> Unit) {
     val target by produceState<TgLinkTarget?>(null, link) { value = s.links.resolve(link) }
     when (val t = target) {
-        null -> DialogFrame(onClose, title = stringResource(R.string.tg_link_title)) { PageNote(stringResource(R.string.tg_l20_loading), Modifier.testTag("tg:ilink:loading")) }
+        null -> DialogFrame(onClose, title = stringResource(R.string.tg_link_title)) { Loading(stringResource(R.string.tg_l20_loading), Modifier.testTag("tg:ilink:loading")) }
         is TgLinkTarget.Pack -> StickerSetDialog(t.set, s, onClose)
         is TgLinkTarget.Proxy -> ProxyAskDialog(t.input, s, onClose)
         is TgLinkTarget.Person -> LaunchedEffect(t) { onClose(); onOpenChat(t.chatId) }

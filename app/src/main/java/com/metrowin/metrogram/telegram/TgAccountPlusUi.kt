@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.Loading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -56,7 +57,7 @@ internal fun PrivacyExceptionsDialog(k: TgPrivacy, s: TgSession, onClose: () -> 
     val all by s.store.main.collectAsState()
     val now = ex
     fun save(next: TgExceptions) { scope.launch { error = s.plus.setExceptions(k, next); if (error == null) ex = next } }
-    if (now == null) { DialogFrame(onClose, title = stringResource(R.string.tg_l22_exc)) { PageNote(stringResource(R.string.tg_l20_loading)) }; return }
+    if (now == null) { DialogFrame(onClose, title = stringResource(R.string.tg_l22_exc)) { Loading(stringResource(R.string.tg_l20_loading)) }; return }
     val rows = all.filter { it.kind == TgChatKind.Private || it.kind == TgChatKind.Group }
     when (picking) {
         1 -> { ChatPicker(stringResource(R.string.tg_l22_exc_allow), rows.filter { it.id !in now.deny }, now.allow, "tg:pex:in", { save(TgExceptions(it, now.deny - it.toSet())) }) { picking = 0 }; return }
@@ -143,7 +144,7 @@ internal fun AutosaveDialog(s: TgSession, onClose: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PageNote(stringResource(R.string.tg_l22_auto_note))
             errorText(error)?.let { ErrorText(it, "tg:auto:error") }
-            if (now == null) PageNote(stringResource(R.string.tg_l20_loading))
+            if (now == null) Loading(stringResource(R.string.tg_l20_loading))
             else listOf(TgChatKind.Private to now.private, TgChatKind.Group to now.group, TgChatKind.Channel to now.channel).forEach { (kind, a) ->
                 MetroText(stringResource(when (kind) { TgChatKind.Group -> R.string.tg_m_chat_group; TgChatKind.Channel -> R.string.tg_m_chat_channel; else -> R.string.tg_m_chat_private }), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
                 fun put(next: TgAutosave) {

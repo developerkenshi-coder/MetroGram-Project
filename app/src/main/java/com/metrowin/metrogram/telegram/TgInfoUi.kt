@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.Loading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import android.content.ClipData
@@ -176,7 +177,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         NoticeLine(s.store)
         if (d == null) {
-            PageNote(stringResource(R.string.tg_g_loading), Modifier.testTag("tg:info:loading"))
+            Loading(stringResource(R.string.tg_g_loading), Modifier.testTag("tg:info:loading"))
             return@Column
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

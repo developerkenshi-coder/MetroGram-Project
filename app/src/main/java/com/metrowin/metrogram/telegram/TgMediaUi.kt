@@ -264,9 +264,18 @@ private fun VoiceRow(b: TgBubble, m: TgMedia.Voice, store: TgStore?, ink: Color,
                 Modifier.fillMaxWidth().height(48.dp).onSizeChanged { width = it.width.coerceAtLeast(1) }.pointerInput(mine) { detectTapGestures { if (mine) TgPlayer.seek(it.x / width) } }.testTag("tg:voice:bar"),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Box(Modifier.fillMaxWidth().height(4.dp).background(faint.copy(alpha = 0.35f)))
-                val frac = if (mine && play.len > 0) play.pos.toFloat() / play.len else 0f
-                Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).height(4.dp).background(ink))
+                val frac = (if (mine && play.len > 0) play.pos.toFloat() / play.len else 0f).coerceIn(0f, 1f)
+                val bars = remember(m.wave) { waveBars(m.wave, 36) }
+                if (bars.isEmpty()) {
+                    Box(Modifier.fillMaxWidth().height(4.dp).background(faint.copy(alpha = 0.35f)))
+                    Box(Modifier.fillMaxWidth(frac).height(4.dp).background(ink))
+                } else androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(32.dp).testTag("tg:voice:wave")) {
+                    val step = size.width / bars.size
+                    bars.forEachIndexed { i, v ->
+                        val h = maxOf(3.dp.toPx(), v * size.height)
+                        drawRect(if ((i + 0.5f) / bars.size <= frac) ink else faint.copy(alpha = 0.45f), Offset(i * step, (size.height - h) / 2), Size(step * 0.6f, h))
+                    }
+                }
             }
             MetroText(
                 durationText(if (mine && play.playing) play.pos / 1000 else m.duration) + if (!m.file.done) " · " + sizeText(m.file.size) else "",

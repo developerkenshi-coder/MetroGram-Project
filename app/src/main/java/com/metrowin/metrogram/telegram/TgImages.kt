@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import com.metrowin.metrogram.ui.MetroAccents
 import androidx.core.graphics.scale
@@ -108,7 +109,7 @@ internal fun TgAvatar(title: String, size: Dp, modifier: Modifier = Modifier, fa
     val image = rememberFileImage(face?.file?.path?.takeIf { face.file.done }, 160) ?: rememberMini(face?.mini)
     // Without a photo each one has a colour of Metro of their own, the same every time.
     val colour = MetroAccents[Math.floorMod(title.hashCode(), MetroAccents.size)]
-    Box(modifier.size(size).clip(CircleShape).background(colour), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).clip(RoundedCornerShape(TgLook.avatar)).background(colour), contentAlignment = Alignment.Center) {
         if (image != null) Image(image, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         else MetroText(initials(title), size = (size.value * 0.42f).sp, weight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
     }

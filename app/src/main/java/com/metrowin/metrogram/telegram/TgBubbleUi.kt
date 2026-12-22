@@ -110,7 +110,8 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
         TgSend.Sent -> if (b.outgoing) "$time ✓" else time
         TgSend.Read -> if (b.outgoing) "$time ✓✓" else time
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (b.outgoing) Arrangement.End else Arrangement.Start) {
+    val pull = LocalTgSwipeReply.current?.takeIf { b.id > 0 }
+    Row(Modifier.fillMaxWidth().swipeRow(pull != null, false, { pull?.invoke(b) }, {}), horizontalArrangement = if (b.outgoing) Arrangement.End else Arrangement.Start) {
         Column(
             Modifier.widthIn(max = width).semantics { customActions = a11y?.invoke(b).orEmpty() }.background(fill, shape).then(if (marked) Modifier.border(3.dp, if (b.outgoing) onAccent() else accent, shape) else Modifier).testTag("tg:bubble")
                 .then(
@@ -187,6 +188,9 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
         }
     }
 }
+
+/** Answers a message that was pulled to the left; null where nothing can be written. */
+internal val LocalTgSwipeReply = androidx.compose.runtime.staticCompositionLocalOf<((TgBubble) -> Unit)?> { null }
 
 /** Calls back the person of the open chat; null where no call can be placed. */
 internal val LocalTgCallBack = androidx.compose.runtime.staticCompositionLocalOf<((Boolean) -> Unit)?> { null }
@@ -298,16 +302,16 @@ internal fun MessageActions(
             }
             if (b.send == TgSend.Failed) MetroButton(stringResource(R.string.tg_retry), Modifier.fillMaxWidth().testTag("tg:act:retry"), ButtonRole.Primary, onClick = onRetry)
             if (b.send != TgSend.Sending) {
-                if (canReply) MetroButton(stringResource(R.string.tg_reply), Modifier.fillMaxWidth().testTag("tg:act:reply"), onClick = onReply)
-                if (canReply && b.text.isNotBlank() && b.id > 0) MetroButton(stringResource(R.string.tg_c_quote_part), Modifier.fillMaxWidth().testTag("tg:act:quote"), onClick = onQuote)
+                if (canReply) MetroButton(stringResource(R.string.tg_reply), Modifier.fillMaxWidth().testTag("tg:act:reply"), mark = Mark.Reply, onClick = onReply)
+                if (canReply && b.text.isNotBlank() && b.id > 0) MetroButton(stringResource(R.string.tg_c_quote_part), Modifier.fillMaxWidth().testTag("tg:act:quote"), mark = Mark.Reply, onClick = onQuote)
                 if (inPrivate) MetroButton(stringResource(R.string.tg_c_reply_private_btn), Modifier.fillMaxWidth().testTag("tg:act:private"), onClick = onPrivate)
                 if (b.replies > 0) MetroButton(pluralStringResource(if (b.views > 0) R.plurals.tg_g_comments else R.plurals.tg_g_replies, b.replies, b.replies), Modifier.fillMaxWidth().testTag("tg:act:thread"), onClick = onThread)
                 // A chat with protected content lets nothing out: no copy, no forward (Telegram says so as well).
-                if (b.text.isNotEmpty() && !locked) MetroButton(stringResource(R.string.tg_copy), Modifier.fillMaxWidth().testTag("tg:act:copy"), onClick = onCopy)
-                if (!locked) MetroButton(stringResource(R.string.tg_forward), Modifier.fillMaxWidth().testTag("tg:act:forward"), onClick = onForward)
-                if (!locked && b.id > 0 && hasFile(b.media)) MetroButton(stringResource(R.string.tg_save_device), Modifier.fillMaxWidth().testTag("tg:act:device"), onClick = onDevice)
-                if (!locked && c?.saved != true && b.id > 0) MetroButton(stringResource(R.string.tg_c_save), Modifier.fillMaxWidth().testTag("tg:act:save"), onClick = onSave)
-                if (b.id > 0) MetroButton(stringResource(R.string.tg_c_select), Modifier.fillMaxWidth().testTag("tg:act:select"), onClick = onSelect)
+                if (b.text.isNotEmpty() && !locked) MetroButton(stringResource(R.string.tg_copy), Modifier.fillMaxWidth().testTag("tg:act:copy"), mark = Mark.Copy, onClick = onCopy)
+                if (!locked) MetroButton(stringResource(R.string.tg_forward), Modifier.fillMaxWidth().testTag("tg:act:forward"), mark = Mark.Forward, onClick = onForward)
+                if (!locked && b.id > 0 && hasFile(b.media)) MetroButton(stringResource(R.string.tg_save_device), Modifier.fillMaxWidth().testTag("tg:act:device"), mark = Mark.File, onClick = onDevice)
+                if (!locked && c?.saved != true && b.id > 0) MetroButton(stringResource(R.string.tg_c_save), Modifier.fillMaxWidth().testTag("tg:act:save"), mark = Mark.Check, onClick = onSave)
+                if (b.id > 0) MetroButton(stringResource(R.string.tg_c_select), Modifier.fillMaxWidth().testTag("tg:act:select"), mark = Mark.BoxOn, onClick = onSelect)
                 if (canLink) {
                     MetroButton(stringResource(R.string.tg_o_link_copy), Modifier.fillMaxWidth().testTag("tg:act:link"), onClick = onCopyLink)
                     MetroButton(stringResource(R.string.tg_o_link_open), Modifier.fillMaxWidth().testTag("tg:act:openlink"), onClick = onOpenLink)
@@ -320,20 +324,20 @@ internal fun MessageActions(
                 if (b.id > 0 && b.parts.size > 1 && files.pending(b).isNotEmpty()) MetroButton(stringResource(R.string.tg_l15_album), Modifier.fillMaxWidth().testTag("tg:act:album"), onClick = tools.onAlbum)
                 if (!locked && b.media is TgMedia.Photo && files.fileOf(b.media)?.done == true) MetroButton(stringResource(R.string.tg_l15_photo_copy), Modifier.fillMaxWidth().testTag("tg:act:copyphoto"), onClick = tools.onCopyPhoto)
                 if (b.id > 0 && files.local(b).isNotEmpty()) MetroButton(stringResource(R.string.tg_l15_remove), Modifier.fillMaxWidth().testTag("tg:act:removefile"), onClick = tools.onRemoveFile)
-                if (b.id > 0) MetroButton(stringResource(R.string.tg_o_later_add), Modifier.fillMaxWidth().testTag("tg:act:later"), onClick = onLater)
+                if (b.id > 0) MetroButton(stringResource(R.string.tg_o_later_add), Modifier.fillMaxWidth().testTag("tg:act:later"), mark = Mark.Clock, onClick = onLater)
                 // The translation is made by Telegram: never for a secret chat, whose words must not leave the two phones.
-                if (b.text.isNotBlank() && b.id > 0 && c?.kind != TgChatKind.Secret) MetroButton(stringResource(if (rich.translated) R.string.tg_r_tr_hide else R.string.tg_r_translate), Modifier.fillMaxWidth().testTag("tg:act:translate"), onClick = rich.onTranslate)
+                if (b.text.isNotBlank() && b.id > 0 && c?.kind != TgChatKind.Secret) MetroButton(stringResource(if (rich.translated) R.string.tg_r_tr_hide else R.string.tg_r_translate), Modifier.fillMaxWidth().testTag("tg:act:translate"), mark = Mark.Text, onClick = rich.onTranslate)
                 if (TgReading.isLong(b.text)) MetroButton(stringResource(R.string.tg_r_read), Modifier.fillMaxWidth().testTag("tg:act:read"), onClick = rich.onRead)
                 if (c?.kind == TgChatKind.Channel && b.id > 0 && c.protectedContent.not()) MetroButton(stringResource(R.string.tg_r_off_add), Modifier.fillMaxWidth().testTag("tg:act:offline"), onClick = rich.onOffline)
                 (b.media as? TgMedia.Clip)?.takeIf { it.kind == ClipKind.Animation && !locked && b.id > 0 }?.let { g -> MetroButton(stringResource(R.string.tg_r_gif_keep), Modifier.fillMaxWidth().testTag("tg:act:savegif")) { rich.onSaveGif(g.file.id) } }
                 (b.media as? TgMedia.Place)?.takeIf { it.live && it.expiresIn > 0 && b.outgoing && b.id > 0 }?.let { MetroButton(stringResource(R.string.tg_r_live_stop), Modifier.fillMaxWidth().testTag("tg:act:stoplive"), onClick = rich.onStopLive) }
                 if (c?.rights?.canPin == true && b.id > 0) {
                     // In a private chat the pin is for both or for this account only; in a group or a channel it is for everybody.
-                    if (b.pinned) MetroButton(stringResource(R.string.tg_g_unpin), Modifier.fillMaxWidth().testTag("tg:act:pin")) { onClose(); store.pin(b.id, false) }
+                    if (b.pinned) MetroButton(stringResource(R.string.tg_g_unpin), Modifier.fillMaxWidth().testTag("tg:act:pin"), mark = Mark.Pin) { onClose(); store.pin(b.id, false) }
                     else if (c.kind == TgChatKind.Private) {
-                        MetroButton(stringResource(R.string.tg_o_pin_both), Modifier.fillMaxWidth().testTag("tg:act:pin")) { onClose(); store.pin(b.id, true) }
+                        MetroButton(stringResource(R.string.tg_o_pin_both), Modifier.fillMaxWidth().testTag("tg:act:pin"), mark = Mark.Pin) { onClose(); store.pin(b.id, true) }
                         MetroButton(stringResource(R.string.tg_o_pin_me), Modifier.fillMaxWidth().testTag("tg:act:pinme")) { onClose(); store.pin(b.id, true, onlySelf = true) }
-                    } else MetroButton(stringResource(R.string.tg_o_pin_all), Modifier.fillMaxWidth().testTag("tg:act:pin")) { onClose(); store.pin(b.id, true) }
+                    } else MetroButton(stringResource(R.string.tg_o_pin_all), Modifier.fillMaxWidth().testTag("tg:act:pin"), mark = Mark.Pin) { onClose(); store.pin(b.id, true) }
                 }
                 // A voice message that is down: put it in the queue, or play the ones not heard yet from here (the queue goes on with the screen off).
                 (b.media as? TgMedia.Voice)?.takeIf { it.file.done }?.let { v ->
@@ -348,9 +352,9 @@ internal fun MessageActions(
                         if (items.isEmpty()) Toast.makeText(context, R.string.tg_m_vq_none, Toast.LENGTH_SHORT).show() else TgVoiceQueue.of(context).playFrom(items)
                     }
                 }
-                if (b.outgoing && b.kind == TgKind.Text && canReply) MetroButton(stringResource(R.string.tg_edit), Modifier.fillMaxWidth().testTag("tg:act:edit"), onClick = onEdit)
+                if (b.outgoing && b.kind == TgKind.Text && canReply) MetroButton(stringResource(R.string.tg_edit), Modifier.fillMaxWidth().testTag("tg:act:edit"), mark = Mark.Text, onClick = onEdit)
                 else if (b.outgoing && canReply && store.canReplace(b.id)) {
-                    MetroButton(stringResource(R.string.tg_m_edit_caption), Modifier.fillMaxWidth().testTag("tg:act:edit"), onClick = onEdit)
+                    MetroButton(stringResource(R.string.tg_m_edit_caption), Modifier.fillMaxWidth().testTag("tg:act:edit"), mark = Mark.Text, onClick = onEdit)
                     MetroButton(stringResource(R.string.tg_m_replace), Modifier.fillMaxWidth().testTag("tg:act:replace"), onClick = onReplace)
                 }
             }
@@ -359,7 +363,7 @@ internal fun MessageActions(
                 MetroButton(stringResource(R.string.tg_l11_spam), Modifier.fillMaxWidth().testTag("tg:act:spam"), onClick = tools.onSpam)
                 MetroButton(stringResource(R.string.tg_l11_del_by, b.sender ?: ""), Modifier.fillMaxWidth().testTag("tg:act:delby"), ButtonRole.Danger, onClick = tools.onDeleteBy)
             }
-            MetroButton(stringResource(R.string.tg_delete), Modifier.fillMaxWidth().testTag("tg:act:delete"), ButtonRole.Danger, onClick = onDelete)
+            MetroButton(stringResource(R.string.tg_delete), Modifier.fillMaxWidth().testTag("tg:act:delete"), ButtonRole.Danger, mark = Mark.Trash, onClick = onDelete)
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.graphicsLayer
 import com.metrowin.metrogram.ui.MarkIcon
 import com.metrowin.metrogram.ui.Mark
 import androidx.compose.ui.semantics.selected
@@ -143,11 +145,11 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
     val dialogs: @Composable () -> Unit = {
         if (menu) DialogFrame({ menu = false }, title = stringResource(R.string.tg_attach)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetroButton(stringResource(R.string.tg_att_gallery), Modifier.fillMaxWidth().testTag("tg:att:gallery")) {
+                MetroButton(stringResource(R.string.tg_att_gallery), Modifier.fillMaxWidth().testTag("tg:att:gallery"), mark = Mark.Photo) {
                     menu = false; gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
                 }
-                MetroButton(stringResource(R.string.tg_att_file), Modifier.fillMaxWidth().testTag("tg:att:file")) { menu = false; documents.launch(arrayOf("*/*")) }
-                MetroButton(stringResource(R.string.tg_att_camera), Modifier.fillMaxWidth().testTag("tg:att:camera")) {
+                MetroButton(stringResource(R.string.tg_att_file), Modifier.fillMaxWidth().testTag("tg:att:file"), mark = Mark.File) { menu = false; documents.launch(arrayOf("*/*")) }
+                MetroButton(stringResource(R.string.tg_att_camera), Modifier.fillMaxWidth().testTag("tg:att:camera"), mark = Mark.Camera) {
                     menu = false
                     withCamera {
                         val f = TgOut.cameraTarget(context)
@@ -156,7 +158,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                     }
                 }
                 // The camera app records it (front camera if it can, at most a minute); the video goes as a round message with no tags or times.
-                MetroButton(stringResource(R.string.tg_m_att_round), Modifier.fillMaxWidth().testTag("tg:att:round")) {
+                MetroButton(stringResource(R.string.tg_m_att_round), Modifier.fillMaxWidth().testTag("tg:att:round"), mark = Mark.Round) {
                     menu = false
                     withCamera {
                         val f = TgOut.roundTarget(context)
@@ -164,7 +166,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                         runCatching { round.launch(FileProvider.getUriForFile(context, TgOut.authority(context), f)) }.onFailure { shot = null; TgOut.drop(f); note = R.string.tg_no_app }
                     }
                 }
-                MetroButton(stringResource(R.string.tg_att_place), Modifier.fillMaxWidth().testTag("tg:att:place")) {
+                MetroButton(stringResource(R.string.tg_att_place), Modifier.fillMaxWidth().testTag("tg:att:place"), mark = Mark.Place) {
                     menu = false
                     liveMode = false
                     val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
@@ -172,18 +174,18 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                     if (ok) fetchPlace() else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
                 // The place that goes on being sent for a while: the permission is asked now, at this touch, and the service shows a notification with a button to stop.
-                if (content != null && kind() != TgChatKind.Secret) MetroButton(stringResource(R.string.tg_r_att_live), Modifier.fillMaxWidth().testTag("tg:att:live")) {
+                if (content != null && kind() != TgChatKind.Secret) MetroButton(stringResource(R.string.tg_r_att_live), Modifier.fillMaxWidth().testTag("tg:att:live"), mark = Mark.Live) {
                     menu = false
                     liveMode = true
                     val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
                         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
                     if (ok) fetchPlace() else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
-                if (content != null && kind() != TgChatKind.Secret) MetroButton(stringResource(R.string.tg_r_att_poll), Modifier.fillMaxWidth().testTag("tg:att:poll")) { menu = false; pollOpen = true }
-                if (content != null && kind() != TgChatKind.Secret) MetroButton(stringResource(R.string.tg_l23_att_check), Modifier.fillMaxWidth().testTag("tg:att:check")) { menu = false; checkOpen = true }
-                if (content != null && kind() != TgChatKind.Secret) MetroButton(stringResource(R.string.tg_l23_dice), Modifier.fillMaxWidth().testTag("tg:att:dice")) { menu = false; diceOpen = true }
-                MetroButton(stringResource(R.string.tg_att_contact), Modifier.fillMaxWidth().testTag("tg:att:contact")) { menu = false; contacts = true }
-                MetroButton(stringResource(android.R.string.cancel), Modifier.fillMaxWidth().testTag("tg:att:no")) { menu = false }
+                if (content != null && kind() != TgChatKind.Secret) MetroButton(stringResource(R.string.tg_r_att_poll), Modifier.fillMaxWidth().testTag("tg:att:poll"), mark = Mark.Poll) { menu = false; pollOpen = true }
+                if (content != null && kind() != TgChatKind.Secret) MetroButton(stringResource(R.string.tg_l23_att_check), Modifier.fillMaxWidth().testTag("tg:att:check"), mark = Mark.Tasks) { menu = false; checkOpen = true }
+                if (content != null && kind() != TgChatKind.Secret) MetroButton(stringResource(R.string.tg_l23_dice), Modifier.fillMaxWidth().testTag("tg:att:dice"), mark = Mark.Die) { menu = false; diceOpen = true }
+                MetroButton(stringResource(R.string.tg_att_contact), Modifier.fillMaxWidth().testTag("tg:att:contact"), mark = Mark.Person) { menu = false; contacts = true }
+                MetroButton(stringResource(android.R.string.cancel), Modifier.fillMaxWidth().testTag("tg:att:no"), mark = Mark.Close) { menu = false }
             }
         }
         picked?.let { p ->
@@ -403,7 +405,9 @@ internal fun RecordingBar(cancelling: Boolean, modifier: Modifier = Modifier, pa
     var seconds by remember { mutableStateOf(0) }
     LaunchedEffect(paused) { while (!paused) { delay(1000); seconds++ } }
     Row(modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("tg:recording"), verticalAlignment = Alignment.CenterVertically) {
-        MetroText((if (paused) "❚❚ " else "● ") + durationText(seconds), size = 18.sp, weight = FontWeight.SemiBold, color = com.metrowin.metrogram.ui.Danger)
+        val still = com.metrowin.metrogram.ui.LocalReduceMotion.current
+        val beat = if (paused || still) 1f else androidx.compose.animation.core.rememberInfiniteTransition(label = "rec").animateFloat(1f, 0.35f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(600), androidx.compose.animation.core.RepeatMode.Reverse), label = "rec").value
+        MetroText((if (paused) "❚❚ " else "● ") + durationText(seconds), Modifier.graphicsLayer { alpha = beat }, size = 18.sp, weight = FontWeight.SemiBold, color = com.metrowin.metrogram.ui.Danger)
         if (paused) MetroText(stringResource(R.string.tg_m_rec_paused), Modifier.padding(start = 12.dp).testTag("tg:recording:paused"), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
         else if (hint) Column(Modifier.padding(start = 12.dp)) {
             MetroText(
