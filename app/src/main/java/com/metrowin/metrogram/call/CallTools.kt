@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.call
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -136,7 +137,7 @@ fun CallToolsPanel(s: TgSession, call: CallUi, close: () -> Unit) {
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Todos(s, call.userId)
-        MetroTextField(text, { text = it.take(200) }, stringResource(R.string.tg_call_todo_hint), Modifier.testTag("call:todo:text"))
+        MetroTextField(text, { text = it.take(200) }, stringResource(R.string.tg_call_todo_hint), Modifier.testTag("call:todo:text"), capital = KeyboardCapitalization.Sentences)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroButton(stringResource(R.string.tg_call_todo_add), Modifier.weight(1f).testTag("call:todo:add")) { s.store.local.addTodo(call.userId, text); text = "" }
             MetroButton(stringResource(R.string.tg_call_promise), Modifier.weight(1f).testTag("call:promise")) {

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.call
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import org.drinkless.tdlib.TdApi
 import com.metrowin.metrogram.telegram.Toggle
 import com.metrowin.metrogram.telegram.TgContactCall
@@ -40,7 +41,7 @@ fun CallContact(s: TgSession, userId: Long, name: String) {
     var reminded by remember { mutableStateOf(false) }
     val there by produceState<String?>(null, userId) { value = (s.store.callTd(TdApi.GetUser(userId)) as? TdApi.User)?.phoneNumber?.let(::hourThere) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        MetroTextField(reason, { reason = it.take(200) }, stringResource(R.string.tg_call_reason_hint), Modifier.testTag("call:reason:text"))
+        MetroTextField(reason, { reason = it.take(200) }, stringResource(R.string.tg_call_reason_hint), Modifier.testTag("call:reason:text"), capital = KeyboardCapitalization.Sentences)
         MetroButton(stringResource(R.string.tg_call_with_reason), Modifier.fillMaxWidth().testTag("call:reason:go")) {
             val text = reason.trim()
             if (text.isNotEmpty()) Calls.run { CallExtras.message(s, userId, text) }
@@ -49,11 +50,11 @@ fun CallContact(s: TgSession, userId: Long, name: String) {
         there?.let { PageNote(stringResource(R.string.tg_call_hour_there, it), Modifier.testTag("call:there")) }
         Todos(s, userId)
         var todo by remember { mutableStateOf("") }
-        MetroTextField(todo, { todo = it.take(200) }, stringResource(R.string.tg_call_todo_hint))
+        MetroTextField(todo, { todo = it.take(200) }, stringResource(R.string.tg_call_todo_hint), capital = KeyboardCapitalization.Sentences)
         MetroButton(stringResource(R.string.tg_call_todo_add), Modifier.fillMaxWidth().testTag("call:todo:add")) { s.store.local.addTodo(userId, todo); todo = "" }
         val usual = stringResource(R.string.tg_call_times_text)
         var times by remember { mutableStateOf(usual) }
-        MetroTextField(times, { times = it.take(300) }, stringResource(R.string.tg_call_times))
+        MetroTextField(times, { times = it.take(300) }, stringResource(R.string.tg_call_times), capital = KeyboardCapitalization.Sentences)
         MetroButton(stringResource(R.string.tg_call_times), Modifier.fillMaxWidth().testTag("call:times")) { val t = times.trim(); if (t.isNotEmpty()) { Calls.run { CallExtras.message(s, userId, t) }; times = "" } }
         val mine = s.store.local.data.collectAsState().value.calls[userId] ?: TgContactCall()
         Toggle(stringResource(R.string.tg_call_nudge), mine.nudgeDays > 0, "call:nudge", Modifier.fillMaxWidth()) {
@@ -72,7 +73,7 @@ fun CallContact(s: TgSession, userId: Long, name: String) {
             waiting = !waiting
             Calls.waitingFor = if (waiting) userId else 0
         }
-        MetroTextField(secret, { secret = it.take(200); s.store.local.setSecret(userId, secret) }, stringResource(R.string.tg_call_secret_hint), Modifier.testTag("call:secret:text"))
+        MetroTextField(secret, { secret = it.take(200); s.store.local.setSecret(userId, secret) }, stringResource(R.string.tg_call_secret_hint), Modifier.testTag("call:secret:text"), capital = KeyboardCapitalization.Sentences)
         PageNote(stringResource(R.string.tg_call_secret_note))
     }
 }

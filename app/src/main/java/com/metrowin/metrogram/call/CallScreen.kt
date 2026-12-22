@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.call
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.view.View
 import com.metrowin.metrogram.telegram.RiskCard
 import androidx.compose.ui.unit.IntOffset
@@ -296,7 +297,7 @@ private fun Video(view: View, over: Boolean, modifier: Modifier) = key(view, ove
 @Composable
 private fun Writing(hint: Int, done: Int, close: () -> Unit, send: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
-    MetroTextField(text, { text = it.take(500) }, stringResource(hint), Modifier.testTag("call:text"))
+    MetroTextField(text, { text = it.take(500) }, stringResource(hint), Modifier.testTag("call:text"), capital = KeyboardCapitalization.Sentences)
     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         MetroButton(stringResource(R.string.tg_call_close), Modifier.testTag("call:text:close"), onClick = close)
         MetroButton(stringResource(done), Modifier.testTag("call:text:send"), ButtonRole.Primary) { if (text.isNotBlank()) send(text.trim()) else close() }
@@ -332,7 +333,7 @@ private fun Rating(actions: CallActions) {
                 if (on) problems.remove(i) else problems.add(i)
             }
         }
-        MetroTextField(comment, { comment = it.take(500) }, stringResource(R.string.tg_call_comment))
+        MetroTextField(comment, { comment = it.take(500) }, stringResource(R.string.tg_call_comment), capital = KeyboardCapitalization.Sentences)
     }
     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         MetroButton(stringResource(R.string.tg_call_skip), Modifier.testTag("call:rate:skip"), onClick = actions.close)
