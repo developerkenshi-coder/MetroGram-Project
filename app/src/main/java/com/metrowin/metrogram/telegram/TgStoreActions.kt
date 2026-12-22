@@ -90,3 +90,10 @@ fun TgStore.typing() {
     }
     scope.launch { call(TdApi.SendChatAction(id, null, "", TdApi.ChatActionTyping())) }
 }
+
+/** A picture of the map around a place, drawn by Telegram (no other service learns the place), or null. */
+suspend fun TgStore.mapPicture(lat: Double, lon: Double): String? {
+    val f = call(TdApi.GetMapThumbnailFile(TdApi.Location(lat, lon, 0.0), 15, 480, 240, 2, openChatId)) as? TdApi.File ?: return null
+    val down = call(TdApi.DownloadFile(f.id, 1, 0, 0, true)) as? TdApi.File ?: return null
+    return down.local.path.takeIf { down.local.isDownloadingCompleted }
+}

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -199,6 +200,7 @@ internal fun TgSpacePage(s: TgSession) {
                 Column(Modifier.weight(1f)) {
                     MetroText(s.store.titleOf(r.chatId).ifBlank { stringResource(R.string.tg_m_sp_other) }, size = 18.sp, weight = FontWeight.Light, maxLines = 1)
                     MetroText(Formatter.formatShortFileSize(context, r.size), size = 13.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+                    ShareBar(r.size, rows?.value?.maxOfOrNull { it.size } ?: 0L)
                 }
                 if (r.chatId != 0L) {
                     MetroButton(if (star) "★" else "☆", Modifier.label(R.string.tg_a11y_favorite).semantics { selected = star }.testTag("tg:space:star")) { s.store.box.favorite(r.chatId, !star) }
@@ -236,6 +238,7 @@ internal fun TgDataPage(s: TgSession) {
                     Formatter.formatShortFileSize(context, u.total) + " · " + stringResource(R.string.tg_m_data_row, b(TgNet.Wifi), b(TgNet.Mobile), b(TgNet.Roaming)), Modifier.testTag("tg:data:line"),
                     size = 13.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 2,
                 )
+                ShareBar(u.total, rows.first().value.total)
             }
         }
         if (rows.isNotEmpty()) MetroButton(stringResource(R.string.tg_m_data_reset), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:data:reset")) { s.store.box.clearUsage() }
@@ -312,4 +315,13 @@ private fun Tile(b: TgBubble, store: TgStore, onClick: () -> Unit) {
         TgPicture(file, mini, Modifier.fillMaxSize(), 360)
         (b.media as? TgMedia.Clip)?.let { MetroText("▶ " + durationText(it.duration), Modifier.align(Alignment.BottomStart).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 4.dp), size = 12.sp, weight = FontWeight.SemiBold, color = Color.White) }
     }
+}
+
+/** How much [part] is next to the biggest one, as a bar that grows when the page opens. */
+@Composable
+private fun ShareBar(part: Long, most: Long) {
+    val still = com.metrowin.metrogram.ui.LocalReduceMotion.current
+    val grown = remember { androidx.compose.animation.core.Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { grown.animateTo(1f, androidx.compose.animation.core.tween(600, easing = com.metrowin.metrogram.ui.Motion.Decelerate)) }
+    if (most > 0) Box(Modifier.padding(top = 4.dp).fillMaxWidth((part.toFloat() / most).coerceIn(0.01f, 1f) * grown.value).height(6.dp).background(LocalAccent.current))
 }

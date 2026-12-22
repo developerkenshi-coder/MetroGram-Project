@@ -338,6 +338,7 @@ private fun GifTab(content: TgContent, onGif: (TgGif) -> Unit) {
         items(list) { g ->
             Box(Modifier.fillMaxWidth().aspectRatio(if (g.w > 0 && g.h > 0) (g.w.toFloat() / g.h).coerceIn(0.6f, 2.2f) else 1.5f).background(Color.Black.copy(alpha = 0.18f)).metroPress(onClick = { onGif(g) }, onLongClick = { held = g }).testTag("tg:gif:item"), contentAlignment = Alignment.Center) {
                 TgThumb(g.thumb, 180.dp, "GIF", Modifier.matchParentSize(), video = g.file)
+                GifMoves(g, Modifier.matchParentSize())
             }
         }
     }
@@ -650,3 +651,21 @@ private fun Modifier.wholeRows(row: Dp): Modifier = layout { measurable, constra
     val placeable = measurable.measure(constraints.copy(maxHeight = most, minHeight = constraints.minHeight.coerceAtMost(most)))
     layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
+
+/** The GIF itself over its still picture; a small one comes down by itself, like the stickers of the panel. */
+@Composable
+private fun GifMoves(g: TgGif, modifier: Modifier) {
+    if (com.metrowin.metrogram.ui.LocalReduceMotion.current) return
+    val store = LocalTgStore.current
+    var now by remember(g.fileId) { mutableStateOf(g.file) }
+    LaunchedEffect(g.fileId) {
+        if (!now.done && now.size in 1..GIF_BY_ITSELF) {
+            store?.download(now.id, 2)
+            var n = 0
+            while (!now.done && n++ < 40) { delay(500); now = store?.fileNow(now.id) ?: now }
+        }
+    }
+    now.path?.takeIf { now.done }?.let { InlineVideo(it, modifier) }
+}
+
+private const val GIF_BY_ITSELF = 1_000_000L

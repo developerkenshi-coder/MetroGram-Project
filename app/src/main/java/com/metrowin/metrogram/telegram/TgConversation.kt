@@ -382,6 +382,7 @@ internal fun TgConversationPage(
         if (c?.loading == true) MetroProgress(Modifier.testTag("tg:progress"))
         NoticeLine(store, Modifier.padding(horizontal = 24.dp))
         if (c != null && c.kind == TgChatKind.Secret) SecretBanner(c, s)
+        c?.let { MusicBar(it.bubbles) }
         c?.pinned?.let { p -> PinnedBar(p, Modifier.metroPress(onClick = { list = LIST_PINNED }).testTag("tg:pinbar")) }
         if (c?.hasScheduled == true) Row(Modifier.padding(horizontal = 24.dp, vertical = 4.dp).metroPress(onClick = { scheduledList = true }).testTag("tg:scheduledbar"), verticalAlignment = Alignment.CenterVertically) {
             MarkIcon(Mark.Clock, 18.dp, Modifier.padding(end = 6.dp), LocalAccent.current)

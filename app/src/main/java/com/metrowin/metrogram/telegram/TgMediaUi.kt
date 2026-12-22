@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.layout.fillMaxHeight
 import com.metrowin.metrogram.ui.takeOff
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.asImageBitmap
@@ -126,9 +127,11 @@ internal fun MediaBlock(b: TgBubble, ink: Color, faint: Color, onView: (Long) ->
         Column(Modifier.width(MEDIA_WIDTH).testTag("tg:album"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val lead = b.parts.size % 2
             if (lead == 1) Box(Modifier.fillMaxWidth().height(MEDIA_WIDTH * 0.66f)) { Thumb(b.parts.first(), store, onView, onLong) }
+            // Each row takes the shape of its pictures: a wide one gets more room than a tall one.
             b.parts.drop(lead).chunked(2).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    row.forEach { part -> Box(Modifier.weight(1f).height(MEDIA_WIDTH / 2)) { Thumb(part, store, onView, onLong) } }
+                val shapes = row.map(::shapeOf)
+                Row(Modifier.fillMaxWidth().height((MEDIA_WIDTH / shapes.sum()).coerceIn(84.dp, 180.dp)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    row.forEachIndexed { i, part -> Box(Modifier.weight(shapes[i]).fillMaxHeight()) { Thumb(part, store, onView, onLong) } }
                 }
             }
         }
@@ -136,7 +139,7 @@ internal fun MediaBlock(b: TgBubble, ink: Color, faint: Color, onView: (Long) ->
     }
     when (m) {
         is TgMedia.Photo -> Thumb(b, store, onView, onLong, Modifier.clip(RoundedCornerShape(TgLook.corners.radius)).width(MEDIA_WIDTH).height(MEDIA_WIDTH * (if (m.w > 0) m.h.toFloat() / m.w else 0.75f).coerceIn(0.5f, 1.4f)))
-        is TgMedia.Clip -> if (m.kind == ClipKind.Round) Thumb(b, store, onView, onLong, Modifier.size(180.dp).clip(CircleShape)) else Thumb(b, store, onView, onLong, Modifier.clip(RoundedCornerShape(TgLook.corners.radius)).width(MEDIA_WIDTH).height(MEDIA_WIDTH * (if (m.w > 0) m.h.toFloat() / m.w else 0.56f).coerceIn(0.5f, 1.4f)))
+        is TgMedia.Clip -> if (m.kind == ClipKind.Round) RoundNote(b, m, store, onView, onLong) else Thumb(b, store, onView, onLong, Modifier.clip(RoundedCornerShape(TgLook.corners.radius)).width(MEDIA_WIDTH).height(MEDIA_WIDTH * (if (m.w > 0) m.h.toFloat() / m.w else 0.56f).coerceIn(0.5f, 1.4f)))
         is TgMedia.Voice -> VoiceRow(b, m, store, ink, faint)
         is TgMedia.Audio -> AudioRow(b, m, store, ink, faint)
         is TgMedia.Doc -> DocRow(b, m, store, context, ink, faint, onLong)
@@ -151,6 +154,22 @@ internal fun MediaBlock(b: TgBubble, ink: Color, faint: Color, onView: (Long) ->
 }
 
 private val MEDIA_WIDTH = 240.dp
+
+private fun shapeOf(b: TgBubble): Float {
+    val (w, h) = when (val m = b.media) { is TgMedia.Photo -> m.w to m.h; is TgMedia.Clip -> m.w to m.h; else -> 1 to 1 }
+    return if (w > 0 && h > 0) (w.toFloat() / h).coerceIn(0.6f, 1.9f) else 1f
+}
+
+/** A round video that is down plays where it is, with its sound, and grows while it does; a touch stops it. */
+@Composable
+private fun RoundNote(b: TgBubble, m: TgMedia.Clip, store: TgStore?, onView: (Long) -> Unit, onLong: () -> Unit) {
+    var on by remember(b.id) { mutableStateOf(false) }
+    val path = m.file.path?.takeIf { m.file.done && !b.oneView && b.send != TgSend.Sending }
+    val side by androidx.compose.animation.core.animateDpAsState(if (on) 240.dp else 180.dp, label = "round")
+    if (on && path != null) Box(Modifier.size(side).clip(CircleShape).metroPress(onClick = { on = false }, onLongClick = onLong).testTag("tg:round:playing")) {
+        InlineVideo(path, Modifier.matchParentSize(), muted = false) { on = false }
+    } else Thumb(b, store, { id -> if (path != null) { TgPlayer.stop(); on = true; if (!b.outgoing && b.id > 0) store?.heard(store.openChatId, b.id) } else onView(id) }, onLong, Modifier.size(side).clip(CircleShape))
+}
 
 /** A picture or a video in a box: the tiny preview, the picture when it is down, a ring to download it, and for a video its length and a play sign. */
 @Composable
@@ -199,9 +218,12 @@ private fun Thumb(b: TgBubble, store: TgStore?, onView: (Long) -> Unit, onLong: 
             return@Box
         }
         TgPicture(shown, m.mini, Modifier.matchParentSize(), video = (m as? TgMedia.Clip)?.file?.takeIf { it.done }?.path)
+        // What is already down moves by itself, without sound: nothing is fetched for this.
+        val moving = (m as? TgMedia.Clip)?.takeIf { it.kind != ClipKind.Round && it.file.done && !sending && !com.metrowin.metrogram.ui.LocalReduceMotion.current }?.file?.path
+        if (moving != null) InlineVideo(moving, Modifier.matchParentSize())
         if (sending) Ring(up, true, 44.dp, Color.White, { store?.delete(b.id, false) })
         else if (gate != null && !gate.done) Ring(gate, false, 44.dp, Color.White, { if (streamTap) tap() else tapFile(store, gate, true) {} })
-        else if (m is TgMedia.Clip) MetroText("▶", size = if (m.kind == ClipKind.Round) 24.sp else 28.sp, weight = FontWeight.SemiBold, color = Color.White)
+        else if (m is TgMedia.Clip && !(moving != null && m.kind == ClipKind.Animation)) MetroText("▶", size = if (m.kind == ClipKind.Round) 24.sp else 28.sp, weight = FontWeight.SemiBold, color = Color.White)
         if (thumb != null) {
             val label = when (thumb.kind) {
                 ClipKind.Animation -> "GIF"
@@ -407,7 +429,13 @@ internal fun LottieSticker(json: String, emoji: String, size: androidx.compose.u
 @Composable
 private fun PlaceCard(m: TgMedia.Place, context: Context, ink: Color, faint: Color) {
     Column(Modifier.width(MEDIA_WIDTH).testTag("tg:place"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(Modifier.fillMaxWidth().height(64.dp).background(faint.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) { com.metrowin.metrogram.ui.MarkIcon(com.metrowin.metrogram.ui.Mark.Place, 36.dp, color = ink) }
+        val store = LocalTgStore.current
+        val path by produceState<String?>(null, m.lat, m.lon) { value = store?.mapPicture(m.lat, m.lon) }
+        val map = rememberFileImage(path, 480)
+        Box(Modifier.fillMaxWidth().height(if (map != null) 120.dp else 64.dp).background(faint.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+            if (map != null) androidx.compose.foundation.Image(map, null, Modifier.matchParentSize().testTag("tg:place:map"), contentScale = ContentScale.Crop)
+            com.metrowin.metrogram.ui.MarkIcon(com.metrowin.metrogram.ui.Mark.Place, 36.dp, color = if (map != null) com.metrowin.metrogram.ui.Danger else ink)
+        }
         MetroText(m.name.ifEmpty { stringResource(R.string.tg_k_location) }, size = 16.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:place:name"))
         if (m.address.isNotEmpty()) MetroText(m.address, size = 14.sp, weight = FontWeight.Normal, color = faint)
         MetroText("%.5f, %.5f".format(java.util.Locale.ROOT, m.lat, m.lon), size = 14.sp, weight = FontWeight.Normal, color = faint, modifier = Modifier.testTag("tg:place:coords"))

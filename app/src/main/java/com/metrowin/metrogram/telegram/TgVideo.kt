@@ -1,5 +1,9 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import android.app.Activity
 import android.media.MediaPlayer
 import android.media.PlaybackParams
@@ -64,6 +68,7 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
     var pos by remember { mutableIntStateOf(0) }
     var len by remember { mutableIntStateOf(0) }
     val pip by TgPip.active.collectAsState()
+    var scrub by remember { mutableStateOf<Float?>(null) }
 
     val pipLabel = stringResource(R.string.tg_m_pip)
 
@@ -116,6 +121,8 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
                 },
                 Modifier.fillMaxWidth().aspectRatio(if (m.w > 0 && m.h > 0) m.w.toFloat() / m.h else 16f / 9f).testTag("tg:viewer:surface"),
             )
+            val path = file.path
+            scrub?.let { at -> if (file.done && path != null && len > 0) FrameAt(path, (len * at).toLong(), Modifier.align(Alignment.BottomCenter).padding(bottom = 170.dp)) }
             if (!pip) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp).fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 MetroText(
                     if (paused) "▶" else "❚❚",
@@ -123,7 +130,13 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
                     size = 20.sp, weight = FontWeight.SemiBold, color = Color.White,
                 )
                 Box(
-                    Modifier.weight(1f).height(28.dp).pointerInput(len) { detectTapGestures { o -> player?.takeIf { len > 0 }?.let { p -> p.seekTo((len * (o.x / size.width)).toInt()) } } }.testTag("tg:viewer:seek"),
+                    Modifier.weight(1f).height(28.dp).pointerInput(len) { detectTapGestures { o -> player?.takeIf { len > 0 }?.let { p -> p.seekTo((len * (o.x / size.width)).toInt()) } } }
+                        .pointerInput(len) {
+                            detectHorizontalDragGestures(
+                                onDragEnd = { scrub?.let { at -> player?.takeIf { len > 0 }?.seekTo((len * at).toInt()) }; scrub = null },
+                                onDragCancel = { scrub = null },
+                            ) { change, _ -> change.consume(); scrub = (change.position.x / size.width).coerceIn(0f, 1f) }
+                        }.testTag("tg:viewer:seek"),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     Box(Modifier.fillMaxWidth().height(4.dp).background(Color.White.copy(alpha = 0.3f)))
@@ -147,3 +160,24 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
 }
 
 internal fun speedText(speed: Float) = (if (speed % 1f == 0f) speed.toInt().toString() else speed.toString()) + "×"
+
+/** The frame of the video at [ms], small, with its time: where the finger would take it. */
+@Composable
+private fun FrameAt(path: String, ms: Long, modifier: Modifier) {
+    // One frame every half second is enough to look for a place, and keeps the work low.
+    val frame by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, path, ms / 500) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val r = android.media.MediaMetadataRetriever()
+                try {
+                    r.setDataSource(path)
+                    r.getFrameAtTime(ms * 1000, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { b -> android.graphics.Bitmap.createScaledBitmap(b, 240, (240 * b.height / b.width).coerceAtLeast(1), true) }
+                } finally { r.release() }
+            }.getOrNull()
+        } ?: value
+    }
+    Column(modifier.testTag("tg:viewer:frame"), horizontalAlignment = Alignment.CenterHorizontally) {
+        frame?.let { androidx.compose.foundation.Image(it.asImageBitmap(), null, Modifier.width(160.dp).border(2.dp, Color.White)) }
+        MetroText(durationText((ms / 1000).toInt()), size = 14.sp, weight = FontWeight.SemiBold, color = Color.White)
+    }
+}
