@@ -45,9 +45,22 @@ import kotlinx.coroutines.withContext
 
 /** A video that runs by itself inside a page, on a texture so that it can be cut to any shape. With [onEnd] it plays once, else over and over. */
 @Composable
-internal fun InlineVideo(path: String, modifier: Modifier, muted: Boolean = true, onEnd: (() -> Unit)? = null) {
+internal fun InlineVideo(path: String, modifier: Modifier, muted: Boolean = true, loop: Boolean = true, onEnd: (() -> Unit)? = null) {
+    // What moves by itself stays still while the phone saves power.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    if (muted && remember { context.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true }) return
     val player = remember(path) { MediaPlayer() }
     val ended by rememberUpdatedState(onEnd)
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(path, owner) {
+        // A player goes on decoding behind another app unless it is told to stop.
+        val watch = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) runCatching { player.pause() }
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START && loop) runCatching { player.start() }
+        }
+        owner.lifecycle.addObserver(watch)
+        onDispose { owner.lifecycle.removeObserver(watch) }
+    }
     DisposableEffect(path) { onDispose { runCatching { player.release() } } }
     AndroidView(
         factory = { context ->
@@ -60,7 +73,7 @@ internal fun InlineVideo(path: String, modifier: Modifier, muted: Boolean = true
                             player.reset()
                             player.setDataSource(path)
                             player.setSurface(Surface(texture))
-                            player.isLooping = onEnd == null
+                            player.isLooping = loop && onEnd == null
                             if (muted) player.setVolume(0f, 0f)
                             // The texture stretches to its box: the picture is put back in its shape, filling the box and cut where it goes beyond.
                             player.setOnVideoSizeChangedListener { _, w, h ->

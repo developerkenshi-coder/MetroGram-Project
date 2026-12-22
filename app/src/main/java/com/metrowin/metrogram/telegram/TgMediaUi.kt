@@ -220,7 +220,7 @@ private fun Thumb(b: TgBubble, store: TgStore?, onView: (Long) -> Unit, onLong: 
         TgPicture(shown, m.mini, Modifier.matchParentSize(), video = (m as? TgMedia.Clip)?.file?.takeIf { it.done }?.path)
         // What is already down moves by itself, without sound: nothing is fetched for this.
         val moving = (m as? TgMedia.Clip)?.takeIf { it.kind != ClipKind.Round && it.file.done && !sending && !com.metrowin.metrogram.ui.LocalReduceMotion.current }?.file?.path
-        if (moving != null) InlineVideo(moving, Modifier.matchParentSize())
+        if (moving != null) InlineVideo(moving, Modifier.matchParentSize(), loop = m.kind == ClipKind.Animation)
         if (sending) Ring(up, true, 44.dp, Color.White, { store?.delete(b.id, false) })
         else if (gate != null && !gate.done) Ring(gate, false, 44.dp, Color.White, { if (streamTap) tap() else tapFile(store, gate, true) {} })
         else if (m is TgMedia.Clip && !(moving != null && m.kind == ClipKind.Animation)) MetroText("▶", size = if (m.kind == ClipKind.Round) 24.sp else 28.sp, weight = FontWeight.SemiBold, color = Color.White)

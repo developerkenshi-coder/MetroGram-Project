@@ -176,7 +176,6 @@ internal fun TgStore.rows(list: TdApi.ChatList): List<TgChatRow> =
     chats.values.mapNotNull { c -> position(c, list)?.let { c to it.order } }.sortedWith(compareByDescending<Pair<TdApi.Chat, Long>> { it.second }.thenByDescending { it.first.id }).map { row(it.first, list) }
 
 internal fun TgStore.publish() {
-    Perf.publish()
     _main.value = rows(TdApi.ChatListMain())
     _archive.value = rows(TdApi.ChatListArchive())
     _drafts.value = (_main.value + _archive.value).filter { it.draft != null }
@@ -192,41 +191,54 @@ internal fun TgStore.remember(c: TdApi.Chat) {
 }
 
 fun TgStore.onUpdate(u: TdApi.Object) {
-    Perf.update(u)
     synchronized(lock) {
         apply(u)
         forumsTouched(u).forEach(::refreshForum)
     }
 }
 
-/** The forums whose unread [u] may have changed (the chat of a forum may not carry the count of its topics, so they are asked). */
-private fun TgStore.forumsTouched(u: TdApi.Object): List<Long> = when (u) {
-    is TdApi.UpdateChatReadInbox -> listOf(u.chatId)
-    is TdApi.UpdateChatLastMessage -> listOf(u.chatId)
-    is TdApi.UpdateForumTopic -> listOf(u.chatId)
-    is TdApi.UpdateForumTopicInfo -> listOf(u.info.chatId)
-    is TdApi.UpdateNewChat -> listOf(u.chat.id)
-    // A supergroup that is a forum, seen for the first time: its chat may be known already.
-    is TdApi.UpdateSupergroup -> if (u.supergroup.isForum) chats.values.filter { (it.type as? TdApi.ChatTypeSupergroup)?.supergroupId == u.supergroup.id && it.id !in forumUnread }.map { it.id } else emptyList()
-    else -> emptyList()
-}.filter { isForum(chats[it]) }
+/**
+ * The forums whose unread [u] may have changed (the chat of a forum may not carry the count of its topics, so they are asked).
+ * Asking makes TDLib tell again what it already told: an update that says nothing new is not a change, or the question would ask itself for ever.
+ */
+private fun TgStore.forumsTouched(u: TdApi.Object): List<Long> {
+    fun news(key: String, said: Any?) = forumSaid.put(key, said.toString()) != said.toString()
+    return when (u) {
+        is TdApi.UpdateChatReadInbox -> listOf(u.chatId).filter { news("read:$it", "${u.lastReadInboxMessageId} ${u.unreadCount}") }
+        is TdApi.UpdateChatLastMessage -> listOf(u.chatId).filter { news("last:$it", u.lastMessage?.id) }
+        is TdApi.UpdateForumTopic -> listOf(u.chatId).filter { news("topic:$it:${u.forumTopicId}", "${u.lastReadInboxMessageId} ${u.unreadMentionCount} ${u.unreadReactionCount} ${u.isPinned}") }
+        is TdApi.UpdateForumTopicInfo -> listOf(u.info.chatId).filter { news("info:$it:${u.info.forumTopicId}", "${u.info.name} ${u.info.isClosed} ${u.info.isHidden}") }
+        is TdApi.UpdateNewChat -> listOf(u.chat.id).filter { it !in forumUnread }
+        // A supergroup that is a forum, seen for the first time: its chat may be known already.
+        is TdApi.UpdateSupergroup -> if (u.supergroup.isForum) chats.values.filter { (it.type as? TdApi.ChatTypeSupergroup)?.supergroupId == u.supergroup.id && it.id !in forumUnread }.map { it.id } else emptyList()
+        else -> emptyList()
+    }.filter { isForum(chats[it]) }
+}
+
+/** Puts what the topics of [chatId] hold unread on its row; the list is built again only when the number is another. */
+internal fun TgStore.countForum(chatId: Long, unread: Int) {
+    if (forumUnread.put(chatId, unread) != unread) publish()
+}
 
 /**
  * Asks the topics of the forum [chatId] what they hold unread: the row of the chat shows the sum and the page of the topics asks again.
- * Only one question runs for a forum; a change that comes meanwhile makes one more.
+ * Only one question runs for a forum; a change that comes meanwhile makes one more, after a pause, so that no forum can keep the phone busy.
  */
 internal fun TgStore.refreshForum(chatId: Long) {
     synchronized(lock) { if (!forumBusy.add(chatId)) { forumAgain.add(chatId); return } }
     scope.launch {
-        val r = call(TdApi.GetForumTopics(chatId, "", 0, false, false, 0, 0, 0, 100)) as? TdApi.ForumTopics
-        val again = synchronized(lock) {
-            forumBusy.remove(chatId)
-            if (r != null) { forumUnread[chatId] = r.topics.orEmpty().filterNotNull().sumOf { it.unreadCount }; _topicsTick.value++; publish() }
-            forumAgain.remove(chatId)
-        }
-        if (again) refreshForum(chatId)
+        do {
+            val r = call(TdApi.GetForumTopics(chatId, "", 0, false, false, 0, 0, 0, 100)) as? TdApi.ForumTopics
+            val again = synchronized(lock) {
+                if (r != null) { countForum(chatId, r.topics.orEmpty().filterNotNull().sumOf { it.unreadCount }); _topicsTick.value++ }
+                forumAgain.remove(chatId).also { if (!it) forumBusy.remove(chatId) }
+            }
+            if (again) delay(FORUM_PAUSE_MS)
+        } while (again)
     }
 }
+
+private const val FORUM_PAUSE_MS = 10_000L
 
 internal fun TgStore.apply(u: TdApi.Object) {
     fun chat(id: Long) = chats[id]
@@ -341,23 +353,5 @@ internal fun TgStore.saveGhost() {
         delay(2_000)
         val snap = synchronized(lock) { ghostSaving = false; ghostSeen.mapValues { it.value.toSet() } }
         local.update { it.copy(ghostSeen = snap) }
-    }
-}
-
-/** TEMPORARY drain probe (debug only): counts the updates of TDLib by type and the rebuilds of the lists, one line in the log every 30 s. Remove after the measure. */
-internal object Perf {
-    private val counts = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicInteger>()
-    private val publishes = java.util.concurrent.atomic.AtomicInteger()
-    @Volatile private var last = 0L
-    fun publish() { if (com.metrowin.metrogram.BuildConfig.DEBUG) publishes.incrementAndGet() }
-    fun update(u: TdApi.Object) {
-        if (!com.metrowin.metrogram.BuildConfig.DEBUG) return
-        counts.getOrPut(u.javaClass.simpleName) { java.util.concurrent.atomic.AtomicInteger() }.incrementAndGet()
-        val now = System.currentTimeMillis()
-        if (now - last < 30_000) return
-        last = now
-        val top = counts.entries.sortedByDescending { it.value.get() }.take(6).joinToString { "${it.key}=${it.value.get()}" }
-        android.util.Log.i("MgPerf", "publish=${publishes.get()} total=${counts.values.sumOf { it.get() }} $top")
-        counts.clear(); publishes.set(0)
     }
 }

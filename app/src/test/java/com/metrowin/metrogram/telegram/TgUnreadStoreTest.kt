@@ -81,6 +81,23 @@ class TgUnreadStoreTest {
     }
 
     @Test
+    fun whatTdlibRepeatsAboutAForumDoesNotAskItsTopicsAgain() {
+        var asked = 0
+        store.onUpdate(TdApi.UpdateSupergroup(TdApi.Supergroup().apply { id = 6; isForum = true; status = TdApi.ChatMemberStatusMember(0) }))
+        answer = { f ->
+            if (f is TdApi.GetForumTopics) {
+                asked++
+                // Asking makes TDLib tell what it already knows: this used to ask again, without end.
+                if (asked < 20) store.onUpdate(TdApi.UpdateForumTopic().apply { chatId = 6; forumTopicId = 1 })
+                TdApi.ForumTopics(0, emptyArray(), 0, 0, 0)
+            } else TdApi.Ok()
+        }
+        store.onUpdate(TdApi.UpdateNewChat(chatOf(6, "G6", type = TdApi.ChatTypeSupergroup(6, false))))
+        repeat(5) { store.onUpdate(TdApi.UpdateForumTopic().apply { chatId = 6; forumTopicId = 1 }) }
+        assertTrue("asked $asked times", asked <= 2)
+    }
+
+    @Test
     fun inGhostModeNothingIsToldAndTheNumberGoesDownHereOnly() {
         serve(history(13))
         store.ghost = { true }

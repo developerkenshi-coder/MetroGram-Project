@@ -230,6 +230,8 @@ class TgStore(
     internal var openUnread: Long? = null
     /** What the topics of each forum hold unread, as the topics say it (the chat of a forum may not carry it), and the forums being asked now. */
     internal val forumUnread = HashMap<Long, Int>()
+    /** What the updates of each forum last said (see forumsTouched). */
+    internal val forumSaid = HashMap<String, String>()
     internal val forumBusy = HashSet<Long>()
     internal val forumAgain = HashSet<Long>()
     /** Ghost mode tells nobody what was read, so Telegram keeps its count: the messages seen meanwhile are kept here (in memory) and taken off the number shown. */
@@ -603,7 +605,7 @@ class TgStore(
     /** The topics of the forum [chatId] (the first page, newest activity first), with the line of the last message. */
     suspend fun topics(chatId: Long, query: String = ""): List<TgTopicRow> {
         val r = call(TdApi.GetForumTopics(chatId, query, 0, false, false, 0, 0, 0, 100)).also(::fail) as? TdApi.ForumTopics ?: return emptyList()
-        if (query.isEmpty()) synchronized(lock) { forumUnread[chatId] = r.topics.orEmpty().filterNotNull().sumOf { it.unreadCount }; publish() }
+        if (query.isEmpty()) synchronized(lock) { countForum(chatId, r.topics.orEmpty().filterNotNull().sumOf { it.unreadCount }) }
         return r.topics.orEmpty().filterNotNull().map { t ->
             TgTopicRow(t.info.forumTopicId, t.info.name.orEmpty(), t.unreadCount, t.info.isClosed, t.isPinned, t.lastMessage?.let { previewOf(it.content) }, t.lastMessage?.date ?: 0, t.notificationSettings?.let { n -> !n.useDefaultMuteFor && n.muteFor > 0 } == true, t.info.isGeneral, t.info.isHidden)
         }
