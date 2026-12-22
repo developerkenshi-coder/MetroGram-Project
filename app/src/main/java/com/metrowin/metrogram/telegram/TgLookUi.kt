@@ -218,6 +218,9 @@ internal fun TgLookPage() {
                 Toggle(stringResource(label), TgLook.avatar == percent, "tg:look:avatar:$percent", Modifier.weight(1f)) { TgLook.chooseAvatar(context, percent) }
             }
         }
+        Switch(stringResource(R.string.tg_l7_grey), com.metrowin.metrogram.ui.Look.grey, "tg:look:grey") { com.metrowin.metrogram.ui.Look.chooseGrey(context, it) }
+        Switch(stringResource(R.string.tg_l7_contrast), com.metrowin.metrogram.ui.Look.contrast, "tg:look:contrast") { com.metrowin.metrogram.ui.Look.chooseContrast(context, it) }
+        Switch(stringResource(R.string.tg_l7_sysfont), com.metrowin.metrogram.ui.Look.systemFont, "tg:look:sysfont") { com.metrowin.metrogram.ui.Look.chooseSystemFont(context, it) }
         Switch(stringResource(R.string.tg_l7_compact), TgLook.compact, "tg:look:compact") { TgLook.chooseCompact(context, it) }
         Switch(stringResource(R.string.tg_l7_emoji), TgLook.bigEmoji, "tg:look:emoji") { TgLook.chooseBigEmoji(context, it) }
         PageNote(stringResource(R.string.tg_l7_emoji_note))

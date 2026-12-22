@@ -123,7 +123,12 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
         ) {
             if (marked) MetroText("✓", size = 14.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:sel:mark"))
             b.sender?.let { MetroText(it, size = 13.sp, weight = FontWeight.SemiBold, color = if (b.outgoing || failed) ink else readableOn(MetroAccents[Math.floorMod(b.senderId.hashCode(), MetroAccents.size)], colors.surface), maxLines = 1) }
-            b.forwardedFrom?.let { MetroText(stringResource(R.string.tg_forwarded, it), (b.fromTarget?.let { t -> Modifier.metroPress(onClick = { onLink(t) }) } ?: Modifier).testTag("tg:forwarded"), size = 12.sp, weight = if (b.fromTarget != null) FontWeight.SemiBold else FontWeight.Normal, color = faint, maxLines = 1) }
+            b.forwardedFrom?.let {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    com.metrowin.metrogram.ui.MarkIcon(com.metrowin.metrogram.ui.Mark.Forward, 12.dp, Modifier.padding(end = 4.dp), faint)
+                    MetroText(stringResource(R.string.tg_forwarded, it), (b.fromTarget?.let { t -> Modifier.metroPress(onClick = { onLink(t) }) } ?: Modifier).testTag("tg:forwarded"), size = 12.sp, weight = if (b.fromTarget != null) FontWeight.SemiBold else FontWeight.Normal, color = faint, maxLines = 1)
+                }
+            }
             b.reply?.let { r ->
                 Row(Modifier.padding(vertical = 3.dp).height(IntrinsicSize.Min).testTag("tg:quote"), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(3.dp).fillMaxHeight().background(faint))
@@ -215,7 +220,7 @@ internal fun CallLine(call: TgCallInfo, outgoing: Boolean, ink: Color, faint: Co
         else -> null
     }
     Row((if (again != null) Modifier.metroPress(onClick = { again(call.video) }) else Modifier).padding(vertical = 2.dp).testTag("tg:call"), verticalAlignment = Alignment.CenterVertically) {
-        com.metrowin.metrogram.ui.MarkIcon(if (call.video) com.metrowin.metrogram.ui.Mark.Video else com.metrowin.metrogram.ui.Mark.Phone, 24.dp, color = if (missed) com.metrowin.metrogram.ui.Danger else ink)
+        com.metrowin.metrogram.ui.MarkIcon(if (call.video) com.metrowin.metrogram.ui.Mark.Video else com.metrowin.metrogram.ui.Mark.Phone, 24.dp, color = if (missed) com.metrowin.metrogram.ui.Danger else if (call.seconds > 0 && !outgoing) androidx.compose.ui.graphics.Color(0xFF339933) else ink)
         Column(Modifier.padding(start = 10.dp)) {
             MetroText(title, size = 15.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
             under?.let { MetroText(it, size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1) }
@@ -289,8 +294,8 @@ internal fun MessageActions(
     val canLink by produceState(false, b.id) { value = b.id > 0 && (b.send == TgSend.Sent || b.send == TgSend.Read) && store.properties(b.id)?.canGetLink == true }
     val seen by produceState(false, b.id) { value = b.outgoing && c?.kind == TgChatKind.Group && b.id > 0 && tools.canSeeViewers(b.id) }
     val cleaner = c != null && c.kind == TgChatKind.Group && c.rights.canDelete && !b.outgoing && b.senderId != 0L && b.id > 0 && (store.chatOf(c.chatId)?.type as? TdApi.ChatTypeSupergroup)?.isChannel == false
-    DialogFrame(onClose) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    DialogFrame(onClose, bottom = true) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (reactions.isNotEmpty()) Row(Modifier.fillMaxWidth().testTag("tg:act:reactions"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 reactions.forEach { e ->
                     val mine = b.reactions.any { it.emoji == e && it.mine }

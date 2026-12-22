@@ -1,5 +1,10 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import com.metrowin.metrogram.ui.MetroProgress
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.input.ImeAction
@@ -742,6 +747,7 @@ private fun ThreadTitle(title: String, secret: Boolean, typing: String?, face: T
 @Composable
 private fun Context(title: String, body: String, tag: String, media: TgMedia? = null, onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+        MarkIcon(Mark.Reply, 20.dp, Modifier.padding(end = 8.dp), LocalAccent.current)
         Box(Modifier.width(3.dp).heightIn(min = 32.dp).background(LocalAccent.current))
         ReplyThumb(media, Modifier.padding(start = 8.dp).size(40.dp))
         Column(Modifier.weight(1f).padding(start = 8.dp)) {
@@ -806,10 +812,11 @@ private fun Bubbles(
     fun page(direction: Int) { scope.launch { listState.animateScrollBy(direction * 0.85f * (listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset)) } }
     TgKeyHandler(TgShortcut.ScrollOlder) { page(1) }
     TgKeyHandler(TgShortcut.ScrollNewer) { page(-1) }
+    val pinchContext = LocalContext.current
     Box(Modifier.fillMaxSize()) {
         ChatBackdrop(bg, Modifier.matchParentSize())
         LazyColumn(
-            Modifier.fillMaxSize().padding(horizontal = 16.dp).testTag("tg:bubbles"), state = listState, reverseLayout = true,
+            Modifier.fillMaxSize().padding(horizontal = 16.dp).pinchText(pinchContext).testTag("tg:bubbles"), state = listState, reverseLayout = true,
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             // The sponsored messages of a channel sit at the end of the history, as Telegram asks: every one that Telegram sends is shown, none is left out.
@@ -820,11 +827,15 @@ private fun Bubbles(
                 // A new message makes room for itself and the others move up; a deleted one fades and they close over it.
                 Column(Modifier.animateItem().padding(top = if (older?.outgoing != b.outgoing) 6.dp else 0.dp)) {
                     if (dayChanged(older?.date, b.date)) DayHeader(b.date * 1000L)
+                    if (i == firstUnread) MetroText(stringResource(R.string.tg_unread_line), Modifier.fillMaxWidth().padding(vertical = 6.dp).background(LocalAccent.current.copy(alpha = 0.25f)).padding(vertical = 4.dp).testTag("tg:unreadline"), size = 13.sp, weight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                     Bubble(if (sameSenderAsOlder(b, older)) b.copy(sender = null) else b, onLink, onLong, onView, onReact, onThread, marked = marked.isNotEmpty() && (b.id in marked || b.parts.any { it.id in marked }), onDouble = onDouble, scam = scam, pointed = newer == null || !sameRun(newer, b))
                 }
             }
             if (!c.atStart) item(key = "more") { LaunchedEffect(c.bubbles.size) { store.loadOlder() } }
         }
+        // While the list moves, the day of what is at the top stays in sight.
+        val topDay by remember(desc) { derivedStateOf { if (!listState.isScrollInProgress) null else listState.layoutInfo.visibleItemsInfo.lastOrNull { it.key is Long }?.key?.let { id -> desc.firstOrNull { it.id == id }?.date } } }
+        topDay?.let { Box(Modifier.align(Alignment.TopCenter).padding(top = 6.dp).background(LocalMetroColors.current.surface).padding(horizontal = 14.dp)) { DayHeader(it * 1000L, Modifier.testTag("tg:day:float"), wide = false) } }
         if (!atBottom) {
             // The jump to the last message, with the number of the ones that came while the person was reading above.
             val said = if (fresh > 0) stringResource(R.string.tg_new_messages, fresh) else stringResource(R.string.tg_jump)
@@ -835,6 +846,27 @@ private fun Bubbles(
             ) {
                 if (fresh > 0) MetroText(fresh.toString(), Modifier.padding(end = 8.dp), size = 16.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
                 MarkIcon(Mark.Down, 22.dp)
+            }
+        }
+    }
+}
+
+/** Two fingers that open or close over the messages make their text larger or smaller, one step of the sizes at a time. One finger scrolls as always. */
+private fun Modifier.pinchText(context: Context): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var zoom = 1f
+        while (true) {
+            val e = awaitPointerEvent(PointerEventPass.Initial)
+            if (e.changes.none { it.pressed }) break
+            if (e.changes.count { it.pressed } < 2) continue
+            zoom *= e.calculateZoom()
+            e.changes.forEach { it.consume() }
+            val step = if (zoom > 1.2f) 1 else if (zoom < 0.83f) -1 else 0
+            if (step != 0) {
+                val sizes = TgLook.TEXT_SCALES
+                sizes.toList().getOrNull(sizes.indexOf(TgLook.textScale) + step)?.let { TgLook.chooseText(context, it) }
+                zoom = 1f
             }
         }
     }
@@ -854,7 +886,7 @@ internal const val QUOTE_KEEP = 160
 private val BAR_BUTTON = 48.dp
 
 @Composable
-private fun DayHeader(millis: Long) {
+private fun DayHeader(millis: Long, tag: Modifier = Modifier.testTag("tg:day"), wide: Boolean = true) {
     val context = LocalContext.current
     val today = dayOf(System.currentTimeMillis())
     val text = when (dayOf(millis)) {
@@ -862,7 +894,7 @@ private fun DayHeader(millis: Long) {
         today.minusDays(1) -> stringResource(R.string.messages_yesterday)
         else -> DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL)
     }
-    MetroText(text.replaceFirstChar { it.titlecase(currentLocale()) }, size = 12.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).testTag("tg:day"))
+    MetroText(text.replaceFirstChar { it.titlecase(currentLocale()) }, size = 12.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle, textAlign = TextAlign.Center, modifier = (if (wide) Modifier.fillMaxWidth() else Modifier).padding(vertical = if (wide) 10.dp else 4.dp).then(tag))
 }
 
 /** Opens an address outside the app as the person chose (a tab over the app or the browser, see [TgLinks]); a word says so when nothing on the phone can. */

@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.ui
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.animation.animateColorAsState
 import androidx.core.content.edit
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -41,6 +43,22 @@ val LocalMetroColors = staticCompositionLocalOf { DarkColors }
 val LocalAccent = staticCompositionLocalOf { MetroAccents[DEFAULT_ACCENT] }
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
+/** The colours of the page, turning softly from one theme to the other. */
+@Composable
+private fun themeColors(dark: Boolean): MetroColors {
+    val base = when {
+        !dark -> LightColors
+        Look.grey -> MetroColors(true, Color(0xFF1B1B1B), Color.White, DarkColors.subtle, Color(0xFF2D2D2D))
+        else -> DarkColors
+    }
+    val strong = if (Look.contrast) { if (dark) Color.White else Color.Black } else null
+    val background by animateColorAsState(base.background, label = "page")
+    val foreground by animateColorAsState(strong ?: base.foreground, label = "ink")
+    val subtle by animateColorAsState(strong ?: base.subtle, label = "subtle")
+    val surface by animateColorAsState(base.surface, label = "surface")
+    return MetroColors(dark, background, foreground, subtle, surface)
+}
+
 /** Text and glyphs on the accent are white, as on a Windows Phone tile. */
 @Composable
 fun onAccent(): Color = Color.White
@@ -49,17 +67,20 @@ fun onAccent(): Color = Color.White
  * Selawik stands in for Segoe WP, which is proprietary. Microsoft made it as the open font with the metrics of Segoe UI, the
  * successor of Segoe WP: the same humanist shapes and the Light weight that gives Windows Phone its look.
  */
-val MetroFont = FontFamily(
+private val Selawik = FontFamily(
     Font(R.font.selawik_light, FontWeight.Light),
     Font(R.font.selawik_regular, FontWeight.Normal),
     Font(R.font.selawik_semibold, FontWeight.SemiBold),
 )
 
+/** The font of every word of the app. */
+val MetroFont: FontFamily get() = if (Look.systemFont) FontFamily.Default else Selawik
+
 @Composable
 fun MetroTheme(accent: Color, dark: Boolean, reduceMotion: Boolean = false, content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalAccent provides accent,
-        LocalMetroColors provides if (dark) DarkColors else LightColors,
+        LocalMetroColors provides themeColors(dark),
         LocalReduceMotion provides reduceMotion,
         content = content,
     )
@@ -90,6 +111,16 @@ object Look {
         private set
     var transition by mutableIntStateOf(TURNSTILE)
         private set
+    /** Dark as a grey instead of black; secondary text as strong as the rest; the font of the phone instead of Selawik. */
+    var grey by mutableStateOf(false)
+        private set
+    var contrast by mutableStateOf(false)
+        private set
+    var systemFont by mutableStateOf(false)
+        private set
+    fun chooseGrey(context: Context, on: Boolean) { grey = on; prefs(context).edit { putBoolean("grey", on) } }
+    fun chooseContrast(context: Context, on: Boolean) { contrast = on; prefs(context).edit { putBoolean("contrast", on) } }
+    fun chooseSystemFont(context: Context, on: Boolean) { systemFont = on; prefs(context).edit { putBoolean("sysfont", on) } }
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("look", Context.MODE_PRIVATE)
 
@@ -100,6 +131,9 @@ object Look {
         nightFrom = p.getInt("nightFrom", 21).coerceIn(0, 23)
         nightTo = p.getInt("nightTo", 7).coerceIn(0, 23)
         transition = p.getInt("transition", TURNSTILE).takeIf { it in TURNSTILE..NO_MOTION } ?: TURNSTILE
+        grey = p.getBoolean("grey", false)
+        contrast = p.getBoolean("contrast", false)
+        systemFont = p.getBoolean("sysfont", false)
     }
 
     fun chooseAccent(context: Context, index: Int) {

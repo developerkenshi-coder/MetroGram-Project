@@ -73,4 +73,8 @@
     <string name="tg_l7_dis_now">Now: %1$s</string>
     <string name="tg_l7_avatar">Shape of the pictures</string>
     <string name="tg_l7_compact">Compact chat list</string>
+    <string name="tg_unread_line">Unread messages</string>
+    <string name="tg_l7_grey">Grey instead of black</string>
+    <string name="tg_l7_contrast">High contrast</string>
+    <string name="tg_l7_sysfont">Font of the phone</string>
 </resources>

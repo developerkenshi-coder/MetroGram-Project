@@ -73,4 +73,8 @@
     <string name="tg_l7_dis_now">Ora: %1$s</string>
     <string name="tg_l7_avatar">Forma delle foto</string>
     <string name="tg_l7_compact">Lista chat compatta</string>
+    <string name="tg_unread_line">Messaggi non letti</string>
+    <string name="tg_l7_grey">Grigio invece del nero</string>
+    <string name="tg_l7_contrast">Contrasto elevato</string>
+    <string name="tg_l7_sysfont">Carattere del telefono</string>
 </resources>

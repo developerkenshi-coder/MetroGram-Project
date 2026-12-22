@@ -345,7 +345,12 @@ private fun DocRow(b: TgBubble, m: TgMedia.Doc, store: TgStore?, context: Contex
         Modifier.width(MEDIA_WIDTH).metroPress(onClick = { tapFile(store, if (b.send == TgSend.Sending) null else m.file, true) { if (guard != null) guard(m, open) else open() } }, onLongClick = onLong).testTag("tg:doc"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.dp).border(2.dp, ink), contentAlignment = Alignment.Center) { MetroText(ext, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1) }
+        // Each family of files its own colour, so that a PDF and an archive are told apart at a glance.
+        val family = when (ext) {
+            "PDF" -> Color(0xFFA20025); "DOC", "DOCX", "ODT", "TXT", "RTF" -> Color(0xFF1B5E9E); "XLS", "XLSX", "ODS", "CSV" -> Color(0xFF2E7D32)
+            "ZIP", "RAR", "7Z", "GZ", "TAR" -> Color(0xFF825A2C); "APK", "EXE", "DMG" -> Color(0xFF6A00FF); else -> Color(0xFF647687)
+        }
+        Box(Modifier.size(44.dp).background(family), contentAlignment = Alignment.Center) { MetroText(ext, size = 12.sp, weight = FontWeight.SemiBold, color = Color.White, maxLines = 1) }
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             MetroText(m.name.ifEmpty { stringResource(R.string.tg_k_document) }, size = 16.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 2, modifier = Modifier.testTag("tg:doc:name"))
             MetroText(fileSize(m, m.file, store), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 2, modifier = Modifier.testTag("tg:doc:size"))
@@ -414,7 +419,10 @@ private fun PlaceCard(m: TgMedia.Place, context: Context, ink: Color, faint: Col
 @Composable
 private fun ContactCard(m: TgMedia.Card, context: Context, ink: Color, faint: Color) {
     Column(Modifier.width(MEDIA_WIDTH).testTag("tg:card"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        MetroText(m.name.ifEmpty { m.phone }, size = 18.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 2, modifier = Modifier.testTag("tg:card:name"))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TgAvatar(m.name.ifEmpty { m.phone }, 40.dp)
+            MetroText(m.name.ifEmpty { m.phone }, size = 18.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 2, modifier = Modifier.testTag("tg:card:name"))
+        }
         if (m.phone.isNotEmpty()) MetroText(m.phone, size = 14.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:card:phone"))
         MetroButton(stringResource(R.string.tg_save_contact), Modifier.fillMaxWidth().testTag("tg:card:save")) {
             // The contacts app of the phone asks the user to confirm: nothing is written from here.
@@ -432,6 +440,10 @@ private fun ChecklistBlock(b: TgBubble, m: TgMedia.Checklist, ink: Color, faint:
     val scope = rememberCoroutineScope()
     Column(Modifier.width(MEDIA_WIDTH).testTag("tg:check"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         MetroText(m.title, size = 16.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:check:title"))
+        if (m.tasks.isNotEmpty()) {
+            val done by androidx.compose.animation.core.animateFloatAsState(m.tasks.count { it.done }.toFloat() / m.tasks.size, label = "tasks")
+            Box(Modifier.fillMaxWidth().height(4.dp).background(faint.copy(alpha = 0.35f))) { Box(Modifier.fillMaxWidth(done).height(4.dp).background(ink)) }
+        }
         m.tasks.forEach { t ->
             MetroText(
                 (if (t.done) "☑ " else "☐ ") + t.text, Modifier.semantics { selected = t.done }.fillMaxWidth().heightIn(min = 32.dp).metroPress(enabled = m.canMark && content != null && b.id > 0, onClick = { scope.launch { content?.tick(b.id, t.id, !t.done) } }).testTag("tg:check:task"),
@@ -485,7 +497,8 @@ private fun PollBlock(b: TgBubble, m: TgMedia.Poll, store: TgStore?, ink: Color,
                     }),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                if (results) Box(Modifier.fillMaxWidth(o.percent / 100f).heightIn(min = 36.dp).background(ink.copy(alpha = 0.2f)))
+                val share by androidx.compose.animation.core.animateFloatAsState(o.percent / 100f, label = "poll")
+                if (results) Box(Modifier.fillMaxWidth(share).heightIn(min = 36.dp).background(ink.copy(alpha = 0.2f)))
                 Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     MetroText((if (o.chosen || i in ticked) "● " else if (o.correct && results) "✓ " else if (m.multiple) "□ " else "○ ") + o.text, Modifier.weight(1f), size = 14.sp, weight = FontWeight.Normal, color = ink)
                     if (results) MetroText("${o.percent}%", size = 13.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:poll:pct"))

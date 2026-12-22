@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.ui
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.semantics.heading
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -59,7 +60,7 @@ import kotlinx.coroutines.launch
  * This is the one dialog of the app: no system `AlertDialog` for a question, a choice or a form.
  */
 @Composable
-fun DialogFrame(onCancel: () -> Unit, modifier: Modifier = Modifier, title: String? = null, content: @Composable () -> Unit) {
+fun DialogFrame(onCancel: () -> Unit, modifier: Modifier = Modifier, title: String? = null, /** Hangs from the bottom, near the thumb, instead of from the top. */ bottom: Boolean = false, content: @Composable () -> Unit) {
     val colors = LocalMetroColors.current
     val currentCancel by rememberUpdatedState(onCancel)
     val scope = rememberCoroutineScope()
@@ -93,16 +94,17 @@ fun DialogFrame(onCancel: () -> Unit, modifier: Modifier = Modifier, title: Stri
             .drawBehind { drawRect(colors.background.copy(alpha = 0.85f), alpha = 1f - away.value) }
             .pointerInput(Unit) { detectTapGestures { cancel() } }
             .imePadding()
-            .statusBarsPadding(),
-        contentAlignment = Alignment.TopCenter,
+            .statusBarsPadding()
+            .then(if (bottom) Modifier.navigationBarsPadding() else Modifier),
+        contentAlignment = if (bottom) Alignment.BottomCenter else Alignment.TopCenter,
     ) {
         Column(
             Modifier
                 .widthIn(max = 480.dp)
                 .fillMaxWidth()
                 .graphicsLayer {
-                    transformOrigin = TransformOrigin(0.5f, 0f)
-                    rotationX = -SWIVEL_DEGREES * away.value
+                    transformOrigin = TransformOrigin(0.5f, if (bottom) 1f else 0f)
+                    rotationX = (if (bottom) 1 else -1) * SWIVEL_DEGREES * away.value
                     cameraDistance = Motion.CAMERA * density
                     alpha = 1f - away.value * away.value
                 }

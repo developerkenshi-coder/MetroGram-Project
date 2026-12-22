@@ -73,4 +73,8 @@
     <string name="tg_l7_dis_now">Actuellement : %1$s</string>
     <string name="tg_l7_avatar">Forme des photos</string>
     <string name="tg_l7_compact">Liste compacte</string>
+    <string name="tg_unread_line">Messages non lus</string>
+    <string name="tg_l7_grey">Gris au lieu du noir</string>
+    <string name="tg_l7_contrast">Contraste élevé</string>
+    <string name="tg_l7_sysfont">Police du téléphone</string>
 </resources>
