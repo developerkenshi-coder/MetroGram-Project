@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.Placeholder
@@ -110,15 +113,33 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
         TgSend.Sent -> if (b.outgoing) "$time ✓" else time
         TgSend.Read -> if (b.outgoing) "$time ✓✓" else time
     }
+    // A double tap: a heart grows over the message and goes.
+    var hearts by remember(b.id) { mutableStateOf(0) }
+    val heart = remember(b.id) { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(hearts) { if (hearts > 0) { heart.snapTo(0f); heart.animateTo(1f, androidx.compose.animation.core.tween(600)) } }
     val pull = LocalTgSwipeReply.current?.takeIf { b.id > 0 }
     Row(Modifier.fillMaxWidth().swipeRow(pull != null, false, { pull?.invoke(b) }, {}), horizontalArrangement = if (b.outgoing) Arrangement.End else Arrangement.Start) {
         Column(
             Modifier.widthIn(max = width).semantics { customActions = a11y?.invoke(b).orEmpty() }.background(fill, shape).then(if (marked) Modifier.border(3.dp, if (b.outgoing) onAccent() else accent, shape) else Modifier).testTag("tg:bubble")
                 .then(
                     if (covered) Modifier.metroPress(onClick = { TgCover.show(chat, b.id) }, onLongClick = { onLong?.invoke(b) })
-                    else if (onLong != null) Modifier.metroPress(onClick = { onLong(b) }, onLongClick = { if (TgLook.touchBuzz) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onRange?.invoke(b.id) ?: onLong(b) }, onDoubleClick = onDouble?.let { d -> { d(b) } }) else Modifier,
+                    else if (onLong != null) Modifier.metroPress(onClick = { onLong(b) }, onLongClick = { if (TgLook.touchBuzz) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onRange?.invoke(b.id) ?: onLong(b) }, onDoubleClick = onDouble?.let { d -> { hearts++; d(b) } }) else Modifier,
                 )
                 .covered(covered)
+                .drawWithContent {
+                    drawContent()
+                    val t = heart.value
+                    if (t < 1f) {
+                        val r = 14.dp.toPx() * (0.5f + 1.5f * t)
+                        val c = center
+                        val path = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(c.x, c.y + r)
+                            cubicTo(c.x - r * 1.8f, c.y - r * 0.2f, c.x - r * 0.7f, c.y - r * 1.3f, c.x, c.y - r * 0.4f)
+                            cubicTo(c.x + r * 0.7f, c.y - r * 1.3f, c.x + r * 1.8f, c.y - r * 0.2f, c.x, c.y + r)
+                        }
+                        drawPath(path, androidx.compose.ui.graphics.Color(0xFFE51400), alpha = 1f - t * t)
+                    }
+                }
                 .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp + tail),
         ) {
             if (marked) MetroText("✓", size = 14.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:sel:mark"))
@@ -165,8 +186,11 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
             b.markup?.let { BotButtons(b, it, ink) }
             if (b.reactions.isNotEmpty()) Row(Modifier.padding(top = 4.dp).testTag("tg:reactions"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 b.reactions.take(6).forEach { r ->
+                    val pop = remember(r.emoji) { androidx.compose.animation.core.Animatable(1f) }
+                    var seen by remember(r.emoji) { mutableStateOf(r.count) }
+                    LaunchedEffect(r.count) { if (r.count > seen) { pop.snapTo(1.6f); pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f)) }; seen = r.count }
                     MetroText(
-                        "${r.emoji} ${r.count}", Modifier.semantics { selected = r.mine }.border(if (r.mine) 2.dp else 1.dp, if (r.mine) ink else faint).metroPress(enabled = !r.paid, onClick = { onReact(b, r) }).padding(horizontal = 8.dp, vertical = 3.dp).testTag("tg:reaction"),
+                        "${r.emoji} ${r.count}", Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }.semantics { selected = r.mine }.border(if (r.mine) 2.dp else 1.dp, if (r.mine) ink else faint).metroPress(enabled = !r.paid, onClick = { onReact(b, r) }).padding(horizontal = 8.dp, vertical = 3.dp).testTag("tg:reaction"),
                         size = 14.sp, weight = if (r.mine) FontWeight.SemiBold else FontWeight.Normal, color = ink, maxLines = 1,
                     )
                 }

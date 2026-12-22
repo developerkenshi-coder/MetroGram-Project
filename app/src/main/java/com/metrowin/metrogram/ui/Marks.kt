@@ -33,6 +33,8 @@ enum class Mark(internal val paths: List<String>) {
     Check(listOf("M12 52L38 78L88 26")),
     Checks(listOf("M4 52L28 76L70 30", "M44 68L52 76L96 30")),
     Down(listOf("M20 38L50 68L80 38")),
+    ArrowIn(listOf("M76 24L28 72", "M28 36V72H64")),
+    ArrowOut(listOf("M24 76L72 28", "M36 28H72V64")),
     Bookmark(listOf("M28 12H72V88L50 68L28 88Z")),
     Archive(listOf("M14 18H86V34H14Z", "M20 34V84H80V34", "M38 50H62")),
     Photo(listOf("M12 20H88V80H12Z", "M12 68L36 46L56 64L68 54L88 72", circle(66f, 36f, 6f))),

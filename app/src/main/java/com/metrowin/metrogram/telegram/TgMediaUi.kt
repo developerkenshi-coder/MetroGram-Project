@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.content.Context
@@ -133,8 +135,8 @@ internal fun MediaBlock(b: TgBubble, ink: Color, faint: Color, onView: (Long) ->
         return
     }
     when (m) {
-        is TgMedia.Photo -> Thumb(b, store, onView, onLong, Modifier.width(MEDIA_WIDTH).height(MEDIA_WIDTH * (if (m.w > 0) m.h.toFloat() / m.w else 0.75f).coerceIn(0.5f, 1.4f)))
-        is TgMedia.Clip -> if (m.kind == ClipKind.Round) Thumb(b, store, onView, onLong, Modifier.size(180.dp).clip(CircleShape)) else Thumb(b, store, onView, onLong, Modifier.width(MEDIA_WIDTH).height(MEDIA_WIDTH * (if (m.w > 0) m.h.toFloat() / m.w else 0.56f).coerceIn(0.5f, 1.4f)))
+        is TgMedia.Photo -> Thumb(b, store, onView, onLong, Modifier.clip(RoundedCornerShape(TgLook.corners.radius)).width(MEDIA_WIDTH).height(MEDIA_WIDTH * (if (m.w > 0) m.h.toFloat() / m.w else 0.75f).coerceIn(0.5f, 1.4f)))
+        is TgMedia.Clip -> if (m.kind == ClipKind.Round) Thumb(b, store, onView, onLong, Modifier.size(180.dp).clip(CircleShape)) else Thumb(b, store, onView, onLong, Modifier.clip(RoundedCornerShape(TgLook.corners.radius)).width(MEDIA_WIDTH).height(MEDIA_WIDTH * (if (m.w > 0) m.h.toFloat() / m.w else 0.56f).coerceIn(0.5f, 1.4f)))
         is TgMedia.Voice -> VoiceRow(b, m, store, ink, faint)
         is TgMedia.Audio -> AudioRow(b, m, store, ink, faint)
         is TgMedia.Doc -> DocRow(b, m, store, context, ink, faint, onLong)
@@ -342,6 +344,7 @@ private fun DocRow(b: TgBubble, m: TgMedia.Doc, store: TgStore?, context: Contex
     // A file that looks dangerous (an installer, a double ending, a type that does not fit) asks before it opens, where the page can ask (idea 73).
     val guard = LocalTgFileGuard.current
     val open = { if (!openFile(context, m)) Toast.makeText(context, R.string.tg_no_app, Toast.LENGTH_SHORT).show() }
+    if (ext == "PDF") PdfFirstPage(m.file.path?.takeIf { m.file.done })
     Row(
         Modifier.width(MEDIA_WIDTH).metroPress(onClick = { tapFile(store, if (b.send == TgSend.Sending) null else m.file, true) { if (guard != null) guard(m, open) else open() } }, onLongClick = onLong).testTag("tg:doc"),
         verticalAlignment = Alignment.CenterVertically,
@@ -404,6 +407,7 @@ internal fun LottieSticker(json: String, emoji: String, size: androidx.compose.u
 @Composable
 private fun PlaceCard(m: TgMedia.Place, context: Context, ink: Color, faint: Color) {
     Column(Modifier.width(MEDIA_WIDTH).testTag("tg:place"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.fillMaxWidth().height(64.dp).background(faint.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) { com.metrowin.metrogram.ui.MarkIcon(com.metrowin.metrogram.ui.Mark.Place, 36.dp, color = ink) }
         MetroText(m.name.ifEmpty { stringResource(R.string.tg_k_location) }, size = 16.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:place:name"))
         if (m.address.isNotEmpty()) MetroText(m.address, size = 14.sp, weight = FontWeight.Normal, color = faint)
         MetroText("%.5f, %.5f".format(java.util.Locale.ROOT, m.lat, m.lon), size = 14.sp, weight = FontWeight.Normal, color = faint, modifier = Modifier.testTag("tg:place:coords"))
@@ -517,7 +521,7 @@ private fun PollBlock(b: TgBubble, m: TgMedia.Poll, store: TgStore?, ink: Color,
         if (m.multiple && !m.voted && !m.closed && ticked.isNotEmpty()) MetroButton(stringResource(R.string.tg_poll_vote), Modifier.fillMaxWidth().testTag("tg:poll:vote"), ButtonRole.Primary) { store?.vote(b.id, ticked.sorted().toIntArray()) }
         MetroText(
             pluralStringResource(R.plurals.tg_poll_votes, m.total, m.total) + if (m.closed) " · " + stringResource(R.string.tg_poll_closed) else if (m.anonymous) " · " + stringResource(R.string.tg_poll_anonymous) else "",
-            size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1,
+            size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.fillMaxWidth(),
         )
         if (m.quiz) MetroText(stringResource(R.string.tg_r_poll_quiz), size = 12.sp, weight = FontWeight.SemiBold, color = faint, maxLines = 1)
         if (results && m.explanation.isNotBlank()) MetroText(m.explanation, size = 13.sp, weight = FontWeight.Normal, color = ink, modifier = Modifier.testTag("tg:poll:why"))
@@ -537,7 +541,7 @@ internal fun LinkCard(c: TgLinkCard, ink: Color, faint: Color, onLink: (TgTarget
             if (c.site.isNotEmpty()) MetroText(c.site, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
             if (c.title.isNotEmpty()) MetroText(c.title, size = 15.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 2, modifier = Modifier.testTag("tg:linkcard:title"))
             if (c.text.isNotEmpty()) MetroText(c.text, size = 13.sp, weight = FontWeight.Normal, color = faint, maxLines = 3)
-            c.photo?.shown()?.let { p -> TgPicture(p.file, c.photo.mini, Modifier.padding(top = 4.dp).width(200.dp).height(110.dp), 480) }
+            c.photo?.shown()?.let { p -> TgPicture(p.file, c.photo.mini, Modifier.padding(top = 4.dp).width(MEDIA_WIDTH).height(MEDIA_WIDTH * 0.56f), 640) }
         }
     }
 }
@@ -562,4 +566,29 @@ internal fun openFile(context: Context, m: TgMedia.Doc): Boolean {
     val uri = TgOut.shareUri(context, File(path), m.name.ifEmpty { File(path).name }) ?: return false
     val type = docMime(m.name, m.mime)
     return start(context, Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+}
+
+/** The first page of a PDF that is on the phone, over its line. A file that cannot be read shows nothing. */
+@Composable
+private fun PdfFirstPage(path: String?) {
+    val page by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, path) {
+        value = path?.let { p ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    android.os.ParcelFileDescriptor.open(java.io.File(p), android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                        android.graphics.pdf.PdfRenderer(fd).use { pdf ->
+                            pdf.openPage(0).use { first ->
+                                val w = 480
+                                val bitmap = android.graphics.Bitmap.createBitmap(w, (w.toLong() * first.height / first.width.coerceAtLeast(1)).toInt().coerceIn(1, 960), android.graphics.Bitmap.Config.ARGB_8888)
+                                bitmap.eraseColor(android.graphics.Color.WHITE)
+                                first.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                bitmap.asImageBitmap()
+                            }
+                        }
+                    }
+                }.getOrNull()
+            }
+        }
+    }
+    page?.let { androidx.compose.foundation.Image(it, null, Modifier.width(MEDIA_WIDTH).height(120.dp).testTag("tg:doc:page"), contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.TopCenter) }
 }

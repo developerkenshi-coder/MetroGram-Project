@@ -425,7 +425,10 @@ internal fun RecordingBar(cancelling: Boolean, modifier: Modifier = Modifier, pa
                 "‹ " + stringResource(if (cancelling) R.string.tg_rec_release else R.string.tg_rec_slide), Modifier.testTag("tg:recording:hint"),
                 size = 14.sp, weight = FontWeight.Normal, color = if (cancelling) com.metrowin.metrogram.ui.Danger else LocalMetroColors.current.subtle, maxLines = 1,
             )
-            if (!cancelling) MetroText(stringResource(R.string.tg_m_rec_lock), Modifier.testTag("tg:recording:lock"), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
+            if (!cancelling) Row(verticalAlignment = Alignment.CenterVertically) {
+                MarkIcon(Mark.Lock, 14.dp, Modifier.padding(end = 4.dp), LocalMetroColors.current.subtle)
+                MetroText(stringResource(R.string.tg_m_rec_lock), Modifier.testTag("tg:recording:lock"), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
+            }
         }
     }
 }

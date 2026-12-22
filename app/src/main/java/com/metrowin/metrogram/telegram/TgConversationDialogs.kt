@@ -67,7 +67,7 @@ internal fun DeleteDialog(ids: List<Long>, store: TgStore, onDone: () -> Unit) {
 internal fun SelectionBar(count: Int, c: TgConv?, locked: Boolean, onForward: () -> Unit, onCopy: () -> Unit, onSave: () -> Unit, onDelete: () -> Unit, onCancel: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(LocalMetroColors.current.surface).padding(12.dp).testTag("tg:selbar"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            MetroText(pluralStringResource(R.plurals.tg_c_picked, count, count), Modifier.weight(1f).testTag("tg:selbar:count"), size = 16.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+            MetroText(pluralStringResource(R.plurals.tg_c_picked, count, count), Modifier.weight(1f).testTag("tg:selbar:count"), size = 24.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
             MetroText("✕", Modifier.metroPress(onClick = onCancel).padding(8.dp).label(R.string.tg_a11y_close).testTag("tg:selbar:cancel"), size = 18.sp, weight = FontWeight.SemiBold)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

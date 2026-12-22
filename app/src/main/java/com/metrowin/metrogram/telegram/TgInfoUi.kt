@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.MarkIcon
+import com.metrowin.metrogram.ui.Mark
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -184,7 +187,13 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
             return@Column
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TgAvatar(d.title, 88.dp, face = d.face)
+            var large by remember { mutableStateOf(false) }
+            TgAvatar(d.title, 88.dp, Modifier.metroPress(onClick = { large = d.face != null }).testTag("tg:info:photo"), face = d.face)
+            if (large) androidx.compose.ui.window.Dialog({ large = false }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).metroPress(onClick = { large = false }).testTag("tg:info:large"), contentAlignment = Alignment.Center) {
+                    TgPicture(d.face?.file, d.face?.mini, Modifier.fillMaxWidth().aspectRatio(1f), 640)
+                }
+            }
             Column(Modifier.padding(start = 14.dp)) {
                 MetroText(d.title.lowercase(), size = 34.sp, maxLines = 2, modifier = Modifier.testTag("tg:info:title"))
                 val line = when {
@@ -212,8 +221,10 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
         }
         if (d.phone.isNotBlank()) MetroText("+" + d.phone.removePrefix("+"), size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:info:phone"))
         if (d.kind == TgChatKind.Private && d.userId != 0L && !d.bot && d.userId != s.store.meId() && com.metrowin.metrogram.call.Calls.available) {
-            MetroButton(stringResource(R.string.tg_call_voice), Modifier.fillMaxWidth().testTag("tg:info:call"), ButtonRole.Primary) { com.metrowin.metrogram.call.Calls.place(context, d.userId, false) }
-            MetroButton(stringResource(R.string.tg_call_video), Modifier.fillMaxWidth().testTag("tg:info:videocall")) { com.metrowin.metrogram.call.Calls.place(context, d.userId, true) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally)) {
+                RoundAction(Mark.Phone, stringResource(R.string.tg_call_voice), "tg:info:call") { com.metrowin.metrogram.call.Calls.place(context, d.userId, false) }
+                RoundAction(Mark.Video, stringResource(R.string.tg_call_video), "tg:info:videocall") { com.metrowin.metrogram.call.Calls.place(context, d.userId, true) }
+            }
             com.metrowin.metrogram.call.CallContact(s, d.userId, d.title)
         }
         if (d.protectedContent) PageNote(stringResource(R.string.tg_g_protected), Modifier.testTag("tg:info:protected"))
@@ -386,5 +397,14 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
                 { val l = revoking; close(); scope.launch { if (l != null && s.info.revokeInvite(chatId, l)) invites = s.info.invites(chatId) } }, close,
             )
         }
+    }
+}
+
+/** A round button with its name under it, as the ones of the bar at the bottom but larger. */
+@Composable
+private fun RoundAction(mark: Mark, label: String, tag: String, onClick: () -> Unit) {
+    Column(Modifier.metroPress(onClick = onClick).testTag(tag), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.size(64.dp).background(LocalAccent.current, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) { MarkIcon(mark, 30.dp, color = onAccent()) }
+        MetroText(label, size = 13.sp, weight = FontWeight.Normal)
     }
 }

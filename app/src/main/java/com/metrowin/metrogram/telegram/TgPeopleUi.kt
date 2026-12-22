@@ -152,6 +152,7 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
         }
         if (st.full) PageNote(stringResource(R.string.tg_pe_fav_full), Modifier.testTag("tg:fav:full"))
         if (contacts != null && rows.isEmpty() && favorites.isEmpty()) PageNote(stringResource(R.string.tg_contacts_empty), Modifier.testTag("tg:contacts:empty"))
+        val byName = remember(rows) { rows.zipWithNext().all { (a, b) -> a.name.compareTo(b.name, ignoreCase = true) <= 0 } }
         LazyColumn(Modifier.fillMaxSize().scrollIndicator(listState).testTag("tg:contacts"), state = listState) {
             if (favorites.isNotEmpty() && q.isEmpty()) item(key = "favorites") {
                 MetroText(stringResource(R.string.tg_pe_favorites), Modifier.padding(top = 4.dp, bottom = 4.dp), size = 14.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle)
@@ -159,6 +160,12 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
             }
             items(rows.size, key = { i -> rows[i].userId.takeIf { it != 0L } ?: "book:${rows[i].phone}" }) { i ->
                 val c = rows[i]
+                val letter = c.name.trim().take(1).uppercase()
+                val before = rows.getOrNull(i - 1)?.name?.trim()?.take(1)?.uppercase()
+                // Only while the list runs by name (a letter for each would mean nothing in another order).
+                if (byName && letter != before) Box(Modifier.padding(top = 8.dp, bottom = 2.dp).size(44.dp).background(LocalAccent.current).testTag("tg:letter"), contentAlignment = Alignment.BottomStart) {
+                    MetroText(letter.lowercase(), Modifier.padding(start = 6.dp, bottom = 2.dp), size = 24.sp, weight = FontWeight.Light, color = com.metrowin.metrogram.ui.onAccent())
+                }
                 if (c.userId != 0L) Row(
                     Modifier.fillMaxWidth().featherRow(i).metroPress(onClick = { val p = st.picked; if (p == null) write(c.userId) else st.picked = if (c.userId in p) p - c.userId else p + c.userId }, onLongClick = { if (st.picked == null) st.dialog = PeopleDialog.Actions(c.userId, c.name) }).padding(vertical = 7.dp).testTag("tg:contact"),
                     verticalAlignment = Alignment.CenterVertically,

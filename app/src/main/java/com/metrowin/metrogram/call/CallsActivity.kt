@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.call
 
+import androidx.compose.ui.Alignment
 import java.time.ZoneId
 import java.time.LocalDate
 import androidx.compose.foundation.layout.height
@@ -142,7 +143,10 @@ private fun History(s: TgSession) {
         val kind = stringResource(if (r.missed) R.string.tg_call_row_missed else if (r.outgoing) R.string.tg_call_row_out else R.string.tg_call_row_in)
         val time = DateUtils.getRelativeDateTimeString(context, r.date * 1000L, DateUtils.MINUTE_IN_MILLIS, DateUtils.WEEK_IN_MILLIS, 0).toString()
         Column(Modifier.fillMaxWidth().testTag("calls:row")) {
-            MetroText(r.name, size = 22.sp, maxLines = 1, color = if (r.missed) LocalAccent.current else LocalMetroColors.current.foreground)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                com.metrowin.metrogram.ui.MarkIcon(if (r.outgoing) com.metrowin.metrogram.ui.Mark.ArrowOut else com.metrowin.metrogram.ui.Mark.ArrowIn, 16.dp, Modifier.padding(end = 6.dp), if (r.missed) com.metrowin.metrogram.ui.Danger else androidx.compose.ui.graphics.Color(0xFF339933))
+    MetroText(r.name, size = 22.sp, maxLines = 1, color = if (r.missed) LocalAccent.current else LocalMetroColors.current.foreground)
+            }
             MetroText(
                 listOfNotNull(kind, time, r.duration.takeIf { it > 0 }?.let { talkTime(it.toDouble().roundToLong()) }).joinToString(" · "),
                 size = 13.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle,

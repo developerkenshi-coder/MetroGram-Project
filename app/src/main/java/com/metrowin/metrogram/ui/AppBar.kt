@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
@@ -43,7 +44,10 @@ fun AppBar(items: List<AppBarItem>, modifier: Modifier = Modifier) {
     // The room the keyboard takes (not its "visible" flag, which some phones report true with no keyboard up).
     if (WindowInsets.ime.getBottom(LocalDensity.current) > 0) return
     val colors = LocalMetroColors.current
-    Column(modifier.fillMaxWidth().background(colors.surface).drawBehind { drawLine(colors.subtle.copy(alpha = 0.4f), Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }.padding(vertical = 8.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    val still = LocalReduceMotion.current
+    val low = remember { androidx.compose.animation.core.Animatable(if (still) 0f else 1f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { low.animateTo(0f, androidx.compose.animation.core.tween(260, delayMillis = 80)) }
+    Column(modifier.graphicsLayer { translationY = low.value * size.height }.fillMaxWidth().background(colors.surface).drawBehind { drawLine(colors.subtle.copy(alpha = 0.4f), Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }.padding(vertical = 8.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.widthIn(max = PAGE_MAX_WIDTH).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             items.forEach { item ->
                 var pressed by remember { mutableStateOf(false) }

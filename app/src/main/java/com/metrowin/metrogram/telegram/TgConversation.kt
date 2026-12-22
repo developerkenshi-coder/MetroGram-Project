@@ -492,6 +492,7 @@ internal fun TgConversationPage(
                 }
             }
         }
+        if (androidx.compose.ui.platform.LocalConfiguration.current.orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE)
         AppBar(
             listOf(
                 AppBarItem(Mark.Search, stringResource(R.string.tg_search_in)) { searching = !searching; if (!searching) query = "" },

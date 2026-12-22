@@ -97,7 +97,10 @@ internal fun TgPicture(file: TgFile?, mini: ByteArray?, modifier: Modifier = Mod
     // The video itself gives the picture when its thumbnail is not there or is of a kind that cannot be drawn (a GIF is sometimes only a short video).
     val frame by produceState<ImageBitmap?>(null, video, image == null) { value = if (video != null && image == null) withContext(Dispatchers.IO) { videoFrame(video, max) } else null }
     Box(modifier) {
-        (image ?: frame ?: blur)?.let { Image(it, null, Modifier.matchParentSize(), contentScale = scale, alignment = Alignment.Center) }
+        val sharp = image ?: frame
+        val shown by androidx.compose.animation.core.animateFloatAsState(if (sharp != null) 1f else 0f, label = "sharp")
+        blur?.takeIf { shown < 1f }?.let { Image(it, null, Modifier.matchParentSize(), contentScale = scale, alignment = Alignment.Center) }
+        sharp?.let { Image(it, null, Modifier.matchParentSize(), contentScale = scale, alignment = Alignment.Center, alpha = if (blur == null) 1f else shown) }
     }
 }
 
