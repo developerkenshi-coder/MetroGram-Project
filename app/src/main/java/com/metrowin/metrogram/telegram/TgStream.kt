@@ -16,6 +16,7 @@ class TgStreamSource(
     private val prefixAt: ((Long) -> Long)? = null, private val fetchFrom: ((Long) -> Unit)? = null,
 ) : MediaDataSource() {
     private var file: RandomAccessFile? = null
+    @Volatile private var closed = false
 
     override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
         if (size == 0) return 0
@@ -24,10 +25,11 @@ class TgStreamSource(
         var waited = 0L
         var asked = false
         // Bytes down in one piece from [position]: the front of the file is known without asking; anywhere else TDLib says.
-        fun down(): Long = if (prefix() > position) prefix() - position else if (position > 0) prefixAt?.invoke(position) ?: 0 else 0
+        fun down(): Long = if (prefix() > position) prefix() - position else prefixAt?.invoke(position) ?: 0
         while (!done() && down() < want - position) {
+            if (closed) return -1
             if (waited >= patienceMs) throw IOException("stalled")
-            if (!asked && position > prefix() && fetchFrom != null) { fetchFrom.invoke(position); asked = true }
+            if (!asked && position >= prefix() && fetchFrom != null) { fetchFrom.invoke(position); asked = true }
             Thread.sleep(pollMs)
             waited += pollMs
         }
@@ -39,7 +41,7 @@ class TgStreamSource(
 
     override fun getSize(): Long = total
 
-    override fun close() { file?.close(); file = null }
+    override fun close() { closed = true; file?.close(); file = null }
 }
 
 /** The speeds of the video player: normal, 1.5, 2 and slow, and round again. */

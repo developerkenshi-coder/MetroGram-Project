@@ -307,6 +307,14 @@ class TgStoreTest {
     }
 
     @Test
+    fun anEditBringsTheNewButtonsOfABot() {
+        fun keys(data: Byte) = TdApi.ReplyMarkupInlineKeyboard(arrayOf(arrayOf(TdApi.InlineKeyboardButton().apply { text = "Next"; type = TdApi.InlineKeyboardButtonTypeCallback(byteArrayOf(data)) })), false)
+        openWith(textMsg(5, 1, "page 1").apply { replyMarkup = keys(1) })
+        store.onUpdate(TdApi.UpdateMessageEdited(1, 5, 2, keys(2)))
+        assertEquals("02", store.conv.value!!.bubbles.single().markup!!.rows[0][0].payload)
+    }
+
+    @Test
     fun aMessageThatStillHoldsAMentionIsViewedEvenWhenItIsOlderThanWhatWasRead() {
         val c = chatOf(1, "Ada").apply { lastReadInboxMessageId = 9 }
         openWith(textMsg(3, 1, "old @me").apply { containsUnreadMention = true }, textMsg(4, 1, "old"), chat = c)

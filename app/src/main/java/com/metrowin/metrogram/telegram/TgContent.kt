@@ -331,9 +331,9 @@ class TgContent(private val store: TgStore, val rich: TgRich = store.rich, priva
 
     // ---- bots
 
-    /** The answer of a bot to a button of a message; null when it gave none or refused. */
+    /** The answer of a bot to a button of a message; null when it gave none or refused. A bot that is slow to answer (502) still got the press: nothing is said. */
     suspend fun callback(messageId: Long, payload: String): TgCallbackAnswer? =
-        (call(TdApi.GetCallbackQueryAnswer(store.openChatId(), messageId, TdApi.CallbackQueryPayloadData(unhex(payload)))).also(store::failed) as? TdApi.CallbackQueryAnswer)
+        (call(TdApi.GetCallbackQueryAnswer(store.openChatId(), messageId, TdApi.CallbackQueryPayloadData(unhex(payload)))).also { if ((it as? TdApi.Error)?.code != 502) store.failed(it) } as? TdApi.CallbackQueryAnswer)
             ?.let { TgCallbackAnswer(it.text.orEmpty(), it.showAlert, it.url.orEmpty()) }
 
     private suspend fun inline(botName: String, query: String): Pair<Long, List<TdApi.InlineQueryResult>>? {

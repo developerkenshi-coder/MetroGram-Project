@@ -325,7 +325,7 @@ internal fun TgStore.apply(u: TdApi.Object) {
         }
         is TdApi.UpdateMessageContentOpened -> if (u.chatId == openId) msgs[u.messageId]?.let { (it.content as? TdApi.MessageVoiceNote)?.isListened = true; publishConv() }
         is TdApi.UpdateMessageContent -> if (u.chatId == openId) msgs[u.messageId]?.let { it.content = u.newContent; publishConv() }
-        is TdApi.UpdateMessageEdited -> if (u.chatId == openId) msgs[u.messageId]?.let { it.editDate = u.editDate; publishConv() }
+        is TdApi.UpdateMessageEdited -> if (u.chatId == openId) msgs[u.messageId]?.let { it.editDate = u.editDate; it.replyMarkup = u.replyMarkup; publishConv() }
         is TdApi.UpdateDeleteMessages -> {
             if (u.isPermanent && u.messageIds.count { pending.remove(u.chatId to it) != null } > 0) publishOutbox()
             if (u.chatId == openId && u.isPermanent) { u.messageIds.forEach { msgs.remove(it) }; publishConv() }

@@ -23,7 +23,7 @@ fun fileOf(f: TdApi.File?): TgFile? {
     // A file this phone made (an outgoing one) is whole on disk with nothing to download.
     return TgFile(
         f.id, maxOf(f.size, f.expectedSize), path, local?.isDownloadingCompleted == true && path != null, local?.isDownloadingActive == true,
-        local?.downloadedSize ?: 0, f.remote?.isUploadingActive == true, f.remote?.uploadedSize ?: 0, local?.downloadedPrefixSize ?: 0,
+        local?.downloadedSize ?: 0, f.remote?.isUploadingActive == true, f.remote?.uploadedSize ?: 0, local?.takeIf { it.downloadOffset == 0L }?.downloadedPrefixSize ?: 0,
     )
 }
 

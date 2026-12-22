@@ -79,8 +79,9 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
         val path = file.path
         if (!ready || !active || sf == null || path == null) return@DisposableEffect onDispose {}
         val mp = MediaPlayer()
+        var stream: TgStreamSource? = null
         try {
-            if (file.done) mp.setDataSource(path) else mp.setDataSource(TgStreamSource(path, file.size, { file.prefix }, { file.done }, prefixAt = { o -> store.downloadedFrom(file.id, o) }, fetchFrom = { o -> store.downloadFrom(file.id, o) }))
+            if (file.done) mp.setDataSource(path) else mp.setDataSource(TgStreamSource(path, file.size, { file.prefix }, { file.done }, prefixAt = { o -> store.downloadedFrom(file.id, o) }, fetchFrom = { o -> store.downloadFrom(file.id, o) }).also { stream = it })
             mp.setSurface(sf)
             mp.isLooping = loop
             if (loop) mp.setVolume(0f, 0f)
@@ -93,6 +94,8 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
         onDispose {
             if (!loop) store.box.setPosition(m.file.id, runCatching { mp.currentPosition }.getOrDefault(0), runCatching { mp.duration }.getOrDefault(0))
             TgPip.playing = false
+            // A read that waits for bytes is let go first: release() would wait for it on the thread of the screen.
+            runCatching { stream?.close() }
             runCatching { mp.release() }
             if (player === mp) player = null
         }

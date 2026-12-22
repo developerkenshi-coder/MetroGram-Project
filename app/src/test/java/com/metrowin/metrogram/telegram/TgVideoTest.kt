@@ -89,6 +89,18 @@ class TgVideoTest {
         assertEquals(10, whole.readAt(0, ByteArray(10), 0, 10))
     }
 
+    @Test fun afterAJumpTheBytesCountedFromTheJumpAreNotTakenForTheFront() {
+        fun file(offset: Long) = fileOf(TdApi.File(1, 1000, 1000, TdApi.LocalFile().apply { path = "/x"; downloadOffset = offset; downloadedPrefixSize = 300 }, TdApi.RemoteFile()))!!
+        assertEquals(300L, file(0).prefix)
+        assertEquals(0L, file(700).prefix)
+        // Back at the start with the download gone elsewhere: it is asked to come back, and closing lets the wait go.
+        var asked = -1L
+        val src = TgStreamSource(File.createTempFile("back", ".mp4").path, 1000, { 0 }, { false }, patienceMs = 5000, pollMs = 10, fetchFrom = { asked = it })
+        Thread { Thread.sleep(80); src.close() }.start()
+        assertEquals(-1, src.readAt(0, ByteArray(10), 0, 10))
+        assertEquals(0L, asked)
+    }
+
     @Test fun theSpeedsGoRoundAndTheSmallWindowKeepsAShapeAndroidAllows() {
         assertEquals(listOf(1.5f, 2f, 0.5f, 1f), generateSequence(1f) { nextVideoSpeed(it) }.drop(1).take(4).toList())
         assertEquals("1.5×", speedText(1.5f))
