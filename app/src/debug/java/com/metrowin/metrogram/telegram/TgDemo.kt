@@ -358,7 +358,7 @@ class TgDemo : TdGateway {
                 text(27, function.chatId, "😀", false, 30),
                 text(26, function.chatId, "🎉 👍", true, 45),
                 text(25, function.chatId, "The spoiler: the notes end with a surprise.", false, 60).apply {
-                    (content as TdApi.MessageText).text = TdApi.FormattedText("The spoiler: the notes end with a surprise.", arrayOf(TdApi.TextEntity(13, 27, TdApi.TextEntityTypeSpoiler())))
+                    (content as TdApi.MessageText).text = TdApi.FormattedText("The spoiler: the notes end with a surprise.", arrayOf(TdApi.TextEntity(13, 29, TdApi.TextEntityTypeSpoiler())))
                 },
                 text(24, function.chatId, "Sure, I will bring them. Check https://example.org/notes too.", true, 120).apply {
                     (content as TdApi.MessageText).text = TdApi.FormattedText("Sure, I will bring them. Check https://example.org/notes too.", arrayOf(TdApi.TextEntity(31, 25, TdApi.TextEntityTypeUrl())))

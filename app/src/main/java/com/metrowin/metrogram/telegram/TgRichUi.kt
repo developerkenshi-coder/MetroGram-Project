@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
@@ -223,12 +226,13 @@ private fun EmojiTab(content: TgContent, onEmoji: (String) -> Unit) {
         else -> TgEmojiSet.groups[(if (rich.recentEmoji.isEmpty()) group else group - 1).coerceIn(0, TgEmojiSet.groups.lastIndex)].second
     }
     MetroTextField(q, { q = it }, stringResource(R.string.tg_r_emoji_search), Modifier.testTag("tg:panel:q"), action = ImeAction.Search)
-    if (q.isBlank()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    val strip = rememberScrollState()
+    if (q.isBlank()) Row(Modifier.fadeEnd(strip).horizontalScroll(strip), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         val names = (if (rich.recentEmoji.isNotEmpty()) listOf("🕘") else emptyList()) + TgEmojiSet.groups.map { it.second.first() }
         names.forEachIndexed { i, e -> PanelChip(e, group == i, "tg:panel:g$i") { group = i } }
     }
     if (q.isNotBlank() && hits.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.testTag("tg:panel:none"))
-    LazyVerticalGrid(GridCells.Adaptive(48.dp), Modifier.fillMaxWidth().heightIn(max = 240.dp).testTag("tg:panel:emoji")) {
+    LazyVerticalGrid(GridCells.Adaptive(48.dp), Modifier.fillMaxWidth().heightIn(max = 240.dp).wholeRows(48.dp).testTag("tg:panel:emoji")) {
         items(shown) { e ->
             Box(Modifier.size(48.dp).metroPress(onClick = { content.rich.usedEmoji(e); onEmoji(e) }).testTag("tg:emoji"), contentAlignment = Alignment.Center) {
                 MetroText(e, size = 30.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center)
@@ -632,3 +636,17 @@ internal fun TranslatedLine(text: String, language: String, ink: Color, faint: C
     }
 }
 
+
+/** Fades the right end of a strip that goes on beyond the screen. */
+private fun Modifier.fadeEnd(state: androidx.compose.foundation.ScrollState): Modifier = graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    if (state.canScrollForward) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - 32.dp.toPx(), endX = size.width), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+}
+
+/** No row cut in half: the height is a whole number of rows of [row]. */
+private fun Modifier.wholeRows(row: Dp): Modifier = layout { measurable, constraints ->
+    val one = row.roundToPx()
+    val most = if (constraints.hasBoundedHeight) (constraints.maxHeight / one).coerceAtLeast(1) * one else constraints.maxHeight
+    val placeable = measurable.measure(constraints.copy(maxHeight = most, minHeight = constraints.minHeight.coerceAtMost(most)))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -485,7 +486,7 @@ internal fun TgConversationPage(
                     // Hold to record (Android 10 and later: the system makes OGG with Opus only from there); the box says how to cancel. It is the last button, so it does not move when the others come and go.
                     if (micShown) MicButton(recorder, { store.sendVoice(it.file, it.seconds) }, { on, cancel -> recording = on; cancelling = cancel }, Modifier, onLocked = { locked = true; recording = true })
                     else if (!recording) Box(
-                        Modifier.size(BAR_BUTTON).background(LocalAccent.current).metroPress(onClick = sendNow, onLongClick = { if (editing == null) options = true })
+                        Modifier.size(BAR_BUTTON).popIn().background(LocalAccent.current).metroPress(onClick = sendNow, onLongClick = { if (editing == null) options = true })
                             .semantics { contentDescription = resources.getString(R.string.tg_send) }.testTag("tg:send"),
                         contentAlignment = Alignment.Center,
                     ) { MarkIcon(Mark.Send, 24.dp, color = onAccent()) }
@@ -712,6 +713,7 @@ private const val LIST_FIRST = 4
 private fun PinnedBar(b: TgBubble, modifier: Modifier) {
     Row(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(3.dp).heightIn(min = 32.dp).background(LocalAccent.current))
+        ReplyThumb(b.media ?: b.parts.firstOrNull()?.media, Modifier.padding(start = 8.dp).size(36.dp))
         Column(Modifier.weight(1f).padding(start = 8.dp)) {
             MetroText(stringResource(R.string.tg_g_pinned), size = 12.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
             MetroText(lineOf(b.kind, b.text), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1, modifier = Modifier.testTag("tg:pinbar:text"))
@@ -761,7 +763,7 @@ private fun Context(title: String, body: String, tag: String, media: TgMedia? = 
             MetroText(title, size = 12.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
             MetroText(body, size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
         }
-        MetroText("✕", size = 18.sp, weight = FontWeight.SemiBold, modifier = Modifier.metroPress(onClick = onClose).padding(8.dp).label(R.string.tg_a11y_close).testTag("$tag:close"))
+        Box(Modifier.size(48.dp).metroPress(onClick = onClose).label(R.string.tg_a11y_close).testTag("$tag:close"), contentAlignment = Alignment.Center) { MarkIcon(Mark.Close, 16.dp) }
     }
 }
 
@@ -835,7 +837,15 @@ private fun Bubbles(
                 Column(Modifier.animateItem().padding(top = if (older?.outgoing != b.outgoing) 6.dp else 0.dp)) {
                     if (dayChanged(older?.date, b.date)) DayHeader(b.date * 1000L)
                     if (i == firstUnread) MetroText(stringResource(R.string.tg_unread_line), Modifier.fillMaxWidth().padding(vertical = 6.dp).background(LocalAccent.current.copy(alpha = 0.25f)).padding(vertical = 4.dp).testTag("tg:unreadline"), size = 13.sp, weight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-                    Bubble(if (sameSenderAsOlder(b, older)) b.copy(sender = null) else b, onLink, onLong, onView, onReact, onThread, marked = marked.isNotEmpty() && (b.id in marked || b.parts.any { it.id in marked }), onDouble = onDouble, scam = scam, pointed = newer == null || !sameRun(newer, b))
+                    // In a group the face of who writes stands by the last message of each run of theirs.
+                    val faced = c.kind == TgChatKind.Group && !b.outgoing && b.kind != TgKind.Service
+                    val last = newer == null || !sameRun(newer, b)
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        if (faced) Box(Modifier.width(36.dp)) { if (last) TgAvatar(senderOf(desc, b), 30.dp, Modifier.testTag("tg:sender:face"), face = b.senderFace) }
+                        Box(Modifier.weight(1f)) {
+                            Bubble(if (sameSenderAsOlder(b, older)) b.copy(sender = null) else b, onLink, onLong, onView, onReact, onThread, marked = marked.isNotEmpty() && (b.id in marked || b.parts.any { it.id in marked }), onDouble = onDouble, scam = scam, pointed = newer == null || !sameRun(newer, b))
+                        }
+                    }
                 }
             }
             if (!c.atStart) item(key = "more") { LaunchedEffect(c.bubbles.size) { store.loadOlder() } }
@@ -847,8 +857,8 @@ private fun Bubbles(
             // The jump to the last message, with the number of the ones that came while the person was reading above.
             val said = if (fresh > 0) stringResource(R.string.tg_new_messages, fresh) else stringResource(R.string.tg_jump)
             Row(
-                Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp).heightIn(min = 48.dp).widthIn(min = 48.dp).background(LocalMetroColors.current.background)
-                    .border(2.dp, LocalMetroColors.current.foreground).metroPress(onClick = { scope.launch { listState.animateScrollToItem(0) } }).semantics { contentDescription = said }.padding(horizontal = 12.dp).testTag("tg:jump"),
+                Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp).heightIn(min = 48.dp).widthIn(min = 48.dp).background(LocalMetroColors.current.background, androidx.compose.foundation.shape.CircleShape)
+                    .border(2.dp, LocalMetroColors.current.foreground, androidx.compose.foundation.shape.CircleShape).metroPress(onClick = { scope.launch { listState.animateScrollToItem(0) } }).semantics { contentDescription = said }.padding(horizontal = 12.dp).testTag("tg:jump"),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
             ) {
                 if (fresh > 0) MetroText(fresh.toString(), Modifier.padding(end = 8.dp), size = 16.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
@@ -880,7 +890,7 @@ private fun Modifier.pinchText(context: Context): Modifier = pointerInput(Unit) 
 }
 
 @Composable
-private fun TypingDots() {
+internal fun TypingDots() {
     val color = LocalAccent.current
     val still = com.metrowin.metrogram.ui.LocalReduceMotion.current
     val t = if (still) 0f else androidx.compose.animation.core.rememberInfiniteTransition(label = "typing").animateFloat(0f, 3f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)), label = "typing").value
@@ -888,6 +898,18 @@ private fun TypingDots() {
         repeat(3) { i -> drawRect(color, androidx.compose.ui.geometry.Offset(i * 7.dp.toPx(), if (!still && t.toInt() == i) 1.dp.toPx() else 5.dp.toPx()), androidx.compose.ui.geometry.Size(4.dp.toPx(), 4.dp.toPx())) }
     }
 }
+
+/** Comes in growing, so that the change from the microphone is seen. */
+@Composable
+private fun Modifier.popIn(): Modifier {
+    val still = com.metrowin.metrogram.ui.LocalReduceMotion.current
+    val size = remember { androidx.compose.animation.core.Animatable(if (still) 1f else 0.6f) }
+    LaunchedEffect(Unit) { size.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.5f)) }
+    return graphicsLayer { scaleX = size.value; scaleY = size.value }
+}
+
+/** The name of who wrote [b]: the bubbles of a run carry it only on the first one. */
+private fun senderOf(all: List<TgBubble>, b: TgBubble): String = b.sender ?: all.firstOrNull { it.senderId == b.senderId && it.sender != null }?.sender.orEmpty()
 
 /** Whether [b] goes on the run of messages of [older]: the same side, the same person, the same day. */
 private fun sameRun(b: TgBubble, older: TgBubble): Boolean = b.outgoing == older.outgoing && b.senderId == older.senderId && !dayChanged(older.date, b.date)
@@ -900,7 +922,7 @@ internal fun sameSenderAsOlder(b: TgBubble, older: TgBubble?): Boolean =
 internal const val QUOTE_KEEP = 160
 
 /** The side of the buttons of the bar of the message: 48 dp is the least a finger needs. */
-private val BAR_BUTTON = 48.dp
+private val BAR_BUTTON = 52.dp
 
 @Composable
 private fun DayHeader(millis: Long, tag: Modifier = Modifier.testTag("tg:day"), wide: Boolean = true) {

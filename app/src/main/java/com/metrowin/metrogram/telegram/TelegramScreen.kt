@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.telephony.TelephonyManager
@@ -167,7 +168,12 @@ private fun Page(title: Int, offline: Boolean, content: @Composable ColumnScope.
 
 @Composable
 internal fun ErrorText(text: String, tag: String = "tg:error", modifier: Modifier = Modifier) {
-    MetroText(text, size = MetroType.Note, weight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White, modifier = modifier.background(Danger).padding(horizontal = 10.dp, vertical = 6.dp).testTag(tag))
+    MetroText(text, size = MetroType.Note, weight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White, modifier = modifier.background(Danger).drawBehind {
+        // A ring with an exclamation mark, at the left of the words.
+        val r = 8.dp.toPx(); val c = androidx.compose.ui.geometry.Offset(16.dp.toPx(), size.height / 2); val white = androidx.compose.ui.graphics.Color.White
+        drawCircle(white, r, c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+        drawLine(white, c.copy(y = c.y - r * 0.55f), c.copy(y = c.y + r * 0.1f), 2.dp.toPx()); drawCircle(white, 1.2.dp.toPx(), c.copy(y = c.y + r * 0.5f))
+    }.padding(start = 30.dp, end = 10.dp, top = 6.dp, bottom = 6.dp).testTag(tag))
 }
 
 @Composable

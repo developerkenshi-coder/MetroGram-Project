@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
@@ -118,6 +119,16 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
     val heart = remember(b.id) { androidx.compose.animation.core.Animatable(1f) }
     LaunchedEffect(hearts) { if (hearts > 0) { heart.snapTo(0f); heart.animateTo(1f, androidx.compose.animation.core.tween(600)) } }
     val pull = LocalTgSwipeReply.current?.takeIf { b.id > 0 }
+    // What happened in the chat (someone joined, a title changed) is not a message of anyone: a small pill in the middle.
+    if (b.kind == TgKind.Service && b.text.isNotEmpty() && b.media == null && b.call == null && b.reactions.isEmpty()) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            MetroText(
+                b.text, Modifier.background(colors.surface.copy(alpha = 0.9f), RoundedCornerShape(50)).then(if (onLong != null) Modifier.metroPress(onClick = { onLong(b) }, onLongClick = { onLong(b) }) else Modifier).padding(horizontal = 14.dp, vertical = 5.dp).testTag("tg:bubble"),
+                size = 13.sp, weight = FontWeight.SemiBold, color = colors.subtle, textAlign = TextAlign.Center,
+            )
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth().swipeRow(pull != null, false, { pull?.invoke(b) }, {}), horizontalArrangement = if (b.outgoing) Arrangement.End else Arrangement.Start) {
         Column(
             Modifier.widthIn(max = width).semantics { customActions = a11y?.invoke(b).orEmpty() }.background(fill, shape).then(if (marked) Modifier.border(3.dp, if (b.outgoing) onAccent() else accent, shape) else Modifier).testTag("tg:bubble")
@@ -147,6 +158,7 @@ internal fun Bubble(b: TgBubble, onLink: (TgTarget) -> Unit, onLong: ((TgBubble)
             b.forwardedFrom?.let {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     com.metrowin.metrogram.ui.MarkIcon(com.metrowin.metrogram.ui.Mark.Forward, 12.dp, Modifier.padding(end = 4.dp), faint)
+                    TgAvatar(it, 16.dp, Modifier.padding(end = 4.dp))
                     MetroText(stringResource(R.string.tg_forwarded, it), (b.fromTarget?.let { t -> Modifier.metroPress(onClick = { onLink(t) }) } ?: Modifier).testTag("tg:forwarded"), size = 12.sp, weight = if (b.fromTarget != null) FontWeight.SemiBold else FontWeight.Normal, color = faint, maxLines = 1)
                 }
             }
@@ -324,7 +336,7 @@ internal fun MessageActions(
                 reactions.forEach { e ->
                     val mine = b.reactions.any { it.emoji == e && it.mine }
                     MetroText(
-                        e, Modifier.weight(1f).semantics { selected = mine }.border(if (mine) 2.dp else 1.dp, if (mine) LocalAccent.current else LocalMetroColors.current.subtle).metroPress(onClick = { onClose(); store.react(b.id, e, mine) }, onLongClick = { onClose(); tools.onQuick(e) }).padding(vertical = 6.dp).testTag("tg:act:react"),
+                        e, Modifier.weight(1f).semantics { selected = mine }.border(2.25.dp, if (mine) LocalAccent.current else LocalMetroColors.current.foreground).metroPress(onClick = { onClose(); store.react(b.id, e, mine) }, onLongClick = { onClose(); tools.onQuick(e) }).padding(vertical = 6.dp).testTag("tg:act:react"),
                         size = 20.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center,
                     )
                 }

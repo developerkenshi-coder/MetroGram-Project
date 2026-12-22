@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.onAccent
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.drawBehind
 import com.metrowin.metrogram.ui.MarkIcon
 import com.metrowin.metrogram.ui.Mark
@@ -94,18 +97,25 @@ internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView
     val tabs = folders.items.toMutableList().also { it.add(folders.mainAt.coerceIn(0, it.size), TgFolder(0, "")) }
     val subtle = LocalMetroColors.current.subtle
     val newFolder = stringResource(R.string.tg_l20_new)
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp).testTag("tg:filters"), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+    // Where each folder is, so that the line under the chosen one can slide to it.
+    val places = remember { androidx.compose.runtime.mutableStateMapOf<Int, Pair<Float, Float>>() }
+    val here = if (view.label == 0) places[view.folder] else null
+    val at by androidx.compose.animation.core.animateFloatAsState(here?.first ?: 0f, label = "folder")
+    val wide by androidx.compose.animation.core.animateFloatAsState(here?.second ?: 0f, label = "folderwidth")
+    val line = LocalAccent.current
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 4.dp).drawBehind { if (wide > 0f) drawRect(line, androidx.compose.ui.geometry.Offset(at + 24.dp.toPx() * 0, size.height - 3.dp.toPx()), androidx.compose.ui.geometry.Size(wide, 3.dp.toPx())) }.testTag("tg:filters"), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         tabs.forEach { f ->
             val on = view.label == 0 && view.folder == f.id
             // The picture Telegram gave the folder comes first, and the number of chats with something unread (not silenced) after the name.
             val glyph = folderGlyph(f.icon).let { if (it.isEmpty()) "" else "$it " }
-            val line = LocalAccent.current
-            val count = unread[f.id]?.takeIf { it > 0 }?.let { " $it" }.orEmpty()
-            MetroText(
-                (if (f.id == 0) stringResource(R.string.tg_o_all) else glyph + f.name) + count,
-                Modifier.metroPress(onClick = { onView(TgView(f.id, 0)) }, onLongClick = { if (folders.items.isNotEmpty()) onFolderMenu(f.id) }).padding(vertical = 8.dp).semantics { selected = on }.drawBehind { if (on) drawRect(line, androidx.compose.ui.geometry.Offset(0f, size.height - 3.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 3.dp.toPx())) }.testTag("tg:filter:f${f.id}"),
-                size = listSp(20), weight = if (on) FontWeight.SemiBold else FontWeight.Light, color = if (on) LocalAccent.current else subtle, maxLines = 1,
-            )
+            val count = unread[f.id]?.takeIf { it > 0 }
+            Row(
+                Modifier.onGloballyPositioned { places[f.id] = it.positionInParent().x to it.size.width.toFloat() }.metroPress(onClick = { onView(TgView(f.id, 0)) }, onLongClick = { if (folders.items.isNotEmpty()) onFolderMenu(f.id) }).padding(vertical = 8.dp).semantics(mergeDescendants = true) { selected = on }.testTag("tg:filter:f${f.id}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MetroText(if (f.id == 0) stringResource(R.string.tg_o_all) else glyph + f.name, size = listSp(20), weight = if (on) FontWeight.SemiBold else FontWeight.Light, color = if (on) LocalAccent.current else subtle, maxLines = 1)
+                count?.let { Box(Modifier.padding(start = 6.dp).background(if (on) line else subtle).padding(horizontal = 5.dp)) { MetroText("$it", size = 13.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else LocalMetroColors.current.background, maxLines = 1) } }
+            }
         }
         // A new folder from the list itself (the same editor as in the settings).
         if (onNew != null) Box(Modifier.size(40.dp).metroPress(onClick = onNew).semantics { contentDescription = newFolder }.testTag("tg:filter:new"), contentAlignment = Alignment.Center) { MarkIcon(Mark.Add, 20.dp, color = LocalAccent.current) }

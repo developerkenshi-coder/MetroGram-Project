@@ -60,6 +60,8 @@ data class TgBubble(
     val views: Int = 0, val signature: String? = null, val reactions: List<TgReaction> = emptyList(), val replies: Int = 0, val pinned: Boolean = false, val mentioned: Boolean = false,
     /** The user who wrote it (0 when it is not a person); a photo or video hidden behind a spoiler; the time it is set to go (seconds since 1970; -1 when it waits for the other side to be online; 0 for a message already sent). */
     val senderId: Long = 0, val spoiler: Boolean = false, val scheduled: Int = 0,
+    /** The photo of who wrote, in a group. */
+    val senderFace: TgFace? = null,
     /** A picture or video to be seen once: it shows no preview and leaves when it has been seen. */
     val oneView: Boolean = false,
     /** The buttons a bot put under this message (null when none). */

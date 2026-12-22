@@ -624,6 +624,7 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
             // The privacy screen blurs the last words of a chat in the list (what is typed now, or being written, is not a message).
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val plain = row.typing == null && row.draft == null
+                if (row.typing != null) TypingDots()
                 // The own last message: one tick sent, two read.
                 if (plain) row.sent?.let { MarkIcon(if (it == TgSend.Read) Mark.Checks else if (it == TgSend.Sending) Mark.Clock else Mark.Check, 16.dp, Modifier.padding(end = 4.dp), if (it == TgSend.Failed) Danger else accent) }
                 val small = remember(row.thumb) { row.thumb?.let { runCatching { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull()?.asImageBitmap() } }

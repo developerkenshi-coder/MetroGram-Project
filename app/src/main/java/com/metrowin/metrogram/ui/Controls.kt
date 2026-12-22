@@ -60,18 +60,20 @@ internal val LocalInDialog = staticCompositionLocalOf { false }
 
 /** Windows Phone buttons are plain outlined rectangles that fill with the accent while touched. A [role] other than [ButtonRole.Normal] fills it with the accent or the red of a danger. */
 @Composable
-fun MetroButton(text: String, modifier: Modifier = Modifier, role: ButtonRole = ButtonRole.Normal, onLongClick: (() -> Unit)? = null, mark: Mark? = null, onClick: () -> Unit) {
+fun MetroButton(text: String, modifier: Modifier = Modifier, role: ButtonRole = ButtonRole.Normal, onLongClick: (() -> Unit)? = null, mark: Mark? = null, enabled: Boolean = true, onClick: () -> Unit) {
     val colors = LocalMetroColors.current
     var pressed by remember { mutableStateOf(false) }
-    val pressable = modifier.metroPress(onClick = onClick, onLongClick = onLongClick, onPressedChange = { pressed = it })
+    val pressable = modifier.metroPress(enabled = enabled, onClick = onClick, onLongClick = onLongClick, onPressedChange = { pressed = it })
     val fill = when (role) {
         ButtonRole.Normal -> null
         ButtonRole.Primary -> LocalAccent.current
         ButtonRole.Danger -> Danger
     }
-    val surface = if (fill != null) pressable.border(BUTTON_BORDER, fill).background(fill)
+    val surface = if (!enabled) pressable.border(BUTTON_BORDER, colors.subtle.copy(alpha = 0.5f))
+    else if (fill != null) pressable.border(BUTTON_BORDER, fill).background(fill)
     else pressable.border(BUTTON_BORDER, colors.foreground).background(if (pressed) LocalAccent.current else Color.Transparent)
     val ink = when {
+        !enabled -> colors.subtle
         role == ButtonRole.Danger -> Color.White
         role == ButtonRole.Primary || pressed -> onAccent()
         else -> colors.foreground

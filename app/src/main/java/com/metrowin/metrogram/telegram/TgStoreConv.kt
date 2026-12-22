@@ -189,6 +189,7 @@ internal fun TgStore.bubble(m: TdApi.Message, c: TdApi.Chat?): TgBubble {
             }
         },
         replies = m.interactionInfo?.replyInfo?.replyCount ?: 0, pinned = m.isPinned, mentioned = m.containsUnreadMention,
+        senderFace = if (!m.isOutgoing && kind == TgChatKind.Group) (m.senderId as? TdApi.MessageSenderUser)?.userId?.let { face(users[it]?.profilePhoto) } else null,
         senderId = (m.senderId as? TdApi.MessageSenderUser)?.userId ?: 0, spoiler = spoilerOf(m.content), scheduled = scheduledOf(m), oneView = oneViewOf(m.content),
         markup = markupOf(m.replyMarkup)?.takeIf { it.inline }, captionAbove = captionAboveOf(m.content), fromTarget = originTarget(m.forwardInfo?.origin), call = callInfoOf(m.content),
     )

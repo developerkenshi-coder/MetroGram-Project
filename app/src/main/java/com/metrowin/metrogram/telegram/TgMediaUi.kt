@@ -282,7 +282,7 @@ private fun VoiceRow(b: TgBubble, m: TgMedia.Voice, store: TgStore?, ink: Color,
             }
             MetroText(
                 durationText(if (mine && play.playing) play.pos / 1000 else m.duration) + if (!m.file.done) " · " + sizeText(m.file.size) else "",
-                size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:voice:time"),
+                size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:voice:time"), tabular = true,
             )
             if (m.words.isNotEmpty()) MetroText(m.words + if (m.pending) " …" else "", size = 14.sp, weight = FontWeight.Normal, color = ink, modifier = Modifier.padding(top = 2.dp).testTag("tg:voice:text"))
             if (m.failed) MetroText(stringResource(R.string.tg_l23_words_failed), size = 12.sp, weight = FontWeight.Normal, color = faint, modifier = Modifier.testTag("tg:voice:failed"))
@@ -357,7 +357,7 @@ private fun DocRow(b: TgBubble, m: TgMedia.Doc, store: TgStore?, context: Contex
         Box(Modifier.size(44.dp).background(family), contentAlignment = Alignment.Center) { MetroText(ext, size = 12.sp, weight = FontWeight.SemiBold, color = Color.White, maxLines = 1) }
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             MetroText(m.name.ifEmpty { stringResource(R.string.tg_k_document) }, size = 16.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 2, modifier = Modifier.testTag("tg:doc:name"))
-            MetroText(fileSize(m, m.file, store), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 2, modifier = Modifier.testTag("tg:doc:size"))
+            MetroText(fileSize(m, m.file, store), size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 2, modifier = Modifier.testTag("tg:doc:size"), tabular = true)
         }
         if (b.send == TgSend.Sending) Ring(m.file, true, 36.dp, ink, { store?.delete(b.id, false) })
         else if (!m.file.done) Ring(m.file, false, 36.dp, ink, { tapFile(store, m.file, true) {} })
@@ -429,6 +429,9 @@ private fun ContactCard(m: TgMedia.Card, context: Context, ink: Color, faint: Co
             MetroText(m.name.ifEmpty { m.phone }, size = 18.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 2, modifier = Modifier.testTag("tg:card:name"))
         }
         if (m.phone.isNotEmpty()) MetroText(m.phone, size = 14.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:card:phone"))
+        if (m.phone.isNotEmpty()) MetroButton(stringResource(R.string.tg_call_voice), Modifier.fillMaxWidth().testTag("tg:card:call"), mark = com.metrowin.metrogram.ui.Mark.Phone) {
+            if (!start(context, Intent(Intent.ACTION_DIAL, "tel:${android.net.Uri.encode(m.phone)}".toUri()))) Toast.makeText(context, R.string.tg_no_app, Toast.LENGTH_SHORT).show()
+        }
         MetroButton(stringResource(R.string.tg_save_contact), Modifier.fillMaxWidth().testTag("tg:card:save")) {
             // The contacts app of the phone asks the user to confirm: nothing is written from here.
             val i = Intent(ContactsContract.Intents.Insert.ACTION).setType(ContactsContract.RawContacts.CONTENT_TYPE)
@@ -450,10 +453,13 @@ private fun ChecklistBlock(b: TgBubble, m: TgMedia.Checklist, ink: Color, faint:
             Box(Modifier.fillMaxWidth().height(4.dp).background(faint.copy(alpha = 0.35f))) { Box(Modifier.fillMaxWidth(done).height(4.dp).background(ink)) }
         }
         m.tasks.forEach { t ->
-            MetroText(
-                (if (t.done) "☑ " else "☐ ") + t.text, Modifier.semantics { selected = t.done }.fillMaxWidth().heightIn(min = 32.dp).metroPress(enabled = m.canMark && content != null && b.id > 0, onClick = { scope.launch { content?.tick(b.id, t.id, !t.done) } }).testTag("tg:check:task"),
-                size = 14.sp, weight = FontWeight.Normal, color = if (t.done) faint else ink,
-            )
+            Row(
+                Modifier.semantics(mergeDescendants = true) { selected = t.done }.fillMaxWidth().heightIn(min = 32.dp).metroPress(enabled = m.canMark && content != null && b.id > 0, onClick = { scope.launch { content?.tick(b.id, t.id, !t.done) } }).testTag("tg:check:task"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                com.metrowin.metrogram.ui.MarkIcon(if (t.done) com.metrowin.metrogram.ui.Mark.BoxOn else com.metrowin.metrogram.ui.Mark.Box, 16.dp, Modifier.padding(end = 8.dp), if (t.done) faint else ink)
+                MetroText(t.text, size = 14.sp, weight = FontWeight.Normal, color = if (t.done) faint else ink)
+            }
         }
         if (m.canAdd && content != null && b.id > 0) {
             var more by remember(b.id) { mutableStateOf("") }
