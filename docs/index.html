@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MetroGram</title>
+<meta name="description" content="An unofficial Telegram client for Android in the style of Windows Phone.">
+<link rel="icon" href="brand/logo.svg">
+<style>
+@font-face{font-family:S;font-weight:300;src:url(site/selawik_light.ttf)}@font-face{font-family:S;font-weight:400;src:url(site/selawik_regular.ttf)}@font-face{font-family:S;font-weight:600;src:url(site/selawik_semibold.ttf)}
+:root{--a:#1BA1E2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#fff;font:300 1.125rem/1.5 S,'Segoe UI',sans-serif;padding:clamp(1.25rem,5vw,4rem);max-width:72rem;margin:auto;overflow-x:hidden}
+html[lang=en] [lang=it],html[lang=it] [lang=en]:not(html){display:none}
+a{color:inherit}
+header{display:flex;align-items:center;gap:1rem;font-weight:600;letter-spacing:.06em;font-size:1rem}
+header img{width:3rem;height:3rem}
+header button{margin-left:auto;background:none;border:2px solid #fff;color:#fff;font:600 1rem S,sans-serif;padding:.35rem .9rem;cursor:pointer}
+h1{font-weight:300;font-size:clamp(2.6rem,8vw,6rem);line-height:1.05;margin:1.5rem 0 1rem}
+.lead{max-width:36rem;color:#bbb}
+nav{display:flex;gap:2rem;margin:3rem 0 1.5rem;overflow-x:auto;scrollbar-width:none}
+nav button{background:none;border:0;color:#666;font:300 clamp(2.2rem,7vw,4.5rem)/1.2 S,sans-serif;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:#fff}
+.js section{display:none}.js section.on{display:block;animation:turn .45s cubic-bezier(.2,.8,.2,1);transform-origin:left}
+@keyframes turn{from{opacity:0;transform:perspective(900px) rotateY(-35deg)}}
+section{margin-bottom:3rem}
+h2{font-weight:300;font-size:2rem;margin-bottom:1rem}
+ul.start{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:clamp(8.5rem,22vw,9.5rem);gap:8px;max-width:40rem}
+.tile{perspective:600px;cursor:pointer}.wide{grid-column:span 2}
+.in{position:relative;height:100%;transform-style:preserve-3d;transition:transform .6s}
+.tile:hover .in,.tile:focus .in{transform:rotateX(180deg)}
+.face{position:absolute;inset:0;background:var(--a2,var(--c));padding:.75rem;display:flex;align-items:flex-end;backface-visibility:hidden;overflow:hidden}
+.back{transform:rotateX(180deg);font-size:.95rem;line-height:1.3;font-weight:400}
+h3{font-weight:400;font-size:1.3rem}
+.tile:first-child{--a2:var(--a)}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:1rem}
+.shots img{width:100%;height:auto;border:2px solid #222}
+.go{display:inline-block;border:2px solid #fff;padding:.6rem 1.6rem;margin:0 .75rem .75rem 0;text-decoration:none;font-weight:600}
+.go.main{background:var(--a);border-color:var(--a)}
+.accents{display:flex;flex-wrap:wrap;gap:6px;max-width:22rem;margin:.75rem 0}
+.accents button{width:3rem;height:3rem;border:0;cursor:pointer}
+footer{color:#888;font-size:.9rem;border-top:2px solid #222;padding-top:1rem}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-width:32rem){ul.start{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><img src="brand/logo.svg" alt="">METROGRAM<button id="lang" type="button">italiano</button></header>
+<h1><span lang="en">Telegram, the<br>Windows Phone way</span><span lang="it">Telegram alla<br>maniera di Windows Phone</span></h1>
+<p class="lead"><span lang="en">An unofficial client for Android: light type, flat colour, pages that turn like a turnstile.</span><span lang="it">Un client non ufficiale per Android: carattere leggero, colore piatto, pagine che girano come un tornello.</span></p>
+<nav role="tablist">
+<button type="button" role="tab" data-s="start"><span lang="en">start</span><span lang="it">start</span></button>
+<button type="button" role="tab" data-s="screens"><span lang="en">screens</span><span lang="it">schermate</span></button>
+<button type="button" role="tab" data-s="get"><span lang="en">get it</span><span lang="it">ottienila</span></button>
+</nav>
+<main>
+<section id="start"><ul class="start"><li class="tile wide" style="--c:#1BA1E2" tabindex="0"><div class="in"><div class="face"><h3><span lang="en">chats</span><span lang="it">chat</span></h3></div><div class="face back"><p><span lang="en">Groups, channels, forums, secret chats, folders, several accounts.</span><span lang="it">Gruppi, canali, forum, chat segrete, cartelle, più account.</span></p></div></div></li><li class="tile " style="--c:#00ABA9" tabindex="0"><div class="in"><div class="face"><h3><span lang="en">calls</span><span lang="it">chiamate</span></h3></div><div class="face back"><p><span lang="en">Voice and video, one to one. Not yet tried with a real call.</span><span lang="it">Voce e video, 1 a 1. Non ancora provate con una chiamata vera.</span></p></div></div></li><li class="tile " style="--c:#0050EF" tabindex="0"><div class="in"><div class="face"><h3>media</h3></div><div class="face back"><p><span lang="en">Voice notes, video that plays while it downloads, photo editor.</span><span lang="it">Vocali, video che parte mentre scarica, editor di foto.</span></p></div></div></li><li class="tile " style="--c:#6A00FF" tabindex="0"><div class="in"><div class="face"><h3><span lang="en">safety</span><span lang="it">sicurezza</span></h3></div><div class="face back"><p><span lang="en">App lock and fraud warnings, decided on the phone.</span><span lang="it">Blocco e avvisi antifrode, decisi sul telefono.</span></p></div></div></li><li class="tile " style="--c:#A4C400" tabindex="0"><div class="in"><div class="face"><h3><span lang="en">no trackers</span><span lang="it">niente tracker</span></h3></div><div class="face back"><p><span lang="en">Only Telegram's servers. No Firebase, no Google.</span><span lang="it">Solo i server di Telegram. Niente Firebase né Google.</span></p></div></div></li><li class="tile wide" style="--c:#FA6800" tabindex="0"><div class="in"><div class="face"><h3><span lang="en">free</span><span lang="it">libero</span></h3></div><div class="face back"><p><span lang="en">GPL-3.0. TDLib built from source.</span><span lang="it">GPL-3.0. TDLib compilata dai sorgenti.</span></p></div></div></li></ul></section>
+<section id="screens"><div class="shots"><img src="blog/02-conversation.png" width="1080" height="2400" loading="lazy" alt="A conversation"><img src="blog/03-emoji-panel.png" width="1080" height="2400" loading="lazy" alt="The emoji panel"><img src="blog/07-safety.png" width="1080" height="2400" loading="lazy" alt="The safety and fraud page"><img src="blog/08-settings.png" width="1080" height="2400" loading="lazy" alt="The settings with the accent colours"></div></section>
+<section id="get">
+<h2><span lang="en">Android 8.0 or later</span><span lang="it">Android 8.0 o successivo</span></h2>
+<p style="margin-bottom:1.5rem"><span lang="en">Signed builds appear under Releases. You can also build it yourself.</span><span lang="it">Le build firmate compaiono in Releases. Puoi anche compilarla da te.</span></p>
+<a class="go main" href="https://github.com/developerkenshi-coder/MetroGram-Project/releases">Releases</a><a class="go" href="https://github.com/developerkenshi-coder/MetroGram-Project"><span lang="en">source code</span><span lang="it">codice sorgente</span></a><a class="go" href="https://github.com/developerkenshi-coder/MetroGram-Project/blob/main/PRIVACY.md">privacy</a>
+<h2 style="margin-top:2rem"><span lang="en">pick your accent</span><span lang="it">scegli il tuo colore</span></h2>
+<div class="accents"><button style="background:#A4C400" data-c="#A4C400" aria-label="lime"></button><button style="background:#60A917" data-c="#60A917" aria-label="green"></button><button style="background:#008A00" data-c="#008A00" aria-label="emerald"></button><button style="background:#00ABA9" data-c="#00ABA9" aria-label="teal"></button><button style="background:#1BA1E2" data-c="#1BA1E2" aria-label="cyan"></button><button style="background:#0050EF" data-c="#0050EF" aria-label="cobalt"></button><button style="background:#6A00FF" data-c="#6A00FF" aria-label="indigo"></button><button style="background:#AA00FF" data-c="#AA00FF" aria-label="violet"></button><button style="background:#F472D0" data-c="#F472D0" aria-label="pink"></button><button style="background:#D80073" data-c="#D80073" aria-label="magenta"></button><button style="background:#A20025" data-c="#A20025" aria-label="crimson"></button><button style="background:#E51400" data-c="#E51400" aria-label="red"></button><button style="background:#FA6800" data-c="#FA6800" aria-label="orange"></button><button style="background:#F0A30A" data-c="#F0A30A" aria-label="amber"></button><button style="background:#D8C100" data-c="#D8C100" aria-label="yellow"></button><button style="background:#825A2C" data-c="#825A2C" aria-label="brown"></button><button style="background:#6D8764" data-c="#6D8764" aria-label="olive"></button><button style="background:#647687" data-c="#647687" aria-label="steel"></button><button style="background:#76608A" data-c="#76608A" aria-label="mauve"></button><button style="background:#87794E" data-c="#87794E" aria-label="taupe"></button></div>
+</section>
+</main>
+<footer><span lang="en">MetroGram uses the Telegram API and is not made or endorsed by Telegram. Not affiliated with Microsoft. Font: Selawik (SIL OFL 1.1).</span><span lang="it">MetroGram usa le API di Telegram e non è fatto né approvato da Telegram. Nessun legame con Microsoft. Carattere: Selawik (SIL OFL 1.1).</span></footer>
+<script>
+const h=document.documentElement,l=document.getElementById('lang'),tabs=[...document.querySelectorAll('[role=tab]')]
+const lang=v=>{h.lang=v;l.textContent=v=='en'?'italiano':'english'}
+l.onclick=()=>lang(h.lang=='en'?'it':'en')
+if(navigator.language.startsWith('it'))lang('it')
+const show=b=>tabs.forEach(x=>{x.setAttribute('aria-selected',x==b);document.getElementById(x.dataset.s).classList.toggle('on',x==b)})
+tabs.forEach(b=>b.onclick=()=>show(b));h.classList.add('js');show(tabs[0])
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>h.style.setProperty('--a',b.dataset.c))
+</script>
+</body>
+</html>
