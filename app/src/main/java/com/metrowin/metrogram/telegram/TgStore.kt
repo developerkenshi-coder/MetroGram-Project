@@ -311,6 +311,7 @@ class TgStore(
     internal fun nameOf(id: Long): String = synchronized(lock) { userName(users[id]) }
     internal fun faceOf(u: TdApi.User?): TgFace? = synchronized(lock) { face(u?.profilePhoto) }
     internal suspend fun callTd(f: TdApi.Function<*>): TdApi.Object = call(f)
+    internal fun latestFile(f: TdApi.File): TgFile? = synchronized(lock) { latest(f) }
 
     /** The face of a photo of a profile: the size nearest to 320 pixels, followed so that its file comes down. */
     internal fun faceOfPhoto(p: TdApi.ChatPhoto?): TgFace? = synchronized(lock) {

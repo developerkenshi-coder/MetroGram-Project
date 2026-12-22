@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.call
 
+import com.metrowin.metrogram.ui.metroPress
 import androidx.compose.ui.Alignment
 import java.time.ZoneId
 import java.time.LocalDate
@@ -137,7 +138,11 @@ private fun History(s: TgSession) {
     month?.takeIf { it.first.count > 0 }?.let { (m, names) -> PageNote(stringResource(R.string.tg_call_month, m.count, talkTime(m.seconds), names.joinToString(", ")), Modifier.testTag("calls:month")) }
     val trying by Calls.retryingFor.collectAsState()
     if (trying != 0L) MetroButton(stringResource(R.string.tg_call_retry_stop), Modifier.fillMaxWidth().testTag("calls:retry:stop"), ButtonRole.Primary) { Calls.stopTrying() }
-    Toggle(stringResource(R.string.tg_call_only_missed), onlyMissed, "calls:missed", Modifier.fillMaxWidth()) { onlyMissed = !onlyMissed }
+    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        listOf(false to R.string.tg_call_all, true to R.string.tg_call_only_missed).forEach { (missed, label) ->
+            MetroText(stringResource(label).lowercase(), Modifier.metroPress(onClick = { onlyMissed = missed }).padding(vertical = 6.dp).testTag(if (missed) "calls:missed" else "calls:all"), size = 24.sp, weight = FontWeight.Light, color = if (onlyMissed == missed) LocalMetroColors.current.foreground else LocalMetroColors.current.subtle, maxLines = 1)
+        }
+    }
     if (rows?.isEmpty() == true) PageNote(stringResource(R.string.tg_call_none), Modifier.testTag("calls:none"))
     rows.orEmpty().forEach { r ->
         val kind = stringResource(if (r.missed) R.string.tg_call_row_missed else if (r.outgoing) R.string.tg_call_row_out else R.string.tg_call_row_in)

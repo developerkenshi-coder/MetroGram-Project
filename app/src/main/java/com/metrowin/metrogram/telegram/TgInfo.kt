@@ -16,6 +16,8 @@ data class TgInfoData(
     val risk: TgRisk? = null,
     /** What a bot says of itself (its page of information); null for anything that is not a bot. */
     val about: TgBotAbout? = null,
+    /** The photo at its full size, for when the face is touched. */
+    val large: TgFile? = null,
 )
 
 /** A bot's description, the commands it lists ("/start: begin") and the address of its privacy policy. */
@@ -68,26 +70,27 @@ class TgInfo(private val store: TgStore) {
             chatId, c.title.orEmpty(), kind, null, "", null, 0, store.rightsIn(chatId), mute, protectedContent = c.hasProtectedContent || c.type is TdApi.ChatTypeSecret,
             autoDelete = c.messageAutoDeleteTime, pendingRequests = c.pendingJoinRequests?.totalCount ?: 0, canReport = c.canBeReported,
         )
+        val wide = base.copy(large = c.photo?.big?.let(store::latestFile))
         return when (val t = c.type) {
-            is TdApi.ChatTypePrivate -> person(base, t.userId)
-            is TdApi.ChatTypeSecret -> person(base, t.userId)
+            is TdApi.ChatTypePrivate -> person(wide, t.userId)
+            is TdApi.ChatTypeSecret -> person(wide, t.userId)
             is TdApi.ChatTypeBasicGroup -> {
                 val bg = call(TdApi.GetBasicGroup(t.basicGroupId)) as? TdApi.BasicGroup
                 val full = call(TdApi.GetBasicGroupFullInfo(t.basicGroupId)).also(store::failed) as? TdApi.BasicGroupFullInfo
                 store.knowGroups(null, bg)
-                base.copy(description = full?.description.orEmpty(), members = full?.members?.size ?: bg?.memberCount ?: 0, inviteLink = full?.inviteLink?.inviteLink, canSeeMembers = true, rights = store.rightsIn(chatId))
+                wide.copy(description = full?.description.orEmpty(), members = full?.members?.size ?: bg?.memberCount ?: 0, inviteLink = full?.inviteLink?.inviteLink, canSeeMembers = true, rights = store.rightsIn(chatId))
             }
             is TdApi.ChatTypeSupergroup -> {
                 val sg = call(TdApi.GetSupergroup(t.supergroupId)) as? TdApi.Supergroup
                 val full = call(TdApi.GetSupergroupFullInfo(t.supergroupId)).also(store::failed) as? TdApi.SupergroupFullInfo
                 store.knowGroups(sg, null)
-                base.copy(
+                wide.copy(
                     description = full?.description.orEmpty(), username = sg?.usernames?.editableUsername?.takeIf { it.isNotBlank() }, members = full?.memberCount ?: sg?.memberCount ?: 0,
                     inviteLink = full?.inviteLink?.inviteLink, canSeeMembers = full?.canGetMembers == true, linkedChat = full?.linkedChatId ?: 0, forum = sg?.isForum == true, rights = store.rightsIn(chatId),
                     slowMode = full?.slowModeDelay ?: 0, canStats = full?.canGetStatistics == true, supergroup = true,
                 )
             }
-            else -> base
+            else -> wide
         }
     }
 
@@ -98,7 +101,7 @@ class TgInfo(private val store: TgStore) {
         val risk = if (u != null && !bot && !u.isContact && userId != store.meId() && userId != TgScam.SERVICE_ID) riskOf(base.chatId, u, full) else null
         return base.copy(
             userId = userId, description = full?.bio?.text.orEmpty(), username = u?.usernames?.editableUsername?.takeIf { it.isNotBlank() }, presence = if (bot) null else presenceOf(u?.status),
-            phone = u?.phoneNumber.orEmpty(), blocked = full?.blockList != null, inCommon = full?.groupInCommonCount ?: 0, bot = bot, face = store.faceOf(u), risk = risk,
+            phone = u?.phoneNumber.orEmpty(), blocked = full?.blockList != null, inCommon = full?.groupInCommonCount ?: 0, bot = bot, face = store.faceOf(u), large = u?.profilePhoto?.big?.let(store::latestFile), risk = risk,
             about = full?.botInfo?.takeIf { bot }?.let { b -> TgBotAbout(b.description.orEmpty().ifBlank { b.shortDescription.orEmpty() }, b.commands.orEmpty().filterNotNull().map { "/${it.command}: ${it.description}" }, b.privacyPolicyUrl.orEmpty()) },
         )
     }

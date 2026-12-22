@@ -148,7 +148,7 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
             }
         }
         if (st.full) PageNote(stringResource(R.string.tg_pe_fav_full), Modifier.testTag("tg:fav:full"))
-        if (contacts != null && rows.isEmpty() && favorites.isEmpty()) PageNote(stringResource(R.string.tg_contacts_empty), Modifier.testTag("tg:contacts:empty"))
+        if (contacts != null && rows.isEmpty() && favorites.isEmpty()) EmptyNote(Mark.Person, stringResource(R.string.tg_contacts_empty), Modifier.testTag("tg:contacts:empty"))
         var jumping by remember { mutableStateOf(false) }
         val jumpScope = rememberCoroutineScope()
         if (jumping) DialogFrame({ jumping = false }) {

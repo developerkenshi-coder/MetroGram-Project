@@ -479,7 +479,7 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
         }
         if (shown.isEmpty() && q.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MarkIcon(Mark.Search, 72.dp, color = LocalMetroColors.current.subtle)
-            PageNote(stringResource(R.string.tg_no_results), Modifier.testTag("tg:empty"))
+            EmptyNote(Mark.Search, stringResource(R.string.tg_no_results), Modifier.testTag("tg:empty"))
         }
         if (asking) com.metrowin.metrogram.ui.MetroProgress(Modifier.testTag("tg:pulled"))
         androidx.compose.runtime.CompositionLocalProvider(LocalFind provides q) {

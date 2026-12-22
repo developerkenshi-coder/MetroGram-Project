@@ -127,4 +127,5 @@
     <string name="tg_gr_hours">Visualizzazioni per ora</string>
     <string name="tg_gr_content">Messaggi per tipo</string>
     <string name="tg_pf_groups">gruppi</string>
+    <string name="tg_call_all">Tutte</string>
 </resources>

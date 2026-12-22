@@ -193,7 +193,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
             TgAvatar(d.title, 88.dp, Modifier.metroPress(onClick = { large = d.face != null }).testTag("tg:info:photo"), face = d.face)
             if (large) androidx.compose.ui.window.Dialog({ large = false }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
                 Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).metroPress(onClick = { large = false }).testTag("tg:info:large"), contentAlignment = Alignment.Center) {
-                    TgPicture(d.face?.file, d.face?.mini, Modifier.fillMaxWidth().aspectRatio(1f), 640)
+                    TgPicture(d.large ?: d.face?.file, d.face?.mini, Modifier.fillMaxWidth().aspectRatio(1f), 1280)
                 }
             }
             Column(Modifier.padding(start = 14.dp)) {
@@ -221,7 +221,7 @@ internal fun TgInfoPage(chatId: Long, s: TgSession, onBack: () -> Unit, onMember
             var bySize by remember { mutableStateOf(false) }
             if (tab == TgShared.Files) Choice(stringResource(R.string.tg_l15_by_size), bySize, "tg:shared:bysize", Modifier.fillMaxWidth()) { bySize = !bySize }
             if (tab != null) {
-                if (sharedItems.isEmpty()) PageNote(stringResource(R.string.tg_g_nothing), Modifier.testTag("tg:shared:empty"))
+                if (sharedItems.isEmpty()) EmptyNote(Mark.Photo, stringResource(R.string.tg_g_nothing), Modifier.testTag("tg:shared:empty"))
                 (if (bySize && tab == TgShared.Files) bySizeDesc(sharedItems, s.files::sizeOf) else sharedItems).forEach { b ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 3.dp).testTag("tg:shared:item")) {
                         MetroText(lineOf(b.kind, b.text), size = 16.sp, weight = FontWeight.Normal, maxLines = 2)
@@ -433,5 +433,14 @@ private fun RoundAction(mark: Mark, label: String, tag: String, onClick: () -> U
     Column(Modifier.metroPress(onClick = onClick).testTag(tag), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.size(64.dp).background(LocalAccent.current, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) { MarkIcon(mark, 30.dp, color = onAccent()) }
         MetroText(label, size = 13.sp, weight = FontWeight.Normal)
+    }
+}
+
+/** An empty list: a big faint sign and what there is not. */
+@Composable
+internal fun EmptyNote(mark: Mark, text: String, modifier: Modifier = Modifier) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        MarkIcon(mark, 72.dp, color = LocalAccent.current.copy(alpha = 0.55f))
+        PageNote(text, modifier)
     }
 }
