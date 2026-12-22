@@ -435,7 +435,10 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
                 size = 14.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle, maxLines = 1,
             )
         }
-        if (shown.isEmpty() && q.isNotEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:empty"))
+        if (shown.isEmpty() && q.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            MarkIcon(Mark.Search, 72.dp, color = LocalMetroColors.current.subtle)
+            PageNote(stringResource(R.string.tg_no_results), Modifier.testTag("tg:empty"))
+        }
         androidx.compose.runtime.CompositionLocalProvider(LocalFind provides q) {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).nestedScroll(pull).scrollIndicator(listState).testTag("tg:chats"), state = listState) {
             // Holds the top: a folder whose chats arrive a moment later would otherwise keep what was on screen (the line of the next page) and land at the bottom.

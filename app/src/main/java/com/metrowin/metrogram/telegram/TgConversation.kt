@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -472,7 +473,7 @@ internal fun TgConversationPage(
                         Modifier.size(BAR_BUTTON).border(2.dp, LocalAccent.current).metroPress(onClick = attach.open).semantics { contentDescription = resources.getString(R.string.tg_bar_attach) }.testTag("tg:attach"),
                         contentAlignment = Alignment.Center,
                     ) { MarkIcon(Mark.Add, 24.dp, color = LocalAccent.current) }
-                    if (recording) RecordingBar(cancelling, Modifier.weight(1f))
+                    if (recording) RecordingBar(cancelling, Modifier.weight(1f), level = recorder::level)
                     else Box(Modifier.weight(1f).heightIn(max = 140.dp)) {
                         MetroTextBox(box, { v -> val grew = v.text != box.text; box = v.copy(text = v.text.take(TgStore.MAX_TEXT)); if (grew && v.text.isNotEmpty() && editing == null) store.typing() }, stringResource(R.string.tg_msg_hint), Modifier.testTag("tg:field"))
                     }
@@ -733,7 +734,12 @@ private fun ThreadTitle(title: String, secret: Boolean, typing: String?, face: T
                 }
                 MetroText(title.lowercase(currentLocale()), size = 30.sp, maxLines = 1, modifier = Modifier.testTag("tg:title"))
             }
-            typing?.let { MetroText(it, size = 13.sp, weight = FontWeight.Normal, color = LocalAccent.current, maxLines = 1, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("tg:typing")) }
+            typing?.let {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TypingDots()
+                    MetroText(it, size = 13.sp, weight = FontWeight.Normal, color = LocalAccent.current, maxLines = 1, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("tg:typing"))
+                }
+            }
         }
         if (onCall != null) listOf(false to R.string.tg_call_voice, true to R.string.tg_call_video).forEach { (video, label) ->
             val description = stringResource(label)
@@ -869,6 +875,16 @@ private fun Modifier.pinchText(context: Context): Modifier = pointerInput(Unit) 
                 zoom = 1f
             }
         }
+    }
+}
+
+@Composable
+private fun TypingDots() {
+    val color = LocalAccent.current
+    val still = com.metrowin.metrogram.ui.LocalReduceMotion.current
+    val t = if (still) 0f else androidx.compose.animation.core.rememberInfiniteTransition(label = "typing").animateFloat(0f, 3f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)), label = "typing").value
+    androidx.compose.foundation.Canvas(Modifier.padding(end = 6.dp).size(20.dp, 10.dp)) {
+        repeat(3) { i -> drawRect(color, androidx.compose.ui.geometry.Offset(i * 7.dp.toPx(), if (!still && t.toInt() == i) 1.dp.toPx() else 5.dp.toPx()), androidx.compose.ui.geometry.Size(4.dp.toPx(), 4.dp.toPx())) }
     }
 }
 

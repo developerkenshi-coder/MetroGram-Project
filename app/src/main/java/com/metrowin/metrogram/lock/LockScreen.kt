@@ -174,9 +174,9 @@ private fun Keypad(onDigit: (String) -> Unit, onDelete: () -> Unit, onOk: () -> 
 private fun Key(label: String, modifier: Modifier, description: String, primary: Boolean = false, onClick: () -> Unit) {
     val colors = LocalMetroColors.current
     Box(
-        modifier.height(64.dp).metroPress(onClick = onClick).border(2.25.dp, if (primary) LocalAccent.current else colors.foreground).semantics { contentDescription = description },
+        modifier.height(72.dp).metroPress(onClick = onClick).background(if (primary) LocalAccent.current else colors.surface).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
-    ) { MetroText(label, size = 28.sp, weight = FontWeight.Light) }
+    ) { MetroText(label, size = 28.sp, weight = FontWeight.Light, color = if (primary) com.metrowin.metrogram.ui.onAccent() else colors.foreground) }
 }
 
 /**

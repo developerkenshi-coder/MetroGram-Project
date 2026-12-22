@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -101,8 +103,19 @@ internal fun TgViewer(items: List<TgBubble>, startId: Long, store: TgStore, onFo
                 MetroText("✕", Modifier.metroPress(onClick = onClose).padding(8.dp).label(R.string.tg_a11y_close).testTag("tg:viewer:close"), size = 22.sp, weight = FontWeight.SemiBold, color = Color.White)
                 MetroText("${pager.currentPage + 1} / ${items.size}", Modifier.weight(1f).padding(start = 8.dp).testTag("tg:viewer:count"), size = 16.sp, weight = FontWeight.Normal, color = Color.White, maxLines = 1)
             }
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.5f)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)))).padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 40.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 current?.text?.takeIf { it.isNotEmpty() }?.let { MetroText(it, size = 15.sp, weight = FontWeight.Normal, color = Color.White, maxLines = 4, modifier = Modifier.testTag("tg:viewer:caption")) }
+                if (items.size > 1) {
+                    val strip = androidx.compose.foundation.lazy.rememberLazyListState()
+                    LaunchedEffect(pager.currentPage) { strip.animateScrollToItem((pager.currentPage - 2).coerceAtLeast(0)) }
+                    androidx.compose.foundation.lazy.LazyRow(Modifier.testTag("tg:viewer:strip"), state = strip, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        items(items.size) { i ->
+                            val mini = when (val m = items[i].media) { is TgMedia.Photo -> m.mini; is TgMedia.Clip -> m.mini; else -> null }
+                            val file = when (val m = items[i].media) { is TgMedia.Photo -> m.shown()?.file; is TgMedia.Clip -> m.thumb?.file; else -> null }
+                            Box(Modifier.size(48.dp).border(2.dp, if (i == pager.currentPage) Color.White else Color.Transparent).metroPress(onClick = { scope.launch { pager.scrollToPage(i) } })) { TgPicture(file, mini, Modifier.fillMaxSize(), 96) }
+                        }
+                    }
+                }
                 if (current != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     // A chat with protected content: no saving to the gallery and no forwarding.
                     val blocked = locked || lockedOf(current)

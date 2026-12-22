@@ -122,10 +122,11 @@ internal fun MediaBlock(b: TgBubble, ink: Color, faint: Color, onView: (Long) ->
     val m = b.media
     if (b.parts.isNotEmpty()) {
         Column(Modifier.width(MEDIA_WIDTH).testTag("tg:album"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            b.parts.chunked(2).forEach { row ->
+            val lead = b.parts.size % 2
+            if (lead == 1) Box(Modifier.fillMaxWidth().height(MEDIA_WIDTH * 0.66f)) { Thumb(b.parts.first(), store, onView, onLong) }
+            b.parts.drop(lead).chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     row.forEach { part -> Box(Modifier.weight(1f).height(MEDIA_WIDTH / 2)) { Thumb(part, store, onView, onLong) } }
-                    if (row.size == 1) Box(Modifier.weight(1f))
                 }
             }
         }

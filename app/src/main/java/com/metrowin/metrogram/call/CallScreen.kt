@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.call
 
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.view.View
 import com.metrowin.metrogram.telegram.RiskCard
@@ -175,6 +176,9 @@ fun CallScreen(call: CallUi, hidden: Boolean, route: AudioRoute, now: () -> Long
             return@Box
         }
         val full = !bare || !showRemote
+        // The tiny preview of the photo, stretched, is already soft: the colours of the person behind the call.
+        val soft = remember(call.person?.face) { call.person?.face?.mini?.let { runCatching { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull()?.asImageBitmap() } }
+        if (!showRemote && soft != null) androidx.compose.foundation.Image(soft, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop, alpha = 0.3f)
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (full) {
                 MetroText(name, size = 40.sp, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.testTag("call:name"))

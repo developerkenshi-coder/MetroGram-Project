@@ -341,7 +341,7 @@ internal fun MessageActions(
                     if (b.pinned) MetroButton(stringResource(R.string.tg_g_unpin), Modifier.fillMaxWidth().testTag("tg:act:pin"), mark = Mark.Pin) { onClose(); store.pin(b.id, false) }
                     else if (c.kind == TgChatKind.Private) {
                         MetroButton(stringResource(R.string.tg_o_pin_both), Modifier.fillMaxWidth().testTag("tg:act:pin"), mark = Mark.Pin) { onClose(); store.pin(b.id, true) }
-                        MetroButton(stringResource(R.string.tg_o_pin_me), Modifier.fillMaxWidth().testTag("tg:act:pinme")) { onClose(); store.pin(b.id, true, onlySelf = true) }
+                        MetroButton(stringResource(R.string.tg_o_pin_me), Modifier.fillMaxWidth().testTag("tg:act:pinme"), mark = Mark.Pin) { onClose(); store.pin(b.id, true, onlySelf = true) }
                     } else MetroButton(stringResource(R.string.tg_o_pin_all), Modifier.fillMaxWidth().testTag("tg:act:pin"), mark = Mark.Pin) { onClose(); store.pin(b.id, true) }
                 }
                 // A voice message that is down: put it in the queue, or play the ones not heard yet from here (the queue goes on with the screen off).
@@ -363,7 +363,7 @@ internal fun MessageActions(
                     MetroButton(stringResource(R.string.tg_m_replace), Modifier.fillMaxWidth().testTag("tg:act:replace"), onClick = onReplace)
                 }
             }
-            if (!b.outgoing && b.id > 0 && c != null && store.chatOf(c.chatId)?.canBeReported == true) MetroButton(stringResource(R.string.tg_a_report), Modifier.fillMaxWidth().testTag("tg:act:report"), onClick = onReport)
+            if (!b.outgoing && b.id > 0 && c != null && store.chatOf(c.chatId)?.canBeReported == true) MetroButton(stringResource(R.string.tg_a_report), Modifier.fillMaxWidth().testTag("tg:act:report"), mark = Mark.Lock, onClick = onReport)
             if (cleaner) {
                 MetroButton(stringResource(R.string.tg_l11_spam), Modifier.fillMaxWidth().testTag("tg:act:spam"), onClick = tools.onSpam)
                 MetroButton(stringResource(R.string.tg_l11_del_by, b.sender ?: ""), Modifier.fillMaxWidth().testTag("tg:act:delby"), ButtonRole.Danger, onClick = tools.onDeleteBy)

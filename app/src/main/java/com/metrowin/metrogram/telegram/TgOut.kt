@@ -52,6 +52,8 @@ class TgVoice(val file: File, val seconds: Int)
 
 /** The microphone, so that the screens are tried with a made-up one. */
 interface VoiceRecorder {
+    /** How loud the voice is now, 0 to 1. */
+    fun level(): Float = 0f
     /** False when it cannot start (an old Android, the microphone busy). */
     fun start(): Boolean
 
@@ -307,6 +309,7 @@ object TgOut {
 /** The real microphone: OGG with Opus, which is what Telegram wants for a voice message. The system makes it from Android 10; before that the button is not shown. */
 class MediaVoiceRecorder(private val context: Context) : VoiceRecorder {
     private var rec: MediaRecorder? = null
+    override fun level(): Float = runCatching { (rec?.maxAmplitude ?: 0) / 32767f }.getOrDefault(0f)
     private var out: File? = null
     private var began = 0L
     private var stillMs = 0L

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.animation.core.animateFloat
@@ -403,13 +404,21 @@ internal fun MicButton(recorder: VoiceRecorder, onVoice: (TgVoice) -> Unit, onRe
 
 /** What the box of the conversation says while it records: the time and how to cancel. */
 @Composable
-internal fun RecordingBar(cancelling: Boolean, modifier: Modifier = Modifier, paused: Boolean = false, hint: Boolean = true) {
+internal fun RecordingBar(cancelling: Boolean, modifier: Modifier = Modifier, paused: Boolean = false, hint: Boolean = true, level: () -> Float = { 0f }) {
     var seconds by remember { mutableStateOf(0) }
     LaunchedEffect(paused) { while (!paused) { delay(1000); seconds++ } }
+    val heard = remember { androidx.compose.runtime.mutableStateListOf<Float>() }
+    LaunchedEffect(paused) { while (!paused) { delay(100); heard.add(level()); if (heard.size > 24) heard.removeAt(0) } }
+    val ink = com.metrowin.metrogram.ui.Danger
     Row(modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("tg:recording"), verticalAlignment = Alignment.CenterVertically) {
         val still = com.metrowin.metrogram.ui.LocalReduceMotion.current
         val beat = if (paused || still) 1f else androidx.compose.animation.core.rememberInfiniteTransition(label = "rec").animateFloat(1f, 0.35f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(600), androidx.compose.animation.core.RepeatMode.Reverse), label = "rec").value
         MetroText((if (paused) "❚❚ " else "● ") + durationText(seconds), Modifier.graphicsLayer { alpha = beat }, size = 18.sp, weight = FontWeight.SemiBold, color = com.metrowin.metrogram.ui.Danger)
+        // On hold the locked bar needs the room for its word.
+        if (!paused) androidx.compose.foundation.Canvas(Modifier.padding(start = 10.dp).width(if (hint) 72.dp else 40.dp).height(28.dp)) {
+            val step = size.width / 24
+            heard.toList().forEachIndexed { i, v -> val h = maxOf(2.dp.toPx(), v * size.height); drawRect(ink, androidx.compose.ui.geometry.Offset(i * step, (size.height - h) / 2), androidx.compose.ui.geometry.Size(step * 0.6f, h)) }
+        }
         if (paused) MetroText(stringResource(R.string.tg_m_rec_paused), Modifier.padding(start = 12.dp).testTag("tg:recording:paused"), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
         else if (hint) Column(Modifier.padding(start = 12.dp)) {
             MetroText(

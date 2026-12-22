@@ -36,7 +36,7 @@ internal const val DRAFT_PLAY = -1
 internal fun LockedRecordingBar(recorder: VoiceRecorder, onStop: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
     var paused by remember { mutableStateOf(false) }
     Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("tg:rec:locked"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        RecordingBar(false, Modifier.weight(1f), paused, hint = false)
+        RecordingBar(false, Modifier.weight(1f), paused, hint = false, level = recorder::level)
         MetroButton(stringResource(if (paused) R.string.tg_m_rec_resume else R.string.tg_m_rec_pause), Modifier.testTag("tg:rec:pause")) {
             if (paused) recorder.resume() else recorder.pause()
             paused = !paused
