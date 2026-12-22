@@ -132,8 +132,8 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
             }
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroButton(stringResource(R.string.tg_pe_phone), Modifier.weight(1f).testTag("tg:people:import"), mark = Mark.Phone) { st.dialog = PeopleDialog.Import }
-            MetroButton(stringResource(R.string.tg_pe_add), Modifier.weight(1f).testTag("tg:people:add"), mark = Mark.Add) { st.dialog = PeopleDialog.Add }
+            MetroButton(stringResource(R.string.tg_pe_phone), Modifier.weight(1f).testTag("tg:people:import")) { st.dialog = PeopleDialog.Import }
+            MetroButton(stringResource(R.string.tg_pe_add), Modifier.weight(1f).testTag("tg:people:add")) { st.dialog = PeopleDialog.Add }
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroButton(stringResource(R.string.tg_pe_qr), Modifier.weight(1f).testTag("tg:people:qr"), mark = Mark.Box) { st.dialog = PeopleDialog.Qr }
