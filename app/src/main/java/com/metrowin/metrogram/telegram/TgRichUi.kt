@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
@@ -193,7 +196,15 @@ internal fun TgPanel(
     content: TgContent, onEmoji: (String) -> Unit, onSticker: (TgSticker) -> Unit, onGif: (TgGif) -> Unit, modifier: Modifier = Modifier, maxHeight: Dp = 380.dp, tools: (@Composable () -> Unit)? = null,
 ) {
     var tab by remember { mutableIntStateOf(0) }
-    Column(modifier.fillMaxWidth().heightIn(max = maxHeight).background(LocalMetroColors.current.surface).padding(horizontal = 12.dp, vertical = 8.dp).testTag("tg:panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    var tall by remember { mutableStateOf(false) }
+    val rows = if (tall) (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.6f).dp else 240.dp
+    Column(modifier.fillMaxWidth().heightIn(max = if (tall) 900.dp else maxHeight).background(LocalMetroColors.current.surface).padding(horizontal = 12.dp).padding(bottom = 8.dp).testTag("tg:panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The grip: up for more rows, down for the few of before.
+        Box(
+            Modifier.fillMaxWidth().height(20.dp).pointerInput(Unit) { detectVerticalDragGestures { change, d -> change.consume(); if (d < -4f) tall = true; if (d > 4f) tall = false } }
+                .metroPress(onClick = { tall = !tall }).testTag("tg:panel:grip"),
+            contentAlignment = Alignment.Center,
+        ) { Box(Modifier.width(48.dp).height(4.dp).background(LocalMetroColors.current.subtle)) }
         // The tabs are the words of a pivot (the open one in the accent, with a line under it), not four boxes.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             PanelTab(stringResource(R.string.tg_r_emoji), tab == 0, "tg:panel:t0", Modifier.weight(1f)) { tab = 0 }
@@ -202,14 +213,19 @@ internal fun TgPanel(
             // The styles, the phrases and the options of the send: one tab here, not a row of their own over the box.
             if (tools != null) PanelTab(stringResource(R.string.tg_c_tools), tab == 3, "tg:panel:t3", Modifier.weight(1f)) { tab = 3 }
         }
+        androidx.compose.runtime.CompositionLocalProvider(LocalPanelRows provides rows) {
         when (tab) {
             0 -> EmojiTab(content, onEmoji)
             1 -> StickerTab(content, onSticker)
             2 -> GifTab(content, onGif)
             else -> tools?.invoke()
         }
+        }
     }
 }
+
+/** How tall the grids of the panel are. */
+private val LocalPanelRows = androidx.compose.runtime.compositionLocalOf { 240.dp }
 
 @Composable
 private fun EmojiTab(content: TgContent, onEmoji: (String) -> Unit) {
@@ -232,7 +248,7 @@ private fun EmojiTab(content: TgContent, onEmoji: (String) -> Unit) {
         names.forEachIndexed { i, e -> PanelChip(e, group == i, "tg:panel:g$i") { group = i } }
     }
     if (q.isNotBlank() && hits.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.testTag("tg:panel:none"))
-    LazyVerticalGrid(GridCells.Adaptive(48.dp), Modifier.fillMaxWidth().heightIn(max = 240.dp).wholeRows(48.dp).testTag("tg:panel:emoji")) {
+    LazyVerticalGrid(GridCells.Adaptive(48.dp), Modifier.fillMaxWidth().heightIn(max = LocalPanelRows.current).wholeRows(48.dp).testTag("tg:panel:emoji")) {
         items(shown) { e ->
             Box(Modifier.size(48.dp).metroPress(onClick = { content.rich.usedEmoji(e); onEmoji(e) }).testTag("tg:emoji"), contentAlignment = Alignment.Center) {
                 MetroText(e, size = 30.sp, weight = FontWeight.Normal, textAlign = TextAlign.Center)
@@ -280,7 +296,7 @@ private fun StickerTab(content: TgContent, onSticker: (TgSticker) -> Unit) {
         }
     }
     if (list.isEmpty()) PageNote(stringResource(if (which == -1 && q.isBlank()) R.string.tg_r_no_favorites else R.string.tg_no_results), Modifier.testTag("tg:panel:none"))
-    LazyVerticalGrid(GridCells.Adaptive(84.dp), Modifier.fillMaxWidth().heightIn(max = 240.dp).testTag("tg:panel:stickers")) {
+    LazyVerticalGrid(GridCells.Adaptive(84.dp), Modifier.fillMaxWidth().heightIn(max = LocalPanelRows.current).testTag("tg:panel:stickers")) {
         items(list, key = { it.id }) { s ->
             Box(Modifier.metroPress(onClick = { onSticker(s) }, onLongClick = { held = s }).padding(4.dp).testTag("tg:sticker:item"), contentAlignment = Alignment.Center) { TgThumb(s.thumb ?: s.file, 76.dp, s.emoji.ifEmpty { "🙂" }) }
         }
@@ -334,7 +350,7 @@ private fun GifTab(content: TgContent, onGif: (TgGif) -> Unit) {
     MetroText(stringResource(if (q.isBlank()) R.string.tg_r_gif_saved else R.string.tg_r_gif_found), Modifier.testTag("tg:panel:gifnote"), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
     if (list.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.testTag("tg:panel:none"))
     // Two columns of wide tiles, each with the shape of its GIF, so that they can be seen.
-    LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxWidth().heightIn(max = 240.dp).testTag("tg:panel:gifs"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxWidth().heightIn(max = LocalPanelRows.current).testTag("tg:panel:gifs"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         items(list) { g ->
             Box(Modifier.fillMaxWidth().aspectRatio(if (g.w > 0 && g.h > 0) (g.w.toFloat() / g.h).coerceIn(0.6f, 2.2f) else 1.5f).background(Color.Black.copy(alpha = 0.18f)).metroPress(onClick = { onGif(g) }, onLongClick = { held = g }).testTag("tg:gif:item"), contentAlignment = Alignment.Center) {
                 TgThumb(g.thumb, 180.dp, "GIF", Modifier.matchParentSize(), video = g.file)

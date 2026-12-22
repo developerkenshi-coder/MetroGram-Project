@@ -1,5 +1,12 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import com.metrowin.metrogram.ui.takeOff
 import com.metrowin.metrogram.ui.MetroType
 import com.metrowin.metrogram.ui.Danger
@@ -307,7 +314,7 @@ private fun HomeList(
             }
           }) {
             when (page) {
-                0 -> ChatsPage(s, searching, if (searching) query else "", onOpen, onDrafts, onOutbox, onLater, onRequests) { row, inArchive -> acting = row to inArchive }
+                0 -> ChatsPage(s, searching, if (searching) query else "", onOpen, onPeek = { peeking = it }, onDrafts, onOutbox, onLater, onRequests) { row, inArchive -> acting = row to inArchive }
                 1 -> PeoplePage(s, people, if (searching) query else "", composing, onOpen = { composing = false; onOpen(it) })
                 else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify, onSecurity = onSecurity, onOrganize = onOrganize, onMedia = onMedia, onRich = onRich, onProfile = onProfile, onBirthdays = onBirthdays, onLook = onLook, onTools = onTools, onRoute = onRoute)
             }
@@ -349,7 +356,7 @@ private fun HomeList(
 }
 
 @Composable
-private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (Long) -> Unit, onDrafts: () -> Unit, onOutbox: () -> Unit, onLater: () -> Unit, onRequests: () -> Unit, onAct: (TgChatRow, Boolean) -> Unit) {
+private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (Long) -> Unit, onPeek: (TgChatRow) -> Unit, onDrafts: () -> Unit, onOutbox: () -> Unit, onLater: () -> Unit, onRequests: () -> Unit, onAct: (TgChatRow, Boolean) -> Unit) {
     val store = s.store
     val main by store.main.collectAsState()
     val drafts by store.drafts.collectAsState()
@@ -408,8 +415,22 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
     val shown = if (q.isEmpty()) rows.filter { !it.saved && it !in boxed } else (rows.filter { it.title.contains(q, ignoreCase = true) } + found).distinctBy { it.id }
     // Every list (all the chats, a folder, a label, the archive) has its own place and starts from the top.
     val listState = key(inArchive, folder, label, onlyUnread) { rememberLazyListState() }
+    // A long pull at the top asks for the list again, with the dots while it comes.
+    var pulled by remember { mutableFloatStateOf(0f) }
+    var asking by remember { mutableStateOf(false) }
+    LaunchedEffect(asking) { if (asking) { store.loadMore(inArchive); delay(1500); asking = false } }
+    val enough = with(androidx.compose.ui.platform.LocalDensity.current) { 120.dp.toPx() }
     val pull = remember { object : NestedScrollConnection {
-        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset { if (available.y > 8f && source == NestedScrollSource.UserInput) revealed = true; return Offset.Zero }
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            if (available.y > 8f && source == NestedScrollSource.UserInput) revealed = true
+            if (source == NestedScrollSource.UserInput) pulled = if (consumed.y != 0f || available.y < 0f) 0f else pulled + available.y
+            return Offset.Zero
+        }
+        override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+            if (pulled > enough) asking = true
+            pulled = 0f
+            return androidx.compose.ui.unit.Velocity.Zero
+        }
     } }
     LaunchedEffect(listState) { snapshotFlow { listState.firstVisibleItemIndex > 1 }.collect { if (it) revealed = false } }
     val showArchive = archive.isNotEmpty() && (!local.archiveHidden || revealed)
@@ -423,7 +444,24 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
             TgSwipe.Read -> if (row.unread > 0 || row.markedUnread) store.markRead(row.id) else store.markUnread(row.id)
         }
     }
-    Column(Modifier.fillMaxSize()) {
+    val order = remember(folders) { folders.items.map { it.id }.toMutableList().apply { add(folders.mainAt.coerceIn(0, size), 0) } }
+    val sideways = if (inArchive || label != 0 || q.isNotEmpty() || folders.items.isEmpty()) Modifier else Modifier.pointerInput(order, folder) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            var next: Int? = null
+            var gone = 0f
+            val first = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                next = order.getOrNull(order.indexOf(folder) + if (over < 0) 1 else -1)
+                if (next != null) { change.consume(); gone = over }
+            }
+            val to = next
+            if (first != null && to != null) {
+                horizontalDrag(first.id) { gone += it.positionChange().x; it.consume() }
+                if (kotlin.math.abs(gone) > 72.dp.toPx()) folder = to
+            }
+        }
+    }
+    Column(Modifier.fillMaxSize().then(sideways)) {
         if (!inArchive && q.isEmpty()) ChatFilters(folders, local.labels, TgView(folder, label), onFolderMenu = { folderMenu = it }, unread = folderUnread, onNew = { folderEdit = 0 to 0 }) { folder = it.folder; label = it.label }
         // Only the unread ones, or all of the list read with one call: shown when there is something unread (or the filter is on).
         if (q.isEmpty() && !searching && (unreadHere > 0 || onlyUnread)) Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -440,6 +478,7 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
             MarkIcon(Mark.Search, 72.dp, color = LocalMetroColors.current.subtle)
             PageNote(stringResource(R.string.tg_no_results), Modifier.testTag("tg:empty"))
         }
+        if (asking) com.metrowin.metrogram.ui.MetroProgress(Modifier.testTag("tg:pulled"))
         androidx.compose.runtime.CompositionLocalProvider(LocalFind provides q) {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).nestedScroll(pull).scrollIndicator(listState).testTag("tg:chats"), state = listState) {
             // Holds the top: a folder whose chats arrive a moment later would otherwise keep what was on screen (the line of the next page) and land at the bottom.
@@ -485,7 +524,7 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
                 ChatRow(
                     row, local.chatLabels[row.id].orEmpty().mapNotNull { id -> local.labels.firstOrNull { it.id == id } },
                     Modifier.animateItem().swipeRow(local.swipeLeft != TgSwipe.None, local.swipeRight != TgSwipe.None, { swipe(local.swipeLeft, row) }, { swipe(local.swipeRight, row) }, swipeMark(local.swipeLeft), swipeMark(local.swipeRight))
-                        .featherRow(i).metroPress(onClick = { if (q.isNotEmpty()) scope.launch { s.lists.remember(row.id) }; onOpen(row.id) }, onLongClick = { onAct(row, inArchive) }).testTag("tg:chat"),
+                        .featherRow(i).metroPress(onClick = { if (q.isNotEmpty()) scope.launch { s.lists.remember(row.id) }; onOpen(row.id) }, onLongClick = { onAct(row, inArchive) }).testTag("tg:chat"), face = Modifier.metroPress(onClick = { onOpen(row.id) }, onLongClick = { onPeek(row) })
                 )
             }
             // The end of what is here: the next page of chats is asked for, and again each time one came and the end is still on screen.
@@ -591,7 +630,7 @@ internal fun Badge(n: Int) {
 }
 
 @Composable
-private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
+private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier, face: Modifier = Modifier) {
     val colors = LocalMetroColors.current
     val accent = LocalAccent.current
     val kind = when (row.kind) {
@@ -617,7 +656,7 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier) {
     val date: @Composable () -> Unit = { if (row.date > 0) MetroText(whenText(row.date * 1000L), size = listSp(14), weight = FontWeight.Normal, color = colors.subtle, maxLines = 1) }
     Row(modifier.fillMaxWidth().padding(vertical = if (TgLook.compact) 3.dp else 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Box {
-            TgAvatar(row.title, if (TgLook.compact) 44.dp else 56.dp, Modifier.takeOff("face:${row.title}"), face = row.face)
+            TgAvatar(row.title, if (TgLook.compact) 44.dp else 56.dp, face.takeOff("face:${row.title}"), face = row.face)
             if (row.online) Box(Modifier.align(Alignment.BottomEnd).size(14.dp).background(colors.background, CircleShape).padding(2.dp).background(OnlineGreen, CircleShape).testTag("tg:online"))
         }
         Box(Modifier.size(10.dp))
