@@ -43,6 +43,7 @@
     <string name="tg_rec_release">zum Abbrechen loslassen</string>
     <string name="tg_retry">Erneut senden</string>
     <string name="tg_auto">Medien selbst laden</string>
+    <string name="tg_auto_photos">Nur Fotos</string>
     <string name="tg_auto_tap">Nie</string>
     <string name="tg_auto_wifi">Im WLAN</string>
     <string name="tg_auto_always">Immer</string>

@@ -43,6 +43,7 @@
     <string name="tg_rec_release">let go to cancel</string>
     <string name="tg_retry">Send again</string>
     <string name="tg_auto">Download media by itself</string>
+    <string name="tg_auto_photos">Photos only</string>
     <string name="tg_auto_tap">Never</string>
     <string name="tg_auto_wifi">On Wi-Fi</string>
     <string name="tg_auto_always">Always</string>

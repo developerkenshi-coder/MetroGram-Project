@@ -44,6 +44,7 @@
     <string name="tg_rec_release">relâchez pour annuler</string>
     <string name="tg_retry">Renvoyer</string>
     <string name="tg_auto">Télécharger les médias seul</string>
+    <string name="tg_auto_photos">Photos seules</string>
     <string name="tg_auto_tap">Jamais</string>
     <string name="tg_auto_wifi">En Wi-Fi</string>
     <string name="tg_auto_always">Toujours</string>

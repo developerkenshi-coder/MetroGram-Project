@@ -861,7 +861,7 @@ internal fun MediaSettings() {
     var auto by remember { mutableStateOf(TgPrefs.auto(context)) }
     PageNote(stringResource(R.string.tg_auto), Modifier.padding(top = 4.dp))
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(TgAuto.Tap to R.string.tg_auto_tap, TgAuto.Wifi to R.string.tg_auto_wifi, TgAuto.Always to R.string.tg_auto_always).forEach { (mode, label) ->
+        listOf(TgAuto.Photos to R.string.tg_auto_photos, TgAuto.Tap to R.string.tg_auto_tap, TgAuto.Wifi to R.string.tg_auto_wifi, TgAuto.Always to R.string.tg_auto_always).forEach { (mode, label) ->
             val on = auto == mode
             Box(
                 Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.metroPress(onClick = { auto = mode; TgPrefs.chooseAuto(context, mode) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)

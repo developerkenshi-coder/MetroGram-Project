@@ -49,7 +49,7 @@ fun ruleKey(net: TgNet, chat: TgChatClass, cls: TgMediaClass) = "${net.ordinal}$
 fun autoLimitFor(data: TgMediaData, legacy: TgAuto, net: TgNet, chat: TgChatClass, m: TgMedia): Long {
     val cls = classOf(m) ?: return 0
     data.rules[ruleKey(net, chat, cls)]?.let { return it }
-    val on = when (legacy) { TgAuto.Tap -> false; TgAuto.Wifi -> net == TgNet.Wifi; TgAuto.Always -> true }
+    val on = when (legacy) { TgAuto.Tap -> false; TgAuto.Wifi -> net == TgNet.Wifi; TgAuto.Always -> true; TgAuto.Photos -> m is TgMedia.Photo || m is TgMedia.Sticker }
     return if (on) autoLimit(m) else 0
 }
 

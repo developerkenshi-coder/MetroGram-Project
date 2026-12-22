@@ -6,11 +6,11 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import com.metrowin.metrogram.BuildConfig
 
-/** What the user chose about the media, kept in preferences (one number, nothing private). The default is [TgAuto.Tap]: nothing big comes down by itself. */
+/** What the user chose about the media, kept in preferences (one number, nothing private). The default is [TgAuto.Photos]: without it a chat shows only blurred previews. */
 object TgPrefs {
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("tgmedia", Context.MODE_PRIVATE)
 
-    fun auto(context: Context): TgAuto = TgAuto.entries.getOrNull(prefs(context).getInt("auto", 0)) ?: TgAuto.Tap
+    fun auto(context: Context): TgAuto = TgAuto.entries.getOrNull(prefs(context).getInt("auto", TgAuto.Photos.ordinal)) ?: TgAuto.Photos
 
     fun chooseAuto(context: Context, auto: TgAuto) { prefs(context).edit { putInt("auto", auto.ordinal) } }
 

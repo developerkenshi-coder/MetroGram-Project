@@ -164,7 +164,7 @@ fun tapOf(f: TgFile?): TgTap = when {
 }
 
 /** What the user lets the app download without a tap. The default is [Tap]: the tiny blurred preview comes inside the message, the file only when it is touched. */
-enum class TgAuto { Tap, Wifi, Always }
+enum class TgAuto { Tap, Wifi, Always, /** Pictures and stickers by themselves, on any network: the default. Kept last: the choice is stored as a number. */ Photos }
 
 /** Biggest size fetched without a tap, by kind of media, when the person turned the download on (the rules of the page of the media say otherwise, kind by kind). */
 fun autoLimit(m: TgMedia): Long = when (m) {
@@ -183,6 +183,7 @@ fun autoDownload(policy: TgAuto, onWifi: Boolean, m: TgMedia, size: Long): Boole
     if (limit == 0L || (size > limit && size > 0)) return false
     return when (policy) {
         TgAuto.Tap -> false
+        TgAuto.Photos -> m is TgMedia.Photo || m is TgMedia.Sticker
         TgAuto.Wifi -> onWifi
         TgAuto.Always -> true
     }

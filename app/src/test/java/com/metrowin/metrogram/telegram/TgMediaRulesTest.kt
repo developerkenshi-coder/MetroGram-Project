@@ -21,6 +21,9 @@ class TgMediaRulesTest {
     @Test fun withoutRulesTheOldThreeWayChoiceHolds() {
         val d = TgMediaData()
         assertEquals(0L, autoLimitFor(d, TgAuto.Tap, TgNet.Wifi, TgChatClass.Private, voice(10)))
+        // The default fetches pictures on any network, and nothing heavier.
+        assertEquals(10L shl 20, autoLimitFor(d, TgAuto.Photos, TgNet.Mobile, TgChatClass.Channel, TgMedia.Photo(emptyList(), null, 1, 1)))
+        assertEquals(0L, autoLimitFor(d, TgAuto.Photos, TgNet.Wifi, TgChatClass.Channel, voice(10)))
         assertEquals(10L shl 20, autoLimitFor(d, TgAuto.Wifi, TgNet.Wifi, TgChatClass.Private, voice(10)))
         assertEquals(0L, autoLimitFor(d, TgAuto.Wifi, TgNet.Mobile, TgChatClass.Private, voice(10)))
         assertEquals(30L shl 20, autoLimitFor(d, TgAuto.Always, TgNet.Roaming, TgChatClass.Private, video(10)))

@@ -44,6 +44,7 @@
     <string name="tg_rec_release">suelta para cancelar</string>
     <string name="tg_retry">Enviar de nuevo</string>
     <string name="tg_auto">Descargar medios solo</string>
+    <string name="tg_auto_photos">Solo fotos</string>
     <string name="tg_auto_tap">Nunca</string>
     <string name="tg_auto_wifi">Con Wi-Fi</string>
     <string name="tg_auto_always">Siempre</string>
