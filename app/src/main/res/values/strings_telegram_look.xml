@@ -89,4 +89,6 @@
     <string name="tg_more">more</string>
     <string name="tg_reorder">Reorder</string>
     <string name="tg_more_menu">More</string>
+    <string name="tg_trim">Trim</string>
+    <string name="tg_trim_failed">The video could not be trimmed.</string>
 </resources>

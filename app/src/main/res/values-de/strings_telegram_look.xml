@@ -89,4 +89,6 @@
     <string name="tg_more">mehr</string>
     <string name="tg_reorder">Neu ordnen</string>
     <string name="tg_more_menu">Mehr</string>
+    <string name="tg_trim">Kürzen</string>
+    <string name="tg_trim_failed">Das Video ließ sich nicht kürzen.</string>
 </resources>

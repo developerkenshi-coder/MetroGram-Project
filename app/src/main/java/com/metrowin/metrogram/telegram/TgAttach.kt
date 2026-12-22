@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** What the user picked and has not sent yet: places to read ([uris]) or a photo just taken ([shot]); [fixedFile] when it can only go as a file. */
-private class Picked(val uris: List<Uri>, val shot: File?, val fixedFile: Boolean, val ready: TgOutgoing? = null)
+private data class Picked(val uris: List<Uri>, val shot: File?, val fixedFile: Boolean, val ready: TgOutgoing? = null)
 
 /** The attach button of the conversation: [open] shows the list of what can be sent, [dialogs] draws the lists and questions that follow. */
 internal class Attach(val open: () -> Unit, val dialogs: @Composable () -> Unit, val replace: (Long) -> Unit = {}, /** Files dropped on the conversation: they go to the same question as the ones of the gallery. */ val drop: (List<Uri>) -> Unit = {})
@@ -99,6 +99,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
     var editing by remember { mutableStateOf<TgOutgoing?>(null) }
     var replacing by remember { mutableStateOf(0L) }
     var working by remember { mutableStateOf(false) }
+    var trimming by remember { mutableStateOf<Uri?>(null) }
     var note by remember { mutableStateOf<Int?>(null) }
     var place by remember { mutableStateOf<Location?>(null) }
     var contacts by remember { mutableStateOf(false) }
@@ -222,6 +223,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                             if (out == null) note = R.string.tg_send_failed else { picked = Picked(emptyList(), null, false, out); editing = out }
                         }
                     }
+                    if (!asFile && !p.fixedFile && p.uris.singleOrNull()?.let { context.contentResolver.getType(it)?.startsWith("video/") } == true) MetroButton(stringResource(R.string.tg_trim), Modifier.fillMaxWidth().testTag("tg:send:trim")) { trimming = p.uris.single() }
                     // Seen once: private chats only, alone, and not together with the spoiler (the one is stronger).
                     if (!asFile && !p.fixedFile && count == 1 && privateChat()) Column {
                         Box(
@@ -257,6 +259,12 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                     }
                 }
             }
+        }
+        trimming?.let { uri ->
+            TrimDialog(uri, onDone = { cut ->
+                trimming = null
+                if (cut == null) note = R.string.tg_trim_failed else picked = picked?.copy(uris = listOf(FileProvider.getUriForFile(context, TgOut.authority(context), cut)))
+            }, onClose = { trimming = null })
         }
         editing?.let { out ->
             TgPhotoEditor(

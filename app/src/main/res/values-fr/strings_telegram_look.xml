@@ -89,4 +89,6 @@
     <string name="tg_more">plus</string>
     <string name="tg_reorder">Réorganiser</string>
     <string name="tg_more_menu">Plus</string>
+    <string name="tg_trim">Raccourcir</string>
+    <string name="tg_trim_failed">Impossible de raccourcir la vidéo.</string>
 </resources>
