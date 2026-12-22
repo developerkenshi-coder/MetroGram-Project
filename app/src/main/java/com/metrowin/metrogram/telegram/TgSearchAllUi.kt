@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.LocalMetroColors
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,8 +60,20 @@ internal fun TgSearchAllPage(s: TgSession, offline: Boolean, onOpen: (Long) -> U
         }
     }
     AccountPage(R.string.tg_l10_sa_title, "tg:sa") {
+        var side by remember { mutableStateOf(1) }
+        val chats by s.store.main.collectAsState()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            listOf(R.string.tg_sa_chats to null, R.string.tg_sa_messages to TgFind.All, R.string.tg_sa_media to TgFind.Photo, R.string.tg_sa_links to TgFind.Link).forEachIndexed { i, (name, kind) ->
+                MetroText(stringResource(name), Modifier.metroPress(onClick = { side = i; if (kind != null) { f = f.copy(kind = kind); hits = null; run(false) } }).padding(vertical = 6.dp).testTag("tg:sa:pivot:$i"), size = 24.sp, weight = FontWeight.Light, color = if (side == i) LocalMetroColors.current.foreground else LocalMetroColors.current.subtle, maxLines = 1)
+            }
+        }
         PageNote(stringResource(R.string.tg_l10_sa_intro))
         MetroTextField(f.query, { f = f.copy(query = it.take(100)) }, stringResource(R.string.tg_o_find_hint), Modifier.testTag("tg:sa:field"), action = ImeAction.Search, onSearch = { run(false) })
+        // The chats of the list whose name has the words: no question to Telegram for this.
+        if (side == 0) {
+            RowsOf(if (f.query.isBlank()) emptyList() else chats.filter { it.title.contains(f.query.trim(), ignoreCase = true) }.take(30), "tg:sa:chat", onOpen)
+            return@AccountPage
+        }
         PageNote(stringResource(R.string.tg_o_type))
         TgFind.entries.chunked(3).forEach { r ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

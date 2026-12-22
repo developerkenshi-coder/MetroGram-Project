@@ -486,6 +486,7 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).nestedScroll(pull).scrollIndicator(listState).testTag("tg:chats"), state = listState) {
             // Holds the top: a folder whose chats arrive a moment later would otherwise keep what was on screen (the line of the next page) and land at the bottom.
             item(key = "head") { Box(Modifier.size(1.dp)) }
+            if (TgLook.tiles && q.isEmpty() && plain && shown.any { it.pinned }) item(key = "tiles") { ChatTiles(shown.filter { it.pinned }, onOpen) }
             // An open search box with nothing typed: the chats found before and the people written to most, over the list.
             if (searching && q.isEmpty() && (recent.isNotEmpty() || top.isNotEmpty())) {
                 if (recent.isNotEmpty()) item(key = "recent") {

@@ -111,4 +111,14 @@
     <string name="tg_theme_edit">Editor del tema</string>
     <string name="tg_page_colour">Colore della pagina</string>
     <string name="tg_pin_icon">Aggiungi alla schermata Home un’icona di questo colore</string>
+    <string name="tg_wel_title">Fallo tuo</string>
+    <string name="tg_wel_text">Tema, colore e notifiche. Si può cambiare tutto più tardi nelle impostazioni.</string>
+    <string name="tg_wel_next">Avanti</string>
+    <string name="tg_wel_notify">Attiva le notifiche</string>
+    <string name="tg_wel_done">Inizia</string>
+    <string name="tg_tiles">Chat fissate come piastrelle vive</string>
+    <string name="tg_sa_chats">chat</string>
+    <string name="tg_sa_messages">messaggi</string>
+    <string name="tg_sa_media">media</string>
+    <string name="tg_sa_links">link</string>
 </resources>

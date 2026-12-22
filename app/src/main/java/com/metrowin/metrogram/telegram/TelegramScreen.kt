@@ -1,5 +1,18 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.metroPress
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import com.metrowin.metrogram.ui.onAccent
+import com.metrowin.metrogram.ui.LocalMetroColors
+import com.metrowin.metrogram.ui.LocalAccent
+import com.metrowin.metrogram.ui.Look
+import com.metrowin.metrogram.ui.MetroAccents
+import com.metrowin.metrogram.ui.MarkIcon
+import com.metrowin.metrogram.ui.Mark
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -76,6 +89,10 @@ fun TelegramScreen(open: () -> TgSession) {
 
 @Composable
 internal fun TelegramPage(state: TgAuth, offline: Boolean, s: TgSession, connecting: Boolean = false) {
+    // The choices of the first start are offered only to who has just signed in here.
+    var signedIn by rememberSaveable { mutableStateOf(false) }
+    if (state is TgAuth.Phone || state is TgAuth.Code || state is TgAuth.Qr) signedIn = true
+    if (state is TgAuth.Ready && signedIn) Welcome { signedIn = false }
     when (state) {
         TgAuth.MissingKeys -> MissingKeysPage(offline, s)
         TgAuth.NoKeystore -> Page(R.string.tg_title_error, offline) { PageNote(stringResource(R.string.tg_nokeystore)) }
@@ -159,6 +176,7 @@ private fun Page(title: Int, offline: Boolean, content: @Composable ColumnScope.
                 MetroText(it.uppercase(currentLocale()), size = MetroType.AppTitle, weight = FontWeight.SemiBold, maxLines = 1, letterSpacing = 1.sp, modifier = Modifier.padding(top = 12.dp))
             }
             MetroText(stringResource(title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.padding(bottom = 8.dp))
+            SignInSteps(title)
             if (offline) ErrorText(stringResource(R.string.tg_no_network), "tg:offline")
             content()
             PageNote(stringResource(R.string.tg_unofficial), Modifier.padding(top = 16.dp, bottom = 24.dp).testTag("tg:unofficial"))
@@ -332,4 +350,46 @@ private fun rejectedText(e: TgError.Rejected): String {
     }
     val detail = listOf(e.where, "${e.code} $d".trim()).filter { it.isNotEmpty() }.joinToString(": ")
     return (hint?.let { stringResource(it) + " " } ?: stringResource(R.string.tg_err_rejected_head) + " ") + stringResource(R.string.tg_err_rejected_code, detail)
+}
+
+/** A drawing and the steps over the pages that sign in: which one is this, of three. */
+@Composable
+private fun SignInSteps(title: Int) {
+    val (step, mark) = when (title) {
+        R.string.tg_title_error, R.string.tg_title_ready -> return
+        else -> (if (title == R.string.tg_title_phone) 0 else if (title == R.string.tg_title_code) 1 else 2) to (if (title == R.string.tg_title_phone) Mark.Phone else if (title == R.string.tg_title_code) Mark.Send else Mark.Lock)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(88.dp).background(LocalAccent.current), contentAlignment = Alignment.Center) { MarkIcon(mark, 48.dp, color = onAccent()) }
+        Row(Modifier.padding(start = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(3) { Box(Modifier.size(if (it == step) 24.dp else 8.dp, 8.dp).background(if (it <= step) LocalAccent.current else LocalMetroColors.current.subtle)) }
+        }
+    }
+}
+
+/** Theme, colour and notices, one after the other. */
+@Composable
+private fun Welcome(onDone: () -> Unit) {
+    val context = LocalContext.current
+    var step by rememberSaveable { mutableStateOf(0) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { onDone() }
+    DialogFrame(onDone, title = stringResource(R.string.tg_wel_title)) {
+        Column(Modifier.testTag("tg:welcome"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PageNote(stringResource(R.string.tg_wel_text))
+            when (step) {
+                0 -> listOf(Look.SYSTEM to R.string.ui_theme_system, Look.DARK to R.string.ui_theme_dark, Look.LIGHT to R.string.ui_theme_light).forEach { (mode, label) ->
+                    MetroButton(stringResource(label), Modifier.fillMaxWidth().testTag("tg:welcome:theme:$mode"), if (Look.theme == mode) ButtonRole.Primary else ButtonRole.Normal) { Look.chooseTheme(context, mode) }
+                }
+                1 -> MetroAccents.chunked(7).forEachIndexed { row, colours ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        colours.forEachIndexed { i, c -> Box(Modifier.weight(1f).height(44.dp).background(c).metroPress(onClick = { Look.chooseAccent(context, row * 7 + i) }).testTag("tg:welcome:accent:${row * 7 + i}"), contentAlignment = Alignment.Center) { if (Look.accent == row * 7 + i) MarkIcon(Mark.Check, 20.dp, color = onAccent()) } }
+                    }
+                }
+                else -> MetroButton(stringResource(R.string.tg_wel_notify), Modifier.fillMaxWidth().testTag("tg:welcome:notify"), mark = Mark.Check) {
+                    if (android.os.Build.VERSION.SDK_INT >= 33) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) else onDone()
+                }
+            }
+            MetroButton(stringResource(if (step < 2) R.string.tg_wel_next else R.string.tg_wel_done), Modifier.fillMaxWidth().testTag("tg:welcome:next"), ButtonRole.Primary) { if (step < 2) step++ else onDone() }
+        }
+    }
 }

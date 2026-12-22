@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.text.format.DateFormat
@@ -157,12 +160,28 @@ internal fun SendOptionsDialog(
     }
 }
 
+/** A wheel of values as on Windows Phone: the chosen one in a tile of the accent, the one before above and the one after below; a touch or a drag turns it. */
 @Composable
-internal fun Stepper(text: String, tag: String, onMinus: () -> Unit, onPlus: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        MetroButton("−", Modifier.width(56.dp).label(R.string.tg_a11y_less).testTag("$tag:minus"), onClick = onMinus)
-        MetroText(text, Modifier.weight(1f).padding(horizontal = 4.dp).testTag("$tag:text"), size = 18.sp, weight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1)
-        MetroButton("+", Modifier.width(56.dp).label(R.string.tg_a11y_more).testTag("$tag:plus"), onClick = onPlus)
+internal fun Stepper(text: String, tag: String, onMinus: () -> Unit, onPlus: () -> Unit, before: String = "−", after: String = "+", modifier: Modifier = Modifier) {
+    val less by rememberUpdatedState(onMinus)
+    val more by rememberUpdatedState(onPlus)
+    Column(
+        modifier.pointerInput(Unit) {
+            var gone = 0f
+            detectVerticalDragGestures(onDragStart = { gone = 0f }) { change, d ->
+                change.consume()
+                gone += d
+                // The wheel follows the finger: down brings the one before.
+                while (gone > 40.dp.toPx()) { gone -= 40.dp.toPx(); less() }
+                while (gone < -40.dp.toPx()) { gone += 40.dp.toPx(); more() }
+            }
+        },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        val faint = LocalMetroColors.current.subtle
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).border(2.dp, faint.copy(alpha = 0.4f)).metroPress(onClick = onMinus).label(R.string.tg_a11y_less).testTag("$tag:minus"), contentAlignment = Alignment.Center) { MetroText(before, size = 16.sp, color = faint, maxLines = 1, textAlign = TextAlign.Center) }
+        Box(Modifier.fillMaxWidth().heightIn(min = 64.dp).background(LocalAccent.current).padding(4.dp), contentAlignment = Alignment.Center) { MetroText(text, Modifier.testTag("$tag:text"), size = 24.sp, weight = FontWeight.SemiBold, color = onAccent(), textAlign = TextAlign.Center, maxLines = 2) }
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).border(2.dp, faint.copy(alpha = 0.4f)).metroPress(onClick = onPlus).label(R.string.tg_a11y_more).testTag("$tag:plus"), contentAlignment = Alignment.Center) { MetroText(after, size = 16.sp, color = faint, maxLines = 1, textAlign = TextAlign.Center) }
     }
 }
 
@@ -180,9 +199,13 @@ internal fun SchedulePicker(initial: Long, online: Boolean, onPick: (Long) -> Un
     val ok = TgWhen.valid(at, now)
     DialogFrame(onClose, title = stringResource(R.string.tg_c_when)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Stepper(DateUtils.formatDateTime(context, at * 1000, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL), "tg:when:day", { at = TgWhen.shift(at, days = -1) }, { at = TgWhen.shift(at, days = 1) })
-            Stepper("%02d".format(z.hour), "tg:when:hour", { at = TgWhen.shift(at, hours = -1) }, { at = TgWhen.shift(at, hours = 1) })
-            Stepper("%02d".format(z.minute), "tg:when:min", { at = TgWhen.shift(at, minutes = -5) }, { at = TgWhen.shift(at, minutes = 5) })
+            fun day(t: Long) = DateUtils.formatDateTime(context, t * 1000, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL)
+            fun two(n: Int) = "%02d".format(n)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Stepper(day(at), "tg:when:day", { at = TgWhen.shift(at, days = -1) }, { at = TgWhen.shift(at, days = 1) }, day(TgWhen.shift(at, days = -1)), day(TgWhen.shift(at, days = 1)), Modifier.weight(2f))
+                Stepper(two(z.hour), "tg:when:hour", { at = TgWhen.shift(at, hours = -1) }, { at = TgWhen.shift(at, hours = 1) }, two((z.hour + 23) % 24), two((z.hour + 1) % 24), Modifier.weight(1f))
+                Stepper(two(z.minute), "tg:when:min", { at = TgWhen.shift(at, minutes = -5) }, { at = TgWhen.shift(at, minutes = 5) }, two((z.minute + 55) % 60), two((z.minute + 5) % 60), Modifier.weight(1f))
+            }
             MetroText(DateFormat.getTimeFormat(context).format(Date(at * 1000)), Modifier.fillMaxWidth().testTag("tg:when:shown"), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, textAlign = TextAlign.Center)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 MetroButton(stringResource(R.string.tg_c_in_hour), Modifier.weight(1f).testTag("tg:when:hourahead")) { at = TgWhen.shift(now, hours = 1).let { it - it % 60 } }

@@ -122,6 +122,9 @@ object TgLook {
         private set
     var wide by mutableStateOf(false)
         private set
+    var tiles by mutableStateOf(false)
+        private set
+    fun chooseTiles(context: Context, on: Boolean) { tiles = on; put(context) { putBoolean("tiles", on) } }
     /** The colour of the chats that have one of their own. */
     val chatAccents = androidx.compose.runtime.mutableStateMapOf<Long, Int>()
     fun chooseVeil(context: Context, v: Float) { veil = v.coerceIn(VEIL, 0.92f); put(context) { putFloat("veil", veil) } }
@@ -163,6 +166,7 @@ object TgLook {
         blur = p.getInt("blur", 0).coerceIn(0, 24)
         tail = p.getBoolean("tail", true)
         wide = p.getBoolean("wide", false)
+        tiles = p.getBoolean("tiles", false)
         chatAccents.clear()
         p.getString("chataccents", null)?.split(',')?.forEach { e -> val (c, i) = e.split(':').takeIf { it.size == 2 } ?: return@forEach; val chat = c.toLongOrNull(); val index = i.toIntOrNull(); if (chat != null && index != null && index in MetroAccents.indices) chatAccents[chat] = index }
         textScale = p.getInt("text", 100).takeIf { it in TEXT_SCALES } ?: 100

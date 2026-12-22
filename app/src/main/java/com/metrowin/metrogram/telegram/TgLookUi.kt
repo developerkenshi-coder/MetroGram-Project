@@ -271,6 +271,7 @@ internal fun TgLookPage() {
             Toggle(stringResource(R.string.tg_dense_normal), !TgLook.compact && !TgLook.wide, "tg:look:dense:1", Modifier.weight(1f)) { TgLook.chooseCompact(context, false); TgLook.chooseWide(context, false) }
             Toggle(stringResource(R.string.tg_dense_wide), TgLook.wide, "tg:look:dense:2", Modifier.weight(1f)) { TgLook.chooseCompact(context, false); TgLook.chooseWide(context, true) }
         }
+        Switch(stringResource(R.string.tg_tiles), TgLook.tiles, "tg:look:tiles") { TgLook.chooseTiles(context, it) }
         Switch(stringResource(R.string.tg_tail), TgLook.tail, "tg:look:tail") { TgLook.chooseTail(context, it) }
         Switch(stringResource(R.string.tg_l7_emoji), TgLook.bigEmoji, "tg:look:emoji") { TgLook.chooseBigEmoji(context, it) }
         PageNote(stringResource(R.string.tg_l7_emoji_note))

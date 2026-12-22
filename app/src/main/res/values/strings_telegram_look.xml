@@ -111,4 +111,14 @@
     <string name="tg_theme_edit">Theme editor</string>
     <string name="tg_page_colour">Page colour</string>
     <string name="tg_pin_icon">Add an icon of this colour to the home screen</string>
+    <string name="tg_wel_title">Make it yours</string>
+    <string name="tg_wel_text">Theme, colour and notices. All of it can be changed later in the settings.</string>
+    <string name="tg_wel_next">Next</string>
+    <string name="tg_wel_notify">Turn on notifications</string>
+    <string name="tg_wel_done">Start</string>
+    <string name="tg_tiles">Pinned chats as live tiles</string>
+    <string name="tg_sa_chats">chats</string>
+    <string name="tg_sa_messages">messages</string>
+    <string name="tg_sa_media">media</string>
+    <string name="tg_sa_links">links</string>
 </resources>

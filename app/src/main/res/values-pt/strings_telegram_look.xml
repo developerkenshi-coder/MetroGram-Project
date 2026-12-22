@@ -111,4 +111,14 @@
     <string name="tg_theme_edit">Editor de tema</string>
     <string name="tg_page_colour">Cor da página</string>
     <string name="tg_pin_icon">Adicionar à tela inicial um ícone desta cor</string>
+    <string name="tg_wel_title">Deixe do seu jeito</string>
+    <string name="tg_wel_text">Tema, cor e avisos. Tudo pode ser mudado depois nas configurações.</string>
+    <string name="tg_wel_next">Avançar</string>
+    <string name="tg_wel_notify">Ativar notificações</string>
+    <string name="tg_wel_done">Começar</string>
+    <string name="tg_tiles">Conversas fixadas como blocos</string>
+    <string name="tg_sa_chats">conversas</string>
+    <string name="tg_sa_messages">mensagens</string>
+    <string name="tg_sa_media">mídia</string>
+    <string name="tg_sa_links">links</string>
 </resources>

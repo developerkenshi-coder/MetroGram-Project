@@ -1,5 +1,10 @@
 package com.metrowin.metrogram.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -223,6 +228,18 @@ fun <T : Any> PageSwitch(
     list: @Composable () -> Unit,
     detail: @Composable (T) -> Unit,
 ) {
+    val screen = androidx.compose.ui.platform.LocalConfiguration.current
+    if (screen.screenWidthDp >= 720 && screen.smallestScreenWidthDp >= 600) {
+        val folded = halfFolded()
+        @Composable fun Side(m: Modifier) {
+            Box(m) {
+                if (page != null) { BackHandler(onBack = onBack); key(page) { detail(page) } }
+            }
+        }
+        if (folded) Column(modifier.fillMaxSize()) { Side(Modifier.weight(1f).fillMaxWidth()); Box(Modifier.weight(1f).fillMaxWidth()) { list() } }
+        else Row(modifier.fillMaxSize()) { Box(Modifier.width((screen.screenWidthDp * 0.4f).coerceIn(300f, 420f).dp).fillMaxHeight()) { list() }; Side(Modifier.weight(1f).fillMaxHeight()) }
+        return
+    }
     // The system "remove animations" (reduced) and the choice "none" make the page just come; the choice flip turns it like a card instead of a turnstile.
     val reduced = LocalReduceMotion.current
     val style = Look.transition
@@ -335,4 +352,22 @@ internal fun scrollThumb(viewport: Float, content: Float, scrolled: Float, minLe
     val length = (viewport * viewport / content).coerceIn(minLength.coerceAtMost(viewport), viewport)
     val top = (scrolled / (content - viewport)).coerceIn(0f, 1f) * (viewport - length)
     return top to length
+}
+
+/** Whether a foldable stands half open (between a phone and a flat tablet), as its hinge says. */
+@Composable
+private fun halfFolded(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var angle by remember { mutableStateOf(180f) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val sensors = context.getSystemService(android.hardware.SensorManager::class.java)
+        val hinge = if (android.os.Build.VERSION.SDK_INT >= 30) sensors?.getDefaultSensor(android.hardware.Sensor.TYPE_HINGE_ANGLE) else null
+        val listen = object : android.hardware.SensorEventListener {
+            override fun onSensorChanged(event: android.hardware.SensorEvent) { angle = event.values[0] }
+            override fun onAccuracyChanged(sensor: android.hardware.Sensor?, accuracy: Int) {}
+        }
+        if (hinge != null) sensors?.registerListener(listen, hinge, android.hardware.SensorManager.SENSOR_DELAY_NORMAL)
+        onDispose { sensors?.unregisterListener(listen) }
+    }
+    return angle in 60f..140f
 }

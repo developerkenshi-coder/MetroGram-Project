@@ -111,4 +111,14 @@
     <string name="tg_theme_edit">Éditeur de thème</string>
     <string name="tg_page_colour">Couleur de la page</string>
     <string name="tg_pin_icon">Ajouter à l’accueil une icône de cette couleur</string>
+    <string name="tg_wel_title">Personnalisez</string>
+    <string name="tg_wel_text">Thème, couleur et notifications. Tout se change ensuite dans les réglages.</string>
+    <string name="tg_wel_next">Suivant</string>
+    <string name="tg_wel_notify">Activer les notifications</string>
+    <string name="tg_wel_done">Commencer</string>
+    <string name="tg_tiles">Discussions épinglées en tuiles</string>
+    <string name="tg_sa_chats">discussions</string>
+    <string name="tg_sa_messages">messages</string>
+    <string name="tg_sa_media">médias</string>
+    <string name="tg_sa_links">liens</string>
 </resources>

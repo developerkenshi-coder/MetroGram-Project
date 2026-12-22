@@ -79,9 +79,17 @@ internal fun TgTimelinePage(chatId: Long, startDay: Long, s: TgSession, onFind: 
         MetroButton(stringResource(R.string.tg_o_find), Modifier.fillMaxWidth().testTag("tg:tl:find"), onClick = onFind)
 
         PageNote(stringResource(R.string.tg_o_date_go))
-        Stepper(picked.dayOfMonth.toString(), "tg:tl:day", { picked = picked.minusDays(1) }, { if (picked < today) picked = picked.plusDays(1) })
-        Stepper(picked.month.getDisplayName(TextStyle.FULL_STANDALONE, currentLocale()), "tg:tl:month", { picked = picked.minusMonths(1) }, { if (picked.plusMonths(1) <= today) picked = picked.plusMonths(1) })
-        Stepper(picked.year.toString(), "tg:tl:year", { picked = picked.minusYears(1) }, { if (picked.plusYears(1) <= today) picked = picked.plusYears(1) })
+        val names = currentLocale()
+        fun name(d: LocalDate) = d.month.getDisplayName(TextStyle.SHORT_STANDALONE, names)
+        val dayBefore = picked.minusDays(1).dayOfMonth.toString()
+        val dayAfter = picked.plusDays(1).dayOfMonth.toString()
+        val monthBefore = name(picked.minusMonths(1))
+        val monthAfter = name(picked.plusMonths(1))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+            Stepper(picked.dayOfMonth.toString(), "tg:tl:day", { picked = picked.minusDays(1) }, { if (picked < today) picked = picked.plusDays(1) }, dayBefore, dayAfter, Modifier.weight(1f))
+            Stepper(picked.month.getDisplayName(TextStyle.FULL_STANDALONE, currentLocale()), "tg:tl:month", { picked = picked.minusMonths(1) }, { if (picked.plusMonths(1) <= today) picked = picked.plusMonths(1) }, monthBefore, monthAfter, Modifier.weight(2f))
+            Stepper(picked.year.toString(), "tg:tl:year", { picked = picked.minusYears(1) }, { if (picked.plusYears(1) <= today) picked = picked.plusYears(1) }, (picked.year - 1).toString(), (picked.year + 1).toString(), Modifier.weight(1f))
+        }
         MetroButton(stringResource(R.string.tg_o_date_open, fmt(picked)), Modifier.fillMaxWidth().testTag("tg:tl:go"), ButtonRole.Primary) { shown = picked }
 
         shown?.let { d ->

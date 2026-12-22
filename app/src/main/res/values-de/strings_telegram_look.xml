@@ -111,4 +111,14 @@
     <string name="tg_theme_edit">Design-Editor</string>
     <string name="tg_page_colour">Seitenfarbe</string>
     <string name="tg_pin_icon">Symbol in dieser Farbe zum Startbildschirm</string>
+    <string name="tg_wel_title">Mach es zu deinem</string>
+    <string name="tg_wel_text">Design, Farbe und Hinweise. Alles lässt sich später in den Einstellungen ändern.</string>
+    <string name="tg_wel_next">Weiter</string>
+    <string name="tg_wel_notify">Benachrichtigungen einschalten</string>
+    <string name="tg_wel_done">Los geht’s</string>
+    <string name="tg_tiles">Angeheftete Chats als Live-Kacheln</string>
+    <string name="tg_sa_chats">Chats</string>
+    <string name="tg_sa_messages">Nachrichten</string>
+    <string name="tg_sa_media">Medien</string>
+    <string name="tg_sa_links">Links</string>
 </resources>
