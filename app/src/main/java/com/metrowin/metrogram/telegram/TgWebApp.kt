@@ -47,10 +47,27 @@ object TgWebGuard {
     }
 }
 
+/** What an event of a page means: the key and value handed back to the app, or null when this kind of page may not say it. */
+object TgWebEvents {
+    fun read(type: String?, o: (String) -> String, pay: Boolean, game: Boolean, keyboard: Boolean): Pair<String, String>? {
+        if (pay) return if (type == "payment_form_submit") o("credentials").takeIf { it.startsWith("{") }?.let { TgWebAppActivity.CREDENTIALS to it } else null
+        return when (type) {
+            "web_app_open_invoice" -> o("slug").takeIf { it.matches(Regex("[A-Za-z0-9_=-]{1,128}")) }?.let { TgWebAppActivity.SLUG to it }
+            "web_app_open_tg_link" -> o("path_full").takeIf { it.startsWith("/") && it.length <= 2048 }?.let { TgWebAppActivity.LINK to "https://t.me$it" }
+            "web_app_open_link" -> o("url").takeIf { it.startsWith("https://") && it.length <= 2048 }?.let { TgWebAppActivity.LINK to it }
+            "web_app_switch_inline_query" -> TgWebAppActivity.QUERY to o("query").take(256)
+            "web_app_data_send" -> o("data").takeIf { keyboard && it.isNotEmpty() && it.toByteArray().size <= 4096 }?.let { TgWebAppActivity.DATA to it }
+            "share_game", "share_score" -> if (game) TgWebAppActivity.SHARE to type else null
+            "web_app_close" -> TgWebAppActivity.CLOSE to ""
+            else -> null
+        }
+    }
+}
+
 /**
  * The page of a mini app of a bot, kept as far from the rest of the app as the system allows: its own process (`:webapp`), so no memory, no TDLib, no file of the app are there; its own
- * folder of web data, emptied when the page closes; no bridge from the page to the app (`addJavascriptInterface` is never used); no access to files or to the content of the app; no
- * place, camera, microphone or any other permission; no windows of its own, no downloads, no picker of files; Safe Browsing on; the window is `FLAG_SECURE`; and it closes as soon as it
+ * folder of web data, emptied when the page closes; one narrow bridge from the page to the app (see `TgWebEvents`: nothing is read back); no access to files or to the content of the app; no
+ * place, camera, microphone or any other permission; no windows of its own, no downloads, no picker of files; Safe Browsing on; the window is `FLAG_SECURE`; and, unless it is a payment, it closes as soon as it
  * leaves the screen, so the lock of the app cannot be gone around. The page gets the data Telegram gives for it (who the person is to that bot) in the address, and nothing else.
  */
 class TgWebAppActivity : ComponentActivity() {
@@ -65,8 +82,12 @@ class TgWebAppActivity : ComponentActivity() {
         if (!TgWebGuard.allowed(url)) { finish(); return }
         // Before Android 9 there is no suffix to set; the separate process is the same apart.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) runCatching { WebView.setDataDirectorySuffix("webapp") }
+        val pay = intent.getBooleanExtra(PAY, false)
+        val game = intent.getBooleanExtra(GAME, false)
         val w = WebView(this)
         web = w
+        // The one thing a page may tell the app: a payment page its token, a mini app the invoice it wants paid (the app then asks). Nothing of the app is read by it.
+        w.addJavascriptInterface(Proxy(pay, game, intent.getBooleanExtra(KEYBOARD, false)), "TelegramWebviewProxy")
         w.settings.apply {
             // A mini app is a page that runs scripts: that is the one thing allowed, and the scripts see no object of the app.
             javaScriptEnabled = true
@@ -83,13 +104,19 @@ class TgWebAppActivity : ComponentActivity() {
             @Suppress("DEPRECATION")
             saveFormData = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            mediaPlaybackRequiresUserGesture = true
+            // A game plays its sounds; any other page waits for a touch.
+            mediaPlaybackRequiresUserGesture = !game
             safeBrowsingEnabled = true
             cacheMode = WebSettings.LOAD_NO_CACHE
         }
+        val title = TextView(this).apply { text = heading(url); setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; maxLines = 1 }
         w.setDownloadListener { _, _, _, _, _ -> }
         w.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) { title.text = heading(url) }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                // A page of the bank or of the provider goes back to Telegram when it has finished.
+                if (pay && (request.url.scheme == "tg" || request.url.host == "t.me")) { finish(); return true }
                 val ok = TgWebGuard.allowed(request.url.toString())
                 if (!ok) com.metrowin.metrogram.ui.MetroToast.show(this@TgWebAppActivity, R.string.tg_r_app_blocked)
                 return !ok
@@ -114,7 +141,7 @@ class TgWebAppActivity : ComponentActivity() {
             setBackgroundColor(Color.BLACK)
             gravity = Gravity.CENTER_VERTICAL
             setPadding(24, 12, 24, 12)
-            addView(TextView(context).apply { text = intent.getStringExtra(NAME).orEmpty() + "  " + (runCatching { URI(url!!).host }.getOrNull().orEmpty()); setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; maxLines = 1 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(Button(context).apply { text = getString(R.string.tg_r_app_close); setOnClickListener { finish() } })
         }
         setContentView(LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(bar); addView(w, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)) })
@@ -122,10 +149,27 @@ class TgWebAppActivity : ComponentActivity() {
         if (savedInstanceState == null) w.loadUrl(url!!)
     }
 
-    // Out of sight it is over: nothing of a mini app waits behind the lock of the app.
+    /** The name and the host of the page that is on the screen now: the person sees where they type. */
+    private fun heading(url: String?) = intent.getStringExtra(NAME).orEmpty() + "  " + (runCatching { URI(url!!).host }.getOrNull().orEmpty())
+
+    /**
+     * The only words a page can tell the app, one of them per page: nothing of the app is read back. A payment page its token; a mini app an invoice, a link (the app asks before it
+     * opens), words for the box, and, only from a button of the keyboard, the answer to the bot; a game that it be shared.
+     */
+    private inner class Proxy(private val pay: Boolean, private val game: Boolean, private val keyboard: Boolean) {
+        @android.webkit.JavascriptInterface
+        fun postEvent(type: String?, data: String?) {
+            // A game may send no data at all.
+            val o = runCatching { org.json.JSONObject(data.orEmpty()) }.getOrNull() ?: org.json.JSONObject()
+            val (key, value) = TgWebEvents.read(type, { o.optString(it) }, pay, game, keyboard) ?: return
+            runOnUiThread { if (key == CLOSE) finish() else { setResult(RESULT_OK, Intent().putExtra(key, value)); finish() } }
+        }
+    }
+
+    // Out of sight it is over: nothing of a mini app waits behind the lock of the app. A payment waits: the bank may ask to confirm in its own app.
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) finish()
+        if (!isChangingConfigurations && !intent.getBooleanExtra(PAY, false)) finish()
     }
 
     override fun onDestroy() {
@@ -145,7 +189,18 @@ class TgWebAppActivity : ComponentActivity() {
     companion object {
         private const val URL = "url"
         private const val NAME = "name"
+        private const val PAY = "pay"
+        private const val GAME = "game"
+        private const val KEYBOARD = "keyboard"
+        const val SLUG = "slug"
+        const val DATA = "data"
+        const val LINK = "link"
+        const val QUERY = "query"
+        const val SHARE = "share"
+        const val CLOSE = "close"
+        const val CREDENTIALS = "credentials"
 
-        fun intent(context: Context, name: String, url: String): Intent = Intent(context, TgWebAppActivity::class.java).putExtra(NAME, name).putExtra(URL, url)
+        fun intent(context: Context, name: String, url: String, pay: Boolean = false, game: Boolean = false, keyboard: Boolean = false): Intent =
+            Intent(context, TgWebAppActivity::class.java).putExtra(NAME, name).putExtra(URL, url).putExtra(PAY, pay).putExtra(GAME, game).putExtra(KEYBOARD, keyboard)
     }
 }

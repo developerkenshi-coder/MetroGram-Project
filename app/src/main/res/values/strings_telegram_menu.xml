@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_act_more">more</string>
+    <string name="tg_g_voice">voice</string>
+    <string name="tg_g_quickreply">Reply</string>
+    <string name="tg_g_silence">Mute</string>
+    <string name="tg_g_unsilence">Unmute</string>
+    <string name="tg_g_find">Search</string>
+</resources>

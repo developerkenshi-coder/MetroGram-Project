@@ -49,6 +49,15 @@ internal fun TgRichPage(s: TgSession, onRoute: (TgRoute) -> Unit) {
             if (d.translateTo.isEmpty()) stringResource(R.string.tg_r_tr_phone, TgLanguages.name(content.language())) else TgLanguages.name(d.translateTo),
             Modifier.fillMaxWidth().testTag("tg:rich:lang"),
         ) { content.rich.setTranslateTo(TgLanguages.next(d.translateTo)) }
+        // Which language a message is in is told by Android, from Android 10 on.
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            PageNote(stringResource(R.string.tg_big_no_translate))
+            TgLanguages.CODES.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEach { c -> Toggle(TgLanguages.name(c), c in d.noTranslate, "tg:rich:not:$c", Modifier.weight(1f)) { content.rich.toggleNoTranslate(c) } }
+                }
+            }
+        }
 
         MetroText(stringResource(R.string.tg_r_read_title), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.semantics { heading() }.padding(top = 8.dp))
         PageNote(stringResource(R.string.tg_r_read_note))
@@ -134,6 +143,7 @@ internal fun TgStickersPage(s: TgSession) {
         MetroText(stringResource(R.string.tg_r_stickers), modifier = Modifier.semantics { heading() }, size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
         if (sets?.isEmpty() == true) PageNote(stringResource(R.string.tg_r_sg_nosets), Modifier.testTag("tg:sg:nosets"))
         MetroButton(stringResource(R.string.tg_l21_trending), Modifier.fillMaxWidth().testTag("tg:sg:trending")) { trending = true }
+        OwnPacks(s)
         val order = sets.orEmpty()
         order.forEachIndexed { i, set ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

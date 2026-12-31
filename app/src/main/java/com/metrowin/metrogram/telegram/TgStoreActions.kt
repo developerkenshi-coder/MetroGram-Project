@@ -27,18 +27,33 @@ internal fun TgStore.replyOf(to: Long, quote: TgQuote?, external: TgExternal?): 
 }
 
 /** The options of a send that are not the plain ones (null when none is): no sound for the people who read it, and the time it waits for. */
-internal fun TgStore.options(silent: Boolean, scheduling: TdApi.MessageSchedulingState?): TdApi.MessageSendOptions? =
-    if (!silent && scheduling == null) null else TdApi.MessageSendOptions(null, silent, false, false, false, 0, false, scheduling, 0, 0, false)
+internal fun TgStore.options(silent: Boolean, scheduling: TdApi.MessageSchedulingState?, effect: Long = 0): TdApi.MessageSendOptions? =
+    if (!silent && scheduling == null && effect == 0L) null else TdApi.MessageSendOptions(null, silent, false, false, false, 0, false, scheduling, effect, 0, false)
 
 fun TgStore.edit(messageId: Long, text: String) {
     val t = text.trim()
     val id = synchronized(lock) { openId }
     if (id == 0L) return
     // The words of a picture, video, music or file are its caption (they may be empty: that takes the caption away).
-    if (synchronized(lock) { captionable(msgs[messageId]?.content) }) { fire(TdApi.EditMessageCaption(id, messageId, null, caption(t), false)); return }
+    if (synchronized(lock) { captionable(msgs[messageId]?.content) }) { fire(TdApi.EditMessageCaption(id, captionHolder(messageId), null, caption(t), false)); return }
     val w = t.take(TgStore.MAX_TEXT)
     if (w.isNotEmpty() && TgMarks.parse(w).text.isNotBlank()) fire(TdApi.EditMessageText(id, messageId, null, body(w)))
 }
+
+/** An album is one bubble with the id of its last message, but its words may belong to another of them: that one is edited. */
+internal fun TgStore.captionHolder(messageId: Long): Long = synchronized(lock) {
+    val album = msgs[messageId]?.mediaAlbumId ?: 0L
+    if (album == 0L) messageId else msgs.values.firstOrNull { it.mediaAlbumId == album && captionOf(it.content).isNotEmpty() }?.id ?: messageId
+}
+
+private fun captionOf(c: TdApi.MessageContent?): String = when (c) {
+    is TdApi.MessagePhoto -> c.caption?.text
+    is TdApi.MessageVideo -> c.caption?.text
+    is TdApi.MessageAnimation -> c.caption?.text
+    is TdApi.MessageAudio -> c.caption?.text
+    is TdApi.MessageDocument -> c.caption?.text
+    else -> null
+}.orEmpty()
 
 internal fun TgStore.captionable(c: TdApi.MessageContent?) = c is TdApi.MessagePhoto || c is TdApi.MessageVideo || c is TdApi.MessageAnimation || c is TdApi.MessageAudio || c is TdApi.MessageDocument
 

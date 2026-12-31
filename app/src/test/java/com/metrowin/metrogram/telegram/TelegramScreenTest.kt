@@ -157,6 +157,8 @@ class TelegramScreenTest {
         click("tg:next")
         assertEquals("secret", td.last<TdApi.CheckAuthenticationPassword>()!!.password)
         auth(td, TdApi.AuthorizationStateReady())
+        // The choices of the first start come over the home: four steps to pass them.
+        repeat(4) { tap("tg:welcome:next") }
         rule.onNodeWithText(str(R.string.tg_tab_settings), ignoreCase = true).performClick()
         rule.waitForIdle()
         rule.onNodeWithText(str(R.string.tg_ready_as, "Ada Lovelace")).assertExists()
@@ -263,6 +265,8 @@ class TelegramScreenTest {
         var opened = 0
         start(td, onOpen = { opened++ })
         auth(td, TdApi.AuthorizationStateReady())
+        // The choices of the first start come over the home: four steps to pass them.
+        repeat(4) { tap("tg:welcome:next") }
         // The exit is on the page "settings" of the pivot.
         rule.onNodeWithText(str(R.string.tg_tab_settings), ignoreCase = true).performClick()
         rule.waitForIdle()

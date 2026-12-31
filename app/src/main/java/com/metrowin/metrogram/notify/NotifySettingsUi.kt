@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.notify
 
+import com.metrowin.metrogram.ui.chip
+import com.metrowin.metrogram.ui.PageTitle
 import androidx.compose.ui.semantics.heading
 import androidx.core.net.toUri
 import android.app.job.JobScheduler
@@ -76,7 +78,9 @@ private fun appNotificationSettings(context: Context) {
 fun NotifyAskDialog() {
     val context = LocalContext.current
     var show by remember { mutableStateOf(Build.VERSION.SDK_INT >= 33 && !NotifyPrefs.asked(context) && !enabled(context)) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    var live by remember { mutableStateOf(false) }
+    // Real time also needs the access of notifications: its page of Android opens after the first question is answered.
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (live && !NotifyService.granted(context)) runCatching { context.startActivity(NotifyService.accessScreen(context)) } }
     if (show) {
         fun done() { NotifyPrefs.markAsked(context); show = false }
         DialogFrame(onCancel = ::done, title = stringResource(R.string.tg_n_title), modifier = Modifier.testTag("tg:n:ask")) {
@@ -86,6 +90,7 @@ fun NotifyAskDialog() {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 MetroButton(stringResource(R.string.tg_n_ask_live), Modifier.fillMaxWidth().testTag("tg:n:ask:live"), ButtonRole.Primary) {
                     done()
+                    live = true
                     val n = NotifyPrefs.load(context).copy(mode = RecvMode.Realtime)
                     NotifyPrefs.save(context, n)
                     NotifyControl.apply(context, n)
@@ -107,7 +112,7 @@ internal fun <T> Choice(items: List<Pair<T, Int>>, selected: T?, tag: String, on
         items.forEach { (value, label) ->
             val on = value == selected
             Box(
-                Modifier.weight(1f).heightIn(min = 48.dp).metroPress(onClick = { onPick(value) }).semantics { this.selected = on }.border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).padding(vertical = 8.dp).testTag("$tag:${(value as? Enum<*>)?.name ?: value}"),
+                Modifier.weight(1f).heightIn(min = 48.dp).metroPress(onClick = { onPick(value) }).semantics { this.selected = on }.chip(on, accent, ink).padding(vertical = 8.dp).testTag("$tag:${(value as? Enum<*>)?.name ?: value}"),
                 contentAlignment = Alignment.Center,
             ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
         }
@@ -119,7 +124,7 @@ internal fun Toggle(label: String, on: Boolean, tag: String, modifier: Modifier 
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
     Box(
-        modifier.heightIn(min = 48.dp).metroPress(onClick = onClick).semantics { this.selected = on }.border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).padding(vertical = 8.dp, horizontal = 8.dp).testTag(tag),
+        modifier.heightIn(min = 48.dp).metroPress(onClick = onClick).semantics { this.selected = on }.chip(on, accent, ink).padding(vertical = 8.dp, horizontal = 8.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) { MetroText(label, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
 }
@@ -143,8 +148,10 @@ fun NotifyPage(says: StateFlow<Map<NKind, TdApi.ScopeNotificationSettings>> = Te
         tick++
     }
     val allow = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
+    // Back from a page of Android (the access of notifications, the permission, the battery): the mode is applied and the state read again.
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { NotifyControl.apply(context); tick++; onPauseOrDispose {} }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(R.string.tg_n_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.testTag("tg:n:title"))
+        PageTitle(stringResource(R.string.tg_n_title), Modifier.testTag("tg:n:title"))
 
         // tick makes the state below read again after a change.
         val on = tick >= 0 && enabled(context)
@@ -176,6 +183,14 @@ fun NotifyPage(says: StateFlow<Map<NKind, TdApi.ScopeNotificationSettings>> = Te
         // With the battery rule on, the mode chosen is the highest one and this says which runs now.
         val calm = tick >= 0 && CalmPrefs.load(context).batteryAuto
         if (calm) PageNote(stringResource(R.string.tg_l9_bat_now, stringResource(modeName(BatteryAuto.effective(context, o)))), Modifier.testTag("tg:n:effective"))
+        if (o.mode == RecvMode.Realtime) {
+            Toggle(stringResource(R.string.tg_n_keep), o.keep, "tg:n:keep", Modifier.fillMaxWidth()) { change(o.copy(keep = !o.keep)) }
+            PageNote(stringResource(R.string.tg_n_keep_note))
+        }
+        if (o.mode == RecvMode.Realtime && !(tick >= 0 && NotifyService.granted(context))) {
+            PageNote(stringResource(R.string.tg_n_access_note))
+            MetroButton(stringResource(R.string.tg_n_access_btn), Modifier.fillMaxWidth().testTag("tg:n:access"), ButtonRole.Primary) { runCatching { context.startActivity(NotifyService.accessScreen(context)) } }
+        }
         if (o.mode != RecvMode.OpenOnly) {
             // Only at the touch of the person, and with the reason: the system asks again in its own words.
             val ignoring = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)

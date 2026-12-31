@@ -65,7 +65,9 @@ class TgSearchAllScreenTest {
         assertTrue(td.sent.filterIsInstance<TdApi.SearchMessages>().last().chatList is TdApi.ChatListArchive)
         click("tg:sa:where:5"); click("tg:sa:go")
         rule.waitUntil(5_000) { td.sent.filterIsInstance<TdApi.SearchMessages>().size > 1 }
-        assertEquals(5, (td.sent.filterIsInstance<TdApi.SearchMessages>().last().chatList as TdApi.ChatListFolder).chatFolderId)
+        // TDLib has no search of a folder: it is asked everywhere and the folder's chats are kept.
+        assertEquals(null, td.sent.filterIsInstance<TdApi.SearchMessages>().last().chatList)
+        assertTrue(td.sent.filterIsInstance<TdApi.LoadChats>().any { (it.chatList as? TdApi.ChatListFolder)?.chatFolderId == 5 })
     }
 
     @Test

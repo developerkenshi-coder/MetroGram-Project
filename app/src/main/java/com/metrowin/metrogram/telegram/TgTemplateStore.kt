@@ -12,7 +12,7 @@ import java.util.Base64
  * but as a message the person chooses to send). A file that cannot be read is as no phrases at all, and the next write starts a new one.
  */
 class TgTemplateStore(file: File, crypt: Crypt) {
-    private val sealed = AtomicEncryptedFile(file, crypt)
+    private val sealed = AtomicEncryptedFile(file, crypt, keepPrevious = true)
     private val b64 = Base64.getEncoder()
 
     fun all(): List<TgTemplate> = runCatching {

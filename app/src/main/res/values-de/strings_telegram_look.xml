@@ -130,4 +130,9 @@
     <string name="tg_call_all">Alle</string>
     <string name="tg_l7_fast">Höchste Bildwiederholrate</string>
     <string name="tg_l7_fast_note">Flüssigeres Scrollen und Animationen; braucht etwas mehr Akku. Android kann sie zum Sparen trotzdem senken.</string>
+    <string name="tg_look_saved_folders">Gespeicherte Nachrichten in jedem Ordner</string>
+    <string name="tg_look_recent">Letzte Chats in der Suche</string>
+    <string name="tg_look_top">Häufig kontaktiert in der Suche</string>
+    <string name="tg_sto_by_chat">Speicher je Chat</string>
+    <string name="tg_sto_free_all">Alle hiervon leeren</string>
 </resources>

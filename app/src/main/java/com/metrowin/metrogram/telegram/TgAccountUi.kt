@@ -1,5 +1,12 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.Alignment
+import com.metrowin.metrogram.ui.metroPress
+import com.metrowin.metrogram.ui.Mark
+import com.metrowin.metrogram.ui.MarkIcon
+import com.metrowin.metrogram.ui.featherRow
+import com.metrowin.metrogram.ui.scrollIndicator
+import com.metrowin.metrogram.ui.PageTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -51,9 +58,11 @@ import com.metrowin.metrogram.ui.currentLocale
 /** The title and the column of an account page, in the manner of the page of the notifications. */
 @Composable
 internal fun AccountPage(title: Int, tag: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.testTag("$tag:title"))
-        content()
+    val scroll = rememberScrollState()
+    Column(Modifier.fillMaxSize().scrollIndicator(scroll).verticalScroll(scroll).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageTitle(stringResource(title), Modifier.testTag("$tag:title"))
+        // The title is there first, what is under it a moment after.
+        Column(Modifier.fillMaxWidth().featherRow(2), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
 
@@ -171,6 +180,7 @@ fun TgTwoStepPage(s: TgSession) {
                 PageNote(stringResource(R.string.tg_acc_two_off), Modifier.testTag("tg:two:off"))
                 MetroButton(stringResource(R.string.tg_acc_two_set), Modifier.fillMaxWidth().testTag("tg:two:set"), ButtonRole.Primary) { form = "set" }
             }
+            PasswordExtras(s, state) { load.reload() }
         }
     }
     form?.let { mode -> TwoStepForm(mode, s, state, onDone = { ok -> form = null; if (ok) load.reload() }) }
@@ -238,14 +248,16 @@ fun TgPrivacyPage(s: TgSession) {
         Failure(error, "tg:pri:error")
         TgPrivacy.entries.forEach { k ->
             val load = rememberLoad { s.account.privacy(k) }
-            PageNote(stringResource(when (k) { TgPrivacy.LastSeen -> R.string.tg_acc_pri_seen; TgPrivacy.Phone -> R.string.tg_acc_pri_phone; TgPrivacy.Photo -> R.string.tg_acc_pri_photo; TgPrivacy.Invites -> R.string.tg_acc_pri_invites; TgPrivacy.Birthdate -> R.string.tg_l13_pri_birth; TgPrivacy.Bio -> R.string.tg_l13_pri_bio; TgPrivacy.ForwardLink -> R.string.tg_l13_pri_fwd; TgPrivacy.FindByPhone -> R.string.tg_l13_pri_find; TgPrivacy.Calls -> R.string.tg_l13_pri_calls; TgPrivacy.CallsDirect -> R.string.tg_call_pri_direct }), Modifier.padding(top = 4.dp))
-            if (load.reply?.error != null) Failure(load.reply?.error, "tg:pri:${k.name}:error")
+            PageNote(stringResource(when (k) { TgPrivacy.LastSeen -> R.string.tg_acc_pri_seen; TgPrivacy.Phone -> R.string.tg_acc_pri_phone; TgPrivacy.Photo -> R.string.tg_acc_pri_photo; TgPrivacy.Invites -> R.string.tg_acc_pri_invites; TgPrivacy.Birthdate -> R.string.tg_l13_pri_birth; TgPrivacy.Bio -> R.string.tg_l13_pri_bio; TgPrivacy.ForwardLink -> R.string.tg_l13_pri_fwd; TgPrivacy.FindByPhone -> R.string.tg_l13_pri_find; TgPrivacy.Calls -> R.string.tg_l13_pri_calls; TgPrivacy.Voice -> R.string.tg_prem_pri_voice; TgPrivacy.CallsDirect -> R.string.tg_call_pri_direct }), Modifier.padding(top = 4.dp))
+            if (k == TgPrivacy.Voice && !isPremium()) PremiumNote(s.store, R.string.tg_why_voice)
+            else if (load.reply?.error != null) Failure(load.reply?.error, "tg:pri:${k.name}:error")
             else Choice(
                 listOf(TgWho.Everybody to R.string.tg_acc_who_all, TgWho.Contacts to R.string.tg_acc_who_contacts, TgWho.Nobody to R.string.tg_acc_who_nobody).filter { k != TgPrivacy.FindByPhone || it.first != TgWho.Nobody }, load.reply?.value, "tg:pri:${k.name}",
             ) { who -> scope.launch { error = s.account.setPrivacy(k, who); load.reload() } }
-            MetroButton(stringResource(R.string.tg_l22_exc), Modifier.fillMaxWidth().testTag("tg:pri:${k.name}:exc")) { exceptionsOf = k }
+            if (k != TgPrivacy.Voice || isPremium()) MetroButton(stringResource(R.string.tg_l22_exc), Modifier.fillMaxWidth().testTag("tg:pri:${k.name}:exc")) { exceptionsOf = k }
         }
         PageNote(stringResource(R.string.tg_acc_pri_exceptions))
+        PrivacyExtras(s)
         PageNote(stringResource(R.string.tg_sec_ttl), Modifier.padding(top = 8.dp))
         Choice(listOf(30 to R.string.tg_acc_ttl_1, 90 to R.string.tg_acc_ttl_3, 180 to R.string.tg_acc_ttl_6, 365 to R.string.tg_acc_ttl_12), ttl.reply?.value, "tg:pri:ttl") { d ->
             scope.launch { error = s.account.setTtlDays(d); ttl.reload() }
@@ -405,10 +417,14 @@ private fun ProxyShareDialog(p: TgProxyInput, onClose: () -> Unit) {
 fun TgStoragePage(s: TgSession) {
     val context = LocalContext.current
     val load = rememberLoad { s.account.storage() }
+    val kinds = rememberLoad { s.account.spaceByKind() }
     val traffic = rememberLoad { s.account.traffic().let { TgAnswer(it, if (it == null) TgError.Other else null) } }
     val scope = rememberCoroutineScope()
     var ask by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<TgError?>(null) }
+    val chats = rememberLoad { s.account.spaceNamed() }
+    var open by remember { mutableStateOf<TgSpaceOf?>(null) }
+    var clearing by remember { mutableStateOf<List<TgAccount.TgChatSpace>?>(null) }
     fun size(b: Long) = Formatter.formatShortFileSize(context, b)
     AccountPage(R.string.tg_sec_storage, "tg:sto") {
         Failure(load.reply?.error ?: error, "tg:sto:error")
@@ -417,13 +433,40 @@ fun TgStoragePage(s: TgSession) {
             PageNote(stringResource(R.string.tg_acc_sto_files, size(st.filesBytes), st.fileCount), Modifier.testTag("tg:sto:files"))
             PageNote(stringResource(R.string.tg_acc_sto_db, size(st.databaseBytes)))
         }
+        kinds.reply?.value?.forEach { (k, bytes) -> PageNote(stringResource(k.label) + ": " + size(bytes), Modifier.testTag("tg:sto:kind:${k.name}")) }
+        val free = remember(load.reply) { context.filesDir.usableSpace }
+        if (free in 1 until LOW_DISK) ErrorText(stringResource(R.string.tg_d_low_disk, size(free)), "tg:sto:low")
         traffic.reply?.value?.let { (sent, received) -> PageNote(stringResource(R.string.tg_acc_sto_traffic, size(sent), size(received)), Modifier.testTag("tg:sto:traffic")) }
+        // Private chats, groups and channels, each with what it takes: a touch on the name shows its chats.
+        val mine = chats.reply?.value.orEmpty()
+        if (mine.isNotEmpty()) PageNote(stringResource(R.string.tg_sto_by_chat), Modifier.padding(top = 8.dp))
+        listOf(TgSpaceOf.Private to R.string.tg_u_private, TgSpaceOf.Group to R.string.tg_u_groups, TgSpaceOf.Channel to R.string.tg_u_channels).forEach { (kind, name) ->
+            val here = mine.filter { it.kind == kind }
+            if (here.isEmpty()) return@forEach
+            MetroButton(stringResource(name) + " · " + size(here.sumOf { it.size }), Modifier.fillMaxWidth().testTag("tg:sto:of:${kind.name}")) { open = if (open == kind) null else kind }
+            if (open == kind) {
+                MetroButton(stringResource(R.string.tg_sto_free_all), Modifier.fillMaxWidth().testTag("tg:sto:all:${kind.name}"), ButtonRole.Danger) { clearing = here }
+                here.forEach { c ->
+                    Row(Modifier.fillMaxWidth().metroPress(onClick = { clearing = listOf(c) }).padding(vertical = 10.dp).testTag("tg:sto:chat"), verticalAlignment = Alignment.CenterVertically) {
+                        MetroText(c.title, Modifier.weight(1f), size = 18.sp, weight = FontWeight.Light, maxLines = 1)
+                        MetroText(size(c.size), Modifier.padding(horizontal = 8.dp), size = 14.sp, weight = FontWeight.SemiBold)
+                        MarkIcon(Mark.Close, 16.dp, color = LocalMetroColors.current.subtle)
+                    }
+                }
+            }
+        }
         MetroButton(stringResource(R.string.tg_acc_sto_clear), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:sto:clear")) { ask = true }
         PageNote(stringResource(R.string.tg_acc_sto_note))
         PageNote(stringResource(R.string.tg_acc_sto_where), Modifier.testTag("tg:sto:where"))
     }
     if (ask) Confirm(R.string.tg_acc_sto_clear, R.string.tg_acc_sto_clear_text, R.string.tg_acc_sto_clear_yes, "tg:sto:confirm", { ask = false }) {
         ask = false
-        scope.launch { error = s.account.clearCache(); load.reload() }
+        scope.launch { error = s.account.clearCache(); load.reload(); kinds.reload(); chats.reload() }
+    }
+    clearing?.let { list ->
+        Confirm(R.string.tg_acc_sto_clear, R.string.tg_acc_sto_clear_text, R.string.tg_acc_sto_clear_yes, "tg:sto:chatconfirm", { clearing = null }) {
+            clearing = null
+            scope.launch { error = s.account.clearChats(list.map { it.chatId }); load.reload(); kinds.reload(); chats.reload() }
+        }
     }
 }

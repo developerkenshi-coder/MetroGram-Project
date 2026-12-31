@@ -15,9 +15,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- To hand an .apk received in a chat to the installer of the phone (the person taps the file; Android then asks once to allow this app as a source). Nothing is installed by the app itself. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- The real time mode: a foreground service of the type specialUse (see the service below and docs/notifiche.md). -->
+    <!-- Foreground services (calls, voice messages, live location), each with its own type below. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- The queue of voice messages with the screen off: a notification with previous, pause and next, and the sound goes on. Only while the queue plays. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- The live location: while a share runs the place goes up, with a notification that has a stop button. Only after the person started a share. -->
@@ -26,6 +25,7 @@
          (phone call, microphone, camera) and rings over the lock screen with a full screen notification. MANAGE_OWN_CALLS is what Android asks of the type phoneCall. -->
     <!-- Only for the latest photos in the attach sheet, asked at a touch; the gallery itself needs no permission. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.CAMERA" />
@@ -34,6 +34,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
@@ -47,6 +48,8 @@
     <!-- Optional, asked only at the touch of the person who turns on "quiet during calendar events" (page of focus): only the times and the busy mark of the events under way are read, never a title. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <queries>
+        <!-- The recognizer of the phone, for the live captions of a call. -->
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
         <provider android:authorities="com.metrowin.launcher.tiles" />
         <!-- Which browsers can show a link in a tab over this window (Custom Tabs); see TgLinks. -->
         <intent>
@@ -59,17 +62,19 @@
     </queries>
     <!-- The address book is read only when the person asks to import it (the permission is asked at that touch, never at the start): the numbers go to Telegram only after a yes. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <!-- The camera permission is only for video calls: photos for a chat are still taken by the camera app of the phone. -->
+    <!-- The camera permission is for video calls, photos and round videos taken inside the app. -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
+        android:name=".MetroApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.MetroGram"
         android:usesCleartextTraffic="false">
@@ -123,11 +128,10 @@
                 <data android:mimeType="audio/*" />
                 <data android:mimeType="application/*" />
             </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- The icon and the name in the launcher (idea 94, "disguise"): exactly one alias is on, the plain one at install. The person switches them in the settings of the look
-             (see TgDisguises); every alias opens the same screen. Notifications and the list of apps in the system settings keep the real name. -->
+             (see TgDisguises); every alias opens the same screen. Android reads the static shortcuts and the share target only from the activity with the LAUNCHER filter, so every alias carries them. Notifications and the list of apps in the system settings keep the real name. -->
         <activity-alias
             android:name=".telegram.AliasPlain"
             android:targetActivity=".telegram.TelegramActivity"
@@ -139,6 +143,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
             android:name=".telegram.AliasNotes"
@@ -151,6 +156,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
             android:name=".telegram.AliasCalc"
@@ -163,6 +169,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
             android:name=".telegram.AliasClock"
@@ -175,10 +182,276 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <!-- The plain icon in the other colours of the accent (see TgDisguise). -->
+        <activity-alias
+            android:name=".telegram.AliasColour0"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_0"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour1"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_1"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour2"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_2"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour3"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_3"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour5"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_5"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour6"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_6"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour7"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_7"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour8"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_8"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour9"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_9"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour10"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_10"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour11"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_11"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour12"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_12"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour13"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_13"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour14"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_14"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour15"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_15"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour16"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_16"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour17"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_17"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour18"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_18"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour19"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_19"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".telegram.AliasColour20"
+            android:targetActivity=".telegram.TelegramActivity"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_colour_20"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
 
         <!-- The widget of unread chats (idea 92): the system sends it the update; it shows only numbers unless the person allowed names, and nothing while the app is locked. -->
         <receiver android:name=".notify.TgWidgetProvider" android:label="@string/tg_l10_widget_label" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tg_widget_info" />
+        </receiver>
+        <receiver android:name=".notify.TgContactWidget" android:label="@string/tg_cp_widget" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/tg_widget_info" />
         </receiver>
@@ -192,15 +465,27 @@
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>
 
-        <!-- The real time mode. Type specialUse: the other types do not fit (dataSync is for transfers and is cut after 6 hours on Android 15, remoteMessaging is for sending between devices):
-             this keeps a connection to the servers of Telegram open so that messages arrive without FCM. Not exported; it stops itself when the account is not signed in. -->
+        <!-- Only when the person turned "keep alive" on: type specialUse, the only one that fits a connection held open. Not exported. -->
         <service
-            android:name=".notify.NotifyService"
+            android:name=".notify.KeepService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Keeps the connection to the Telegram servers open, only when the user chose real time notifications, because Telegram push needs Google services that this app does not use." />
+                android:value="Keeps the connection to the Telegram servers open, only when the user chose it, so that messages and calls arrive without Google services." />
+        </service>
+        <!-- The real time mode: the system keeps it bound, so messages arrive with no fixed notification and no FCM. It asks to receive no notification of any kind and reads none. -->
+        <service
+            android:name=".notify.NotifyService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.notification.disabled_filter_types"
+                android:value="conversations|alerting|silent|ongoing" />
         </service>
         <!-- The live location: a foreground service of the type location, started by the person who shares (the permission for the place is asked at that touch). Not exported. -->
         <service
@@ -223,6 +508,19 @@
             android:exported="false"
             android:foregroundServiceType="phoneCall|microphone|camera|mediaProjection" />
         <receiver android:name=".call.CallReceiver" android:exported="false" />
+        <!-- Group calls (video chats): their page (not over the lock screen) and their foreground service. -->
+        <activity
+            android:name=".call.GroupCallActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=".groupcall"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"
+            android:theme="@style/Theme.MetroGram" />
+        <service
+            android:name=".call.GroupCallService"
+            android:exported="false"
+            android:foregroundServiceType="phoneCall|microphone|camera|mediaProjection" />
         <!-- A mini app of a bot: its own process, never exported, closes when it leaves the screen (see TgWebAppActivity and docs/telegram.md). Safe Browsing is on. -->
         <activity
             android:name=".telegram.TgWebAppActivity"

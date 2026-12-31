@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_wp_speed">Animationstempo</string>
+    <string name="ui_wp_speed_full">Voll</string>
+    <string name="ui_wp_speed_fast">Schnell</string>
+    <string name="ui_wp_speed_minimal">Minimal</string>
+    <string name="ui_wp_version">Version</string>
+    <!-- The colours of Windows Phone, in the order of MetroAccents. -->
+    <string-array name="ui_wp_accents">
+        <item>Limette</item>
+        <item>Grün</item>
+        <item>Smaragd</item>
+        <item>Blaugrün</item>
+        <item>Cyan</item>
+        <item>Kobalt</item>
+        <item>Indigo</item>
+        <item>Violett</item>
+        <item>Pink</item>
+        <item>Magenta</item>
+        <item>Karmesin</item>
+        <item>Rot</item>
+        <item>Orange</item>
+        <item>Bernstein</item>
+        <item>Gelb</item>
+        <item>Braun</item>
+        <item>Oliv</item>
+        <item>Stahl</item>
+        <item>Mauve</item>
+        <item>Bordeaux</item>
+        <item>Taupe</item>
+    </string-array>
+</resources>

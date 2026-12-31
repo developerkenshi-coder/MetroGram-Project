@@ -30,6 +30,8 @@ data class TgRichData(
     val offlineWifi: Boolean = true,
     val recentEmoji: List<String> = emptyList(),
     val live: List<TgLiveShare> = emptyList(),
+    /** Languages the person reads: a message in one of them is not translated by itself. */
+    val noTranslate: List<String> = emptyList(),
 ) {
     fun toJson(): String = JSONObject().apply {
         put("v", 1)
@@ -40,6 +42,7 @@ data class TgRichData(
         put("offline", JSONArray().also { a -> offline.forEach { a.put(JSONObject().put("c", it.chatId).put("m", it.messageId).put("t", it.title).put("r", it.ready)) } })
         put("offlineWifi", offlineWifi)
         put("recentEmoji", JSONArray(recentEmoji))
+        put("noTranslate", JSONArray(noTranslate))
         put("live", JSONArray().also { a -> live.forEach { a.put(JSONObject().put("c", it.chatId).put("m", it.messageId).put("u", it.until).put("t", it.title)) } })
     }.toString()
 
@@ -55,6 +58,7 @@ data class TgRichData(
                 offline = j.optJSONArray("offline").map { TgRead(it.getLong("c"), it.getLong("m"), it.getString("t"), it.optBoolean("r")) },
                 offlineWifi = j.optBoolean("offlineWifi", true),
                 recentEmoji = j.optJSONArray("recentEmoji")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
+                noTranslate = j.optJSONArray("noTranslate")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
                 live = j.optJSONArray("live").map { TgLiveShare(it.getLong("c"), it.getLong("m"), it.getLong("u"), it.getString("t")) },
             )
         }
@@ -63,7 +67,7 @@ data class TgRichData(
 
 /** [TgRichData] kept in a file that the Keystore key seals (like [TgLocal]); wiped with the rest of the local data. Without a [file] (tests, the made-up Telegram) it lives in memory only. */
 class TgRich(private val file: File? = null, crypt: Crypt? = null) {
-    private val sealed = if (file != null && crypt != null) AtomicEncryptedFile(file, crypt) else null
+    private val sealed = if (file != null && crypt != null) AtomicEncryptedFile(file, crypt, keepPrevious = true) else null
     private val state = MutableStateFlow(runCatching { TgRichData.fromJson(sealed?.read()!!) }.getOrDefault(TgRichData()))
     val data: StateFlow<TgRichData> = state.asStateFlow()
 
@@ -76,9 +80,10 @@ class TgRich(private val file: File? = null, crypt: Crypt? = null) {
     }
 
     @Synchronized
-    fun wipe() { state.value = TgRichData(); file?.delete() }
+    fun wipe() { state.value = TgRichData(); sealed?.delete() ?: file?.delete() }
 
     fun setTranslateTo(code: String) = update { it.copy(translateTo = code) }
+    fun toggleNoTranslate(code: String) = update { it.copy(noTranslate = if (code in it.noTranslate) it.noTranslate - code else it.noTranslate + code) }
     fun setReading(size: Int, width: Int, paged: Boolean) = update { it.copy(readSize = size.coerceIn(0, TgReading.SIZES.lastIndex), readWidth = width.coerceIn(0, TgReading.WIDTHS.lastIndex), readPaged = paged) }
     fun setOfflineWifi(on: Boolean) = update { it.copy(offlineWifi = on) }
 
@@ -108,7 +113,7 @@ class TgRich(private val file: File? = null, crypt: Crypt? = null) {
 object TgRichBook {
     @Volatile private var made: TgRich? = null
 
-    @Volatile internal var make: (Context) -> TgRich = { TgRich(File(it.applicationContext.noBackupFilesDir, FILE), KeystoreCrypt) }
+    @Volatile internal var make: (Context) -> TgRich = { TgRich(TgAccountBook.dataFile(it, FILE), KeystoreCrypt) }
 
     const val FILE = "rich.dat"
 

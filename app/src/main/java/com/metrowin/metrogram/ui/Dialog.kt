@@ -27,6 +27,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,21 +70,36 @@ import kotlinx.coroutines.launch
  * This is the one dialog of the app: no system `AlertDialog` for a question, a choice or a form.
  */
 @Composable
-fun DialogFrame(onCancel: () -> Unit, modifier: Modifier = Modifier, title: String? = null, /** Hangs from the bottom, near the thumb, instead of from the top. */ bottom: Boolean = false, content: @Composable () -> Unit) {
+fun DialogFrame(onCancel: () -> Unit, modifier: Modifier = Modifier, title: String? = null, content: @Composable () -> Unit) {
+    BoxWithConstraints {
+        // No height left (a dialog a page puts after its own filling column) is no place to draw it either.
+        if (constraints.hasBoundedHeight && constraints.maxHeight > 0) DialogPanel(onCancel, modifier, title, content)
+        // Asked for from inside a scrolling page, where there is no height to fill: it opens in a window of its own, over everything.
+        else com.metrowin.metrogram.lock.Unlocked { Dialog({}, DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            val view = LocalView.current
+            // The window dims what is behind by itself; the panel already does.
+            SideEffect { (view.parent as? DialogWindowProvider)?.window?.setDimAmount(0f) }
+            DialogPanel(onCancel, modifier, title, content)
+        } }
+    }
+}
+
+@Composable
+private fun DialogPanel(onCancel: () -> Unit, modifier: Modifier, title: String?, content: @Composable () -> Unit) {
     val colors = LocalMetroColors.current
     val currentCancel by rememberUpdatedState(onCancel)
     val scope = rememberCoroutineScope()
     val animated = !LocalReduceMotion.current
     // 1 while the panel is turned away, 0 when it faces the screen.
     val away = remember { Animatable(if (animated) 1f else 0f) }
-    LaunchedEffect(Unit) { if (animated) away.animateTo(0f, tween(Motion.DIALOG_IN_MS, easing = Motion.Decelerate)) }
+    LaunchedEffect(Unit) { if (animated) away.animateTo(0f, tween(Motion.ms(Motion.DIALOG_IN_MS), easing = Motion.Decelerate)) }
     var leaving by remember { mutableStateOf(false) }
     fun cancel() {
         if (leaving) return
         if (!animated) { currentCancel(); return }
         leaving = true
         scope.launch {
-            away.animateTo(1f, tween(Motion.DIALOG_OUT_MS, easing = Motion.Accelerate))
+            away.animateTo(1f, tween(Motion.ms(Motion.DIALOG_OUT_MS), easing = Motion.Accelerate))
             currentCancel()
         }
     }
@@ -99,20 +120,23 @@ fun DialogFrame(onCancel: () -> Unit, modifier: Modifier = Modifier, title: Stri
             .pointerInput(Unit) { detectTapGestures { cancel() } }
             .imePadding()
             .statusBarsPadding()
-            .then(if (bottom) Modifier.navigationBarsPadding() else Modifier),
-        contentAlignment = if (bottom) Alignment.BottomCenter else Alignment.TopCenter,
+            // The newer looks float the panel clear of the edges.
+            .then(if (classic) Modifier else Modifier.padding(10.dp))
+            .navigationBarsPadding(),
+        // Every dialog of the app hangs from the bottom, near the thumb.
+        contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
             Modifier
                 .widthIn(max = 480.dp)
                 .fillMaxWidth()
                 .graphicsLayer {
-                    transformOrigin = TransformOrigin(0.5f, if (bottom) 1f else 0f)
-                    rotationX = (if (bottom) 1 else -1) * SWIVEL_DEGREES * away.value
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                    rotationX = SWIVEL_DEGREES * away.value
                     cameraDistance = Motion.CAMERA * density
                     alpha = 1f - away.value * away.value
                 }
-                .background(colors.surface)
+                .panel()
                 .pointerInput(Unit) { detectTapGestures { } }
                 // TalkBack announces the pane by its title and can dismiss it; Escape does the same on a keyboard.
                 .semantics { if (title != null) paneTitle = title; dismiss { cancel(); true } }
@@ -125,17 +149,15 @@ fun DialogFrame(onCancel: () -> Unit, modifier: Modifier = Modifier, title: Stri
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            var pulled by remember { mutableStateOf(0f) }
+            Box(
+                Modifier.fillMaxWidth().height(20.dp).pointerInput(Unit) {
+                    detectVerticalDragGestures(onDragStart = { pulled = 0f }, onVerticalDrag = { change, d -> change.consume(); pulled += d; if (pulled > 40.dp.toPx()) cancel() })
+                }.testTag("metro:grip"),
+                contentAlignment = Alignment.Center,
+            ) { Box(Modifier.width(48.dp).height(4.dp).background(colors.subtle, controlShape(radius = 2.dp))) }
             // The MessageBox of Windows Phone has its title in small capitals above the text.
-            if (bottom) {
-                var pulled by remember { mutableStateOf(0f) }
-                Box(
-                    Modifier.fillMaxWidth().height(20.dp).pointerInput(Unit) {
-                        detectVerticalDragGestures(onDragStart = { pulled = 0f }, onVerticalDrag = { change, d -> change.consume(); pulled += d; if (pulled > 40.dp.toPx()) cancel() })
-                    }.testTag("metro:grip"),
-                    contentAlignment = Alignment.Center,
-                ) { Box(Modifier.width(48.dp).height(4.dp).background(colors.subtle)) }
-            }
-            if (title != null) MetroText(title.uppercase(currentLocale()), size = MetroType.Note, weight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            if (title != null) MetroText(if (classic) title.uppercase(currentLocale()) else title, size = if (classic) MetroType.Note else MetroType.Subtitle, weight = FontWeight.SemiBold, modifier = (if (LocalStyle.current == ThemeStyle.Glass) Modifier.align(Alignment.CenterHorizontally) else Modifier).semantics { heading() })
             CompositionLocalProvider(LocalInDialog provides true) { content() }
         }
     }

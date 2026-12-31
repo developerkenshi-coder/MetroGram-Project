@@ -10,6 +10,8 @@ import org.json.JSONObject
 /** What came of reading a backup: [Restored], a passphrase that does not open it, or a file that is not a backup of this app (or of a newer one). */
 enum class TgRestore { Restored, WrongPassphrase, NotABackup }
 
+class TgBackupInfo(val at: Long, val local: TgLocalData, val templates: Int)
+
 /**
  * The backup of the choices of the person (idea 65): the settings of the look, of the notifications, of focus and alerts and of the media, and everything [TgLocalData] keeps (labels, notes,
  * exceptions of notification, swipes, VIP chats, words to watch...). It goes into one file sealed by [PassCrypt] (PBKDF2 and AES-GCM): without the passphrase it is noise, and the passphrase is
@@ -40,7 +42,8 @@ object TgBackup {
             }
             prefs.put(name, one)
         }
-        return JSONObject().put("v", VERSION).put("app", APP).put("at", now).put("local", local.data.value.toJson()).put("prefs", prefs).toString().toByteArray()
+        val templates = JSONArray(runCatching { TgBook.of(context).all().map { it.text } }.getOrDefault(emptyList()))
+        return JSONObject().put("v", VERSION).put("app", APP).put("templates", templates).put("at", now).put("local", local.data.value.toJson()).put("prefs", prefs).toString().toByteArray()
     }
 
     fun seal(context: Context, local: TgLocal, passphrase: String, now: Long): ByteArray = PassCrypt.seal(write(context, local, now), passphrase)
@@ -50,15 +53,19 @@ object TgBackup {
         if (!PassCrypt.isSealed(file)) return TgRestore.NotABackup
         val plain = PassCrypt.open(file, passphrase) ?: return TgRestore.WrongPassphrase
         // Read everything first: a file that is half wrong must not leave half of it applied.
+        var phrases = emptyList<String>()
         val read = runCatching {
             val j = JSONObject(String(plain))
             require(j.getInt("v") == VERSION && j.getString("app") == APP)
             val data = TgLocalData.fromJson(j.getString("local"))
             val prefs = j.getJSONObject("prefs")
+            phrases = j.optJSONArray("templates")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
             data to PREFS.associateWith { name -> prefs.optJSONObject(name)?.let { o -> o.keys().asSequence().associateWith { k -> o.getJSONArray(k) } }.orEmpty() }
         }.getOrNull() ?: return TgRestore.NotABackup
         val (data, prefs) = read
         local.update { now -> data.copy(later = now.later) }
+        // The quick answers are only added: none of those on the phone is taken away.
+        runCatching { val book = TgBook.of(context); val have = book.all().map { it.text }.toSet(); phrases.filter { it !in have }.forEach { book.put(it) } }
         prefs.forEach { (name, values) ->
             context.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE).edit {
                 clear()
@@ -82,6 +89,17 @@ object TgBackup {
         com.metrowin.metrogram.notify.WidgetPrefs.reload(context)
         return TgRestore.Restored
     }
+
+    /** What the file holds, to be read before it replaces the choices of now; null when it does not open or is not a backup. */
+    fun preview(file: ByteArray, passphrase: String): TgBackupInfo? = runCatching {
+        val j = JSONObject(String(PassCrypt.open(file, passphrase)!!))
+        require(j.getInt("v") == VERSION && j.getString("app") == APP)
+        TgBackupInfo(j.optLong("at"), TgLocalData.fromJson(j.getString("local")), j.optJSONArray("templates")?.length() ?: 0)
+    }.getOrNull()
+
+    /** When a backup was last saved (seconds), 0 for never. */
+    fun lastSaved(context: Context): Long = context.applicationContext.getSharedPreferences("tgbackup", Context.MODE_PRIVATE).getLong("at", 0)
+    fun saved(context: Context, at: Long) { context.applicationContext.getSharedPreferences("tgbackup", Context.MODE_PRIVATE).edit { putLong("at", at) } }
 
     const val MIME = "application/octet-stream"
     const val EXTENSION = "mgbackup"

@@ -50,12 +50,6 @@
     <string name="tg_l8_req_empty">No requests.</string>
     <string name="tg_l8_req_accept">Accept</string>
     <string name="tg_l8_req_block">Block</string>
-    <string name="tg_l8_req_peek">Preview</string>
-    <string name="tg_l8_peek">Preview</string>
-    <string name="tg_l8_peek_note">A look at the last messages without opening the chat. They are not marked as read: the sender still sees them as unread until you open the chat. Read and write marks are always the true ones.</string>
-    <string name="tg_l8_peek_empty">Nothing to show.</string>
-    <string name="tg_l8_peek_open">Open the chat</string>
-    <string name="tg_l8_peek_close">Close</string>
     <string name="tg_l8_risk_title">Can you trust this person?</string>
     <string name="tg_l8_risk_low">Low risk</string>
     <string name="tg_l8_risk_med">Some risk</string>

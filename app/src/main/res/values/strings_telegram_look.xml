@@ -130,4 +130,9 @@
     <string name="tg_call_all">All</string>
     <string name="tg_l7_fast">Highest refresh rate</string>
     <string name="tg_l7_fast_note">Smoother scrolling and animations; uses a little more battery. Android may still lower it to save power.</string>
+    <string name="tg_look_saved_folders">Saved messages in every folder</string>
+    <string name="tg_look_recent">Recent chats in search</string>
+    <string name="tg_look_top">Most contacted in search</string>
+    <string name="tg_sto_by_chat">Space by chat</string>
+    <string name="tg_sto_free_all">Free all of these</string>
 </resources>

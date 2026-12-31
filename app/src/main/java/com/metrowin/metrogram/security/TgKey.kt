@@ -15,11 +15,15 @@ class TgKey(val bytes: ByteArray, val fresh: Boolean)
 class TgKeyStore(file: File, crypt: Crypt = KeystoreCrypt, private val random: SecureRandom = SecureRandom()) {
     private val sealed = AtomicEncryptedFile(file, crypt)
 
+    /** The key already there, or null; nothing is ever written (an account that is only listened to must not lose its key over a passing failure). */
+    fun peek(): TgKey? {
+        if (!sealed.exists()) return null
+        val old = sealed.read()?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }
+        return old?.takeIf { it.size == SIZE }?.let { TgKey(it, fresh = false) }
+    }
+
     fun load(): TgKey? {
-        if (sealed.exists()) {
-            val old = sealed.read()?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }
-            if (old != null && old.size == SIZE) return TgKey(old, fresh = false)
-        }
+        peek()?.let { return it }
         val bytes = ByteArray(SIZE).also(random::nextBytes)
         if (!sealed.write(Base64.getEncoder().encodeToString(bytes))) return null
         return TgKey(bytes, fresh = true)

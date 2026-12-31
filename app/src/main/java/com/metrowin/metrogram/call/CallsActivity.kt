@@ -1,5 +1,13 @@
 package com.metrowin.metrogram.call
 
+import com.metrowin.metrogram.ui.onAccent
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Box
 import com.metrowin.metrogram.ui.metroPress
 import androidx.compose.ui.Alignment
 import java.time.ZoneId
@@ -53,6 +61,16 @@ import org.drinkless.tdlib.TdApi
 
 /** The page of the calls: who called and when (to call back or to clear), the choices of the calls, and what the engine says about itself. Behind the lock of the app. */
 class CallsActivity : MetroActivity() {
+    override fun onStart() {
+        super.onStart()
+        com.metrowin.metrogram.lock.AppLock.enter(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        com.metrowin.metrogram.lock.AppLock.leave(this, isChangingConfigurations)
+    }
+
     @Composable
     override fun Content() {
         LockGate(onForgot = { LocalData.wipe(it) }) {
@@ -144,22 +162,27 @@ private fun History(s: TgSession) {
         }
     }
     if (rows?.isEmpty() == true) PageNote(stringResource(R.string.tg_call_none), Modifier.testTag("calls:none"))
-    rows.orEmpty().forEach { r ->
-        val kind = stringResource(if (r.missed) R.string.tg_call_row_missed else if (r.outgoing) R.string.tg_call_row_out else R.string.tg_call_row_in)
-        val time = DateUtils.getRelativeDateTimeString(context, r.date * 1000L, DateUtils.MINUTE_IN_MILLIS, DateUtils.WEEK_IN_MILLIS, 0).toString()
-        Column(Modifier.fillMaxWidth().testTag("calls:row")) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                com.metrowin.metrogram.ui.MarkIcon(if (r.outgoing) com.metrowin.metrogram.ui.Mark.ArrowOut else com.metrowin.metrogram.ui.Mark.ArrowIn, 16.dp, Modifier.padding(end = 6.dp), if (r.missed) com.metrowin.metrogram.ui.Danger else androidx.compose.ui.graphics.Color(0xFF339933))
-    MetroText(r.name, size = 22.sp, maxLines = 1, color = if (r.missed) LocalAccent.current else LocalMetroColors.current.foreground)
+    rows.orEmpty().chunked(2).forEach { pair ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            pair.forEach { r ->
+                val kind = stringResource(if (r.missed) R.string.tg_call_row_missed else if (r.outgoing) R.string.tg_call_row_out else R.string.tg_call_row_in)
+                val time = DateUtils.getRelativeDateTimeString(context, r.date * 1000L, DateUtils.MINUTE_IN_MILLIS, DateUtils.WEEK_IN_MILLIS, 0).toString()
+                val ink = if (r.missed) androidx.compose.ui.graphics.Color.White else onAccent()
+                val back = stringResource(R.string.tg_call_back)
+                Box(Modifier.weight(1f).aspectRatio(1f).background(if (r.missed) com.metrowin.metrogram.ui.Danger else LocalAccent.current).testTag("calls:row")) {
+                    Column(Modifier.fillMaxSize().metroPress(onClick = { Calls.place(context, r.chatId, r.video) }).semantics { onClick(back, null) }.padding(10.dp).testTag("calls:back"), verticalArrangement = Arrangement.Bottom) {
+                        com.metrowin.metrogram.ui.MarkIcon(if (r.outgoing) com.metrowin.metrogram.ui.Mark.ArrowOut else com.metrowin.metrogram.ui.Mark.ArrowIn, 28.dp, color = ink)
+                        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                        MetroText(r.name, size = 22.sp, maxLines = 2, color = ink)
+                        MetroText(listOfNotNull(kind, time, r.duration.takeIf { it > 0 }?.let { talkTime(it.toDouble().roundToLong()) }).joinToString(" · "), size = 13.sp, weight = FontWeight.Normal, color = ink, maxLines = 3)
+                    }
+                    val delete = stringResource(R.string.tg_call_delete)
+                    Box(Modifier.align(Alignment.TopEnd).size(48.dp).metroPress(onClick = { deleting = r }).semantics { contentDescription = delete }.testTag("calls:delete"), contentAlignment = Alignment.Center) {
+                        com.metrowin.metrogram.ui.MarkIcon(com.metrowin.metrogram.ui.Mark.Trash, 20.dp, color = ink)
+                    }
+                }
             }
-            MetroText(
-                listOfNotNull(kind, time, r.duration.takeIf { it > 0 }?.let { talkTime(it.toDouble().roundToLong()) }).joinToString(" · "),
-                size = 13.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetroButton(stringResource(R.string.tg_call_back), Modifier.testTag("calls:back")) { Calls.place(context, r.chatId, r.video) }
-                MetroButton(stringResource(R.string.tg_call_delete), Modifier.testTag("calls:delete")) { deleting = r }
-            }
+            if (pair.size == 1) Box(Modifier.weight(1f))
         }
     }
     deleting?.let { r ->

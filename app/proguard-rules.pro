@@ -11,3 +11,4 @@
 -keep class com.metrowin.metrogram.call.NativeCall { *; }
 -keep class com.metrowin.metrogram.call.CallEndpoint { *; }
 -keep class * implements com.metrowin.metrogram.call.NativeCall$Listener { *; }
+-keep class * implements com.metrowin.metrogram.call.NativeCall$GroupListener { *; }

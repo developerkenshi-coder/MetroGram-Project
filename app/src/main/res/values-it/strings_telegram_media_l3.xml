@@ -7,7 +7,7 @@
     <string name="tg_m_gallery">Tutti i media</string>
     <string name="tg_m_space">Spazio per chat</string>
     <string name="tg_m_data">Dati per chat</string>
-    <string name="tg_m_rules_note">Per ogni rete, tipo di chat e tipo di media, il file più grande che arriva senza un tocco. Tocca una misura per cambiarla. «auto» tiene la scelta vecchia delle impostazioni.</string>
+    <string name="tg_m_rules_note">Ogni riquadro mostra il file più grande che arriva senza un tocco. Toccalo per cambiarlo, tienilo premuto per spegnerlo. Una scelta qui sopra rimette a posto tutti i riquadri.</string>
     <string name="tg_m_net_wifi">Wi-Fi</string>
     <string name="tg_m_net_mobile">Dati mobili</string>
     <string name="tg_m_net_roaming">Roaming</string>
@@ -20,7 +20,6 @@
     <string name="tg_m_cls_file">File</string>
     <string name="tg_m_off">no</string>
     <string name="tg_m_on">sì</string>
-    <string name="tg_m_auto">auto</string>
     <string name="tg_m_reset">Torna ad auto</string>
     <string name="tg_m_smart">Download intelligente</string>
     <string name="tg_m_smart_note">Nelle chat preferite, video e file fino a 200 MB aspettano e scendono solo con il Wi-Fi e il telefono in carica. Funziona con l’app aperta.</string>
@@ -43,7 +42,6 @@
     <string name="tg_m_gal_all">tutti</string>
     <string name="tg_m_gal_photos">foto</string>
     <string name="tg_m_gal_videos">video</string>
-    <string name="tg_m_gal_more">Altri</string>
     <string name="tg_m_gal_none">Ancora nessuna foto o video.</string>
     <string name="tg_m_gal_failed">Telegram non ha risposto. Riprova.</string>
     <string name="tg_m_sp_total">%1$s di file</string>

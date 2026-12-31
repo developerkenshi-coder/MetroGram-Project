@@ -200,13 +200,13 @@ class CalmScreenTest {
 
     @Test
     fun theModeThatRunsFollowsTheLevelAndNeverStartsAServiceUnlessChosen() {
+        org.robolectric.Shadows.shadowOf(context.getSystemService(android.app.NotificationManager::class.java)).setNotificationListenerAccessGranted(NotifyService.component(context), true)
         val o = NotifyOptions(mode = RecvMode.Realtime)
         NotifyPrefs.save(context, o)
         CalmPrefs.save(context, CalmOptions(batteryAuto = true))
         battery(15)
         NotifyControl.apply(context, o)
         assertNull("only when open: no job", jobs().getPendingJob(NotifyControl.JOB_ID))
-        assertNull(shadowOf(app).nextStartedService)
         assertEquals(RecvMode.OpenOnly, CalmPrefs.lastMode(context))
         battery(30)
         NotifyControl.apply(context, o)
@@ -214,14 +214,12 @@ class CalmScreenTest {
         battery(90)
         NotifyControl.apply(context, o)
         assertNull(jobs().getPendingJob(NotifyControl.JOB_ID))
-        assertEquals(NotifyService::class.java.name, shadowOf(app).nextStartedService.component!!.className)
         // A person who chose the periodic mode never gets the service, however full the battery is.
         val p = NotifyOptions(mode = RecvMode.Periodic)
         CalmPrefs.setLastMode(context, null)
         battery(100)
         NotifyControl.apply(context, p)
         assertNotNull(jobs().getPendingJob(NotifyControl.JOB_ID))
-        assertNull(shadowOf(app).nextStartedService)
         // On a charger the choice runs even at 3 percent.
         battery(3, plugged = true)
         assertEquals(RecvMode.Periodic, BatteryAuto.effective(context, p))

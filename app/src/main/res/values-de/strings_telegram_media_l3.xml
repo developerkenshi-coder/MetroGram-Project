@@ -7,7 +7,7 @@
     <string name="tg_m_gallery">Alle Medien</string>
     <string name="tg_m_space">Platz pro Chat</string>
     <string name="tg_m_data">Daten pro Chat</string>
-    <string name="tg_m_rules_note">Für jedes Netz, jede Chatart und jede Medienart die größte Datei, die ohne Antippen geladen wird. Tippe auf eine Größe, um sie zu ändern. „auto“ behält die alte Einstellung.</string>
+    <string name="tg_m_rules_note">Jedes Feld zeigt die größte Datei, die ohne Antippen geladen wird. Tippe zum Ändern, halte es gedrückt zum Ausschalten. Eine Wahl oben setzt alle Felder neu.</string>
     <string name="tg_m_net_wifi">WLAN</string>
     <string name="tg_m_net_mobile">Mobile Daten</string>
     <string name="tg_m_net_roaming">Roaming</string>
@@ -20,7 +20,6 @@
     <string name="tg_m_cls_file">Dateien</string>
     <string name="tg_m_off">aus</string>
     <string name="tg_m_on">an</string>
-    <string name="tg_m_auto">auto</string>
     <string name="tg_m_reset">Zurück auf auto</string>
     <string name="tg_m_smart">Intelligenter Download</string>
     <string name="tg_m_smart_note">In Favoriten-Chats warten Videos und Dateien bis 200 MB und werden nur im WLAN und beim Laden geholt. Es funktioniert bei geöffneter App.</string>
@@ -43,7 +42,6 @@
     <string name="tg_m_gal_all">alle</string>
     <string name="tg_m_gal_photos">fotos</string>
     <string name="tg_m_gal_videos">videos</string>
-    <string name="tg_m_gal_more">Mehr</string>
     <string name="tg_m_gal_none">Noch keine Bilder oder Videos.</string>
     <string name="tg_m_gal_failed">Telegram hat nicht geantwortet. Versuche es erneut.</string>
     <string name="tg_m_sp_total">%1$s an Dateien</string>

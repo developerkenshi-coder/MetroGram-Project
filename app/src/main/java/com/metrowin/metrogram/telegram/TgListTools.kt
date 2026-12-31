@@ -20,13 +20,34 @@ class TgListTools(private val store: TgStore) {
     /** A chat opened from the results of a search goes to the recent ones. */
     suspend fun remember(chatId: Long) { call(TdApi.AddRecentlyFoundChat(chatId)) }
 
+    suspend fun forget(chatId: Long) { call(TdApi.RemoveRecentlyFoundChat(chatId)) }
+
     /** Forgets the chats found before (the list of Telegram for this account; no chat and no message is touched). */
     suspend fun clearRecent(): Boolean = !store.failed(call(TdApi.ClearRecentlyFoundChats()))
 
     /** Every chat of [folder] (0: the list of all chats; -1: the archive) is marked read, with one call. */
     suspend fun readList(folder: Int): Boolean {
         val list: TdApi.ChatList = when { folder == 0 -> TdApi.ChatListMain(); folder < 0 -> TdApi.ChatListArchive(); else -> TdApi.ChatListFolder(folder) }
-        return !store.failed(call(TdApi.ReadChatList(list)))
+        val ok = !store.failed(call(TdApi.ReadChatList(list)))
+        // The one call leaves the topics of forums, the chats marked unread by hand and at times others: each chat still unread is read by itself.
+        (call(TdApi.GetChats(list, 5_000)) as? TdApi.Chats)?.chatIds?.forEach { read(it) }
+        return ok
+    }
+
+    private suspend fun read(chatId: Long) {
+        val c = call(TdApi.GetChat(chatId)) as? TdApi.Chat ?: return
+        if (c.isMarkedAsUnread) call(TdApi.ToggleChatIsMarkedAsUnread(chatId, false))
+        if (store.isForum(c)) {
+            var at: TdApi.ForumTopics? = null
+            do {
+                val (rows, next) = store.topicsPage(chatId, "", at)
+                store.readTopics(chatId, rows)
+                at = next
+            } while (at != null)
+            store.refreshForum(chatId)
+        } else if (c.unreadCount > 0) c.lastMessage?.let { call(TdApi.ViewMessages(chatId, longArrayOf(it.id), TdApi.MessageSourceChatList(), true)) }
+        if (c.unreadMentionCount > 0) call(TdApi.ReadAllChatMentions(chatId))
+        if (c.unreadReactionCount > 0) call(TdApi.ReadAllChatReactions(chatId))
     }
 
     /** What the account does with new chats and the archive (see [TgArchiveRules]); null when Telegram does not answer. */

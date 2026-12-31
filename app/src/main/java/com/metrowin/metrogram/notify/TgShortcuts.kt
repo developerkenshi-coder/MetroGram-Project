@@ -8,6 +8,7 @@ import androidx.core.graphics.drawable.IconCompat
 import com.metrowin.metrogram.R
 import com.metrowin.metrogram.telegram.TelegramActivity
 import com.metrowin.metrogram.telegram.TgSession
+import com.metrowin.metrogram.telegram.plus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -34,7 +35,7 @@ class TgShortcuts(
 ) {
     init {
         scope.launch {
-            combine(s.store.main.map { rows -> rows.take(MAX).map { it.id to it.title } }.distinctUntilChanged(), share, locked.distinctUntilChanged()) { chats, o, _ -> chats to o }.collectLatest { (chats, o) ->
+            combine(s.store.main.map { rows -> rows.filterNot { s.store.local.plus(it.id).hidden }.take(MAX).map { it.id to it.title } }.distinctUntilChanged(), share, locked.distinctUntilChanged()) { chats, o, _ -> chats to o }.collectLatest { (chats, o) ->
                 // A moment to settle: the list changes a lot while chats load, and the system limits how often shortcuts may change. Not when the names must go: that is at once.
                 if (!hidden()) delay(settle)
                 publish(chats, o)

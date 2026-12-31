@@ -71,12 +71,23 @@ class TgMediaPagesScreenTest {
         start()
         media("mru")
         val tag = "tg:rule:${TgNet.Mobile.ordinal}:${TgChatClass.Group.ordinal}:${TgMediaClass.Video.ordinal}"
-        rule.onNodeWithTag(tag).assertTextContains(str(R.string.tg_m_auto), substring = true)
+        rule.onNodeWithTag(tag).assertTextContains(str(R.string.tg_m_off), substring = true)
         click(tag)
         assertEquals(SIZE_STEPS[1], box.data.value.rules[ruleKey(TgNet.Mobile, TgChatClass.Group, TgMediaClass.Video)])
         rule.onNodeWithTag(tag).assertTextContains("1.0 MB", substring = true)
         click("tg:rules:reset")
         assertTrue(box.data.value.rules.isEmpty())
+    }
+
+    /** "Never" must mean never: rules touched before go, and the boxes say so. */
+    @Test fun aChoiceAboveWinsOverTheBoxesTouchedBefore() {
+        start()
+        box.setRule(TgNet.Mobile, TgChatClass.Group, TgMediaClass.Video, SIZE_STEPS.last())
+        media("mru")
+        click("tg:auto:Tap")
+        assertTrue(box.data.value.rules.isEmpty())
+        val video = TgMedia.Clip(ClipKind.Video, TgFile(1, 100, null, false, false, 0, false, 0), null, null, 0, 0, 0, "v.mp4")
+        assertEquals(0L, autoLimitFor(box.data.value, TgAuto.Tap, TgNet.Mobile, TgChatClass.Group, video))
     }
 
     @Test fun smartDownloadAndFavoritesCanBeSetAndTakenAway() {

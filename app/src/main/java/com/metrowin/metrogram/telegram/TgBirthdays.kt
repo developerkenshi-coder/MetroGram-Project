@@ -44,6 +44,22 @@ class TgBirthdays(private val store: TgStore) {
             if (left > within) null else TgUpcoming(id, v.name, d, left, if (v.year == 0) null else today.plusDays(left.toLong()).year - v.year)
         }.sortedWith(compareBy<TgUpcoming> { it.daysLeft }.thenBy { it.name.lowercase() })
 
+        /** Every birthday of [year], past ones too ([TgUpcoming.daysLeft] below 0); with no year, those of the twelve months from [today]. By day, then name. */
+        fun timeline(b: Map<Long, TgBirthday>, today: LocalDate, year: Int? = null): List<TgUpcoming> {
+            val from = year?.let { LocalDate.of(it, 1, 1) } ?: today
+            val until = from.plusYears(1).minusDays(1)
+            return b.flatMap { (id, v) ->
+                val d = TgDate(v.day, v.month, v.year)
+                if (!TgDates.valid(d, today.year + 1)) return@flatMap emptyList()
+                (from.year..until.year).mapNotNull { y ->
+                    // The next one from the first of January is the one of that year.
+                    val at = LocalDate.of(y, 1, 1).let { it.plusDays(TgDates.daysUntil(d, it).toLong()) }
+                    if (at.isBefore(from) || at.isAfter(until) || (v.year != 0 && y < v.year)) null
+                    else TgUpcoming(id, v.name, d, java.time.temporal.ChronoUnit.DAYS.between(today, at).toInt(), if (v.year == 0) null else y - v.year)
+                }
+            }.sortedWith(compareBy<TgUpcoming> { it.daysLeft }.thenBy { it.name.lowercase() })
+        }
+
         /** The ready greeting, made of the [template] (`%1$s` is the first name); the person may change it in the box before sending. */
         fun greeting(template: String, name: String) = template.format(name.trim().substringBefore(' '))
     }

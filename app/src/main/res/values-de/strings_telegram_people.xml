@@ -30,6 +30,9 @@
     <string name="tg_pf_open">Mein Profil</string>
     <string name="tg_pf_title">Mein Profil</string>
     <string name="tg_pf_photos">Fotos</string>
+    <string name="tg_pf_photo_main">Als aktuelles Foto setzen</string>
+    <string name="tg_pf_photo_left">Nach vorn</string>
+    <string name="tg_pf_photo_right">Nach hinten</string>
     <string name="tg_pf_add_photo">Foto hinzufügen</string>
     <string name="tg_pf_delete">löschen</string>
     <string name="tg_pf_first">Vorname</string>
@@ -89,4 +92,9 @@
     <string name="tg_bd_notice">Heute hat %1$s Geburtstag</string>
     <string name="tg_bd_notice_plain">Ein Kontakt hat heute Geburtstag</string>
     <string name="tg_bd_scanning">Ich sehe deine Kontakte durch…</string>
+    <string name="tg_bd_next">Nächste 12 Monate</string>
+    <string name="tg_bd_search">Name oder Monat suchen</string>
+    <string name="tg_bd_ago">vor %1$d Tagen</string>
+    <string name="tg_shared_search">In geteilten Inhalten suchen</string>
+    <string name="tg_shared_found">Treffer: %1$d</string>
 </resources>

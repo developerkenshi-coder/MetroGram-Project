@@ -228,22 +228,4 @@ class TgGuardStoreTest {
         val back = TgLocalData.fromJson(l.data.value.toJson())
         assertEquals(setOf(5L, 9L), back.accepted)
     }
-
-    // ---- the preview
-
-    @Test
-    fun thePreviewReadsTheLastMessagesOldestFirstAndSendsNothingThatMarksThemRead() {
-        answer = { f -> if (f is TdApi.GetChatHistory) messages(textMsg(3, 7, "c"), textMsg(2, 7, "b"), textMsg(1, 7, "a")) else TdApi.Ok() }
-        val list = runBlocking { store.peek(7) }
-        assertEquals(listOf("a", "b", "c"), list.map { it.text })
-        assertEquals(1, sent.size)
-        assertTrue(sent.single() is TdApi.GetChatHistory)
-        assertTrue(sent.none { it is TdApi.OpenChat || it is TdApi.ViewMessages })
-    }
-
-    @Test
-    fun aFailedPreviewIsEmptyAndNotAnError() {
-        answer = { TdApi.Error(500, "x") }
-        assertEquals(emptyList<TgBubble>(), runBlocking { store.peek(7) })
-    }
 }

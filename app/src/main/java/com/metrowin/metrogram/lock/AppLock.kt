@@ -60,17 +60,23 @@ object AppLock {
         _locked.value = enabled(context)
     }
 
-    /** The screen left the foreground. */
-    fun leave(context: Context) {
+    /** How many screens of the app are in sight: opening one over another is not leaving the app. */
+    private var visible = 0
+
+    /** A screen left the foreground; [turning] when it is only made again (a turn of the phone). */
+    fun leave(context: Context, turning: Boolean = false) {
+        visible = (visible - 1).coerceAtLeast(0)
+        if (visible > 0 || turning) return
         leftAt = clock()
         if (enabled(context) && SecurityPrefs.autoLock(context) == AutoLock.Now) _locked.value = true
     }
 
     /** The screen is back: locked if it stayed away for the chosen time. */
     fun enter(context: Context) {
-        val away = if (leftAt < 0) 0 else clock() - leftAt
+        val left = leftAt
+        visible++
         leftAt = -1
-        if (enabled(context) && LockRules.lockOnReturn(SecurityPrefs.autoLock(context), away)) _locked.value = true
+        if (left >= 0 && enabled(context) && LockRules.lockOnReturn(SecurityPrefs.autoLock(context), clock() - left)) _locked.value = true
     }
 
     fun lockNow(context: Context) { if (enabled(context)) _locked.value = true }
@@ -90,6 +96,7 @@ object AppLock {
         this.clock = clock
         started = false
         leftAt = -1
+        visible = 0
         _locked.value = false
     }
 }

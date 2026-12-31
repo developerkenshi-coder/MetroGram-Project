@@ -73,11 +73,11 @@ class TgRichScreenTest {
 
     private fun push(o: TdApi.Object) { rule.runOnIdle { td.push(o) }; rule.waitForIdle() }
     private fun chat(c: TdApi.Chat) { chatsById[c.id] = c; push(TdApi.UpdateNewChat(c)) }
-    private fun click(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
+    private fun click(tag: String) { rule.openMore(tag);  rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
     private fun clickFirst(tag: String) { rule.onAllNodesWithTag(tag, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
     private fun count(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
-    private fun exists(tag: String) = count(tag) > 0
-    private fun soon(tag: String) { rule.waitUntil(3000) { exists(tag) }; rule.waitForIdle() }
+    private fun exists(tag: String) = rule.openMore(tag).run { count(tag) > 0 }
+    private fun soon(tag: String) { rule.openMore(tag);  rule.waitUntil(3000) { exists(tag) }; rule.waitForIdle() }
     // The tag sits on the frame of a field: the node that takes text is inside it.
     private fun fieldOf(tag: String) = rule.onNode(hasSetTextAction().and(hasTestTag(tag).or(hasAnyAncestor(hasTestTag(tag)))))
     private fun typeInBox(text: String) = typeIn("tg:field", text)
@@ -290,15 +290,13 @@ class TgRichScreenTest {
     }
 
     @Test
-    fun aGameShowsItsCardAndItsScores() {
+    fun aGameShowsItsCardWithoutTheScoresThatOnlyBotsMayAsk() {
         val g = TdApi.Game(1, "snake", "Snake", ft(""), "Eat the apples", null, null)
         history = listOf(media(7, 1, TdApi.MessageGame(g)))
-        extra = { if (it is TdApi.GetGameHighScores) TdApi.GameHighScores(arrayOf(TdApi.GameHighScore(1, 8, 120))) else if (it is TdApi.GetUser) userOf(8, "Grace") else null }
         openAda()
         rule.onNodeWithText("Snake").assertExists()
-        clickFirst("tg:game:scores")
-        soon("tg:game:score")
-        assertEquals(7L, all<TdApi.GetGameHighScores>().single().messageId)
+        soon("tg:game:play")
+        assertTrue(all<TdApi.GetGameHighScores>().isEmpty())
     }
 
     @Test

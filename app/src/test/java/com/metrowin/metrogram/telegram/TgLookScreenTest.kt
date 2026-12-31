@@ -101,9 +101,9 @@ class TgLookScreenTest {
 
     private fun push(o: TdApi.Object) { rule.runOnIdle { td.push(o) }; rule.waitForIdle() }
     private fun chat(c: TdApi.Chat) { chatsById[c.id] = c; push(TdApi.UpdateNewChat(c)) }
-    private fun click(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
+    private fun click(tag: String) { rule.openMore(tag);  rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
     private fun clickScroll(tag: String) { rule.onNodeWithTag(tag).performScrollTo().performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
-    private fun exists(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    private fun exists(tag: String) = rule.openMore(tag).run { rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     private fun tab(id: Int) { rule.onNodeWithText(str(id), ignoreCase = true).performClick(); rule.waitForIdle() }
     private fun open(title: String) { rule.onNodeWithText(title).performClick(); rule.waitForIdle() }
     private fun lookPage() { start(); tab(R.string.tg_tab_settings); clickScroll("tg:look"); rule.waitUntil(3000) { exists("tg:look:title") } }

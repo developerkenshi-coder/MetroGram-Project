@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.runtime.Immutable
 import java.time.ZoneId
 import org.drinkless.tdlib.TdApi
 
@@ -14,7 +15,8 @@ fun callInfoOf(c: TdApi.MessageContent?): TgCallInfo? = (c as? TdApi.MessageCall
 }
 
 /** A message as one line of a list: its [kind], and its [text] (the words, or the caption of a media; the emoji of a sticker). */
-class TgPreview(val kind: TgKind, val text: String)
+@Immutable
+data class TgPreview(val kind: TgKind, val text: String)
 
 private fun TdApi.FormattedText?.words() = this?.text.orEmpty()
 
@@ -42,6 +44,7 @@ fun previewOf(c: TdApi.MessageContent?): TgPreview = when (c) {
     is TdApi.MessageChatDeletePhoto, is TdApi.MessageContactRegistered, is TdApi.MessageChatJoinByRequest, is TdApi.MessageScreenshotTaken, is TdApi.MessageChatSetMessageAutoDeleteTime,
     is TdApi.MessageVideoChatStarted, is TdApi.MessageVideoChatEnded, is TdApi.MessageChatUpgradeTo, is TdApi.MessageChatUpgradeFrom -> TgPreview(TgKind.Service, "")
     is TdApi.MessageCustomServiceAction -> TgPreview(TgKind.Service, c.text.orEmpty())
+    is TdApi.MessageRichMessage -> TgPreview(TgKind.Text, richText(richBlocks(c)).first)
     null -> TgPreview(TgKind.Other, "")
     // Whatever else Telegram sends (a game, an invoice, a story, a gift, a topic changed, a kind this app does not know) is a service line that says what it is, never a bare "Message".
     else -> TgPreview(TgKind.Service, "")
@@ -50,6 +53,7 @@ fun previewOf(c: TdApi.MessageContent?): TgPreview = when (c) {
 /** The words of a message that has words (a text, or the caption of a media). */
 fun wordsOf(c: TdApi.MessageContent?): TdApi.FormattedText? = when (c) {
     is TdApi.MessageText -> c.text
+    is TdApi.MessageRichMessage -> TdApi.FormattedText(richText(richBlocks(c)).first, emptyArray())
     is TdApi.MessageAnimatedEmoji -> TdApi.FormattedText(c.emoji.orEmpty(), emptyArray())
     // A list of tasks is read as lines: the title, then a box for every task, ticked when it is done.
     is TdApi.MessageChecklist -> c.list?.let { l -> TdApi.FormattedText((listOf(l.title?.text.orEmpty()) + l.tasks.orEmpty().filterNotNull().map { (if (it.completionDate > 0) "☑ " else "☐ ") + it.text?.text.orEmpty() }).filter { it.isNotEmpty() }.joinToString("\n"), emptyArray()) }
@@ -63,7 +67,7 @@ fun wordsOf(c: TdApi.MessageContent?): TdApi.FormattedText? = when (c) {
     else -> null
 }
 
-enum class TgStyle { Bold, Italic, Underline, Strike, Code, Pre, Spoiler, Link, Quote }
+enum class TgStyle { Bold, Italic, Underline, Strike, Code, Pre, Spoiler, Link, Quote, Emoji }
 
 /** What a tap on a link does: a web address (it asks first), a user name, a hashtag, a person. */
 sealed interface TgTarget {
@@ -86,10 +90,13 @@ sealed interface TgTarget {
 
     /** A date and time in the words: the calendar of the phone can take it. [at] is seconds since 1970. */
     data class When(val at: Int) : TgTarget
+
+    /** A custom emoji: the picture that stands in place of its plain one. */
+    data class Emoji(val id: Long) : TgTarget
 }
 
 /** [start] to [end] of the text (UTF-16 units, as TDLib counts) in a [style]; a [TgStyle.Link] has its [target]. */
-class TgSpan(val start: Int, val end: Int, val style: TgStyle, val target: TgTarget? = null, val expandable: Boolean = false)
+data class TgSpan(val start: Int, val end: Int, val style: TgStyle, val target: TgTarget? = null, val expandable: Boolean = false)
 
 private val SAFE_SCHEMES = setOf("http", "https", "mailto", "tel")
 
@@ -117,6 +124,7 @@ fun spansOf(text: TdApi.FormattedText?): List<TgSpan> {
         if (start < 0 || end > t.length || end <= start) return@mapNotNull null
         val part = t.substring(start, end)
         when (val type = e.type) {
+            is TdApi.TextEntityTypeCustomEmoji -> TgSpan(start, end, TgStyle.Emoji, TgTarget.Emoji(type.customEmojiId))
             is TdApi.TextEntityTypeBold -> TgSpan(start, end, TgStyle.Bold)
             is TdApi.TextEntityTypeItalic -> TgSpan(start, end, TgStyle.Italic)
             is TdApi.TextEntityTypeUnderline -> TgSpan(start, end, TgStyle.Underline)

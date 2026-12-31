@@ -1,5 +1,15 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.chip
+import com.metrowin.metrogram.ui.ThemeStyle
+import com.metrowin.metrogram.ui.LocalStyle
+import com.metrowin.metrogram.ui.controlShape
+import com.metrowin.metrogram.ui.titled
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.FlowRow
@@ -8,6 +18,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.metrowin.metrogram.ui.MarkIcon
 import com.metrowin.metrogram.ui.Mark
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.Manifest
 import android.content.pm.PackageManager
@@ -62,6 +73,7 @@ import com.metrowin.metrogram.ui.MetroText
 import com.metrowin.metrogram.ui.MetroTextField
 import com.metrowin.metrogram.ui.metroPress
 import com.metrowin.metrogram.ui.onAccent
+import androidx.compose.ui.graphics.asImageBitmap
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -81,11 +93,14 @@ internal class Attach(val open: () -> Unit, val dialogs: @Composable () -> Unit,
  * The permission for the place is asked at the first use, after a touch, and the place is sent only after the user saw it and said yes.
  */
 @Composable
-internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: () -> Boolean = { false }, kind: () -> TgChatKind? = { null }): Attach {
+internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: () -> Boolean = { false }, kind: () -> TgChatKind? = { null }, boxText: () -> String = { "" }, boxSent: () -> Unit = {}, bots: () -> List<Pair<String, () -> Unit>> = { emptyList() }, insert: (String) -> Unit = {}, replace: (String) -> Unit = {}): Attach {
     val context = LocalContext.current
     val content = LocalTgContent.current
     var pollOpen by remember { mutableStateOf(false) }
     var checkOpen by remember { mutableStateOf(false) }
+    var emojiOpen by remember { mutableStateOf(false) }
+    var aiOpen by remember { mutableStateOf(false) }
+    var richOpen by remember { mutableStateOf(false) }
     var diceOpen by remember { mutableStateOf(false) }
     var liveMode by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -105,9 +120,20 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
     var place by remember { mutableStateOf<Location?>(null) }
     var contacts by remember { mutableStateOf(false) }
     var shot by remember { mutableStateOf<File?>(null) }
+    // What was already written in the box becomes the caption, and leaves the box (and the draft) when it is sent.
+    var fromBox by remember { mutableStateOf(false) }
+    LaunchedEffect(picked != null) {
+        if (picked == null) return@LaunchedEffect
+        val box = boxText().takeIf { it.length <= TgStore.MAX_CAPTION }.orEmpty()
+        fromBox = caption.isEmpty() && box.isNotEmpty()
+        if (fromBox) caption = box
+    }
     LaunchedEffect(note) { note?.let { com.metrowin.metrogram.ui.MetroToast.show(context, it); note = null } }
 
-    val fetchPlace = { TgOut.place(context) { loc -> if (loc == null) note = R.string.tg_loc_none else place = loc } }
+    val fetchPlace = {
+        note = R.string.tg_loc_wait
+        TgOut.place(context) { loc -> if (loc == null) note = R.string.tg_loc_none else place = loc }
+    }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
         if (uris.isNotEmpty()) { picked = Picked(uris, null, false); caption = ""; asFile = false; spoiler = false; once = false; above = false }
     }
@@ -127,27 +153,22 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
             if (out == null || out.kind == OutKind.Doc) { out?.let { TgOut.drop(it.file) }; note = R.string.tg_m_replace_failed } else store.replaceMedia(id, out)
         }
     }
-    val round = rememberLauncherForActivityResult(RoundVideo) { ok ->
-        val f = shot
-        shot = null
-        if (f == null) return@rememberLauncherForActivityResult
-        if (!ok) { TgOut.drop(f); return@rememberLauncherForActivityResult }
-        scope.launch {
-            val out = withContext(Dispatchers.IO) { TgOut.prepareRound(context, f) }
-            if (out == null) note = R.string.tg_m_round_failed else store.sendMedia(listOf(out), "", replyTo())
-        }
+    var recordRound by remember { mutableStateOf<java.io.File?>(null) }
+    val micForRound = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) recordRound = TgOut.roundTarget(context) else com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_mic_denied)
     }
     val withCamera = rememberCameraGate { note = R.string.tg_call_cam_denied }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) fetchPlace() else note = R.string.tg_loc_denied
     }
+    val explainPlace = com.metrowin.metrogram.ui.rememberExplained(R.string.tg_wp2_perm_place) { locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
 
     fun cancelPick() { picked?.shot?.let(TgOut::drop); picked?.ready?.let { TgOut.drop(it.file) }; picked = null }
     fun isPhoto(p: Picked): Boolean = p.shot != null || p.ready != null ||
         p.uris.singleOrNull()?.let { context.contentResolver.getType(it)?.let { m -> m.startsWith("image/") && m != "image/gif" } } == true
 
     val dialogs: @Composable () -> Unit = {
-        if (menu) DialogFrame({ menu = false }, title = stringResource(R.string.tg_attach), bottom = true) {
+        if (menu) DialogFrame({ menu = false }, title = stringResource(R.string.tg_attach)) {
             RecentPhotos { uris -> menu = false; picked = Picked(uris, null, false); caption = ""; asFile = false; spoiler = false; once = false; above = false }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 3) {
                 AttachTile(stringResource(R.string.tg_att_gallery), Modifier.weight(1f).testTag("tg:att:gallery"), Mark.Photo) {
@@ -163,13 +184,12 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                         else runCatching { camera.launch(FileProvider.getUriForFile(context, TgOut.authority(context), f)) }.onFailure { shot = null; TgOut.drop(f); note = R.string.tg_no_app }
                     }
                 }
-                // The camera app records it (front camera if it can, at most a minute); the video goes as a round message with no tags or times.
+                // Recorded here (front camera first, at most a minute); it goes as a round message with no tags or times.
                 AttachTile(stringResource(R.string.tg_m_att_round), Modifier.weight(1f).testTag("tg:att:round"), Mark.Round) {
                     menu = false
                     withCamera {
-                        val f = TgOut.roundTarget(context)
-                        shot = f
-                        runCatching { round.launch(FileProvider.getUriForFile(context, TgOut.authority(context), f)) }.onFailure { shot = null; TgOut.drop(f); note = R.string.tg_no_app }
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) recordRound = TgOut.roundTarget(context)
+                        else micForRound.launch(Manifest.permission.RECORD_AUDIO)
                     }
                 }
                 AttachTile(stringResource(R.string.tg_att_place), Modifier.weight(1f).testTag("tg:att:place"), Mark.Place) {
@@ -177,7 +197,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                     liveMode = false
                     val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
                         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                    if (ok) fetchPlace() else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                    if (ok) fetchPlace() else explainPlace()
                 }
                 // The place that goes on being sent for a while: the permission is asked now, at this touch, and the service shows a notification with a button to stop.
                 if (content != null && kind() != TgChatKind.Secret) AttachTile(stringResource(R.string.tg_r_att_live), Modifier.weight(1f).testTag("tg:att:live"), Mark.Live) {
@@ -185,13 +205,26 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                     liveMode = true
                     val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
                         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                    if (ok) fetchPlace() else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                    if (ok) fetchPlace() else explainPlace()
                 }
                 if (content != null && kind() != TgChatKind.Secret) AttachTile(stringResource(R.string.tg_r_att_poll), Modifier.weight(1f).testTag("tg:att:poll"), Mark.Poll) { menu = false; pollOpen = true }
                 if (content != null && kind() != TgChatKind.Secret) AttachTile(stringResource(R.string.tg_l23_att_check), Modifier.weight(1f).testTag("tg:att:check"), Mark.Tasks) { menu = false; checkOpen = true }
                 if (content != null && kind() != TgChatKind.Secret) AttachTile(stringResource(R.string.tg_l23_dice), Modifier.weight(1f).testTag("tg:att:dice"), Mark.Die) { menu = false; diceOpen = true }
+                if (content != null && kind() != TgChatKind.Secret) AttachTile(stringResource(R.string.tg_prem_emoji), Modifier.weight(1f).testTag("tg:att:emoji"), Mark.Add) { menu = false; emojiOpen = true }
+                if (content != null && kind() != TgChatKind.Secret) AttachTile(stringResource(R.string.tg_prem_ai), Modifier.weight(1f).testTag("tg:att:ai"), Mark.Add) { menu = false; aiOpen = true }
+                if (content != null && kind() != TgChatKind.Secret) AttachTile(stringResource(R.string.tg_prem_rich), Modifier.weight(1f).testTag("tg:att:rich"), Mark.Add) { menu = false; richOpen = true }
+                if (kind() != TgChatKind.Secret) bots().forEach { (name, open) -> AttachTile(name, Modifier.weight(1f).testTag("tg:att:bot"), Mark.Add) { menu = false; open() } }
                 AttachTile(stringResource(R.string.tg_att_contact), Modifier.weight(1f).testTag("tg:att:contact"), Mark.Person) { menu = false; contacts = true }
                 AttachTile(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:att:no"), Mark.Close) { menu = false }
+            }
+        }
+        recordRound?.let { raw ->
+            RoundScreen(raw) { shot ->
+                recordRound = null
+                if (shot == null) TgOut.drop(raw) else scope.launch {
+                    val out = withContext(Dispatchers.IO) { TgOut.prepareRound(context, shot) }
+                    if (out == null) note = R.string.tg_m_round_failed else store.sendMedia(listOf(out), "", replyTo())
+                }
             }
         }
         inCamera?.let { f ->
@@ -206,20 +239,25 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
             DialogFrame(::cancelPick, title = stringResource(R.string.tg_send_title)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MetroText(pluralText(count), size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:send:count"))
+                    val whole = p.ready?.file ?: p.shot
+                    if (whole != null) rememberFileImage(whole.path, 800)?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxWidth().heightIn(max = 220.dp).testTag("tg:send:preview"), contentScale = androidx.compose.ui.layout.ContentScale.Fit) }
+                    else androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        items(p.uris.size) { i ->
+                            phoneThumb(p.uris[i], 600)?.let { androidx.compose.foundation.Image(it.asImageBitmap(), null, Modifier.size(if (p.uris.size == 1) 220.dp else 96.dp).testTag("tg:send:preview"), contentScale = androidx.compose.ui.layout.ContentScale.Fit) }
+                        }
+                    }
                     if (!p.fixedFile) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(false to R.string.tg_send_compressed, true to R.string.tg_send_asfile).forEach { (file, label) ->
                             val on = asFile == file
                             Box(
-                                Modifier.weight(1f).semantics { selected = on }.metroPress(onClick = { asFile = file }).border(2.dp, if (on) LocalAccent.current else LocalMetroColors.current.foreground)
-                                    .background(if (on) LocalAccent.current else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 8.dp).testTag(if (file) "tg:send:asfile" else "tg:send:compressed"),
+                                Modifier.weight(1f).semantics { selected = on }.metroPress(onClick = { asFile = file }).chip(on, LocalAccent.current, LocalMetroColors.current.foreground).padding(vertical = 8.dp).testTag(if (file) "tg:send:asfile" else "tg:send:compressed"),
                                 contentAlignment = Alignment.Center,
                             ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else LocalMetroColors.current.foreground) }
                         }
                     }
                     // A document cannot be hidden: the toggle is for pictures and videos only.
                     if (!asFile && !p.fixedFile) Box(
-                        Modifier.fillMaxWidth().metroPress(onClick = { spoiler = !spoiler; if (spoiler) once = false }).border(2.dp, if (spoiler) LocalAccent.current else LocalMetroColors.current.foreground)
-                            .background(if (spoiler) LocalAccent.current else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 8.dp).testTag("tg:send:spoiler"),
+                        Modifier.fillMaxWidth().metroPress(onClick = { spoiler = !spoiler; if (spoiler) once = false }).chip(spoiler, LocalAccent.current, LocalMetroColors.current.foreground).padding(vertical = 8.dp).testTag("tg:send:spoiler"),
                         contentAlignment = Alignment.Center,
                     ) { MetroText(stringResource(R.string.tg_spoiler), size = 14.sp, weight = FontWeight.SemiBold, color = if (spoiler) onAccent() else LocalMetroColors.current.foreground) }
                     if (!asFile && !p.fixedFile && isPhoto(p)) MetroButton(stringResource(R.string.tg_m_ed_edit), Modifier.fillMaxWidth().testTag("tg:send:edit")) {
@@ -237,8 +275,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                     // Seen once: private chats only, alone, and not together with the spoiler (the one is stronger).
                     if (!asFile && !p.fixedFile && count == 1 && privateChat()) Column {
                         Box(
-                            Modifier.fillMaxWidth().metroPress(onClick = { once = !once; if (once) spoiler = false }).border(2.dp, if (once) LocalAccent.current else LocalMetroColors.current.foreground)
-                                .background(if (once) LocalAccent.current else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 8.dp).testTag("tg:send:once"),
+                            Modifier.fillMaxWidth().metroPress(onClick = { once = !once; if (once) spoiler = false }).chip(once, LocalAccent.current, LocalMetroColors.current.foreground).padding(vertical = 8.dp).testTag("tg:send:once"),
                             contentAlignment = Alignment.Center,
                         ) { MetroText(stringResource(R.string.tg_m_once), size = 14.sp, weight = FontWeight.SemiBold, color = if (once) onAccent() else LocalMetroColors.current.foreground) }
                         if (once) MetroText(stringResource(R.string.tg_m_once_note), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
@@ -246,8 +283,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                     MetroTextField(caption, { caption = it.take(TgStore.MAX_CAPTION) }, stringResource(R.string.tg_send_caption), Modifier.testTag("tg:send:caption"), capital = KeyboardCapitalization.Sentences)
                     // The words over the picture or video (a document has no picture to put them over).
                     if (!asFile && !p.fixedFile) Box(
-                        Modifier.fillMaxWidth().metroPress(onClick = { above = !above }).border(2.dp, if (above) LocalAccent.current else LocalMetroColors.current.foreground)
-                            .background(if (above) LocalAccent.current else androidx.compose.ui.graphics.Color.Transparent).padding(vertical = 8.dp).testTag("tg:send:above"),
+                        Modifier.fillMaxWidth().metroPress(onClick = { above = !above }).chip(above, LocalAccent.current, LocalMetroColors.current.foreground).padding(vertical = 8.dp).testTag("tg:send:above"),
                         contentAlignment = Alignment.Center,
                     ) { MetroText(stringResource(R.string.tg_l11_cap_above), size = 14.sp, weight = FontWeight.SemiBold, color = if (above) onAccent() else LocalMetroColors.current.foreground) }
                     MetroText(stringResource(R.string.tg_send_exif), size = 12.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
@@ -263,6 +299,7 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                                 picked = null
                                 if (outs.size < count) note = R.string.tg_send_failed
                                 if (outs.isNotEmpty()) store.sendMedia(outs.map { it.hidden(spoiler && !asFile).once(once && !asFile && privateChat()) }, caption, replyTo(), captionAbove = above && !asFile)
+                                if (outs.isNotEmpty() && fromBox) boxSent()
                             }
                         }
                         MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:send:no"), onClick = ::cancelPick)
@@ -295,6 +332,9 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
                 onCancel = { editing = null },
             )
         }
+        if (emojiOpen && content != null) PremiumEmojiDialog(store, content, insert) { emojiOpen = false }
+        if (aiOpen && content != null) PremiumAiDialog(store, boxText(), content.language(), replace) { aiOpen = false }
+        if (richOpen) PremiumRichDialog(store, boxText(), { store.sendContent(it, replyTo()); boxSent() }) { richOpen = false }
         if (checkOpen && content != null) ChecklistDialog(onSend = { d -> content.sendChecklist(d, replyTo()) }, onClose = { checkOpen = false })
         if (diceOpen && content != null) DiceDialog(onThrow = { e -> content.throwDie(e, replyTo()) }, onClose = { diceOpen = false })
         if (pollOpen && content != null) PollDialog(kind() == TgChatKind.Channel, onSend = { d -> content.sendPoll(d, replyTo()) }, onClose = { pollOpen = false })
@@ -328,7 +368,9 @@ internal fun rememberAttach(store: TgStore, replyTo: () -> Long, privateChat: ()
             val list by store.contacts.collectAsState()
             LaunchedEffect(Unit) { store.loadContacts() }
             DialogFrame({ contacts = false }, title = stringResource(R.string.tg_att_contact)) {
-                val withPhone = list.orEmpty().filter { it.phone.isNotBlank() }
+                var find by remember { mutableStateOf("") }
+                MetroTextField(find, { find = it.take(60) }, stringResource(R.string.tg_search), Modifier.padding(bottom = 8.dp).testTag("tg:contactpick:find"), action = ImeAction.Search)
+                val withPhone = list.orEmpty().filter { it.phone.isNotBlank() && (it.name.contains(find.trim(), true) || it.phone.contains(find.trim())) }
                 if (withPhone.isEmpty()) MetroText(stringResource(R.string.tg_no_results), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
                 LazyColumn(Modifier.heightIn(max = 360.dp).testTag("tg:contactpick")) {
                     items(withPhone, key = { it.id }) { c ->
@@ -356,17 +398,10 @@ internal fun rememberCameraGate(denied: () -> Unit): (() -> Unit) -> Unit {
     val context = LocalContext.current
     var then by remember { mutableStateOf<(() -> Unit)?>(null) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) then?.invoke() else denied(); then = null }
+    val explainCamera = com.metrowin.metrogram.ui.rememberExplained(R.string.tg_wp2_perm_cam) { ask.launch(Manifest.permission.CAMERA) }
     return { run ->
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) run() else { then = run; ask.launch(Manifest.permission.CAMERA) }
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) run() else { then = run; explainCamera() }
     }
-}
-
-/** The camera app asked for a short video of the front camera (a minute at most): what a round video message is made of. */
-private object RoundVideo : ActivityResultContracts.CaptureVideo() {
-    override fun createIntent(context: android.content.Context, input: Uri) = super.createIntent(context, input)
-        .putExtra(android.provider.MediaStore.EXTRA_DURATION_LIMIT, TgOut.ROUND_MAX)
-        .putExtra("android.intent.extras.CAMERA_FACING", 1)
-        .putExtra("android.intent.extra.USE_FRONT_CAMERA", true)
 }
 
 @Composable
@@ -377,19 +412,24 @@ private fun pluralText(n: Int): String = if (n == 1) stringResource(R.string.tg_
  * does not record). A recording under a second, or one that is not OGG with Opus, is thrown away. [onRecording] tells the box whether it records and whether a let go would cancel.
  */
 @Composable
-internal fun MicButton(recorder: VoiceRecorder, onVoice: (TgVoice) -> Unit, onRecording: (Boolean, Boolean) -> Unit, modifier: Modifier = Modifier, onLocked: () -> Unit = {}) {
+internal fun MicButton(recorder: VoiceRecorder, onVoice: (TgVoice) -> Unit, onRecording: (Boolean, Boolean) -> Unit, modifier: Modifier = Modifier, onLocked: () -> Unit = {}, word: String? = null) {
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_mic_denied)
     }
+    val explain = com.metrowin.metrogram.ui.rememberExplained(R.string.tg_wp2_perm_mic) { permission.launch(Manifest.permission.RECORD_AUDIO) }
     val accent = LocalAccent.current
-    val label = stringResource(R.string.tg_att_voice)
+    val label = word ?: stringResource(R.string.tg_att_voice)
+    var held by remember { mutableStateOf(false) }
+    var loud by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    LaunchedEffect(held) { while (held) { loud = recorder.level(); delay(80) }; loud = 0f }
+    val swell = androidx.compose.animation.core.animateFloatAsState(if (held) 0.25f + loud * 0.75f else 0f, label = "voice")
     Box(
-        modifier.size(48.dp).border(2.dp, accent).semantics { contentDescription = label }.pointerInput(recorder) {
+        modifier.size(48.dp).drawBehind { if (swell.value > 0f) drawCircle(accent.copy(alpha = 0.3f), size.minDimension / 2 * (1f + swell.value)) }.border(2.dp, accent, com.metrowin.metrogram.ui.controlShape(radius = 26.dp)).semantics { contentDescription = label }.pointerInput(recorder) {
             awaitEachGesture {
                 val down = awaitFirstDown()
                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                    permission.launch(Manifest.permission.RECORD_AUDIO)
+                    explain()
                     waitForUpOrCancellation()
                     return@awaitEachGesture
                 }
@@ -399,6 +439,7 @@ internal fun MicButton(recorder: VoiceRecorder, onVoice: (TgVoice) -> Unit, onRe
                     return@awaitEachGesture
                 }
                 onRecording(true, false)
+                held = true
                 var cancel = false
                 var lock = false
                 while (true) {
@@ -411,19 +452,29 @@ internal fun MicButton(recorder: VoiceRecorder, onVoice: (TgVoice) -> Unit, onRe
                     event.changes.forEach { it.consume() }
                     if (event.changes.none { it.pressed }) break
                 }
+                held = false
                 onRecording(false, false)
-                if (cancel) recorder.cancel() else if (lock) onLocked() else recorder.stop()?.let(onVoice)
+                // A tap records nothing worth sending: it says how to do it.
+                if (cancel) recorder.cancel() else if (lock) onLocked() else recorder.stop()?.let(onVoice) ?: com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_u_hold)
             }
-        }.testTag("tg:mic"),
+        }.testTag(if (word == null) "tg:mic" else "tg:walkie"),
         contentAlignment = Alignment.Center,
-    ) { MarkIcon(Mark.Mic, 24.dp, color = accent) }
+    ) {
+        // While held: the lock above the finger, where sliding up keeps the recording going.
+        if (held && word == null) MarkIcon(Mark.Lock, 24.dp, Modifier.offset(y = (-64).dp).testTag("tg:mic:lock"), accent)
+        if (word == null) MarkIcon(Mark.Mic, 24.dp, color = accent)
+        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MarkIcon(Mark.Mic, 32.dp, color = accent)
+            MetroText(word.lowercase(), size = 22.sp, color = accent, maxLines = 1)
+        }
+    }
 }
 
 /** What the box of the conversation says while it records: the time and how to cancel. */
 @Composable
-internal fun RecordingBar(cancelling: Boolean, modifier: Modifier = Modifier, paused: Boolean = false, hint: Boolean = true, level: () -> Float = { 0f }) {
-    var seconds by remember { mutableStateOf(0) }
-    LaunchedEffect(paused) { while (!paused) { delay(1000); seconds++ } }
+internal fun RecordingBar(cancelling: Boolean, modifier: Modifier = Modifier, paused: Boolean = false, hint: Boolean = true, level: () -> Float = { 0f }, /** Asked to the recorder, so that locking does not start the count again. */ spoken: () -> Long = { 0L }) {
+    var seconds by remember { mutableStateOf((spoken() / 1000).toInt()) }
+    LaunchedEffect(Unit) { while (true) { delay(100); seconds = (spoken() / 1000).toInt() } }
     val heard = remember { androidx.compose.runtime.mutableStateListOf<Float>() }
     LaunchedEffect(paused) { while (!paused) { delay(100); heard.add(level()); if (heard.size > 24) heard.removeAt(0) } }
     val ink = com.metrowin.metrogram.ui.Danger
@@ -453,8 +504,24 @@ internal fun RecordingBar(cancelling: Boolean, modifier: Modifier = Modifier, pa
 /** One thing that can be attached: a tile in the accent with its sign and its name. */
 @Composable
 private fun AttachTile(label: String, modifier: Modifier, mark: Mark, onClick: () -> Unit) {
-    Column(modifier.height(96.dp).background(LocalAccent.current).metroPress(onClick = onClick).padding(8.dp), verticalArrangement = Arrangement.SpaceBetween) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { MarkIcon(mark, 32.dp, color = onAccent()) }
-        MetroText(label.lowercase(com.metrowin.metrogram.ui.currentLocale()), size = 13.sp, weight = FontWeight.SemiBold, color = onAccent(), maxLines = 2)
+    val name = label.titled()
+    val press = modifier.metroPress(onClick = onClick)
+    when (LocalStyle.current) {
+        ThemeStyle.Classic -> Column(modifier.height(96.dp).background(LocalAccent.current).metroPress(onClick = onClick).padding(8.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { MarkIcon(mark, 32.dp, color = onAccent()) }
+            MetroText(name, size = 13.sp, weight = FontWeight.SemiBold, color = onAccent(), maxLines = 2)
+        }
+        // iOS: a round button in a colour of its own for each, the name under it.
+        ThemeStyle.Glass -> Column(press.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val tint = IOS_TINTS[mark.ordinal % IOS_TINTS.size]
+            Box(Modifier.size(60.dp).background(tint, CircleShape), contentAlignment = Alignment.Center) { MarkIcon(mark, 28.dp, color = Color.White) }
+            MetroText(name, size = 12.sp, weight = FontWeight.Normal, maxLines = 2, textAlign = TextAlign.Center)
+        }
+        ThemeStyle.Droid -> Column(press.height(92.dp).background(LocalAccent.current.copy(alpha = 0.18f), controlShape(radius = 28.dp)).padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            MarkIcon(mark, 30.dp, color = LocalAccent.current)
+            MetroText(name, size = 13.sp, weight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }
+
+private val IOS_TINTS = listOf(Color(0xFF007AFF), Color(0xFF34C759), Color(0xFFFF9500), Color(0xFFFF2D55), Color(0xFFAF52DE), Color(0xFF00A9C0))

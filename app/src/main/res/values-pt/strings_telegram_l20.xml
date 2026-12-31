@@ -38,4 +38,7 @@
     <string name="tg_l20_invite_note">Marca as conversas a que te queres juntar. Nada é adicionado até carregares no botão.</string>
     <string name="tg_l20_invite_none">Já tens todas as conversas desta pasta.</string>
     <string name="tg_l20_invite_add">Adicionar pasta</string>
+    <string name="tg_fed_saved">Pasta guardada</string>
+    <string name="tg_fed_refused">O Telegram não aceitou a alteração</string>
+    <string name="tg_more_no_answer">O Telegram não responde. Tente mais tarde.</string>
 </resources>

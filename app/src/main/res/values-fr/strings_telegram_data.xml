@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_d_cap_off">Limite du cache : aucune</string>
+    <string name="tg_d_cap">Limite du cache : %1$d Go</string>
+    <string name="tg_d_low_disk">Téléphone presque plein : %1$s libres.</string>
+    <string name="tg_d_k_photos">Photos</string>
+    <string name="tg_d_k_videos">Vidéos</string>
+    <string name="tg_d_k_audio">Audio et vocaux</string>
+    <string name="tg_d_k_files">Fichiers</string>
+    <string name="tg_d_k_other">Stickers et autres</string>
+    <string name="tg_d_confirm_export">Confirmez que c\'est vous</string>
+    <string name="tg_d_export_named">Nom du chat dans le fichier</string>
+    <string name="tg_d_notehits">Dans vos notes</string>
+    <string name="tg_d_csv">Exporter en CSV</string>
+    <string name="tg_d_mine">Vos données</string>
+    <string name="tg_d_mine_note">Uniquement sur ce téléphone. Messages et fichiers : voir Stockage.</string>
+    <string name="tg_d_notes_labels">Notes, libellés et rappels</string>
+    <string name="tg_d_media">Règles de téléchargement et compteur</string>
+    <string name="tg_d_rich">Traduction, lecture et hors ligne</string>
+    <string name="tg_d_templates">Réponses rapides</string>
+    <string name="tg_d_temp">Fichiers temporaires</string>
+    <string name="tg_d_crash">Trace du dernier plantage</string>
+    <string name="tg_d_delete">Supprimer</string>
+    <string name="tg_d_delete_text">Supprimé de ce téléphone, sans retour possible.</string>
+    <string name="tg_d_again">Mettre la base de côté et se reconnecter</string>
+    <string name="tg_d_again_text">L\'ancienne base est conservée. Les messages reviennent de Telegram ; pas les chats secrets.</string>
+    <string name="tg_d_pass_weak">Phrase faible</string>
+    <string name="tg_d_pass_fair">Phrase correcte</string>
+    <string name="tg_d_pass_strong">Phrase solide</string>
+    <string name="tg_d_bak_last">Dernière sauvegarde : %1$s.</string>
+    <string name="tg_d_bak_old">Elle est ancienne : refaites-en une.</string>
+    <string name="tg_d_bak_preview">Sauvegarde du %1$s. Notes : %2$d (actuellement %3$d). Libellés : %4$d (actuellement %5$d). Réponses rapides : %6$d, ajoutées. Les choix actuels sont remplacés.</string>
+</resources>

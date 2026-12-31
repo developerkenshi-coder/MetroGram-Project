@@ -14,7 +14,12 @@ internal class TgSetting(@param:StringRes val label: Int, @param:StringRes val p
 internal class TgSettingText(val setting: TgSetting, val label: String, val page: String, val keys: String)
 
 /** Lower case without accents, so that "e" finds "è" and "ü" is found by "u". */
-internal fun fold(s: String): String = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+internal fun fold(s: String): String = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(MARKS, "")
+
+private val MARKS = Regex("\\p{Mn}+")
+
+/** [q] is somewhere in this text, capitals and accents apart. */
+internal fun String.has(q: String): Boolean = fold(this).contains(fold(q))
 
 /** The entries that match every word of [query] (in the label, the page or the other names), the ones that start with it first, then the label hits, then the rest. Nothing for a blank query. */
 internal fun matchSettings(query: String, all: List<TgSettingText>): List<TgSettingText> {
@@ -60,6 +65,7 @@ internal val TG_SETTINGS: List<TgSetting> = listOf(
     TgSetting(R.string.tg_l10_backup_title, R.string.tg_l10_title, TgRoute.Backup),
     TgSetting(R.string.tg_l10_int_title, R.string.tg_l10_title, TgRoute.Integrations),
     TgSetting(R.string.tg_l10_diag_title, R.string.tg_l10_title, TgRoute.Diag),
+    TgSetting(R.string.tg_d_mine, R.string.tg_l10_title, TgRoute.MyData),
     TgSetting(R.string.tg_l10_act_title, R.string.tg_l10_title, TgRoute.Activity),
     TgSetting(R.string.tg_sec_title, R.string.tg_sec_open, TgRoute.Security, R.string.tg_l28_kw_lock),
     TgSetting(R.string.tg_sec_sessions, R.string.tg_sec_open, TgRoute.Sessions),

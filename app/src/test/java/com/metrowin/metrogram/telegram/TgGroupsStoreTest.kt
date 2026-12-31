@@ -216,7 +216,7 @@ class TgGroupsStoreTest {
             }
         }
         val t = store.topics(6).single()
-        assertEquals(TgTopicRow(12, "Rules", 2, true, false, t.preview, t.date), t)
+        assertEquals(TgTopicRow(12, "Rules", 2, true, false, t.preview, t.date, sender = t.sender, lastId = 1), t)
         assertEquals("pinned rules", t.preview?.text)
         assertEquals(77L to TgTopic.Thread(500), store.thread(6, 3))
     }
@@ -413,6 +413,18 @@ class TgGroupsStoreTest {
         assertTrue(d.removeFromChatList && !d.revoke)
         assertTrue(info.clear(5, false))
         assertFalse(all<TdApi.DeleteChatHistory>().last().removeFromChatList)
+    }
+
+    @Test
+    fun whatIsSharedInATopicIsOfThatTopicOnlyAndCanBeSearched() = runBlocking {
+        store.onUpdate(TdApi.UpdateNewChat(chatOf(1, "Forum")))
+        answer = {
+            if (it is TdApi.SearchChatMessages) TdApi.FoundChatMessages(2, arrayOf(textMsg(3, 1, "mine").apply { topicId = TdApi.MessageTopicForum(5) }, textMsg(4, 1, "other").apply { topicId = TdApi.MessageTopicForum(6) }), 0) else TdApi.Ok()
+        }
+        assertEquals(listOf(3L), info.shared(1, TgShared.Media, 0, 5, "sea").first.map { it.id })
+        val asked = all<TdApi.SearchChatMessages>().single()
+        assertEquals(5, (asked.topicId as TdApi.MessageTopicForum).forumTopicId)
+        assertEquals("sea", asked.query)
     }
 
     @Test

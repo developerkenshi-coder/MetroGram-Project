@@ -49,9 +49,15 @@ fun ruleKey(net: TgNet, chat: TgChatClass, cls: TgMediaClass) = "${net.ordinal}$
 fun autoLimitFor(data: TgMediaData, legacy: TgAuto, net: TgNet, chat: TgChatClass, m: TgMedia): Long {
     val cls = classOf(m) ?: return 0
     data.rules[ruleKey(net, chat, cls)]?.let { return it }
-    val on = when (legacy) { TgAuto.Tap -> false; TgAuto.Wifi -> net == TgNet.Wifi; TgAuto.Always -> true; TgAuto.Photos -> m is TgMedia.Photo || m is TgMedia.Sticker }
-    return if (on) autoLimit(m) else 0
+    return if (presetOn(legacy, net, cls)) autoLimit(m) else 0
 }
+
+private fun presetOn(legacy: TgAuto, net: TgNet, cls: TgMediaClass) =
+    when (legacy) { TgAuto.Tap -> false; TgAuto.Wifi -> net == TgNet.Wifi; TgAuto.Always -> true; TgAuto.Photos -> cls == TgMediaClass.Photo }
+
+/** What a box of the rules page shows: its own rule, else what the choice above means for this kind of media (the limits of [autoLimit]). */
+fun ruleLimit(data: TgMediaData, legacy: TgAuto, net: TgNet, chat: TgChatClass, cls: TgMediaClass): Long = data.rules[ruleKey(net, chat, cls)]
+    ?: if (!presetOn(legacy, net, cls)) 0L else when (cls) { TgMediaClass.Photo, TgMediaClass.Voice -> 10L shl 20; TgMediaClass.Video -> 30L shl 20; TgMediaClass.File -> 3L shl 20 }
 
 /** The files of [m] that a [limit] lets come down by themselves (a photo: the size of the bubble, never the big one). */
 fun autoFilesFor(m: TgMedia, limit: Long): List<TgFile> {
@@ -89,6 +95,8 @@ data class TgMediaData(
     val spaceDays: Int = 0,
     val keepFavorites: Boolean = true,
     val spaceRun: Long = 0,
+    /** The most room the cache may take, in gigabytes; 0 for no limit. */
+    val spaceGb: Int = 0,
 ) {
     fun toJson(): String = JSONObject().apply {
         put("v", 1)
@@ -100,6 +108,7 @@ data class TgMediaData(
         put("spaceDays", spaceDays)
         put("keepFavorites", keepFavorites)
         put("spaceRun", spaceRun)
+        put("spaceGb", spaceGb)
     }.toString()
 
     companion object {
@@ -115,6 +124,7 @@ data class TgMediaData(
                 spaceDays = j.optInt("spaceDays"),
                 keepFavorites = j.optBoolean("keepFavorites", true),
                 spaceRun = j.optLong("spaceRun"),
+                spaceGb = j.optInt("spaceGb"),
             )
         }
     }
@@ -122,7 +132,7 @@ data class TgMediaData(
 
 /** [TgMediaData] sealed in a file by the Keystore key (like [TgLocal]); without a file (tests, the made-up Telegram) it lives in memory only. */
 class TgMediaBox(private val file: File? = null, crypt: Crypt? = null) {
-    private val sealed = if (file != null && crypt != null) AtomicEncryptedFile(file, crypt) else null
+    private val sealed = if (file != null && crypt != null) AtomicEncryptedFile(file, crypt, keepPrevious = true) else null
     private val state = MutableStateFlow(runCatching { TgMediaData.fromJson(sealed?.read()!!) }.getOrDefault(TgMediaData()))
     val data: StateFlow<TgMediaData> = state.asStateFlow()
 
@@ -135,13 +145,15 @@ class TgMediaBox(private val file: File? = null, crypt: Crypt? = null) {
     }
 
     @Synchronized
-    fun wipe() { state.value = TgMediaData(); file?.delete() }
+    fun wipe() { state.value = TgMediaData(); sealed?.delete() ?: file?.delete() }
 
     fun setRule(net: TgNet, chat: TgChatClass, cls: TgMediaClass, bytes: Long) = update { it.copy(rules = it.rules + (ruleKey(net, chat, cls) to bytes)) }
 
     fun favorite(chat: Long, on: Boolean) = update { it.copy(favorites = if (on) it.favorites + chat else it.favorites - chat) }
     fun setSmart(on: Boolean) = update { it.copy(smart = on) }
     fun setSpace(days: Int, keepFavorites: Boolean) = update { it.copy(spaceDays = days.coerceIn(0, 365), keepFavorites = keepFavorites) }
+    /** A new limit counts at the next look, not tomorrow. */
+    fun setSpaceGb(gb: Int) = update { it.copy(spaceGb = gb.coerceIn(0, 1000), spaceRun = 0) }
     fun spaceRan(at: Long) = update { it.copy(spaceRun = at) }
 
     /** Adds bytes to the counter of [chat] on [net] (a counter per chat; at most [MAX_CHATS], the one with the least data goes first). */
@@ -172,7 +184,7 @@ class TgMediaBox(private val file: File? = null, crypt: Crypt? = null) {
 object TgMediaBoxBook {
     @Volatile private var made: TgMediaBox? = null
 
-    @Volatile internal var make: (Context) -> TgMediaBox = { TgMediaBox(File(it.applicationContext.noBackupFilesDir, FILE), KeystoreCrypt) }
+    @Volatile internal var make: (Context) -> TgMediaBox = { TgMediaBox(TgAccountBook.dataFile(it, FILE), KeystoreCrypt) }
 
     const val FILE = "media.dat"
 

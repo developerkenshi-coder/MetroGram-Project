@@ -59,9 +59,9 @@ class TgSecretScreenTest {
 
     private fun push(o: TdApi.Object) { rule.runOnIdle { td.push(o) }; rule.waitForIdle() }
     private fun chat(c: TdApi.Chat) { chats[c.id] = c; push(TdApi.UpdateNewChat(c)) }
-    private fun click(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
-    private fun exists(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-    private fun soon(tag: String) { rule.waitUntil(3000) { exists(tag) }; rule.waitForIdle() }
+    private fun click(tag: String) { rule.openMore(tag);  rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
+    private fun exists(tag: String) = rule.openMore(tag).run { rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun soon(tag: String) { rule.openMore(tag);  rule.waitUntil(3000) { exists(tag) }; rule.waitForIdle() }
     private inline fun <reified T : TdApi.Function<*>> all() = td.sent.filterIsInstance<T>()
     private fun secretChat(state: TdApi.SecretChatState = TdApi.SecretChatStateReady(), key: ByteArray = byteArrayOf(1, 2, 3, 4)) = TdApi.SecretChat(3, 9, state, true, key, 144)
     private fun eve() = chatOf(20, "Eve", type = TdApi.ChatTypeSecret(3, 9), last = textMsg(1, 20, "see you at ten"))

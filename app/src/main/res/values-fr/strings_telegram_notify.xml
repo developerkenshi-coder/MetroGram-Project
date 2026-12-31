@@ -6,7 +6,6 @@
     <string name="tg_n_ch_group">Groupes</string>
     <string name="tg_n_ch_channel">Canaux</string>
     <string name="tg_n_ch_other">Appels et autres</string>
-    <string name="tg_n_ch_service">Connexion</string>
     <string name="tg_n_v_none">silencieux</string>
     <string name="tg_n_v_sound">son</string>
     <string name="tg_n_v_vib">vibration</string>
@@ -17,7 +16,6 @@
     <string name="tg_n_read">Marquer comme lu</string>
     <string name="tg_n_summary">%1$d discussions avec de nouveaux messages</string>
     <string name="tg_n_secret_new">Nouvelle discussion secrète</string>
-    <string name="tg_n_service_text">Connecté à Telegram</string>
     <string name="tg_n_ask_text">MetroGram peut vous prévenir des nouveaux messages. Android vous le demande une seule fois. Le texte des messages reste masqué sur l’écran de verrouillage tant que vous ne le changez pas, et vous pouvez couper les notifications à tout moment.</string>
     <string name="tg_n_ask_yes">Autoriser</string>
     <string name="tg_n_ask_no">Pas maintenant</string>
@@ -29,7 +27,9 @@
     <string name="tg_n_mode_realtime">En temps réel</string>
     <string name="tg_n_mode_open_note">Rien ne tourne en arrière-plan. Vous voyez les nouveaux messages en ouvrant l’app. Le choix le plus sobre.</string>
     <string name="tg_n_mode_periodic_note">Environ toutes les 15 minutes, le téléphone lance l’app quelques secondes pour récupérer les nouveaux messages. Léger pour la batterie, mais les messages peuvent arriver en retard.</string>
-    <string name="tg_n_mode_realtime_note">Une notification fixe et discrète garde l’app connectée à Telegram, les messages arrivent donc tout de suite. Elle consomme plus de batterie. Le push de Telegram demande les services Google, que cette app n’utilise pas.</string>
+    <string name="tg_n_mode_realtime_note">Le système garde l’app connectée à Telegram, les messages arrivent donc tout de suite, sans notification fixe et sans services Google. Il faut l’accès aux notifications : l’app demande à n’en recevoir aucune et n’en lit aucune. Elle consomme plus de batterie.</string>
+    <string name="tg_n_access_note">Sans l’accès aux notifications, l’appli reste connectée avec une notification fixe. Si Android indique « paramètre restreint » : Paramètres, Applications, MetroGram, ⋮, Autoriser les paramètres restreints.</string>
+    <string name="tg_n_access_btn">Autoriser l’accès aux notifications</string>
     <string name="tg_n_status_none">Rien ne tourne en arrière-plan.</string>
     <string name="tg_n_status_job">Une vérification est prévue environ toutes les 15 minutes.</string>
     <string name="tg_n_status_svc_on">Le service est actif.</string>
@@ -56,4 +56,7 @@
     <string name="tg_n_shortcut_new_long">Nouveau message</string>
     <string name="tg_n_ask_closed">Avec l’app fermée, les messages n’arrivent que si MetroGram reste à l’écoute (une notification fixe et plus de batterie). Vous pouvez changer cela plus tard dans les réglages des notifications.</string>
     <string name="tg_n_ask_live">Autoriser et rester à l’écoute</string>
+    <string name="tg_n_keep">Empêcher la fermeture</string>
+    <string name="tg_n_keep_note">Garde l\'appli au premier plan avec une notification fixe, que vous pouvez masquer en désactivant sa catégorie dans Android. En pause avec l\’économiseur de batterie ou sous 20%. Aucune appli ne survit à «Forcer l\'arrêt».</string>
+    <string name="tg_n_keep_text">Connecté à Telegram</string>
 </resources>

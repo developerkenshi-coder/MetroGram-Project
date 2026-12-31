@@ -63,4 +63,8 @@
     <string name="tg_err_gone">El mensaje ya no existe, o no cambió nada.</string>
     <string name="tg_err_net">Telegram no respondió a tiempo: la conexión es débil o no hay.</string>
     <string name="tg_err_rejected_code">(%1$s) Inténtalo de nuevo en un momento.</string>
+    <string name="tg_service_title">Mensaje de Telegram</string>
+    <string name="tg_tos_title">Condiciones del servicio</string>
+    <string name="tg_bot_unsupported">MetroGram no admite los botones atenuados.</string>
+    <string name="tg_tile_nolauncher">MetroWin Launcher no está instalado en este teléfono: no hay ningún mosaico donde mostrar el número.</string>
 </resources>

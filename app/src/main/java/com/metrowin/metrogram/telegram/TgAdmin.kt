@@ -203,7 +203,7 @@ class TgAdmin(private val store: TgStore, private val now: () -> Long = System::
      * A page of the actions of the administrators of a supergroup or a channel, newest first, from [from] (0: the newest); [group] and [query] narrow it. Only for its owner and administrators.
      * Empty for anybody else (Telegram would refuse), and for a small group, which has no log.
      */
-    suspend fun events(chatId: Long, group: TgEventGroup, query: String, from: Long): List<TgEvent> {
+    suspend fun events(chatId: Long, group: TgEventGroup, query: String, from: Long, by: Long = 0): List<TgEvent> {
         val c = store.chatOf(chatId) ?: return emptyList()
         if (c.type !is TdApi.ChatTypeSupergroup || store.rightsIn(chatId).role.let { it != TgRole.Admin && it != TgRole.Owner }) return emptyList()
         val filters = when (group) {
@@ -212,8 +212,11 @@ class TgAdmin(private val store: TgStore, private val now: () -> Long = System::
             TgEventGroup.Members -> TdApi.ChatEventLogFilters().apply { memberJoins = true; memberLeaves = true; memberInvites = true; memberPromotions = true; memberRestrictions = true; memberTagChanges = true; subscriptionExtensions = true }
             TgEventGroup.Settings -> TdApi.ChatEventLogFilters().apply { infoChanges = true; settingChanges = true; inviteLinkChanges = true; videoChatChanges = true; forumChanges = true }
         }
-        val r = call(TdApi.GetChatEventLog(chatId, query.trim(), from, TgInfo.PAGE, filters, LongArray(0))).also(store::failed) as? TdApi.ChatEvents ?: return emptyList()
-        return r.events.orEmpty().filterNotNull().map { e -> eventOf(e) }
+        val r = call(TdApi.GetChatEventLog(chatId, query.trim(), from, TgInfo.PAGE, filters, if (by == 0L) LongArray(0) else longArrayOf(by))).also(store::failed) as? TdApi.ChatEvents ?: return emptyList()
+        // With a topic open, what concerns its messages.
+        val topic = (store.topicOf(chatId) as? TdApi.MessageTopicForum)?.forumTopicId
+        fun of(a: TdApi.ChatEventAction?) = when (a) { is TdApi.ChatEventMessageEdited -> a.newMessage; is TdApi.ChatEventMessageDeleted -> a.message; is TdApi.ChatEventMessagePinned -> a.message; is TdApi.ChatEventMessageUnpinned -> a.message; else -> null }
+        return r.events.orEmpty().filterNotNull().filter { e -> topic == null || (of(e.action)?.topicId as? TdApi.MessageTopicForum)?.forumTopicId == topic }.map { e -> eventOf(e) }
     }
 
     private suspend fun eventOf(e: TdApi.ChatEvent): TgEvent {

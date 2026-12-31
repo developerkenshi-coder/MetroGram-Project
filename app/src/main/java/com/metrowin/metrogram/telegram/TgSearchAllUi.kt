@@ -31,7 +31,7 @@ import com.metrowin.metrogram.ui.PageNote
 import com.metrowin.metrogram.ui.metroPress
 import kotlinx.coroutines.launch
 
-private fun sinceLabel(s: TgSince) = when (s) {
+internal fun sinceLabel(s: TgSince) = when (s) {
     TgSince.Any -> R.string.tg_l10_sa_any
     TgSince.Today -> R.string.tg_l10_sa_today
     TgSince.Week -> R.string.tg_l10_sa_week
@@ -69,9 +69,11 @@ internal fun TgSearchAllPage(s: TgSession, offline: Boolean, onOpen: (Long) -> U
         }
         PageNote(stringResource(R.string.tg_l10_sa_intro))
         MetroTextField(f.query, { f = f.copy(query = it.take(100)) }, stringResource(R.string.tg_o_find_hint), Modifier.testTag("tg:sa:field"), action = ImeAction.Search, onSearch = { run(false) })
+        PublicPosts(f.query, s, onOpen)
+        NoteHits(f.query.trim(), s, onOpen)
         // The chats of the list whose name has the words: no question to Telegram for this.
         if (side == 0) {
-            RowsOf(if (f.query.isBlank()) emptyList() else chats.filter { it.title.contains(f.query.trim(), ignoreCase = true) }.take(30), "tg:sa:chat", onOpen)
+            RowsOf(if (f.query.isBlank()) emptyList() else chats.filter { it.title.has(f.query.trim()) }.take(30), "tg:sa:chat", onOpen)
             return@AccountPage
         }
         PageNote(stringResource(R.string.tg_o_type))
@@ -117,6 +119,21 @@ internal fun TgSearchAllPage(s: TgSession, offline: Boolean, onOpen: (Long) -> U
             var found by remember { mutableStateOf<List<TgChatRow>?>(null) }
             MetroButton(stringResource(R.string.tg_l24_discover), Modifier.fillMaxWidth().testTag("tg:sa:discover")) { scope.launch { found = if (found == null) s.info.recommended() else null } }
             found?.let { if (it.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.testTag("tg:sa:discover:none")) else RowsOf(it, "tg:sa:rec", onOpen) }
+        }
+    }
+}
+
+/** The private notes of this phone that say the words typed: a touch opens the chat. */
+@Composable
+private fun NoteHits(q: String, s: TgSession, onOpen: (Long) -> Unit) {
+    if (q.length < 2) return
+    val local by s.store.local.data.collectAsState()
+    val found = remember(q, local.notes) { local.notes.entries.filter { it.value.has(q) }.take(20) }
+    if (found.isNotEmpty()) PageNote(stringResource(R.string.tg_d_notehits))
+    found.forEach { (id, note) ->
+        Column(Modifier.fillMaxWidth().metroPress(onClick = { onOpen(id) }).testTag("tg:sa:note")) {
+            MetroText((s.store.chatOf(id)?.title ?: s.store.nameOf(id)).ifBlank { "#$id" }, size = 18.sp, weight = FontWeight.Light, maxLines = 1)
+            MetroText(note, size = 13.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 2)
         }
     }
 }

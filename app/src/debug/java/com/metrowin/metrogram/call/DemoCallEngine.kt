@@ -32,4 +32,30 @@ object DemoCallEngine : CallEngine {
     }
 
     override fun videoView(context: Context) = View(context).apply { setBackgroundColor(Color.DKGRAY) }
+
+    override fun screen(context: Context, permission: android.content.Intent) = camera(context, false)
+
+    /** Joins at once and then hears the first made-up voice speaking now and then. */
+    override fun group(screen: CallCamera?, logPath: String, events: GroupEvents): GroupSession {
+        val later = Handler(Looper.getMainLooper())
+        return object : GroupSession {
+            private var loud = false
+            private val talk = object : Runnable {
+                override fun run() {
+                    loud = !loud
+                    events.levels(intArrayOf(1001), floatArrayOf(if (loud) 0.6f else 0f))
+                    later.postDelayed(this, 2_000)
+                }
+            }
+            override fun payload() { later.post { events.payload(4242, "{}") } }
+            override fun response(json: String) { later.postDelayed({ events.connected(true); talk.run() }, 800) }
+            override fun mute(muted: Boolean) {}
+            override fun camera(camera: CallCamera?) {}
+            override fun sources(owners: Map<Int, Long>) {}
+            override fun videos(asks: List<VideoAsk>) {}
+            override fun video(endpoint: String, view: View?) {}
+            override fun volume(source: Int, volume: Double) {}
+            override fun stop() { later.removeCallbacksAndMessages(null) }
+        }
+    }
 }

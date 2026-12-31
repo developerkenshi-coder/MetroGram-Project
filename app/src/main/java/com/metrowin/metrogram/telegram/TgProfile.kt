@@ -75,11 +75,25 @@ class TgProfile(private val store: TgStore) {
     /** A new photo from a file of this phone: it becomes the one shown first and the older ones stay below it. */
     suspend fun addPhoto(path: String): TgError? = done(TdApi.SetProfilePhoto(TdApi.InputChatPhotoStatic(TdApi.InputFileLocal(path)), false))
 
+    /** An older photo becomes the one everybody sees, first in the line. */
+    suspend fun setCurrent(id: Long): TgError? = done(TdApi.SetProfilePhoto(TdApi.InputChatPhotoPrevious(id), false))
+
+    /**
+     * Moves the photo at [from] of [ids] (newest first, as Telegram lists them) to [to]. Telegram has no order to set, only "make this one the current": so every photo that
+     * has to end up before the last one moved is made current, from the last to the first. Stops at the first refusal.
+     */
+    suspend fun movePhoto(ids: List<Long>, from: Int, to: Int): TgError? {
+        if (from !in ids.indices || to !in ids.indices || from == to) return null
+        val order = ids.toMutableList().also { it.add(to, it.removeAt(from)) }
+        for (i in maxOf(from, to) - 1 downTo 0) setCurrent(order[i])?.let { return it }
+        return null
+    }
+
     suspend fun deletePhoto(id: Long): TgError? = done(TdApi.DeleteProfilePhoto(id))
 
     companion object {
         const val MAX_PHOTOS = 20
-        const val MAX_BIO = 70
+        @Volatile var MAX_BIO = 70
         val USERNAME = Regex("[A-Za-z][A-Za-z0-9_]{4,31}")
     }
 }

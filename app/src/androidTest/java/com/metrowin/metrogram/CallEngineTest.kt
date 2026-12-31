@@ -89,4 +89,49 @@ class CallEngineTest {
             android.util.Log.i("CallLoop", "$version connected")
         }
     }
+
+    /** The group engine: it describes its connection, takes participants and videos, the screen is not asked, and it stops. No server answers. */
+    @Test fun groupDescribesItselfAndStops() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.RECORD_AUDIO)
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.CAMERA)
+        val engine = requireNotNull(TgCallsEngine.load(context))
+        val described = CountDownLatch(1)
+        var source = 0
+        var json = ""
+        val group = requireNotNull(
+            engine.group(null, File(context.cacheDir, "group.log").path, object : com.metrowin.metrogram.call.GroupEvents {
+                override fun payload(audioSource: Int, json0: String) { source = audioSource; json = json0; described.countDown() }
+            }),
+        )
+        group.payload()
+        assertTrue("no payload", described.await(15, TimeUnit.SECONDS))
+        assertTrue(source != 0)
+        assertTrue(json, json.contains("ufrag"))
+        val camera = engine.camera(context, true)
+        group.camera(camera)
+        // An answer as the server writes it, with nobody behind it: the engine takes it and tries to connect.
+        val print = (1..32).joinToString(":") { "AB" }
+        group.response("""{"transport":{"ufrag":"abcd","pwd":"abcdefghijklmnopqrstuvwx","fingerprints":[{"hash":"sha-256","setup":"passive","fingerprint":"$print"}],"candidates":[{"port":"9","protocol":"udp","network":"0","generation":"0","id":"1","component":"1","foundation":"1","priority":"1","ip":"127.0.0.1","type":"host"}]}}""")
+        group.sources(mapOf(1001 to 1L))
+        group.videos(listOf(com.metrowin.metrogram.call.VideoAsk("endpoint", 1001, 1, "SIM:1,2,3;FID:1,4", 2)))
+        group.volume(1001, 0.5)
+        group.mute(false)
+        Thread.sleep(1500)
+        group.sources(emptyMap())
+        group.camera(null)
+        group.stop()
+        camera.close()
+        // The sharing of the screen is a second connection with no sound of its own.
+        val screenDescribed = CountDownLatch(1)
+        val screen = engine.camera(context, false)
+        val sharing = requireNotNull(engine.group(screen, File(context.cacheDir, "screen.log").path, object : com.metrowin.metrogram.call.GroupEvents {
+            override fun payload(audioSource: Int, json: String) { screenDescribed.countDown() }
+        }))
+        sharing.payload()
+        assertTrue("no screen payload", screenDescribed.await(15, TimeUnit.SECONDS))
+        sharing.stop()
+        screen.close()
+        // Destruction is posted to the thread of tgcalls: a crash there would take the process down here.
+        Thread.sleep(2000)
+    }
 }

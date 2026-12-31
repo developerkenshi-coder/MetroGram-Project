@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import com.metrowin.metrogram.ui.PageTitle
 import com.metrowin.metrogram.ui.clockText
 import androidx.compose.ui.semantics.heading
 import android.Manifest
@@ -81,7 +82,7 @@ fun CalmPage(local: TgLocal, nameOf: (Long) -> String = { "" }) {
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) change(c.copy(calendar = true)) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(R.string.tg_l9_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.testTag("tg:c:title"))
+        PageTitle(stringResource(R.string.tg_l9_title), Modifier.testTag("tg:c:title"))
         PageNote(stringResource(R.string.tg_l9_intro))
 
         // ---- 56: focus hours and VIP

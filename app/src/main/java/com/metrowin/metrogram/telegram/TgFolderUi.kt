@@ -1,5 +1,13 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.MetroToast
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import com.metrowin.metrogram.ui.Loading
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -57,12 +65,25 @@ private fun List<Long>.toggle(id: Long) = if (id in this) this - id else this + 
 @Composable
 internal fun ChatPicker(title: String, rows: List<TgChatRow>, start: List<Long>, tag: String, onDone: (List<Long>) -> Unit, onClose: () -> Unit) {
     var picked by remember { mutableStateOf(start) }
+    var query by remember { mutableStateOf("") }
     DialogFrame(onClose, title = title) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column { ChatTicks(rows, picked, "$tag:row") { picked = picked.toggle(it) } }
+            // Done on top: under hundreds of chats nobody found it.
             MetroButton(stringResource(R.string.tg_l20_done), Modifier.fillMaxWidth().testTag("$tag:done"), ButtonRole.Primary) { onDone(picked); onClose() }
+            MetroTextField(query, { query = it }, stringResource(R.string.tg_g_find), Modifier.testTag("$tag:search"))
+            byKind(rows, query).forEach { (kind, of) ->
+                val name = when (kind) { TgChatKind.Group -> R.string.tg_l14_kind_group; TgChatKind.Channel -> R.string.tg_l14_kind_channel; else -> R.string.tg_l14_kind_private }
+                MetroText(stringResource(name), Modifier.padding(top = 8.dp).semantics { heading() }.testTag("$tag:kind:${kind.name}"), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+                Column { ChatTicks(of, picked, "$tag:row") { picked = picked.toggle(it) } }
+            }
         }
     }
+}
+
+/** The chats that match [query], by private, groups, channels (in this order, empty ones left out). */
+internal fun byKind(rows: List<TgChatRow>, query: String): List<Pair<TgChatKind, List<TgChatRow>>> {
+    val of = rows.filter { it.title.contains(query.trim(), ignoreCase = true) }.groupBy { if (it.kind == TgChatKind.Secret) TgChatKind.Private else it.kind }
+    return listOf(TgChatKind.Private, TgChatKind.Group, TgChatKind.Channel).mapNotNull { k -> of[k]?.let { k to it } }
 }
 
 /** Makes ([id] 0) or changes a folder of the account: its name, the chats and kinds of chat it holds, and what it leaves out; it can also be shared or taken away from here. */
@@ -75,10 +96,15 @@ internal fun FolderEditor(id: Int, s: TgSession, start: Int = 0, onClose: () -> 
     var open by remember { mutableIntStateOf(start) }
     val all by s.store.main.collectAsState()
     val d = draft
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // Says how it went: the notice of the store is hidden behind the dialog.
+    suspend fun keep(f: TgFolderDraft): Boolean = s.folders.save(id, f).also { MetroToast.show(context, if (it) R.string.tg_fed_saved else R.string.tg_fed_refused) }
+    // The chats chosen are kept at once in a folder that is there already; a new one waits for "save".
+    fun chose(f: TgFolderDraft) { draft = f; if (id != 0 && f.valid) scope.launch { keep(f) } }
     if (d == null) { DialogFrame(onClose, title = stringResource(R.string.tg_o_folders)) { Loading(stringResource(R.string.tg_l20_loading)) }; return }
     when (open) {
-        1 -> { ChatPicker(stringResource(R.string.tg_l20_pick_in), all.filter { it.id !in d.excluded }, d.included, "tg:fed:in", { draft = d.copy(included = it, pinned = d.pinned.filter { p -> p in it }) }) { open = 0 }; return }
-        2 -> { ChatPicker(stringResource(R.string.tg_l20_pick_out), all.filter { it.id !in d.included }, d.excluded, "tg:fed:out", { draft = d.copy(excluded = it) }) { open = 0 }; return }
+        1 -> { ChatPicker(stringResource(R.string.tg_l20_pick_in), all.filter { it.id !in d.excluded }, d.included, "tg:fed:in", { chose(d.copy(included = it, pinned = d.pinned.filter { p -> p in it })) }) { open = 0 }; return }
+        2 -> { ChatPicker(stringResource(R.string.tg_l20_pick_out), all.filter { it.id !in d.included }, d.excluded, "tg:fed:out", { chose(d.copy(excluded = it)) }) { open = 0 }; return }
         // Opened on the step from the menu of the folder: leaving that step closes the editor too.
         3 -> { if (d.canShare) { FolderShareDialog(id, d, s) { if (start == 3) onClose() else open = 0 }; return } else open = 0 }
         4 -> { FolderDeleteDialog(id, d.name, s, onDone = onClose) { if (start == 4) onClose() else open = 0 }; return }
@@ -104,9 +130,22 @@ internal fun FolderEditor(id: Int, s: TgSession, start: Int = 0, onClose: () -> 
                 Choice(stringResource(R.string.tg_l20_archived), d.excludeArchived, "tg:fed:archived", Modifier.weight(1f)) { draft = d.copy(excludeArchived = !d.excludeArchived) }
             }
             MetroButton(stringResource(R.string.tg_l20_out_n, d.excluded.size), Modifier.fillMaxWidth().testTag("tg:fed:out"), onClick = { open = 2 })
+            MetroText(stringResource(R.string.tg_prem_folder_color), modifier = Modifier.semantics { heading() }, size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current)
+            PremiumOnly(s.store, R.string.tg_why_folders) {
+                val dark = com.metrowin.metrogram.ui.LocalMetroColors.current.dark
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Choice(stringResource(R.string.tg_big_none), d.color < 0, "tg:prem:folcolor:none") { draft = d.copy(color = -1) }
+                    (0..6).forEach { c ->
+                        val name = stringResource(R.string.tg_big_colour) + " ${c + 1}"
+                        Box(Modifier.size(44.dp).background(androidx.compose.ui.graphics.Color(s.big.colorOf(c, dark)).copy(alpha = 1f)).border(if (d.color == c) 3.dp else 0.dp, com.metrowin.metrogram.ui.LocalMetroColors.current.foreground).metroPress(onClick = { draft = d.copy(color = c) }).semantics { contentDescription = name; selected = d.color == c }.testTag("tg:prem:folcolor:$c"))
+                    }
+                }
+                val folders by s.store.folders.collectAsState()
+                Toggle(stringResource(R.string.tg_prem_folder_tags), folders.tags, "tg:prem:foltags", Modifier.fillMaxWidth()) { scope.launch { s.folders.showTags(!folders.tags) } }
+            }
             if (!d.valid) PageNote(stringResource(R.string.tg_l20_invalid), Modifier.testTag("tg:fed:invalid"))
             MetroButton(stringResource(R.string.tg_l20_save), Modifier.fillMaxWidth().testTag("tg:fed:save"), ButtonRole.Primary) {
-                if (d.valid) scope.launch { if (s.folders.save(id, d)) onClose() }
+                if (d.valid) scope.launch { if (keep(d)) onClose() }
             }
             if (id != 0) {
                 if (d.canShare) MetroButton(stringResource(R.string.tg_l20_share), Modifier.fillMaxWidth().testTag("tg:fed:share")) { open = 3 }

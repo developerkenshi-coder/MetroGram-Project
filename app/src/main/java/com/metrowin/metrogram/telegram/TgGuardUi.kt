@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
@@ -184,13 +181,14 @@ private fun warnText(w: TgLinkWarn): Int = when (w) {
 
 /** The question before an address opens: the real site, the address without its tracking, what is odd about it, and a way to open the address as it was. */
 @Composable
-internal fun LinkAsk(url: String, onOpen: (String) -> Unit, onClose: () -> Unit) {
+internal fun LinkAsk(url: String, onOpen: (String) -> Unit, onClose: () -> Unit, stranger: Boolean = false) {
     val info = remember(url, TgSafe.trackers, TgSafe.cleanLinks) { TgLinkClean.inspect(url, TgSafe.trackers, TgSafe.cleanLinks) }
     DialogFrame(onClose, title = stringResource(R.string.tg_link_title)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (info.host.isNotEmpty()) MetroText(stringResource(R.string.tg_l8_real_site, info.host), size = 18.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.testTag("tg:link:host"))
             // The whole address, as it will open: the text that was tapped may say something else.
             MetroText(info.url, size = 16.sp, weight = FontWeight.Normal, modifier = Modifier.testTag("tg:link:url"))
+            if (stranger) ErrorText(stringResource(R.string.tg_cp_stranger_link), "tg:link:stranger")
             if (info.removed.isNotEmpty()) PageNote(stringResource(R.string.tg_l8_removed, info.removed.joinToString(", ")), Modifier.testTag("tg:link:removed"))
             info.warnings.forEach { w -> ErrorText(if (w == TgLinkWarn.Lookalike) stringResource(warnText(w), info.imitates.orEmpty()) else stringResource(warnText(w)), "tg:link:warn:${w.name}") }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -262,32 +260,6 @@ internal fun SensitiveAsk(kinds: Set<TgSensitive>, onSend: () -> Unit, onClose: 
     }
 }
 
-// ---- the preview of a chat (70)
-
-@Composable
-internal fun PeekDialog(chatId: Long, title: String, store: TgStore, onOpen: () -> Unit, onClose: () -> Unit) {
-    val messages by produceState<List<TgBubble>?>(null, chatId) { value = store.peek(chatId) }
-    var shown by remember { mutableStateOf(setOf<Long>()) }
-    DialogFrame(onClose, title = title) {
-        Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).testTag("tg:peek"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PageNote(stringResource(R.string.tg_l8_peek_note), Modifier.testTag("tg:peek:note"))
-            val list = messages
-            if (list != null && list.isEmpty()) PageNote(stringResource(R.string.tg_l8_peek_empty), Modifier.testTag("tg:peek:empty"))
-            list?.forEach { b ->
-                val hidden = TgSafe.privacy && b.id !in shown
-                MetroText(
-                    (if (b.outgoing) "→ " else "") + lineOf(b.kind, b.text), Modifier.fillMaxWidth().testTag("tg:peek:line").metroPress(onClick = { shown = shown + b.id }).covered(hidden),
-                    size = 15.sp, weight = FontWeight.Normal, maxLines = 4,
-                )
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetroButton(stringResource(R.string.tg_l8_peek_open), Modifier.weight(1f).testTag("tg:peek:open"), ButtonRole.Primary, onClick = onOpen)
-                MetroButton(stringResource(R.string.tg_l8_peek_close), Modifier.weight(1f).testTag("tg:peek:close"), onClick = onClose)
-            }
-        }
-    }
-}
-
 // ---- message requests (76)
 
 @Composable
@@ -295,7 +267,6 @@ internal fun TgRequestsPage(s: TgSession, onOpen: (Long) -> Unit) {
     val rows by s.store.main.collectAsState()
     val scope = rememberCoroutineScope()
     val requests = rows.filter { it.request != 0L }
-    var peeking by remember { mutableStateOf<TgChatRow?>(null) }
     var dropping by remember { mutableStateOf<TgChatRow?>(null) }
     AccountPage(R.string.tg_l8_req_h, "tg:req") {
         if (requests.isEmpty()) PageNote(stringResource(R.string.tg_l8_req_empty), Modifier.testTag("tg:req:empty"))
@@ -310,7 +281,6 @@ internal fun TgRequestsPage(s: TgSession, onOpen: (Long) -> Unit) {
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MetroButton(stringResource(R.string.tg_l8_req_accept), Modifier.weight(1f).testTag("tg:req:accept")) { s.store.acceptRequest(r.request) }
-                    MetroButton(stringResource(R.string.tg_l8_req_peek), Modifier.weight(1f).testTag("tg:req:peek")) { peeking = r }
                     MetroButton(stringResource(R.string.tg_l8_req_block), Modifier.weight(1f).testTag("tg:req:block"), ButtonRole.Danger) { scope.launch { s.info.block(r.request, true) } }
                 }
                 MetroButton(stringResource(R.string.tg_l25_drop), Modifier.fillMaxWidth().testTag("tg:req:drop"), ButtonRole.Danger) { dropping = r }
@@ -318,7 +288,6 @@ internal fun TgRequestsPage(s: TgSession, onOpen: (Long) -> Unit) {
         }
     }
     dropping?.let { r -> ConfirmDialog(r.title, stringResource(R.string.tg_l25_drop_text, r.title), stringResource(R.string.tg_l25_drop), "tg:req:drop:ask", { dropping = null; scope.launch { s.info.deleteAndBlock(r.id, r.request) } }, { dropping = null }) }
-    peeking?.let { r -> PeekDialog(r.id, r.title, s.store, onOpen = { peeking = null; onOpen(r.id) }, onClose = { peeking = null }) }
 }
 
 // ---- the card of risk (75)

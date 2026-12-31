@@ -104,4 +104,5 @@
     <string name="tg_r_sg_clear">Zuletzt benutzte Sticker löschen</string>
     <string name="tg_r_sg_gifs">Gespeicherte GIFs</string>
     <string name="tg_r_sg_nogifs">Kein GIF gespeichert. Halte eines gedrückt, um es zu behalten.</string>
+    <string name="tg_r_app_menu_what">„%1$s“ gehört nicht zu MetroGram: Es ist die Mini-App eines Bots, die im Anhangmenü deines Telegram-Kontos steht. Sie öffnet eine Webseite des Bots. Entfernen kannst du sie auf der Seite des Bots.</string>
 </resources>

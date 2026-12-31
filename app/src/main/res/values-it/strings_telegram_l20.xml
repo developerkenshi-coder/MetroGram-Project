@@ -38,4 +38,7 @@
     <string name="tg_l20_invite_note">Spunta le chat a cui unirti. Non si aggiunge niente finché non premi il tasto.</string>
     <string name="tg_l20_invite_none">Hai già tutte le chat di questa cartella.</string>
     <string name="tg_l20_invite_add">Aggiungi la cartella</string>
+    <string name="tg_fed_saved">Cartella salvata</string>
+    <string name="tg_fed_refused">Telegram non ha accettato la modifica</string>
+    <string name="tg_more_no_answer">Telegram non risponde. Riprova più tardi.</string>
 </resources>

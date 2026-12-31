@@ -75,6 +75,18 @@ class TgLiveServiceTest {
         assertNull(shadowOf(app).nextStartedService)
     }
 
+    /** The crash of the real phone: the system gives up after half a minute and answers with no place at all. */
+    @Test fun aSourceThatAnswersNoPlaceSaysSoAndDoesNotCrash() {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        shadowOf(lm).setProviderEnabled(LocationManager.GPS_PROVIDER, true)
+        var answers = 0
+        var got: android.location.Location? = android.location.Location("x")
+        TgOut.place(app) { answers++; got = it }
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(60))
+        assertEquals(1, answers)
+        assertNull(got)
+    }
+
     @Test fun stopAsksTheSystemToStopTheService() {
         TgLiveService.stop(app)
         assertNotNull(shadowOf(app).nextStoppedService)

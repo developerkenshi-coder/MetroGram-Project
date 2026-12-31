@@ -34,6 +34,7 @@
     <string name="tg_send_one">1 item</string>
     <string name="tg_send_many">%1$d itens</string>
     <string name="tg_send_failed">Alguns itens não puderam ser lidos ou são grandes demais.</string>
+    <string name="tg_loc_wait">Procurando a localização…</string>
     <string name="tg_loc_none">Não foi possível achar a localização. A localização está ligada?</string>
     <string name="tg_loc_denied">Sem permissão para a localização: nada foi enviado.</string>
     <string name="tg_place_title">Enviar sua localização?</string>

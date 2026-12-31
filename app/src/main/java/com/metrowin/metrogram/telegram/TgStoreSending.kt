@@ -17,22 +17,25 @@ fun TgStore.setVoiceDraft(chatId: Long, v: TgVoice?) {
 }
 
 /** Sends the draft of the open chat and forgets it. */
-fun TgStore.sendVoiceDraft() {
+fun TgStore.sendVoiceDraft(once: Boolean = false) {
     val id = synchronized(lock) { openId }
     val v = _voiceDrafts.value[id] ?: return
     _voiceDrafts.value = _voiceDrafts.value - id
-    sendVoice(v.file, v.seconds)
+    sendVoice(v.file, v.seconds, once)
 }
 
 /** A voice message recorded in the private cache ([seconds] long, OGG with Opus). */
-fun TgStore.sendVoice(file: java.io.File, seconds: Int) {
+fun TgStore.sendVoice(file: java.io.File, seconds: Int, once: Boolean = false) {
     val id = synchronized(lock) { openId }
     if (id == 0L) { TgOut.drop(file); return }
     scope.launch {
-        val r = call(TdApi.SendMessage(id, topic(), null, null, null, TdApi.InputMessageVoiceNote(TdApi.InputVoiceNote(TdApi.InputFileLocal(file.path), seconds, ByteArray(0)), caption(""), null)))
+        val r = call(TdApi.SendMessage(id, topic(), null, null, null, TdApi.InputMessageVoiceNote(TdApi.InputVoiceNote(TdApi.InputFileLocal(file.path), seconds, ByteArray(0)), caption(""), if (once) TdApi.MessageSelfDestructTypeImmediately() else null)))
         if (r is TdApi.Message) synchronized(lock) { temps[r.id] = file } else { fail(r); TgOut.drop(file) }
     }
 }
+
+/** Sends prepared content to [chatId], open or not. */
+fun TgStore.sendTo(chatId: Long, content: TdApi.InputMessageContent) = fire(TdApi.SendMessage(chatId, null, null, null, null, content))
 
 /** Sends prepared content (a poll, a sticker, a GIF) to the open chat as a message, as an answer to [replyTo] when it is not 0. */
 fun TgStore.sendContent(content: TdApi.InputMessageContent, replyTo: Long = 0, silent: Boolean = false) {
@@ -54,7 +57,16 @@ fun TgStore.sendInline(queryId: Long, resultId: String, replyTo: Long = 0) {
 }
 
 /** A live location was sent as [messageId] (a temporary number): when Telegram gives it its own, the share is put on the list with its end ([until], seconds since 1970). */
-internal fun TgStore.expectLive(chatId: Long, messageId: Long, until: Long) { synchronized(lock) { liveExpected[chatId to messageId] = until } }
+internal fun TgStore.expectLive(chatId: Long, messageId: Long, until: Long) {
+    synchronized(lock) {
+        // The answer of Telegram may have come before the send call returned: then the number is already known.
+        val own = sentAs[chatId to messageId]
+        if (own == null) liveExpected[chatId to messageId] = until else rich.startLive(TgLiveShare(chatId, own, until, chats[chatId]?.title.orEmpty()))
+    }
+}
+
+/** Live locations sent and not yet numbered. */
+internal fun TgStore.livePending(nowSeconds: Long): Int = synchronized(lock) { liveExpected.values.count { it > nowSeconds } }
 
 /** The latest state of a file TDLib told of. */
 internal fun TgStore.fileOfTd(f: TdApi.File?): TgFile? = synchronized(lock) { latest(f) }
@@ -77,6 +89,27 @@ fun TgStore.sendContact(userId: Long) {
 fun TgStore.retry(messageId: Long) {
     val id = synchronized(lock) { openId }
     if (id != 0L) fire(TdApi.ResendMessages(id, longArrayOf(messageId), null, 0))
+}
+
+/**
+ * A message has gone. TDLib goes on naming our copy of a photo as its picture: that copy stays (deleting it left the photo blurred), the sweep of the cache takes it after a day
+ * and [heal] brings it back from the server. The other kinds can be big: our copy goes and TDLib is told to forget it. A photo to be seen once goes too.
+ */
+internal fun TgStore.dropSent(oldId: Long, content: TdApi.MessageContent?) {
+    if (content is TdApi.MessagePhoto && !oneViewOf(content)) { temps.remove(oldId); return }
+    temps[oldId]?.let { temp ->
+        val files = when (content) {
+            is TdApi.MessagePhoto -> content.photo.sizes.map { it.photo }
+            is TdApi.MessageVideo -> listOf(content.video.video)
+            is TdApi.MessageAnimation -> listOf(content.animation.animation)
+            is TdApi.MessageDocument -> listOf(content.document.document)
+            is TdApi.MessageVoiceNote -> listOf(content.voiceNote.voice)
+            is TdApi.MessageVideoNote -> listOf(content.videoNote.video)
+            else -> emptyList()
+        }
+        files.filter { f -> f.local?.path?.let { java.io.File(it).canonicalPath == temp.canonicalPath } == true }.forEach { fire(TdApi.DeleteFile(it.id)) }
+    }
+    dropTemp(oldId)
 }
 
 internal fun TgStore.dropTemp(messageId: Long) { temps.remove(messageId)?.let(TgOut::drop) }

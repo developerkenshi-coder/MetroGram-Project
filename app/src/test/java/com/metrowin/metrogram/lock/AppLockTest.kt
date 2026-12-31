@@ -69,6 +69,19 @@ class AppLockTest {
     }
 
     @Test
+    fun anotherPageOfTheAppOverOneOrATurnOfThePhoneIsNotLeaving() {
+        store.set(LockKind.Pin, "4711")
+        AppLock.start(context); AppLock.unlock()
+        SecurityPrefs.setAutoLock(context, AutoLock.Now)
+        AppLock.enter(context); AppLock.enter(context); AppLock.leave(context) // the page over, then the one under stops
+        assertFalse(AppLock.locked.value)
+        AppLock.leave(context, turning = true); AppLock.enter(context)
+        assertFalse(AppLock.locked.value)
+        AppLock.leave(context)
+        assertTrue(AppLock.locked.value)
+    }
+
+    @Test
     fun theDefaultTimeIsOneMinute() = assertEquals(AutoLock.Minute, SecurityPrefs.autoLock(context))
 
     @Test

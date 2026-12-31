@@ -42,6 +42,7 @@ internal fun TgIntegrationsPage(s: TgSession) {
         // ---- 51: the tile on the Start screen of the launcher
         PageNote(stringResource(R.string.tg_l10_tile_title), Modifier.padding(top = 6.dp))
         PageNote(stringResource(R.string.tg_l10_tile_note))
+        if (context.packageManager.resolveContentProvider(com.metrowin.metrogram.notify.TileUnread.AUTHORITY, 0) == null) PageNote(stringResource(R.string.tg_tile_nolauncher), Modifier.testTag("tg:tile:none"))
         val chosen = options.chatId.takeIf { it != 0L }?.let { id -> rows.firstOrNull { it.id == id }?.title ?: s.store.chatOf(id)?.title }
         PageNote(if (options.chatId == 0L) stringResource(R.string.tg_l10_tile_all) else stringResource(R.string.tg_l10_tile_one, chosen.orEmpty()), Modifier.testTag("tg:tile:now"))
         MetroButton(stringResource(R.string.tg_l10_tile_all_btn), Modifier.fillMaxWidth().testTag("tg:tile:all")) { change(options.copy(chatId = 0)); picking = false }

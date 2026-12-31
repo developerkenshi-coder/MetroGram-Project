@@ -2,13 +2,10 @@ package com.metrowin.metrogram.call
 
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.location.Location
-import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
@@ -90,18 +87,6 @@ fun monthOf(messages: List<TdApi.Message>, since: Long): CallMonth {
     return CallMonth(calls.size, time.values.sum(), time.entries.sortedByDescending { it.value }.take(3).map { it.key })
 }
 
-/** Where this phone is, asked once; null when Android has no idea. */
-@SuppressLint("MissingPermission")
-private fun whereAmI(context: Context, done: (Location?) -> Unit) {
-    val lm = context.getSystemService(LocationManager::class.java)
-    val providers = lm.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER }
-    val last = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
-    val best = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { it in providers }
-    if (Build.VERSION.SDK_INT >= 30 && best != null && (last == null || System.currentTimeMillis() - last.time > 120_000)) {
-        lm.getCurrentLocation(best, null, context.mainExecutor) { done(it ?: last) }
-    } else done(last)
-}
-
 private fun sendPhoto(context: Context, s: TgSession, userId: Long, jpeg: ByteArray, rotation: Int) {
     var picture = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: return
     if (rotation != 0) picture = android.graphics.Bitmap.createBitmap(picture, 0, 0, picture.width, picture.height, Matrix().apply { postRotate(rotation.toFloat()) }, true)
@@ -125,7 +110,7 @@ fun CallToolsPanel(s: TgSession, call: CallUi, close: () -> Unit) {
     var covered by remember { mutableStateOf(FrameEffects.covered()) }
     var told by remember { mutableStateOf<Int?>(null) }
 
-    fun locate() = whereAmI(context) { at ->
+    fun locate() = com.metrowin.metrogram.telegram.TgOut.place(context) { at ->
         if (at == null) told = R.string.tg_call_no_place
         else Calls.run { CallExtras.send(s, call.userId, TdApi.InputMessageLocation(TdApi.Location(at.latitude, at.longitude, at.accuracy.toDouble()))); told = R.string.tg_call_place_sent }
     }

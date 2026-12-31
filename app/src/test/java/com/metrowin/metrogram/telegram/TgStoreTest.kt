@@ -160,7 +160,7 @@ class TgStoreTest {
     fun aChatWithNoMessageIsTheStartAfterTwoEmptyAnswers() {
         openHistory(0)
         assertTrue(store.conv.value!!.atStart)
-        assertEquals(2, all<TdApi.GetChatHistory>().size)
+        assertEquals(2, all<TdApi.GetChatHistory>().count { !it.onlyLocal })
     }
 
     @Test

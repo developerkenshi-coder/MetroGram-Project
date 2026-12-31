@@ -26,6 +26,8 @@ data class TgFolderDraft(
     val excludeRead: Boolean = false,
     val excludeArchived: Boolean = false,
     val shareable: Boolean = false,
+    /** The colour of the tag of the folder, -1 for none: Premium. */
+    val color: Int = -1,
 ) {
     /** A folder with no name or nothing in it is refused by Telegram: the editor does not offer to keep it. */
     val valid: Boolean get() = name.isNotBlank() && (included.isNotEmpty() || contacts || nonContacts || bots || groups || channels)
@@ -35,14 +37,14 @@ data class TgFolderDraft(
 
     fun toTd() = TdApi.ChatFolder(
         TdApi.ChatFolderName(TdApi.FormattedText(name.trim().take(FOLDER_NAME_MAX), emptyArray()), false),
-        icon.takeIf { it.isNotEmpty() }?.let(TdApi::ChatFolderIcon), 0, shareable, pinned.filter { it in included }.toLongArray(), included.toLongArray(), excluded.toLongArray(),
+        icon.takeIf { it.isNotEmpty() }?.let(TdApi::ChatFolderIcon), color, shareable, pinned.filter { it in included }.toLongArray(), included.toLongArray(), excluded.toLongArray(),
         excludeMuted, excludeRead, excludeArchived, contacts, nonContacts, bots, groups, channels,
     )
 
     companion object {
         fun of(f: TdApi.ChatFolder) = TgFolderDraft(
             f.name?.text?.text.orEmpty(), f.icon?.name.orEmpty(), f.includedChatIds.list(), f.excludedChatIds.list(), f.pinnedChatIds.list(),
-            f.includeContacts, f.includeNonContacts, f.includeBots, f.includeGroups, f.includeChannels, f.excludeMuted, f.excludeRead, f.excludeArchived, f.isShareable,
+            f.includeContacts, f.includeNonContacts, f.includeBots, f.includeGroups, f.includeChannels, f.excludeMuted, f.excludeRead, f.excludeArchived, f.isShareable, f.colorId,
         )
     }
 }
@@ -69,6 +71,8 @@ class TgFolderTools(private val store: TgStore) {
     suspend fun save(id: Int, d: TgFolderDraft): Boolean = !store.failed(call(if (id == 0) TdApi.CreateChatFolder(d.toTd()) else TdApi.EditChatFolder(id, d.toTd())))
 
     /** The chats of folder [id] that only this folder keeps in the list: the ones the person may leave while taking the folder away. */
+    suspend fun showTags(on: Boolean): Boolean = !store.failed(call(TdApi.ToggleChatFolderTags(on)))
+
     suspend fun toLeave(id: Int): List<TgChatRow> = store.chatRows((call(TdApi.GetChatFolderChatsToLeave(id)) as? TdApi.Chats)?.chatIds)
 
     /** Takes folder [id] away (its chats stay in the list of all chats) and leaves the chats in [leave]. */

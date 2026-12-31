@@ -176,6 +176,7 @@ internal fun SoundDialog(chatId: Long, s: TgSession, onClose: () -> Unit) {
     DialogFrame(onClose, title = stringResource(R.string.tg_l22_sound), modifier = Modifier.testTag("tg:sound")) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             errorText(error)?.let { ErrorText(it, "tg:sound:error") }
+            AddSoundButton(s) { scope.launch { s.plus.sounds().let { sounds = it.value ?: sounds; error = it.error } } }
             Choice(stringResource(R.string.tg_l22_sound_default), current == 0L, "tg:sound:default") { scope.launch { error = s.plus.chatSound(chatId, 0); if (error == null) current = 0 } }
             if (sounds?.isEmpty() == true) PageNote(stringResource(R.string.tg_l22_sound_none), Modifier.testTag("tg:sound:none"))
             sounds.orEmpty().forEach { snd ->
@@ -218,6 +219,7 @@ internal fun ContactPrivateDialog(userId: Long, s: TgSession, onClose: () -> Uni
             }
             MetroButton(stringResource(R.string.tg_l22_photo_pick), Modifier.fillMaxWidth().testTag("tg:private:photo")) { pick.launch("image/*") }
             MetroButton(stringResource(R.string.tg_l22_photo_remove), Modifier.fillMaxWidth().testTag("tg:private:photo:remove")) { scope.launch { error = s.plus.setPersonalPhoto(userId, null) } }
+            SuggestToContact(userId, s)
         }
     }
 }

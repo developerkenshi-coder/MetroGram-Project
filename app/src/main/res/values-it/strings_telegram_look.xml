@@ -130,4 +130,9 @@
     <string name="tg_call_all">Tutte</string>
     <string name="tg_l7_fast">Massima frequenza di aggiornamento</string>
     <string name="tg_l7_fast_note">Scorrimento e animazioni più fluidi; consuma un po’ più di batteria. Android può comunque ridurla per risparmiare.</string>
+    <string name="tg_look_saved_folders">Messaggi salvati in ogni cartella</string>
+    <string name="tg_look_recent">Chat recenti nella ricerca</string>
+    <string name="tg_look_top">Più contattati nella ricerca</string>
+    <string name="tg_sto_by_chat">Spazio per chat</string>
+    <string name="tg_sto_free_all">Libera tutte queste</string>
 </resources>

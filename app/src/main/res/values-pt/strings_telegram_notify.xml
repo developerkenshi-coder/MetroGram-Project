@@ -6,7 +6,6 @@
     <string name="tg_n_ch_group">Grupos</string>
     <string name="tg_n_ch_channel">Canais</string>
     <string name="tg_n_ch_other">Chamadas e outros</string>
-    <string name="tg_n_ch_service">Ligação</string>
     <string name="tg_n_v_none">silencioso</string>
     <string name="tg_n_v_sound">som</string>
     <string name="tg_n_v_vib">vibração</string>
@@ -17,7 +16,6 @@
     <string name="tg_n_read">Marcar como lida</string>
     <string name="tg_n_summary">%1$d conversas com novas mensagens</string>
     <string name="tg_n_secret_new">Nova conversa secreta</string>
-    <string name="tg_n_service_text">Ligado ao Telegram</string>
     <string name="tg_n_ask_text">O MetroGram pode avisar você de novas mensagens. O Android pergunta uma só vez. O texto das mensagens fica oculto no ecrã de bloqueio se você não mudar isso, e pode desligar as notificações quando quiser.</string>
     <string name="tg_n_ask_yes">Permitir</string>
     <string name="tg_n_ask_no">Agora não</string>
@@ -29,7 +27,9 @@
     <string name="tg_n_mode_realtime">Em tempo real</string>
     <string name="tg_n_mode_open_note">Nada corre em segundo plano. Você vê as mensagens novas ao abrir a app. A escolha mais sóbria.</string>
     <string name="tg_n_mode_periodic_note">Cerca de cada 15 minutos o telefone inicia a app por alguns segundos e busca as mensagens novas. Pouco peso na bateria, mas as mensagens podem chegar tarde.</string>
-    <string name="tg_n_mode_realtime_note">Uma notificação fixa e discreta mantém a app ligada ao Telegram, e as mensagens chegam logo. Gasta mais bateria. O push do Telegram precisa dos serviços Google, que esta app não usa.</string>
+    <string name="tg_n_mode_realtime_note">O sistema mantém a app ligada ao Telegram, e as mensagens chegam logo, sem notificação fixa e sem serviços Google. É preciso o acesso às notificações: a app pede para não receber nenhuma e não lê nenhuma. Gasta mais bateria.</string>
+    <string name="tg_n_access_note">Sem o acesso às notificações a app fica ligada com uma notificação fixa. Se o Android disser «definição restrita»: Definições, Apps, MetroGram, ⋮, Permitir definições restritas.</string>
+    <string name="tg_n_access_btn">Dar acesso às notificações</string>
     <string name="tg_n_status_none">Nada corre em segundo plano.</string>
     <string name="tg_n_status_job">Uma verificação está planeada cerca de cada 15 minutos.</string>
     <string name="tg_n_status_svc_on">O serviço está ativo.</string>
@@ -56,4 +56,7 @@
     <string name="tg_n_shortcut_new_long">Nova mensagem</string>
     <string name="tg_n_ask_closed">Com a app fechada, as mensagens só chegam se o MetroGram continuar a ouvir (uma notificação fixa e mais bateria). Pode mudar isto depois nas definições das notificações.</string>
     <string name="tg_n_ask_live">Permitir e continuar a ouvir</string>
+    <string name="tg_n_keep">Não deixar fechar</string>
+    <string name="tg_n_keep_note">Mantém o app em primeiro plano com uma notificação fixa, que você pode ocultar desativando a categoria no Android. Pausa com a economia de bateria ou abaixo de 20%. Nenhum app sobrevive a «Forçar parada».</string>
+    <string name="tg_n_keep_text">Conectado ao Telegram</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.controlShape
 import android.graphics.Bitmap
 import android.media.MediaCodec
 import android.media.MediaExtractor
@@ -130,7 +131,7 @@ internal fun TrimDialog(uri: Uri, onDone: (File?) -> Unit, onClose: () -> Unit) 
                 val end by rememberUpdatedState(to)
                 listOf(true, false).forEach { first ->
                     Box(
-                        Modifier.offset(x = (wide - 24.dp) * (if (first) from else to)).width(24.dp).fillMaxHeight().background(LocalAccent.current)
+                        Modifier.offset(x = (wide - 24.dp) * (if (first) from else to)).width(24.dp).fillMaxHeight().background(LocalAccent.current, controlShape(radius = 8.dp))
                             .pointerInput(wide) {
                                 detectHorizontalDragGestures { change, d ->
                                     change.consume()

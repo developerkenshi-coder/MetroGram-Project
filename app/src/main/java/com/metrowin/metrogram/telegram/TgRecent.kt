@@ -1,5 +1,9 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.controlShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
@@ -13,7 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,23 +59,35 @@ import com.metrowin.metrogram.ui.onAccent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private const val SHOWN = 8
+private const val SHOWN = 40
 private const val ACROSS = 4
 
 private val photoAccess: Array<String> = when {
-    Build.VERSION.SDK_INT >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
-    Build.VERSION.SDK_INT == 33 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
+    Build.VERSION.SDK_INT >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+    Build.VERSION.SDK_INT == 33 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
     else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
 }
 
 private fun allowed(context: Context) = photoAccess.any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
 
 private fun latest(context: Context): List<Uri> = runCatching {
-    val all = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-    context.contentResolver.query(all, arrayOf(MediaStore.Images.Media._ID), null, null, "${MediaStore.Images.Media.DATE_ADDED} DESC")?.use { c ->
-        buildList { while (size < SHOWN && c.moveToNext()) add(ContentUris.withAppendedId(all, c.getLong(0))) }
+    val files = MediaStore.Files.getContentUri("external")
+    val kind = MediaStore.Files.FileColumns.MEDIA_TYPE
+    val video = MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO
+    context.contentResolver.query(files, arrayOf(MediaStore.Files.FileColumns._ID, kind), "$kind IN (${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}, $video)", null, "${MediaStore.Files.FileColumns.DATE_ADDED} DESC")?.use { c ->
+        buildList { while (size < SHOWN && c.moveToNext()) add(ContentUris.withAppendedId(if (c.getInt(1) == video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c.getLong(0))) }
     }.orEmpty()
 }.getOrDefault(emptyList())
+
+/** The small picture of a photo or a video of the phone (null while it is read, or for what has none). */
+@Composable
+internal fun phoneThumb(uri: Uri, px: Int): android.graphics.Bitmap? {
+    val context = LocalContext.current
+    val small by produceState<android.graphics.Bitmap?>(null, uri) {
+        value = withContext(Dispatchers.IO) { runCatching { if (Build.VERSION.SDK_INT >= 29) context.contentResolver.loadThumbnail(uri, Size(px, px), null) else context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 8 }) } }.getOrNull() }
+    }
+    return small
+}
 
 /**
  * The latest photos of the phone, to send without going to the gallery. The phone is asked for them only after a touch on the button;
@@ -92,7 +108,7 @@ internal fun RecentPhotos(onSend: (List<Uri>) -> Unit) {
     val now by rememberUpdatedState(picked)
     Column(Modifier.padding(bottom = 8.dp).testTag("tg:recent:grid"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(
-            Modifier.pointerInput(photos) {
+            Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState()).pointerInput(photos) {
                 // Sideways first, so that the sheet can still be pulled down; the first picture touched says whether the slide picks or unpicks.
                 var add = true
                 fun at(x: Float, y: Float): Uri? {
@@ -100,7 +116,7 @@ internal fun RecentPhotos(onSend: (List<Uri>) -> Unit) {
                     return photos.getOrNull((y / side).toInt() * ACROSS + (x / side).toInt().coerceIn(0, ACROSS - 1))
                 }
                 fun take(u: Uri) { picked = if (add) (now + u).distinct() else now - u }
-                detectDragGestures(onDragStart = { o -> at(o.x, o.y)?.let { add = it !in now; take(it) } }) { change, _ -> change.consume(); at(change.position.x, change.position.y)?.let(::take) }
+                detectHorizontalDragGestures(onDragStart = { o -> at(o.x, o.y)?.let { add = it !in now; take(it) } }) { change, _ -> change.consume(); at(change.position.x, change.position.y)?.let(::take) }
             },
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -108,15 +124,14 @@ internal fun RecentPhotos(onSend: (List<Uri>) -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     row.forEach { uri ->
                         val on = uri in picked
-                        val small by produceState<android.graphics.Bitmap?>(null, uri) {
-                            value = withContext(Dispatchers.IO) { runCatching { if (Build.VERSION.SDK_INT >= 29) context.contentResolver.loadThumbnail(uri, Size(240, 240), null) else context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 8 }) } }.getOrNull() }
-                        }
+                        val small = phoneThumb(uri, 240)
                         Box(
-                            Modifier.weight(1f).aspectRatio(1f).background(LocalAccent.current.copy(alpha = 0.2f)).semantics { selected = on }.metroPress(onClick = { picked = if (on) picked - uri else picked + uri }).testTag("tg:recent:photo"),
+                            Modifier.weight(1f).aspectRatio(1f).background(LocalAccent.current.copy(alpha = 0.2f), controlShape(radius = 8.dp)).semantics { selected = on }.metroPress(onClick = { picked = if (on) picked - uri else picked + uri }).testTag("tg:recent:photo"),
                         ) {
                             small?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                            if ("video" in uri.pathSegments) Box(Modifier.align(Alignment.BottomStart).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f)).padding(horizontal = 6.dp)) { MetroText("▶", size = 12.sp, color = androidx.compose.ui.graphics.Color.White) }
                             if (on) Box(Modifier.fillMaxSize().border(3.dp, LocalAccent.current), contentAlignment = Alignment.TopEnd) {
-                                Box(Modifier.size(24.dp).background(LocalAccent.current), contentAlignment = Alignment.Center) { MetroText("${picked.indexOf(uri) + 1}", size = 13.sp, weight = FontWeight.SemiBold, color = onAccent()) }
+                                Box(Modifier.size(24.dp).background(LocalAccent.current, controlShape(radius = 8.dp)), contentAlignment = Alignment.Center) { MetroText("${picked.indexOf(uri) + 1}", size = 13.sp, weight = FontWeight.SemiBold, color = onAccent()) }
                             }
                         }
                     }

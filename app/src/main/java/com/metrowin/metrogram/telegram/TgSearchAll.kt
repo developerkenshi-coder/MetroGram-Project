@@ -17,7 +17,7 @@ data class TgSearchFilter(val query: String = "", val kind: TgFind = TgFind.All,
     val where: Int = 0,
 ) {
     /** TDLib does not search for nothing: some words or a kind of content are needed. */
-    val ready get() = query.isNotBlank() || kind != TgFind.All
+    val ready get() = TgQuery.parse(query).let { it.words.isNotEmpty() || it.kind != null } || kind != TgFind.All
 }
 
 /** A found message and the chat it is in. */
@@ -33,27 +33,35 @@ data class TgHits(val hits: List<TgHit>, val next: String, val local: Boolean)
  */
 class TgSearchAll(private val store: TgStore, private val timeoutMs: Long = 6_000, private val perChat: Int = 5, private val maxChats: Int = 80) {
     suspend fun search(f: TgSearchFilter, offset: String = "", offline: Boolean = false, now: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): TgHits {
+        val typed = TgQuery.parse(f.query)
+        @Suppress("NAME_SHADOWING") val f = f.copy(query = typed.words, kind = typed.kind ?: f.kind, person = typed.person ?: f.person)
         if (!f.ready) return TgHits(emptyList(), "", false)
-        val min = if (f.since == TgSince.Any) 0 else TgDays.startOf(now.minusDays(f.since.days.toLong() - 1), zone).toInt()
+        val since = if (f.since == TgSince.Any) 0 else TgDays.startOf(now.minusDays(f.since.days.toLong() - 1), zone).toInt()
+        val min = maxOf(since, typed.after?.let { TgDays.startOf(it, zone).toInt() } ?: 0)
+        // "before" leaves that day out.
+        val max = typed.before?.let { TgDays.startOf(it, zone).toInt() - 1 } ?: 0
         val q = f.query.trim()
-        val global = if (offline) null else withTimeoutOrNull(timeoutMs) { store.callTd(TdApi.SearchMessages(when { f.where == -1 -> TdApi.ChatListArchive(); f.where > 0 -> TdApi.ChatListFolder(f.where); else -> TdApi.ChatListMain() }, q, offset, PAGE, f.kind.filter(), null, min, 0)) as? TdApi.FoundMessages }
+        val global = if (offline) null else withTimeoutOrNull(timeoutMs) { store.callTd(TdApi.SearchMessages(when { f.where == -1 -> TdApi.ChatListArchive(); f.where > 0 -> null; else -> TdApi.ChatListMain() }, q, offset, PAGE, f.kind.filter(), null, min, max)) as? TdApi.FoundMessages }
         val (messages, next, local) = when {
             global != null -> Triple(global.messages.orEmpty().filterNotNull(), global.nextOffset.orEmpty(), false)
             // The next page of a search that went local is the same search again from the start: there is no "next" for it.
             offset.isNotEmpty() -> Triple(emptyList(), "", true)
-            else -> Triple(scan(q, f.kind, min, f.where), "", true)
+            else -> Triple(scan(q, f.kind, min, f.where).filter { max == 0 || it.date <= max }, "", true)
         }
-        val hits = messages.groupBy { it.chatId }.flatMap { (id, ms) ->
+        // TDLib searches the main list and the archive only: a folder asks everywhere and keeps the chats of the folder.
+        val inFolder = if (f.where > 0 && global != null) store.chatsInFolder(f.where) else null
+        val hits = messages.filter { inFolder == null || it.chatId in inFolder }.groupBy { it.chatId }.flatMap { (id, ms) ->
             val title = titleOf(id)
             store.bubblesOf(ms, id).map { TgHit(id, title, it) }
         }.sortedByDescending { it.bubble.date }
         val p = f.person.trim()
-        return TgHits(if (p.isEmpty()) hits else hits.filter { it.chat.contains(p, ignoreCase = true) || (it.bubble.sender ?: "").contains(p, ignoreCase = true) }, next, local)
+        return TgHits(if (p.isEmpty()) hits else hits.filter { it.chat.has(p) || (it.bubble.sender ?: "").has(p) }, next, local)
     }
 
     private suspend fun scan(query: String, kind: TgFind, min: Int, where: Int = 0): List<TdApi.Message> {
         // Without a connection the phone does not know which chats are in a folder: a folder goes through all the chats it knows.
-        val rows = (if (where == -1) store.archive.value else store.main.value + store.archive.value).distinctBy { it.id }.sortedByDescending { it.date }.take(maxChats)
+        val folder = if (where > 0) store.chatsInFolder(where).takeIf { it.isNotEmpty() } else null
+        val rows = (if (where == -1) store.archive.value else store.main.value + store.archive.value).filter { folder == null || it.id in folder }.distinctBy { it.id }.sortedByDescending { it.date }.take(maxChats)
         return coroutineScope {
             rows.map { r -> async { withTimeoutOrNull(3_000) { (store.callTd(TdApi.SearchChatMessages(r.id, null, query, null, 0, 0, perChat, kind.filter())) as? TdApi.FoundChatMessages)?.messages.orEmpty().filterNotNull() }.orEmpty() } }.awaitAll()
         }.flatten().filter { it.date >= min }

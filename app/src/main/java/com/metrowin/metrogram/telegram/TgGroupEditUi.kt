@@ -138,7 +138,7 @@ internal fun LinkMembersDialog(chatId: Long, link: String, s: TgSession, onClose
     var list by remember { mutableStateOf<List<Pair<String, Int>>?>(null) }
     LaunchedEffect(link) { list = s.admin.linkMembers(chatId, link) }
     DialogFrame(onClose, title = stringResource(R.string.tg_l17_who)) {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val l = list
             if (l == null) Loading(stringResource(R.string.tg_g_loading))
             else if (l.isEmpty()) PageNote(stringResource(R.string.tg_l17_who_none), Modifier.testTag("tg:linkwho:empty"))

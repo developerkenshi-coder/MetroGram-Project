@@ -1,5 +1,31 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.chip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
+import com.metrowin.metrogram.ui.Loading
+import androidx.compose.ui.res.stringArrayResource
+import androidx.lifecycle.repeatOnLifecycle
+import com.metrowin.metrogram.ui.ThemeStyle
+import com.metrowin.metrogram.ui.LocalStyle
+import com.metrowin.metrogram.ui.wallpaper
+import com.metrowin.metrogram.ui.styleColors
+import com.metrowin.metrogram.ui.PivotTabs
+import com.metrowin.metrogram.ui.SettingGroup
+import com.metrowin.metrogram.ui.listRow
+import com.metrowin.metrogram.ui.rowCard
+import com.metrowin.metrogram.ui.controlShape
+import com.metrowin.metrogram.ui.classic
 import androidx.compose.ui.graphics.toArgb
 import com.metrowin.metrogram.ui.underWhite
 import com.metrowin.metrogram.ui.ColorWheel
@@ -74,6 +100,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -103,6 +130,9 @@ import com.metrowin.metrogram.ui.MetroAccents
 import com.metrowin.metrogram.ui.MetroButton
 import com.metrowin.metrogram.ui.MetroFrame
 import com.metrowin.metrogram.ui.MetroText
+import com.metrowin.metrogram.ui.drawnOnChange
+import com.metrowin.metrogram.ui.foldAway
+import com.metrowin.metrogram.ui.steppedBack
 import com.metrowin.metrogram.ui.MetroTextField
 import com.metrowin.metrogram.ui.Motion
 import com.metrowin.metrogram.ui.PageNote
@@ -123,6 +153,8 @@ import com.metrowin.metrogram.lock.LocalData
 import com.metrowin.metrogram.lock.SecurityPage
 import com.metrowin.metrogram.notify.TgOpen
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalResources
 
@@ -139,7 +171,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     fun set(l: List<TgRoute>) { places = TgRoute.textOf(l) }
     fun push(r: TgRoute) = set(stack + r)
     // A chat that is a forum opens on its topics; the chats reached from a page go over the pages, not on top of them.
-    fun jump(id: Long) = set(listOf(if (s.store.isForum(id)) TgRoute.Topics(id) else TgRoute.Chat(id)))
+    fun jump(id: Long) = set(listOf(if (s.store.showsTopics(id)) TgRoute.Topics(id) else TgRoute.Chat(id)))
     val incoming by TgIncoming.link.collectAsState()
     // Something another app shared (idea 47): the page that asks "to which chat" opens over what is on the screen, and goes when the share is done or given up.
     val shared by TgShare.pending.collectAsState()
@@ -152,13 +184,20 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     val resources = LocalResources.current
     LaunchedEffect(Unit) { NotifyControl.apply(context) }
     // The line of big downloads looks again every half minute (the phone may have been plugged in); the cleaning of old files runs once a day if the person chose it.
-    LaunchedEffect(Unit) { TgSpace.runIfDue(s.account, s.store.box, System.currentTimeMillis() / 1000, context.cacheDir); while (true) { delay(30_000); s.store.tick(); TgSpace.runIfDue(s.account, s.store.box, System.currentTimeMillis() / 1000, context.cacheDir) } }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(Unit) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) { s.store.tick(); TgSpace.runIfDue(s.account, s.store.box, System.currentTimeMillis() / 1000, context.cacheDir); delay(30_000) }
+        }
+    }
     val wanted by TgOpen.chat.collectAsState()
     // The chat may not be known yet right after the start (a forum must open on its topics): wait for it, but not for ever.
-    val rows by s.store.main.collectAsState()
-    LaunchedEffect(wanted, rows) {
+    // The list is not read by this page: each new list would draw the whole home and the page over it again.
+    LaunchedEffect(wanted) {
+        if (s.retired) return@LaunchedEffect
         if (wanted == 0L) return@LaunchedEffect
-        if (!s.store.knows(wanted)) delay(3000)
+        val asked = wanted
+        if (!s.store.knows(asked)) withTimeoutOrNull(3000) { s.store.main.first { s.store.knows(asked) } }
         val id = wanted
         TgOpen.chat.value = 0
         // A birthday notification: the chat opens with the greeting in the box (a draft, never sent).
@@ -167,7 +206,9 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
             val name = s.store.local.data.value.birthdays[id]?.name ?: s.store.nameOf(id)
             s.birthdays.prepareGreeting(id, TgBirthdays.greeting(resources.getString(R.string.tg_bd_message), name))
         }
-        jump(id)
+        val t = TgOpen.topic.value
+        TgOpen.topic.value = 0
+        if (t == 0L) jump(id) else set(listOfNotNull(if (s.store.showsTopics(id)) TgRoute.Topics(id) else null, TgRoute.Chat(id, TgTopic.Forum(t))))
     }
     // The quick settings tile "Saved messages": the chat with oneself opens (it is made if it is the first time).
     val savedWanted by TgOpen.saved.collectAsState()
@@ -179,36 +220,48 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     val liveContext = LocalContext.current
     LaunchedEffect(Unit) { TgLiveService.ensure(liveContext) }
     Box(Modifier.fillMaxSize()) {
+    val queued by TgVoiceQueue.of(context).state.collectAsState()
+    val playing by TgPlayer.state.collectAsState()
+    val single = stack.lastOrNull() !is TgRoute.Chat
+    val bar = playerBarShown(queued, playing, single)
+    Column(Modifier.fillMaxSize()) {
+    if (bar) VoiceQueueBar(Modifier.windowInsetsPadding(WindowInsets.statusBars), single)
     PageSwitch(
-        modifier = Modifier.fillMaxSize(),
+        // The bar has taken the room of the status bar: the page under it must not leave it again.
+        modifier = Modifier.weight(1f).fillMaxWidth().then(if (bar) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier),
         page = stack.lastOrNull(),
+        deeper = stack.size > 1,
         onBack = { set(stack.dropLast(1)) },
         list = { MetroFrame(ime = true) { HomeList(state, offline, connecting, s, onOpen = ::jump, onNew = { push(TgRoute.New) }, onNotify = { push(TgRoute.Notify) }, onSecurity = { push(TgRoute.Security) }, onOrganize = { push(TgRoute.Organize) }, onLater = { push(TgRoute.Later) }, onDrafts = { push(TgRoute.Drafts) }, onOutbox = { push(TgRoute.Outbox) }, onMedia = { push(TgRoute.Media) }, onRich = { push(TgRoute.Rich) }, onProfile = { push(TgRoute.Profile) }, onBirthdays = { push(TgRoute.Birthdays) }, onLook = { push(TgRoute.Look) }, onRequests = { push(TgRoute.MsgRequests) }, onTools = { push(TgRoute.Tools) }, onSearchAll = { push(TgRoute.SearchAll) }, onRoute = ::push) } },
+        empty = { MetroFrame { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { PageNote(stringResource(R.string.tg_u_pick_chat), Modifier.testTag("tg:pane:empty")) } } },
         detail = { r ->
             MetroFrame(ime = true) {
                 key(r) {
                     when (r) {
-                        is TgRoute.Chat -> ChatAccent(r.id) { TgConversationPage(r.id, r.topic, s, offline, onBack = { set(stack.dropLast(1)) }, onOpen = ::jump, onInfo = { push(TgRoute.Info(r.id)) }, onThread = { chat, t -> push(TgRoute.Chat(chat, t)) }, onTimeline = { push(TgRoute.Timeline(r.id)) }) }
-                        is TgRoute.Info -> Over { TgInfoPage(r.id, s, onBack = { set(stack.dropLast(1)) }, onMembers = { push(TgRoute.Members(r.id)) }, onOpen = ::jump, onGone = { set(emptyList()) }, onTimeline = { push(TgRoute.Timeline(r.id)) }, onFind = { push(TgRoute.Find(r.id)) }, onRoute = ::push) }
+                        is TgRoute.Chat -> ThemedAccent(r.id, s) { ChatAccent(r.id, s.store.local.groupPref(r.id).autoAccent) { TopicAccent(r.id, r.topic, s) { TgConversationPage(r.id, r.topic, s, offline, onBack = { set(stack.dropLast(1)) }, onOpen = ::jump, onInfo = { push(TgRoute.Info(r.id, (r.topic as? TgTopic.Forum)?.id ?: 0)) }, onThread = { chat, t -> push(TgRoute.Chat(chat, t)) }, onTimeline = { push(TgRoute.Timeline(r.id)) }, onMonth = { push(TgRoute.Timeline(r.id, it)) }) } } }
+                        is TgRoute.Info -> Over { TgInfoPage(r.id, s, onBack = { set(stack.dropLast(1)) }, onMembers = { push(TgRoute.Members(r.id)) }, onOpen = ::jump, onGone = { set(emptyList()) }, onTimeline = { push(TgRoute.Timeline(r.id)) }, onFind = { push(TgRoute.Find(r.id)) }, onRoute = ::push, topic = r.topic) }
                         is TgRoute.Members -> TgMembersPage(r.id, s, onOpen = ::jump)
-                        is TgRoute.Topics -> TgTopicsPage(r.id, s, onPick = { t -> push(TgRoute.Chat(r.id, TgTopic.Forum(t))) }, onInfo = { push(TgRoute.Info(r.id)) })
+                        is TgRoute.Topics -> TgTopicsPage(r.id, s, onPick = { t -> s.store.local.topicView { v -> v.copy(lastUsed = v.lastUsed + (r.id to t)) }; push(TgRoute.Chat(r.id, TgTopic.Forum(t))) }, onInfo = { push(TgRoute.Info(r.id)) }, onOpenTopic = { c, t -> push(TgRoute.Chat(c, TgTopic.Forum(t))) })
                         TgRoute.New -> TgCreatePage(s, onDone = ::jump, onMine = { push(TgRoute.GroupsMine) })
                         TgRoute.Notify -> NotifyPage(onCalm = { push(TgRoute.Calm) }, onMore = { push(TgRoute.NotifyMore) })
                         TgRoute.NotifyMore -> Over { TgNotifyMorePage(s, onOpen = ::jump) }
                         TgRoute.Calm -> CalmPage(s.store.local, nameOf = { id -> s.store.chatOf(id)?.title ?: s.store.nameOf(id) })
                         TgRoute.Security -> SecurityPage(onOpen = ::push)
                         TgRoute.Sessions -> Over { TgSessionsPage(s, onLink = { push(TgRoute.LinkDevice) }, onCodes = { id -> scope.launch { s.store.privateChat(id)?.let(::jump) } }) }
-                        TgRoute.Profile -> Over { TgProfilePage(s) }
+                        TgRoute.Profile -> Over { TgProfilePage(s, ::jump) }
                         TgRoute.LinkDevice -> Over { TgLinkDevicePage(s) }
                         TgRoute.Birthdays -> TgBirthdaysPage(s, onOpen = ::jump)
                         TgRoute.Look -> TgLookPage()
                         TgRoute.Tools -> TgToolsPage(onRoute = ::push)
-                        TgRoute.Backup -> TgBackupPage(s.store.local)
+                        TgRoute.Backup -> Over { TgBackupPage(s.store.local) }
                         is TgRoute.Export -> TgExportPage(r.id, s)
                         TgRoute.SearchAll -> TgSearchAllPage(s, offline, onOpen = ::jump)
+                        TgRoute.ChannelFeed -> TgFeedPage(s, onOpen = { c, m -> jump(c); s.store.jumpWhenOpen(c, m) }, onKept = { push(TgRoute.Kept) })
+                        TgRoute.Kept -> TgKeptPage(s, onOpen = { c, m -> jump(c); s.store.jumpWhenOpen(c, m) })
                         TgRoute.Share -> shared?.let { item -> TgSharePage(item, s, onSent = ::jump) }
                         TgRoute.Integrations -> TgIntegrationsPage(s)
                         TgRoute.Diag -> TgDiagPage(s, network = { when { offline -> "none"; else -> TgPrefs.net(context).name } })
+                        TgRoute.MyData -> Over { TgMyDataPage(s, onStorage = { push(TgRoute.Storage) }) }
                         TgRoute.Activity -> TgActivityPage(TgActivityBook.of(context), nameOf = { id -> s.store.chatOf(id)?.title ?: s.store.nameOf(id) })
                         TgRoute.Guard -> TgGuardPage(s, onRequests = { push(TgRoute.MsgRequests) })
                         TgRoute.MsgRequests -> TgRequestsPage(s, onOpen = ::jump)
@@ -239,13 +292,19 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.GroupsMine -> TgGroupsMinePage(s, onOpen = ::jump)
                         is TgRoute.Stats -> Over { TgStatsPage(r.id, s) }
                         is TgRoute.Find -> TgFindPage(r.id, s, onDay = { d -> push(TgRoute.Timeline(r.id, d.toEpochDay())) })
+                        TgRoute.Desk -> TgDeskPage(s, onOpen = ::jump)
+                        is TgRoute.Insight -> TgInsightPage(r.id, s, onOpen = ::jump)
                     }
                 }
             }
         },
     )
+    }
+    MessageBanner(s.store, open = { (stack.lastOrNull() as? TgRoute.Chat)?.id }, onOpen = ::jump)
     // A `t.me` link that Android handed to the app: shown with its address and asked about, never followed by itself.
     if (LocalAskNotifications.current) NotifyAskDialog()
+    TgNotices(s)
+    PayHost(s.store)
     incoming?.let { raw -> tmeOf(raw)?.let { t -> TgLinkDialog(t, raw, s, onOpenChat = ::jump, onClose = TgIncoming::clear) } ?: TgIncoming.clear() }
     }
     }
@@ -259,7 +318,7 @@ internal fun Over(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize())
 @Composable
 internal fun ConnectionLine(offline: Boolean, connecting: Boolean, modifier: Modifier = Modifier) {
     if (offline) ErrorText(stringResource(R.string.tg_no_network), "tg:offline", modifier)
-    else if (connecting) PageNote(stringResource(R.string.tg_connecting), modifier.testTag("tg:connecting"))
+    else if (connecting) Loading(stringResource(R.string.tg_connecting), modifier.testTag("tg:connecting"))
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -269,44 +328,88 @@ private fun HomeList(
     onDrafts: () -> Unit, onOutbox: () -> Unit, onMedia: () -> Unit, onRich: () -> Unit, onProfile: () -> Unit, onBirthdays: () -> Unit, onLook: () -> Unit, onRequests: () -> Unit, onTools: () -> Unit, onSearchAll: () -> Unit, onRoute: (TgRoute) -> Unit = {},
 ) {
     val store = s.store
-    val pager = rememberPagerState { 3 }
+    // The pivot goes round: many pages, three of them different; [tab] is which of the three is in front.
+    val pager = rememberPagerState(initialPage = PIVOT_START) { Int.MAX_VALUE }
+    val tab by remember { androidx.compose.runtime.derivedStateOf { pager.currentPage % 3 } }
+    fun near(i: Int) = pager.currentPage - pager.currentPage % 3 + i
+    var barSmall by remember { mutableStateOf(false) }
+    val barScroll = remember { object : NestedScrollConnection {
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            if (consumed.y < -4f) barSmall = true else if (consumed.y > 4f) barSmall = false
+            return Offset.Zero
+        }
+    } }
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var composing by remember { mutableStateOf(false) }
     // A long touch on a line: what it offers, and the dialog of what is kept on this phone. They sit over the whole page, not in the page of the pivot.
     var acting by remember { mutableStateOf<Pair<TgChatRow, Boolean>?>(null) }
     var org by remember { mutableStateOf<OrgDialog?>(null) }
-    var peeking by remember { mutableStateOf<TgChatRow?>(null) }
+    val picked = remember { mutableStateOf(setOf<Long>()) }
+    BackHandler(enabled = picked.value.isNotEmpty()) { picked.value = emptySet() }
     BackHandler(enabled = searching || composing) { searching = false; query = ""; composing = false }
     // The keys of a physical keyboard (idea 91): search the list, a new group, the settings page.
     val scope = rememberCoroutineScope()
-    TgKeyHandler(TgShortcut.Search) { if (pager.currentPage < 2) { searching = !searching; if (!searching) query = "" } }
+    TgKeyHandler(TgShortcut.Search) { if (tab < 2) { searching = !searching; if (!searching) query = "" } }
     TgKeyHandler(TgShortcut.New, onNew)
-    TgKeyHandler(TgShortcut.Settings) { scope.launch { pager.animateScrollToPage(2) } }
+    TgKeyHandler(TgShortcut.Settings) { scope.launch { pager.animateScrollToPage(near(2)) } }
     // The shortcut "new message": the contacts page, ready to choose someone.
     val newMessage by TgOpen.compose.collectAsState()
-    LaunchedEffect(newMessage) { if (newMessage) { TgOpen.compose.value = false; pager.scrollToPage(1); composing = true } }
+    LaunchedEffect(newMessage) { if (newMessage) { TgOpen.compose.value = false; pager.scrollToPage(near(1)); composing = true } }
     var ask by rememberSaveable { mutableStateOf(false) }
     var wipe by remember { mutableStateOf(false) }
     val people = remember { PeopleState() }
     // The lines of the phone book that were read are let go as the page of contacts is left.
-    LaunchedEffect(pager.currentPage) { if (pager.currentPage != 1) people.book = null }
+    LaunchedEffect(tab) { if (tab != 1) people.book = null }
     val context = LocalContext.current
     // The question of the exit sits over the whole page, in a box of its own: in the frame (a column) it would be put under it.
     Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize()) {
-        PivotHeader(
-            listOf(stringResource(R.string.tg_tab_chats), stringResource(R.string.tg_tab_contacts), stringResource(R.string.tg_tab_settings)),
-            pager, Modifier.padding(start = 24.dp, top = 20.dp, bottom = 8.dp),
-        )
+    if (classic && TgWp.panorama.on) Panorama { pager.currentPage - PIVOT_START + pager.currentPageOffsetFraction }
+    Column(Modifier.fillMaxSize().steppedBack(acting != null)) {
+        val tabs = listOf(stringResource(R.string.tg_tab_chats), stringResource(R.string.tg_tab_contacts), stringResource(R.string.tg_tab_settings))
+        val old = classic
+        val newChat = stringResource(R.string.tg_g_new_title)
+        val calls = stringResource(R.string.tg_call_page)
+        val find = stringResource(R.string.tg_search)
+        val newOne = stringResource(R.string.tg_new)
+        // The buttons of the page in front: at the bottom in Windows Phone, beside the title in the newer looks.
+        val actions: @Composable () -> Unit = {
+            when (tab) {
+                0 -> AppBar(
+                    listOfNotNull(
+                        AppBarItem(Mark.Add, newChat, onNew),
+                        if (com.metrowin.metrogram.call.Calls.available) AppBarItem(Mark.Phone, calls) { context.startActivity(com.metrowin.metrogram.call.CallsActivity.intent(context)) } else null,
+                        AppBarItem(Mark.Search, find) { searching = !searching; if (!searching) query = "" },
+                    ),
+                    small = { barSmall },
+                )
+                1 -> AppBar(
+                    listOf(
+                        AppBarItem(Mark.Add, newOne) { composing = !composing },
+                        AppBarItem(Mark.Search, find) { searching = !searching; if (!searching) query = "" },
+                    ),
+                )
+            }
+        }
+        if (old) CompositionLocalProvider(com.metrowin.metrogram.ui.LocalBusy provides (connecting && !offline)) { PivotHeader(tabs, pager, Modifier.padding(start = 24.dp, top = 20.dp, bottom = 8.dp)) }
+        else Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            PivotHeader(tabs, pager, Modifier.weight(1f))
+            actions()
+        }
         Column(Modifier.padding(horizontal = 24.dp)) {
-            ConnectionLine(offline, connecting)
+            ConnectionLine(offline, connecting && !old)
             NoticeLine(store)
-            if (searching && pager.currentPage < 2) MetroTextField(query, { query = it }, stringResource(R.string.tg_search), Modifier.padding(bottom = 6.dp).testTag("tg:search"), action = ImeAction.Search)
-            if (searching && pager.currentPage == 0) MetroButton(stringResource(R.string.tg_l10_sa_open), Modifier.fillMaxWidth().padding(bottom = 6.dp).testTag("tg:search:all"), onClick = onSearchAll)
+            val still = LocalReduceMotion.current
+            AnimatedVisibility(
+                searching && tab < 2,
+                enter = if (still) EnterTransition.None else expandVertically() + slideInVertically { -it },
+                exit = if (still) ExitTransition.None else shrinkVertically() + slideOutVertically { -it },
+            ) { MetroTextField(query, { query = it }, stringResource(R.string.tg_search), Modifier.padding(bottom = 6.dp).testTag("tg:search"), action = ImeAction.Search) }
+            if (searching && tab == 0) MetroButton(stringResource(R.string.tg_l10_sa_open), Modifier.fillMaxWidth().padding(bottom = 6.dp).testTag("tg:search:all"), onClick = onSearchAll)
         }
         val reduced = LocalReduceMotion.current
-        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth().testTag("tg:pager")) { page ->
+        Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(barScroll)) {
+        HorizontalPager(pager, Modifier.fillMaxSize().testTag("tg:pager")) { page ->
           // The flip (see the page transitions): the pages of the pivot turn like cards as they slide, unless motion is reduced.
           Box(Modifier.fillMaxSize().graphicsLayer {
             if (Look.transition == Look.FLIP && !reduced) {
@@ -316,33 +419,19 @@ private fun HomeList(
                 alpha = 1f - 0.5f * kotlin.math.abs(away)
             }
           }) {
-            when (page) {
-                0 -> ChatsPage(s, searching, if (searching) query else "", onOpen, onPeek = { peeking = it }, onDrafts, onOutbox, onLater, onRequests) { row, inArchive -> acting = row to inArchive }
+            when (page % 3) {
+                0 -> ChatsPage(s, picked, searching, if (searching) query else "", onOpen, onDrafts, onOutbox, onLater, onRequests, onDesk = { onRoute(TgRoute.Desk) }) { row, inArchive -> acting = row to inArchive }
                 1 -> PeoplePage(s, people, if (searching) query else "", composing, onOpen = { composing = false; onOpen(it) })
                 else -> SettingsPage(state, onExit = { ask = true }, onNotify = onNotify, onSecurity = onSecurity, onOrganize = onOrganize, onMedia = onMedia, onRich = onRich, onProfile = onProfile, onBirthdays = onBirthdays, onLook = onLook, onTools = onTools, onRoute = onRoute)
             }
           }
         }
-        when (pager.currentPage) {
-            0 -> AppBar(
-                listOfNotNull(
-                    AppBarItem(Mark.Add, stringResource(R.string.tg_g_new_title), onNew),
-                    if (com.metrowin.metrogram.call.Calls.available) AppBarItem(Mark.Phone, stringResource(R.string.tg_call_page)) { context.startActivity(com.metrowin.metrogram.call.CallsActivity.intent(context)) } else null,
-                    AppBarItem(Mark.Search, stringResource(R.string.tg_search)) { searching = !searching; if (!searching) query = "" },
-                ),
-            )
-            1 -> AppBar(
-                listOf(
-                    AppBarItem(Mark.Add, stringResource(R.string.tg_new)) { composing = !composing },
-                    AppBarItem(Mark.Search, stringResource(R.string.tg_search)) { searching = !searching; if (!searching) query = "" },
-                ),
-            )
         }
+        if (old) actions() else PivotTabs(tabs, listOf(Mark.Chat, Mark.Person, Mark.Gear), pager)
     }
     // A tap on the title of the pivot or a swipe does not carry the search of one page to another.
-    LaunchedEffect(pager.currentPage) { if (pager.currentPage == 2) { searching = false; query = "" } }
-    acting?.let { (r, inArchive) -> ChatActions(r, inArchive, store, onOrg = { org = it }, onClose = { acting = null }, onPeek = { peeking = r }, onDelete = { id -> scope.launch { s.info.leave(id) } }) }
-    peeking?.let { r -> PeekDialog(r.id, r.title, store, onOpen = { peeking = null; onOpen(r.id) }, onClose = { peeking = null }) }
+    LaunchedEffect(tab) { barSmall = false; if (tab == 2) { searching = false; query = "" } }
+    acting?.let { (r, inArchive) -> ChatActions(r, inArchive, store, onOrg = { org = it }, onClose = { acting = null }, onDelete = { id -> scope.launch { s.info.leave(id) } }, onSelect = { picked.value = picked.value + r.id }) }
     OrgDialogs(org, store.local) { org = null }
     PeopleDialogs(s, people) { composing = false; onOpen(it) }
     if (ask) {
@@ -359,7 +448,7 @@ private fun HomeList(
 }
 
 @Composable
-private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (Long) -> Unit, onPeek: (TgChatRow) -> Unit, onDrafts: () -> Unit, onOutbox: () -> Unit, onLater: () -> Unit, onRequests: () -> Unit, onAct: (TgChatRow, Boolean) -> Unit) {
+private fun ChatsPage(s: TgSession, picked: androidx.compose.runtime.MutableState<Set<Long>>, searching: Boolean, query: String, onOpen: (Long) -> Unit, onDrafts: () -> Unit, onOutbox: () -> Unit, onLater: () -> Unit, onRequests: () -> Unit, onDesk: () -> Unit, onAct: (TgChatRow, Boolean) -> Unit) {
     val store = s.store
     val main by store.main.collectAsState()
     val drafts by store.drafts.collectAsState()
@@ -368,6 +457,7 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
     val archive by store.archive.collectAsState()
     val loads by store.loads.collectAsState()
     var inArchive by remember { mutableStateOf(false) }
+    val view = androidx.compose.ui.platform.LocalView.current
     BackHandler(enabled = inArchive) { inArchive = false }
     // A hidden archive shows after a pull down of the list; it hides again with the next scroll down, and when the page is left (this state goes with it).
     var revealed by remember { mutableStateOf(false) }
@@ -377,7 +467,13 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
     val folders by store.folders.collectAsState()
     val folderRows by store.folder.collectAsState()
     val local by store.local.data.collectAsState()
+    var favorites by remember { mutableStateOf(false) }
+    if (favorites) FavoriteTopics(s, onClose = { favorites = false }, onOpen = { c, t -> favorites = false; com.metrowin.metrogram.notify.TgOpen.go(c, t) })
     var folder by rememberSaveable { mutableIntStateOf(0) }
+    // Once a day the order of the list is kept, to be seen again from the desk.
+    LaunchedEffect(main.isNotEmpty()) { if (main.isNotEmpty()) { delay(5000); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { store.local.snapshot(store.main.value, today()) } } }
+    val done = store.local.data.collectAsState().value.more.done
+    val waiting = remember(main, done) { waitingForMe(main, System.currentTimeMillis() / 1000, done).size }
     var label by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(folder) { store.selectFolder(folder) }
     // The favorite folder is the one shown when the person comes back to this list or to the app (the folders come after the start, so it waits for them).
@@ -401,23 +497,29 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
     val q = query.trim()
     var recent by remember { mutableStateOf<List<TgChatRow>>(emptyList()) }
     var top by remember { mutableStateOf<List<TgChatRow>>(emptyList()) }
-    LaunchedEffect(searching) { if (searching) { recent = s.lists.recent(); top = s.lists.top() } else { recent = emptyList(); top = emptyList() } }
+    LaunchedEffect(searching) { if (searching) { recent = if (TgLook.recentSearch) s.lists.recent().filterNot { store.local.plus(it.id).hidden } else emptyList(); top = if (TgLook.topPeople) s.lists.top().filterNot { store.local.plus(it.id).hidden } else emptyList() } else { recent = emptyList(); top = emptyList() } }
     val found by produceState(emptyList<TgChatRow>(), q) {
         value = emptyList()
-        if (q.isNotEmpty()) { delay(300); value = store.searchChats(q) }
+        if (q.isNotEmpty()) { delay(300); value = store.searchChats(q) { value = it } }
     }
     var onlyUnread by rememberSaveable { mutableStateOf(false) }
+    var kindOnly by rememberSaveable { mutableStateOf<TgChatKind?>(null) }
     val folderUnread by store.folderUnread.collectAsState()
     val rows0 = when { inArchive -> archive; label != 0 -> main.filter { label in local.chatLabels[it.id].orEmpty() }; folder != 0 -> folderRows; else -> main }
     val unreadHere = rows0.count { it.unread > 0 || it.markedUnread }
-    val rows = if (onlyUnread) rows0.filter { it.unread > 0 || it.markedUnread } else rows0
+    val rows = rows0.filter { (!onlyUnread || it.unread > 0 || it.markedUnread) && (kindOnly == null || it.kind == kindOnly) }
     // The chat with oneself has a line of its own at the top (the Saved messages), so it is not among the others.
     val savedRow = main.firstOrNull { it.saved }
     // The strangers who wrote first wait in their own box when the person asked for it (idea 76); a search still finds them.
     val boxed = if (TgSafe.requests && q.isEmpty()) rows.filter { it.request != 0L } else emptyList()
-    val shown = if (q.isEmpty()) rows.filter { !it.saved && it !in boxed } else (rows.filter { it.title.contains(q, ignoreCase = true) } + found).distinctBy { it.id }
+    // A hidden chat is in no list; its code typed in the search brings the hidden ones out.
+    fun unseen(r: TgChatRow) = local.plus[r.id]?.hidden == true
+    val secretCode = local.hideCode.isNotEmpty() && q.length >= 4 && codeHash(q) == local.hideCode
+    val shown = if (secretCode) (main + archive).filter { unseen(it) }.distinctBy { it.id }
+        else (if (q.isEmpty()) rows.filter { !it.saved && it !in boxed } else (rows.filter { it.title.has(q) } + found.filter { kindOnly == null || it.kind == kindOnly }).distinctBy { it.id }).filterNot { unseen(it) }
     // Every list (all the chats, a folder, a label, the archive) has its own place and starts from the top.
     val listState = key(inArchive, folder, label, onlyUnread) { rememberLazyListState() }
+    KeepPlace(listState, "tg:list:$inArchive:$folder:$label:$onlyUnread")
     // A long pull at the top asks for the list again, with the dots while it comes.
     var pulled by remember { mutableFloatStateOf(0f) }
     var asking by remember { mutableStateOf(false) }
@@ -438,16 +540,18 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
     LaunchedEffect(listState) { snapshotFlow { listState.firstVisibleItemIndex > 1 }.collect { if (it) revealed = false } }
     val showArchive = archive.isNotEmpty() && (!local.archiveHidden || revealed)
     // What a swipe on a line does (the choices of the person; none by default on the left, so that the pivot still turns).
+    var folding by remember { mutableStateOf(0L) }
     fun swipe(sw: TgSwipe, row: TgChatRow) {
         when (sw) {
             TgSwipe.None -> {}
-            TgSwipe.Archive -> store.archive(row.id, !inArchive)
+            TgSwipe.Archive -> folding = row.id
             TgSwipe.Mute -> store.mute(row.id, if (row.muted) 0 else TgMute.FOREVER)
             TgSwipe.Pin -> store.pinChat(row.id, !row.pinned, inArchive)
             TgSwipe.Read -> if (row.unread > 0 || row.markedUnread) store.markRead(row.id) else store.markUnread(row.id)
         }
     }
     val order = remember(folders) { folders.items.map { it.id }.toMutableList().apply { add(folders.mainAt.coerceIn(0, size), 0) } }
+    // With folders a swipe goes along them, also from all the chats; only past the first or the last it turns the sections.
     val sideways = if (inArchive || label != 0 || q.isNotEmpty() || folders.items.isEmpty()) Modifier else Modifier.pointerInput(order, folder) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
@@ -467,26 +571,54 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
     Column(Modifier.fillMaxSize().then(sideways)) {
         if (!inArchive && q.isEmpty()) ChatFilters(folders, local.labels, TgView(folder, label), onFolderMenu = { folderMenu = it }, unread = folderUnread, onNew = { folderEdit = 0 to 0 }) { folder = it.folder; label = it.label }
         // Only the unread ones, or all of the list read with one call: shown when there is something unread (or the filter is on).
-        if (q.isEmpty() && !searching && (unreadHere > 0 || onlyUnread)) Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            Row(Modifier.semantics { selected = onlyUnread }.metroPress(onClick = { onlyUnread = !onlyUnread }).padding(vertical = 6.dp).testTag("tg:onlyunread"), verticalAlignment = Alignment.CenterVertically) {
+        if (q.isEmpty() && !searching) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            if (unreadHere > 0 || onlyUnread) Row(Modifier.semantics { selected = onlyUnread }.metroPress(onClick = { onlyUnread = !onlyUnread }).padding(vertical = 6.dp).testTag("tg:onlyunread"), verticalAlignment = Alignment.CenterVertically) {
                 MarkIcon(if (onlyUnread) Mark.BoxOn else Mark.Box, 16.dp, Modifier.padding(end = 6.dp), if (onlyUnread) LocalAccent.current else LocalMetroColors.current.subtle)
                 MetroText(stringResource(R.string.tg_l11_only_unread), size = 14.sp, weight = FontWeight.SemiBold, color = if (onlyUnread) LocalAccent.current else LocalMetroColors.current.subtle, maxLines = 1)
+            }
+            listOf(TgChatKind.Private to R.string.tg_u_private, TgChatKind.Group to R.string.tg_u_groups, TgChatKind.Channel to R.string.tg_u_channels).forEach { (k, word) ->
+                val on = kindOnly == k
+                MetroText(stringResource(word), Modifier.semantics { selected = on }.metroPress(onClick = { kindOnly = if (on) null else k }).padding(vertical = 6.dp).testTag("tg:kindonly:${k.name}"), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) LocalAccent.current else LocalMetroColors.current.subtle, maxLines = 1)
             }
             if (label == 0 && unreadHere > 0) MetroText(
                 stringResource(R.string.tg_l11_read_all), Modifier.metroPress(onClick = { scope.launch { s.lists.readList(if (inArchive) -1 else folder) } }).padding(vertical = 6.dp).testTag("tg:readall"),
                 size = 14.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle, maxLines = 1,
             )
         }
+        if (shown.isEmpty() && q.isEmpty() && loads == 0 && folder == 0 && !inArchive && !onlyUnread && kindOnly == null) Column(Modifier.padding(horizontal = 24.dp).testTag("tg:skeleton")) {
+            val bone = LocalMetroColors.current.subtle.copy(alpha = 0.18f)
+            repeat(6) {
+                Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(48.dp).background(bone, CircleShape))
+                    Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.fillMaxWidth(0.5f).height(14.dp).background(bone))
+                        Box(Modifier.fillMaxWidth(0.8f).height(12.dp).background(bone))
+                    }
+                }
+            }
+        }
         if (shown.isEmpty() && q.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MarkIcon(Mark.Search, 72.dp, color = LocalMetroColors.current.subtle)
             EmptyNote(Mark.Search, stringResource(R.string.tg_no_results), Modifier.testTag("tg:empty"))
+            PageNote(stringResource(R.string.tg_u_search_tip))
         }
+        if (shown.isEmpty() && q.isEmpty() && folder != 0 && !inArchive && !onlyUnread && kindOnly == null) Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PageNote(stringResource(R.string.tg_u_folder_empty), Modifier.testTag("tg:folder:empty"))
+            MetroButton(stringResource(R.string.tg_u_folder_add), Modifier.fillMaxWidth().testTag("tg:folder:add"), mark = Mark.Add) { folderEdit = folder to 1 }
+        }
+        if (plain && q.isEmpty() && !searching && shown.size > 1) Tip("swipe", R.string.tg_u_tip_swipe, Modifier.padding(horizontal = 24.dp))
         if (asking) com.metrowin.metrogram.ui.MetroProgress(Modifier.testTag("tg:pulled"))
+        if (picked.value.isNotEmpty()) PickedBar(picked, shown, store, inArchive)
         androidx.compose.runtime.CompositionLocalProvider(LocalFind provides q) {
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp).nestedScroll(pull).scrollIndicator(listState).testTag("tg:chats"), state = listState) {
+        Box(Modifier.fillMaxSize()) {
+        // iOS has no tiles over its chats: Glass is the plain list.
+        val ios = LocalStyle.current == ThemeStyle.Glass
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = if (classic) 24.dp else 12.dp).nestedScroll(pull).scrollIndicator(listState).testTag("tg:chats"), state = listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = if (classic) 16.dp else 0.dp)) {
             // Holds the top: a folder whose chats arrive a moment later would otherwise keep what was on screen (the line of the next page) and land at the bottom.
             item(key = "head") { Box(Modifier.size(1.dp)) }
-            if (TgLook.tiles && q.isEmpty() && plain && shown.any { it.pinned }) item(key = "tiles") { ChatTiles(shown.filter { it.pinned }, onOpen) }
+            if (!ios && TgLook.tiles && q.isEmpty() && plain && shown.any { it.pinned }) item(key = "tiles") {
+                ChatTiles(shown.filter { it.pinned }, s, onOpen) { scope.launch { listState.animateScrollToItem(2) } }
+            }
             // An open search box with nothing typed: the chats found before and the people written to most, over the list.
             if (searching && q.isEmpty() && (recent.isNotEmpty() || top.isNotEmpty())) {
                 if (recent.isNotEmpty()) item(key = "recent") {
@@ -495,7 +627,13 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
                         MetroText(stringResource(R.string.tg_l11_recent_clear), Modifier.metroPress(onClick = { scope.launch { if (s.lists.clearRecent()) recent = emptyList() } }).padding(6.dp).testTag("tg:recent:clear"), size = 13.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle, maxLines = 1)
                     }
                 }
-                items(recent.size, key = { "recent:${recent[it].id}" }) { i -> MetroText(recent[i].title, Modifier.fillMaxWidth().metroPress(onClick = { onOpen(recent[i].id) }).padding(vertical = 8.dp).testTag("tg:recent:row"), size = 20.sp, weight = FontWeight.Light, maxLines = 1) }
+                items(recent.size, key = { "recent:${recent[it].id}" }) { i ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        MetroText(recent[i].title, Modifier.weight(1f).metroPress(onClick = { onOpen(recent[i].id) }).padding(vertical = 8.dp).testTag("tg:recent:row"), size = 20.sp, weight = FontWeight.Light, maxLines = 1)
+                        val drop = stringResource(R.string.tg_u_remove)
+                        Box(Modifier.size(48.dp).semantics { contentDescription = drop }.metroPress(onClick = { val id = recent[i].id; recent = recent.filter { it.id != id }; scope.launch { s.lists.forget(id) } }).testTag("tg:recent:remove"), contentAlignment = Alignment.Center) { MarkIcon(Mark.Close, 16.dp, color = LocalMetroColors.current.subtle) }
+                    }
+                }
                 if (top.isNotEmpty()) item(key = "top") {
                     Column(Modifier.fillMaxWidth()) {
                         MetroText(stringResource(R.string.tg_l11_top), Modifier.semantics { heading() }.padding(top = 10.dp), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
@@ -505,17 +643,21 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
                     }
                 }
             }
-            if (plain && q.isEmpty()) item(key = "saved") {
+            if (!inArchive && label == 0 && (folder == 0 || TgLook.savedEverywhere) && q.isEmpty()) item(key = "saved") {
                 SavedRow(savedRow, Modifier.metroPress(onClick = { scope.launch { store.saved()?.let(onOpen) } }).testTag("tg:saved"))
             }
-            if (plain && q.isEmpty() && local.later.isNotEmpty()) item(key = "later") {
-                CountRow(stringResource(R.string.tg_o_later), local.later.size, Modifier.metroPress(onClick = onLater).testTag("tg:laterrow"), Mark.Clock)
-            }
-            if (plain && q.isEmpty() && drafts.isNotEmpty()) item(key = "drafts") {
-                CountRow(stringResource(R.string.tg_c_drafts), drafts.size, Modifier.metroPress(onClick = onDrafts).testTag("tg:draftsrow"), Mark.Text)
-            }
-            if (plain && q.isEmpty() && outbox.isNotEmpty()) item(key = "outbox") {
-                CountRow(stringResource(R.string.tg_c_outbox), outbox.size, Modifier.metroPress(onClick = onOutbox).testTag("tg:outboxrow"), Mark.Send)
+            // What waits for the person, as small tiles on one line: the chats stay near the top.
+            val tiles = if (!plain || q.isNotEmpty()) emptyList() else listOfNotNull(
+                if (waiting > 0) HomeTile(R.string.tg_x_waiting, waiting, Mark.Chat, "tg:waitingrow", onDesk) else null,
+                local.topics.values.count { it.favorite }.takeIf { it > 0 }?.let { n -> HomeTile(R.string.tg_tp_favorites, n, Mark.Tasks, "tg:favtopicsrow") { favorites = true } },
+                if (local.later.isNotEmpty()) HomeTile(R.string.tg_o_later, local.later.size, Mark.Clock, "tg:laterrow", onLater) else null,
+                if (drafts.isNotEmpty()) HomeTile(R.string.tg_c_drafts, drafts.size, Mark.Text, "tg:draftsrow", onDrafts) else null,
+                if (outbox.isNotEmpty()) HomeTile(R.string.tg_c_outbox, outbox.size, Mark.Send, "tg:outboxrow", onOutbox) else null,
+            )
+            if (tiles.isNotEmpty()) item(key = "waiting") {
+                // Plain rows on iOS, not tiles: drafts and what waits to be sent have no other way in.
+                if (ios) Column { tiles.forEach { t -> CountRow(stringResource(t.title), t.count, Modifier.metroPress(onClick = t.onClick).testTag(t.tag), t.mark) } }
+                else HomeTiles(tiles)
             }
             if (plain && boxed.isNotEmpty()) item(key = "requests") {
                 CountRow(stringResource(R.string.tg_l8_req_h), boxed.size, Modifier.metroPress(onClick = onRequests).testTag("tg:reqrow"), Mark.Person)
@@ -523,16 +665,32 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
             if (plain && q.isEmpty() && showArchive) item(key = "archive") {
                 ArchiveRow(archive.sumOf { it.unread }, archive.size, Modifier.testTag("tg:archive").metroPress(onClick = { inArchive = true }, onLongClick = { archiveMenu = true }))
             }
-            items(shown.size, key = { shown[it].id }) { i ->
+            items(shown.size, key = { shown[it].id }, contentType = { "chat" }) { i ->
                 val row = shown[i]
+                val chosen = row.id in picked.value
+                val edge = LocalAccent.current
+                val rule = LocalMetroColors.current.subtle.copy(alpha = 0.4f)
+                val afterPinned = i > 0 && !row.pinned && shown[i - 1].pinned
                 ChatRow(
-                    row, local.chatLabels[row.id].orEmpty().mapNotNull { id -> local.labels.firstOrNull { it.id == id } },
-                    Modifier.animateItem().swipeRow(local.swipeLeft != TgSwipe.None, local.swipeRight != TgSwipe.None, { swipe(local.swipeLeft, row) }, { swipe(local.swipeRight, row) }, swipeMark(local.swipeLeft), swipeMark(local.swipeRight))
-                        .featherRow(i).metroPress(onClick = { if (q.isNotEmpty()) scope.launch { s.lists.remember(row.id) }; onOpen(row.id) }, onLongClick = { onAct(row, inArchive) }).testTag("tg:chat"), face = Modifier.metroPress(onClick = { onOpen(row.id) }, onLongClick = { onPeek(row) })
+                    row, local.chatLabels[row.id].orEmpty().mapNotNull { id -> local.labels.firstOrNull { it.id == id } } + folderTags(store, row.id, folders),
+                    Modifier.animateItem().drawBehind {
+                        if (chosen) drawRect(edge.copy(alpha = 0.3f))
+                        if (row.mentions > 0) drawRect(edge, size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height))
+                        if (afterPinned) drawRect(rule, size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
+                    }.foldAway(folding == row.id) { folding = 0; store.archive(row.id, !inArchive); val back = inArchive; com.metrowin.metrogram.ui.MetroToast.undo(context, R.string.tg_u_archived, R.string.tg_u_undo) { store.archive(row.id, back) } }.alpha(if (local.more.over(row.id, today())) 0.4f else 1f).listRow(i == 0, i == shown.lastIndex).swipeRow(local.swipeLeft != TgSwipe.None, local.swipeRight != TgSwipe.None, { swipe(local.swipeLeft, row) }, { swipe(local.swipeRight, row) }, swipeMark(local.swipeLeft), swipeMark(local.swipeRight), swipeWord(local.swipeLeft), swipeWord(local.swipeRight))
+                        .featherRow(i, row.id).metroPress(onClick = { if (picked.value.isNotEmpty()) picked.value = if (chosen) picked.value - row.id else picked.value + row.id else { com.metrowin.metrogram.ui.Leaving.last = row.id; if (q.isNotEmpty()) scope.launch { s.lists.remember(row.id) }; onOpen(row.id) } }, onLongClick = { if (TgLook.touchBuzz) view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); onAct(row, inArchive) }).testTag("tg:chat"), veiled = local.plus[row.id]?.let { it.blur || it.locked } == true
                 )
             }
             // The end of what is here: the next page of chats is asked for, and again each time one came and the end is still on screen.
             if (q.isEmpty()) item(key = "more") { LaunchedEffect(shown.size, loads, inArchive, folder) { if (!inArchive && folder != 0) store.loadFolder() else store.loadMore(inArchive) } }
+        }
+        val far by remember(listState) { androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex > 12 } }
+        if (far) {
+            val up = stringResource(R.string.tg_u_top)
+            Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp).size(48.dp).background(LocalMetroColors.current.background, CircleShape).border(2.dp, LocalMetroColors.current.foreground, CircleShape).metroPress(onClick = { scope.launch { listState.animateScrollToItem(0) } }).semantics { contentDescription = up }.testTag("tg:totop"), contentAlignment = Alignment.Center) {
+                MarkIcon(Mark.Down, 22.dp, Modifier.graphicsLayer { rotationZ = 180f })
+            }
+        }
         }
         }
     }
@@ -546,18 +704,76 @@ private fun ChatsPage(s: TgSession, searching: Boolean, query: String, onOpen: (
                 store.local.setArchiveHidden(!local.archiveHidden)
                 if (!local.archiveHidden) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_archive_hidden_note)
             }
-            MetroButton(stringResource(R.string.tg_archive_read), Modifier.fillMaxWidth().testTag("tg:archive:read")) { archiveMenu = false; store.markArchiveRead() }
+            MetroButton(stringResource(R.string.tg_archive_read), Modifier.fillMaxWidth().testTag("tg:archive:read")) { archiveMenu = false; store.markArchiveRead(); scope.launch { s.lists.readList(-1) } }
         }
     }
 }
+
+/**
+ * The wide picture behind a panorama, which goes more slowly than the pages: the picture of the person, faint under the colour of the
+ * page, or large squares of the accent. [page] is read while drawing, so a swipe draws and does not compose.
+ */
+@Composable
+private fun Panorama(page: () -> Float) {
+    val context = LocalContext.current
+    val accent = LocalAccent.current
+    val ground = LocalMetroColors.current.background
+    val picture by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, TgLook.pictureVersion) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { TgLook.picture(context)?.asImageBitmap() }
+    }
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize().clipToBounds().testTag("tg:panorama")) {
+        // The last page turns into the first one: the picture comes back over that one swipe.
+        val m = page().mod(3f)
+        val along = if (m <= 2f) m else 2f * (3f - m)
+        val wide = size.width * 1.6f
+        val x = -along / 2f * (wide - size.width)
+        val image = picture
+        if (image != null) {
+            val k = maxOf(wide / image.width, size.height / image.height)
+            drawImage(image, dstOffset = androidx.compose.ui.unit.IntOffset(x.toInt(), 0), dstSize = androidx.compose.ui.unit.IntSize((image.width * k).toInt(), (image.height * k).toInt()))
+            drawRect(ground, alpha = 0.8f)
+        } else repeat(3) { i ->
+            val side = size.width * (0.5f - 0.1f * i)
+            drawRect(accent.copy(alpha = 0.14f), Offset(x + wide * (0.05f + 0.37f * i), size.height * (0.62f - 0.24f * i)), androidx.compose.ui.geometry.Size(side, side))
+        }
+    }
+}
+
+/** Far enough from the start of the pager to go round for ever; a multiple of the three pages. */
+private const val PIVOT_START = 3000
 
 /** A size of the list of chats, bigger than the rest of the text and following the text size chosen in the look settings. */
 internal fun listSp(base: Int) = (base * TgLook.textScale / 100f).sp
 
 /** The Saved messages: always the first line, with the last thing kept there when the chat is known. */
 @Composable
+private fun swipeWord(s: TgSwipe): String? = when (s) {
+    TgSwipe.None -> null
+    TgSwipe.Archive -> stringResource(R.string.tg_u_archive)
+    TgSwipe.Mute -> stringResource(R.string.tg_u_mute)
+    TgSwipe.Pin -> stringResource(R.string.tg_pinned)
+    TgSwipe.Read -> stringResource(R.string.tg_u_read)
+}
+
+/** While chats are picked: how many, large, and what to do with all of them. */
+@Composable
+private fun PickedBar(picked: androidx.compose.runtime.MutableState<Set<Long>>, shown: List<TgChatRow>, store: TgStore, inArchive: Boolean) {
+    val ids = picked.value
+    fun done(act: (Long) -> Unit) { ids.forEach(act); picked.value = emptySet() }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).testTag("tg:picked"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        MetroText("${ids.size}", Modifier.weight(1f).testTag("tg:picked:count"), size = 40.sp, weight = FontWeight.Light, color = LocalAccent.current)
+        listOf<Triple<Int, String, () -> Unit>>(
+            Triple(R.string.tg_u_read, "read", { done(store::markRead) }),
+            Triple(R.string.tg_u_archive, "archive", { done { store.archive(it, !inArchive) } }),
+            Triple(R.string.tg_u_mute, "mute", { done { store.mute(it, TgMute.FOREVER) } }),
+            Triple(R.string.tg_u_done, "done", { picked.value = emptySet() }),
+        ).forEach { (word, tag, act) -> MetroText(stringResource(word), Modifier.metroPress(onClick = act).padding(vertical = 14.dp).testTag("tg:picked:$tag"), size = 15.sp, weight = FontWeight.SemiBold, maxLines = 1) }
+    }
+}
+
+@Composable
 private fun SavedRow(row: TgChatRow?, modifier: Modifier) {
-    Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().listRow().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Tile(Mark.Bookmark)
         Column(Modifier.weight(1f)) {
             MetroText(stringResource(R.string.tg_c_saved), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
@@ -567,9 +783,28 @@ private fun SavedRow(row: TgChatRow?, modifier: Modifier) {
 }
 
 /** A line of the list that stands for a list of its own (the drafts, the outbox), with how many it holds. */
+private class HomeTile(val title: Int, val count: Int, val mark: Mark, val tag: String, val onClick: () -> Unit)
+
+@Composable
+private fun HomeTiles(tiles: List<HomeTile>) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        tiles.forEach { t ->
+            Column(Modifier.weight(1f).testTag(t.tag).metroPress(onClick = t.onClick).background(LocalAccent.current, controlShape(radius = 12.dp)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    MarkIcon(t.mark, 22.dp, color = onAccent())
+                    MetroText(t.count.toString(), Modifier.weight(1f), size = 22.sp, weight = FontWeight.Light, color = onAccent(), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                }
+                MetroText(stringResource(t.title).lowercase(), size = 13.sp, weight = FontWeight.SemiBold, color = onAccent(), maxLines = 1)
+            }
+        }
+        // Tiles keep their size when there are fewer than three.
+        repeat((3 - tiles.size).coerceAtLeast(0)) { Box(Modifier.weight(1f)) }
+    }
+}
+
 @Composable
 private fun CountRow(title: String, count: Int, modifier: Modifier, mark: Mark) {
-    Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().listRow().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Tile(mark)
         MetroText(title, Modifier.weight(1f), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
         Badge(count)
@@ -578,7 +813,7 @@ private fun CountRow(title: String, count: Int, modifier: Modifier, mark: Mark) 
 
 @Composable
 private fun ArchiveRow(unread: Int, count: Int, modifier: Modifier) {
-    Row(modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().listRow().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Tile(Mark.Archive)
         Column(Modifier.weight(1f)) {
             MetroText(stringResource(R.string.tg_archive), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
@@ -591,7 +826,7 @@ private fun ArchiveRow(unread: Int, count: Int, modifier: Modifier) {
 /** A small square of the accent with a sign, in front of a line of the list that is not a chat. */
 @Composable
 private fun Tile(mark: Mark) {
-    Box(Modifier.padding(end = 10.dp).size(56.dp).background(LocalAccent.current), contentAlignment = Alignment.Center) { MarkIcon(mark, 26.dp, color = onAccent()) }
+    Box(Modifier.padding(end = 10.dp).size(56.dp).background(LocalAccent.current, avatarShape()), contentAlignment = Alignment.Center) { MarkIcon(mark, 26.dp, color = onAccent()) }
 }
 
 /** The sign in front of the preview of a message that is not words. */
@@ -623,9 +858,9 @@ private val OnlineGreen = androidx.compose.ui.graphics.Color(0xFF339933)
 private val LocalFind = androidx.compose.runtime.compositionLocalOf { "" }
 
 @Composable
-internal fun Badge(n: Int) {
+internal fun Badge(n: Int, quiet: Boolean = false) {
     val spoken = pluralStringResource(R.plurals.tg_a11y_unread, n, n)
-    Box(Modifier.clearAndSetSemantics { contentDescription = spoken }.heightIn(min = 26.dp).widthIn(min = 26.dp).clip(CircleShape).background(LocalAccent.current).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.clearAndSetSemantics { contentDescription = spoken }.heightIn(min = 26.dp).widthIn(min = 26.dp).clip(CircleShape).background(if (quiet) LocalMetroColors.current.subtle else LocalAccent.current).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
         val still = LocalReduceMotion.current
         AnimatedContent(n, transitionSpec = { if (still) EnterTransition.None togetherWith ExitTransition.None else slideInVertically { it } + fadeIn() togetherWith slideOutVertically { -it } + fadeOut() }, label = "badge") { shownCount ->
             MetroText(if (shownCount > 999) "999+" else shownCount.toString(), size = listSp(15), weight = FontWeight.SemiBold, color = onAccent(), maxLines = 1)
@@ -633,8 +868,16 @@ internal fun Badge(n: Int) {
     }
 }
 
+/** The folders of the chat as labels of its line, when the account turned them on (Premium). */
 @Composable
-private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier, face: Modifier = Modifier) {
+private fun folderTags(store: TgStore, chatId: Long, folders: TgFolders): List<TgLabel> {
+    if (!folders.tags || !isPremium()) return emptyList()
+    val of = store.chatOf(chatId)?.chatLists?.filterIsInstance<org.drinkless.tdlib.TdApi.ChatListFolder>()?.map { it.chatFolderId }.orEmpty()
+    return folders.items.filter { it.id in of && it.color >= 0 }.map { TgLabel(-it.id, it.name, it.color) }
+}
+
+@Composable
+private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier, veiled: Boolean = false) {
     val colors = LocalMetroColors.current
     val accent = LocalAccent.current
     val kind = when (row.kind) {
@@ -645,8 +888,12 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier, f
         TgChatKind.Secret -> stringResource(R.string.tg_kind_secret)
     }
     val line = when {
-        row.typing != null -> (if (row.typing.isBlank()) stringResource(R.string.tg_typing) else stringResource(R.string.tg_typing_names, row.typing)) to true
+        row.typing != null -> (when (row.action) {
+            0 -> if (row.typing.isBlank()) stringResource(R.string.tg_typing) else stringResource(R.string.tg_typing_names, row.typing)
+            else -> (if (row.typing.isBlank()) "" else row.typing + ": ") + stringResource(listOf(R.string.tg_u_rec_voice, R.string.tg_u_send_photo, R.string.tg_u_send_video, R.string.tg_u_send_file, R.string.tg_u_sticker)[row.action - 1])
+        }) to true
         row.draft != null -> stringResource(R.string.tg_draft, row.draft.replace('\n', ' ')) to true
+        row.sent == TgSend.Failed -> stringResource(R.string.tg_u_not_sent) to true
         else -> lineOf(row.preview.kind, row.preview.text) to false
     }
     val pinned = stringResource(R.string.tg_pinned)
@@ -660,7 +907,7 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier, f
     val date: @Composable () -> Unit = { if (row.date > 0) MetroText(whenText(row.date * 1000L), size = listSp(14), weight = FontWeight.Normal, color = colors.subtle, maxLines = 1) }
     Row(modifier.fillMaxWidth().padding(vertical = if (TgLook.compact) 3.dp else if (TgLook.wide) 14.dp else 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Box {
-            TgAvatar(row.title, if (TgLook.compact) 44.dp else if (TgLook.wide) 68.dp else 56.dp, face.takeOff("face:${row.title}"), face = row.face)
+            TgAvatar(row.title, if (TgLook.compact) 44.dp else if (TgLook.wide) 68.dp else 56.dp, Modifier.takeOff("face:${row.title}"), face = row.face)
             if (row.online) Box(Modifier.align(Alignment.BottomEnd).size(14.dp).background(colors.background, CircleShape).padding(2.dp).background(OnlineGreen, CircleShape).testTag("tg:online"))
         }
         Box(Modifier.size(10.dp))
@@ -668,7 +915,7 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier, f
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (row.kind == TgChatKind.Private) MarkIcon(Mark.Person, 18.dp, Modifier.padding(end = 4.dp), colors.subtle)
                 else if (row.kind == TgChatKind.Secret) MarkIcon(Mark.Lock, 18.dp, Modifier.padding(end = 4.dp).semantics { contentDescription = secretDescription }.testTag("tg:lockicon"), accent)
-                MetroText(row.title, Modifier.weight(1f, fill = false).alignByBaseline(), highlight = LocalFind.current, size = listSp(24), weight = if (row.unread > 0) FontWeight.SemiBold else FontWeight.Light, maxLines = 1)
+                MetroText(row.title, Modifier.weight(1f, fill = false).alignByBaseline().takeOff("title:${row.title}"), highlight = LocalFind.current, size = listSp(24), weight = if (row.unread > 0) FontWeight.SemiBold else FontWeight.Light, maxLines = 1)
                 kind?.let { MetroText(it, Modifier.padding(start = 6.dp).alignByBaseline().testTag("tg:kind"), size = listSp(14), weight = FontWeight.SemiBold, color = accent, maxLines = 1) }
                 labels.take(2).forEach { l -> MetroText("#" + l.name, Modifier.padding(start = 6.dp).alignByBaseline().testTag("tg:rowlabel"), size = listSp(14), weight = FontWeight.SemiBold, color = labelColor(l.color), maxLines = 1) }
             }
@@ -678,11 +925,11 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier, f
                 val plain = row.typing == null && row.draft == null
                 if (row.typing != null) TypingDots()
                 // The own last message: one tick sent, two read.
-                if (plain) row.sent?.let { MarkIcon(if (it == TgSend.Read) Mark.Checks else if (it == TgSend.Sending) Mark.Clock else Mark.Check, 16.dp, Modifier.padding(end = 4.dp), if (it == TgSend.Failed) Danger else accent) }
+                if (plain) row.sent?.let { MarkIcon(if (it == TgSend.Read) Mark.Checks else if (it == TgSend.Sending) Mark.Clock else Mark.Check, 16.dp, Modifier.padding(end = 4.dp).drawnOnChange(it), if (it == TgSend.Failed) Danger else accent) }
                 val small = remember(row.thumb) { row.thumb?.let { runCatching { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull()?.asImageBitmap() } }
                 if (plain && small != null && !TgSafe.privacy) androidx.compose.foundation.Image(small, null, Modifier.padding(end = 6.dp).size(22.dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                 else if (plain) kindMark(row.preview.kind)?.let { MarkIcon(it, 16.dp, Modifier.padding(end = 4.dp), colors.subtle) }
-                MetroText(line.first, Modifier.covered(TgSafe.privacy && !line.second, stringResource(R.string.tg_l8_priv_line)), size = listSp(17), weight = FontWeight.Normal, color = if (row.typing == null && row.draft != null) Danger else if (line.second) accent else colors.subtle, maxLines = if (TgLook.compact) 1 else 2)
+                MetroText(line.first, Modifier.covered(veiled || (TgSafe.privacy && !line.second), stringResource(R.string.tg_l8_priv_line)), size = listSp(17), weight = FontWeight.Normal, color = if (row.typing == null && (row.draft != null || row.sent == TgSend.Failed)) Danger else if (line.second) accent else colors.subtle, maxLines = if (TgLook.compact) 1 else 2)
             }
         }
         Column(Modifier.padding(start = 8.dp).align(Alignment.Top).padding(top = 4.dp), horizontalAlignment = Alignment.End) {
@@ -690,10 +937,10 @@ private fun ChatRow(row: TgChatRow, labels: List<TgLabel>, modifier: Modifier, f
             Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (row.muted) MarkIcon(Mark.Moon, 18.dp, Modifier.semantics { contentDescription = muted }, colors.subtle)
                 if (row.pinned) MarkIcon(Mark.Pin, 18.dp, Modifier.semantics { contentDescription = pinned }, colors.subtle)
-                if (row.autoDelete > 0) MetroText("⏱", Modifier.semantics { contentDescription = autoDeleteDesc }.testTag("tg:autodelete"), size = listSp(14), weight = FontWeight.Normal, color = colors.subtle)
+                if (row.autoDelete > 0) MarkIcon(Mark.Clock, 16.dp, Modifier.semantics { contentDescription = autoDeleteDesc }.testTag("tg:autodelete"), colors.subtle)
                 if (row.mentions > 0) MetroText("@", Modifier.testTag("tg:mention"), size = listSp(20), weight = FontWeight.SemiBold, color = accent)
-                if (row.reactions > 0) MetroText("♥", Modifier.semantics { contentDescription = reactionDesc }.testTag("tg:reactionmark"), size = listSp(20), weight = FontWeight.SemiBold, color = accent)
-                if (row.unread > 0) Badge(row.unread)
+                if (row.reactions > 0) MarkIcon(Mark.Heart, 18.dp, Modifier.semantics { contentDescription = reactionDesc }.testTag("tg:reactionmark"), accent)
+                if (row.unread > 0) Badge(row.unread, row.muted)
                 else if (row.markedUnread) MetroText("●", Modifier.semantics { contentDescription = markedUnread }.testTag("tg:markedunread"), size = listSp(20), weight = FontWeight.SemiBold, color = accent)
             }
         }
@@ -709,31 +956,51 @@ private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -
     val texts = remember { TG_SETTINGS.map { TgSettingText(it, resources.getString(it.label), resources.getString(it.page), if (it.keys != 0) resources.getString(it.keys) else "") } }
     val found = remember(query) { matchSettings(query, texts) }
     BackHandler(enabled = query.isNotEmpty()) { query = "" }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val scroll = rememberScrollState()
+    Column(Modifier.fillMaxSize().scrollIndicator(scroll).verticalScroll(scroll).padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         MetroTextField(query, { query = it.take(60) }, stringResource(R.string.tg_l28_search), Modifier.testTag("tg:setsearch"), action = ImeAction.Search)
         if (query.isNotBlank()) {
             if (found.isEmpty()) PageNote(stringResource(R.string.tg_l28_none), Modifier.testTag("tg:setsearch:none"))
             found.forEach { e ->
                 Column(Modifier.fillMaxWidth().metroPress(onClick = { e.setting.route?.let(onRoute); query = "" }).padding(vertical = 6.dp).testTag("tg:setsearch:hit")) {
-                    MetroText(e.label, size = 22.sp, weight = FontWeight.Light, maxLines = 2)
+                    MetroText(e.label, size = 22.sp, weight = FontWeight.Light, maxLines = 2, highlight = query.trim())
                     MetroText(e.page, size = 15.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1)
                 }
             }
             return@Column
         }
         PageNote(state.name?.let { stringResource(R.string.tg_ready_as, it) } ?: stringResource(R.string.tg_ready_plain), Modifier.testTag("tg:ready"))
-        SettingRow(Mark.Person, stringResource(R.string.tg_pf_open), stringResource(R.string.tg_sub_profile), "tg:profile", onProfile)
-        SettingRow(Mark.Calendar, stringResource(R.string.tg_bd_open), stringResource(R.string.tg_sub_birthdays), "tg:birthdays", onBirthdays)
         AccountsSection()
-        SettingRow(Mark.Photo, stringResource(R.string.tg_l7_title), stringResource(R.string.tg_sub_look), "tg:look", onLook)
-        SettingRow(Mark.Tasks, stringResource(R.string.tg_o_organize_title), stringResource(R.string.tg_sub_organize), "tg:organize", onOrganize)
-        SettingRow(Mark.File, stringResource(R.string.tg_m_title), stringResource(R.string.tg_sub_mediahub), "tg:mediahub", onMedia)
-        SettingRow(Mark.Text, stringResource(R.string.tg_r_title), stringResource(R.string.tg_sub_richhub), "tg:richhub", onRich)
-        SettingRow(Mark.Speaker, stringResource(R.string.tg_n_title), stringResource(R.string.tg_sub_notify), "tg:notify", onNotify)
-        SettingRow(Mark.Flip, stringResource(R.string.tg_l10_title), stringResource(R.string.tg_sub_tools), "tg:tools", onTools)
-        SettingRow(Mark.Lock, stringResource(R.string.tg_sec_open), stringResource(R.string.tg_sub_security), "tg:security", onSecurity)
+        // The settings are a few big tiles, all in sight at once; the search over them finds the single one.
+        SettingsTiles(listOf(
+            SettingTile(Mark.Person, R.string.tg_pf_open, "profile", onProfile),
+            SettingTile(Mark.Photo, R.string.tg_l7_title, "look", onLook),
+            SettingTile(Mark.Speaker, R.string.tg_n_title, "notify", onNotify, if (androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()) 0 else R.string.tg_u_off),
+            SettingTile(Mark.Lock, R.string.tg_sec_open, "security", onSecurity),
+            SettingTile(Mark.Tasks, R.string.tg_o_organize_title, "organize", onOrganize),
+            SettingTile(Mark.File, R.string.tg_m_title, "mediahub", onMedia),
+            SettingTile(Mark.Text, R.string.tg_r_title, "richhub", onRich),
+            SettingTile(Mark.Calendar, R.string.tg_bd_open, "birthdays", onBirthdays),
+            SettingTile(Mark.Flip, R.string.tg_l10_title, "tools", onTools),
+        ))
+        var guide by remember { mutableStateOf(false) }
+        MetroButton(stringResource(R.string.tg_u_gestures), Modifier.fillMaxWidth().testTag("tg:gestures")) { guide = true }
+        if (guide) DialogFrame({ guide = false }, title = stringResource(R.string.tg_u_gestures)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(R.string.tg_u_g1, R.string.tg_u_g2, R.string.tg_u_g3, R.string.tg_u_g4, R.string.tg_u_g5, R.string.tg_u_g6).forEach { MetroText(stringResource(it), size = 15.sp, weight = FontWeight.Normal) }
+                // The hints closed before come back as well.
+                MetroButton("OK", Modifier.fillMaxWidth().testTag("tg:gestures:ok")) { TgTips.again(context); guide = false }
+            }
+        }
         MetroButton(stringResource(R.string.tg_logout), Modifier.fillMaxWidth().testTag("tg:exit"), ButtonRole.Danger, mark = Mark.Close, onClick = onExit)
         PageNote(stringResource(R.string.tg_api_note), Modifier.padding(top = 8.dp).testTag("tg:unofficial"))
+        // The "about" of Windows Phone: the name of the app and its version, large.
+        val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() }
+        if (version != null) Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 24.dp).testTag("tg:about")) {
+            com.metrowin.metrogram.ui.AppTitleLine()
+            MetroText(version, size = MetroType.Pivot, maxLines = 1)
+            PageNote(stringResource(R.string.ui_wp_version))
+        }
     }
 }
 
@@ -753,17 +1020,73 @@ private fun ThemePreview(mode: Int, accent: androidx.compose.ui.graphics.Color) 
     }
 }
 
+/** The name of each look, in the order of [ThemeStyle]. */
+private val STYLE_NAMES = listOf(R.string.tg_style_classic, R.string.tg_style_glass, R.string.tg_style_droid)
+
+/** A phone as small as a tile drawn in one of the three looks: its page, two lines and a bar, or tiles, or a floating capsule. */
+@Composable
+private fun StylePreview(style: ThemeStyle) {
+    val dark = LocalMetroColors.current.dark
+    val accent = LocalAccent.current
+    val c = styleColors(style, dark, accent, wallpaper(LocalContext.current))
+    androidx.compose.foundation.Canvas(Modifier.size(48.dp, 64.dp)) {
+        val u = size.width / 48f
+        fun box(x: Float, y: Float, w: Float, h: Float, color: androidx.compose.ui.graphics.Color, r: Float) =
+            drawRoundRect(color, androidx.compose.ui.geometry.Offset(x * u, y * u), androidx.compose.ui.geometry.Size(w * u, h * u), androidx.compose.ui.geometry.CornerRadius(r * u))
+        val round = if (style == ThemeStyle.Classic) 0f else 6f
+        box(0f, 0f, 48f, 64f, c.background, round)
+        box(5f, 6f, if (style == ThemeStyle.Classic) 26f else 20f, if (style == ThemeStyle.Classic) 8f else 6f, c.foreground, round / 3)
+        repeat(3) { i ->
+            val y = 19f + 11 * i
+            if (style == ThemeStyle.Droid) box(3f, y - 1f, 42f, 10f, c.surface, if (i == 0) 5f else 2f)
+            box(6f, y + 1, 7f, 7f, accent, when (style) { ThemeStyle.Classic -> 0f; ThemeStyle.Glass -> 4f; ThemeStyle.Droid -> 2.5f })
+            box(17f, y + 3, 24f, 2.5f, c.subtle, round / 4)
+        }
+        when (style) {
+            ThemeStyle.Classic -> box(0f, 54f, 48f, 10f, c.surface, 0f)
+            ThemeStyle.Glass -> { box(5f, 52f, 38f, 9f, c.surface, 4.5f); box(8f, 53.5f, 11f, 6f, accent, 3f) }
+            ThemeStyle.Droid -> { box(5f, 52f, 38f, 9f, c.surface, 4.5f); box(8f, 53.5f, 11f, 6f, accent, 2f); box(34f, 40f, 11f, 11f, accent, 3.5f) }
+        }
+        drawRoundRect(androidx.compose.ui.graphics.Color.Gray, cornerRadius = androidx.compose.ui.geometry.CornerRadius(round * u), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+    }
+}
+
+/** The three looks, each with its little preview; also a step of the first-run guide. */
+@Composable
+internal fun StyleChooser(tag: String = "tg:style") {
+    val context = LocalContext.current
+    val accent = LocalAccent.current
+    val ink = LocalMetroColors.current.foreground
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ThemeStyle.entries.forEach { style ->
+            val on = Look.style == style
+            val shape = controlShape(on, 18.dp)
+            Column(
+                Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.metroPress(onClick = { Look.chooseStyle(context, style) })
+                    .border(2.dp, if (on) accent else ink.copy(alpha = if (LocalStyle.current == ThemeStyle.Classic) 1f else 0.2f), shape).background(if (on) accent else Color.Transparent, shape)
+                    .padding(horizontal = 4.dp, vertical = 8.dp).testTag("$tag:${style.name}"),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                StylePreview(style)
+                MetroText(stringResource(STYLE_NAMES[style.ordinal]), size = 13.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
 @Composable
 internal fun LookSettings() {
     val context = LocalContext.current
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
+    Heading(stringResource(R.string.tg_style_title))
+    StyleChooser()
     Heading(stringResource(R.string.ui_theme))
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(Look.SYSTEM to R.string.ui_theme_system, Look.DARK to R.string.ui_theme_dark, Look.LIGHT to R.string.ui_theme_light, Look.NIGHT to R.string.tg_l7_theme_night).forEach { (mode, label) ->
-            val on = Look.theme == mode
+            val on = Look.att == null && Look.theme == mode
             Box(
-                Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.metroPress(onClick = { Look.chooseTheme(context, mode); Look.choosePaper(context, 0) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
+                Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.metroPress(onClick = { Look.chooseTheme(context, mode); Look.choosePaper(context, 0) }).border(2.dp, if (on) accent else ink.copy(alpha = if (classic || Look.contrast) 1f else 0.2f), controlShape(on, 16.dp)).background(if (on) accent else Color.Transparent, controlShape(on, 16.dp))
                     .padding(horizontal = 4.dp, vertical = 8.dp).testTag("tg:theme:$mode"),
                 contentAlignment = Alignment.Center,
             ) {
@@ -775,8 +1098,10 @@ internal fun LookSettings() {
         }
     }
     if (Look.theme == Look.NIGHT) NightHours()
+    ThemeFiles()
     Heading(stringResource(R.string.ui_accent))
-    val name = stringResource(R.string.ui_accent)
+    val names = stringArrayResource(R.array.ui_wp_accents)
+    val spots = remember { HashMap<Int, Offset>() }
     // Seven colours in a row, three rows: the 21 of Windows Phone.
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         MetroAccents.chunked(7).forEachIndexed { row, colours ->
@@ -784,14 +1109,15 @@ internal fun LookSettings() {
                 colours.forEachIndexed { i, colour ->
                     val index = row * 7 + i
                     Box(
-                        Modifier.weight(1f).height(48.dp).background(colour).metroPress(onClick = { Look.chooseAccent(context, index) })
-                            .semantics { contentDescription = "$name ${index + 1}"; selected = index == Look.accent }.testTag("tg:accent:$index"),
+                        Modifier.weight(1f).height(48.dp).background(colour, controlShape(radius = 14.dp)).onGloballyPositioned { spots[index] = it.boundsInWindow().center }.metroPress(onClick = { spots[index]?.let { com.metrowin.metrogram.ui.AccentWave.start(it, colour) }; Look.chooseAccent(context, index) })
+                            .semantics { contentDescription = names[index]; selected = Look.att == null && index == Look.accent }.testTag("tg:accent:$index"),
                         contentAlignment = Alignment.Center,
-                    ) { if (index == Look.accent) MarkIcon(Mark.Check, 22.dp, color = Color.White) }
+                    ) { if (Look.att == null && index == Look.accent) MarkIcon(Mark.Check, 22.dp, color = Color.White) }
                 }
             }
         }
     }
+    if (Look.att == null) names.getOrNull(Look.accent)?.let { PageNote(it, Modifier.testTag("tg:accent:name")) }
     var wheel by remember { mutableStateOf(false) }
     var editor by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -803,7 +1129,7 @@ internal fun LookSettings() {
     if (wheel) DialogFrame({ wheel = false }, title = stringResource(R.string.tg_acc_custom)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ColorWheel(accent, 0.9f, Modifier.testTag("tg:wheel")) { Look.chooseCustom(context, underWhite(it).toArgb()) }
-            Box(Modifier.fillMaxWidth().height(48.dp).background(accent))
+            Box(Modifier.fillMaxWidth().height(48.dp).background(accent, controlShape(radius = 12.dp)))
             MetroButton(stringResource(android.R.string.ok), Modifier.fillMaxWidth().testTag("tg:wheel:ok")) { wheel = false }
         }
     }
@@ -854,7 +1180,7 @@ private fun NightHours() {
 
 /** What may come down without a tap: nothing (the default: the tiny preview is in the message, the file comes at a touch), on Wi-Fi only, or always. Only what is not too big (see [autoLimit]); video and music too. */
 @Composable
-internal fun MediaSettings() {
+internal fun MediaSettings(onChoose: (TgAuto) -> Unit = {}) {
     val context = LocalContext.current
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
@@ -864,7 +1190,7 @@ internal fun MediaSettings() {
         listOf(TgAuto.Photos to R.string.tg_auto_photos, TgAuto.Tap to R.string.tg_auto_tap, TgAuto.Wifi to R.string.tg_auto_wifi, TgAuto.Always to R.string.tg_auto_always).forEach { (mode, label) ->
             val on = auto == mode
             Box(
-                Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.metroPress(onClick = { auto = mode; TgPrefs.chooseAuto(context, mode) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent)
+                Modifier.weight(1f).fillMaxHeight().semantics { selected = on }.metroPress(onClick = { auto = mode; TgPrefs.chooseAuto(context, mode); onChoose(mode) }).chip(on, accent, ink)
                     .padding(vertical = 8.dp).testTag("tg:auto:${mode.name}"),
                 contentAlignment = Alignment.Center,
             ) { MetroText(stringResource(label), size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center) }
@@ -873,15 +1199,28 @@ internal fun MediaSettings() {
     FoldNote(stringResource(R.string.tg_auto_note))
 }
 
-/** One entry of the settings, as on Windows Phone: its sign, its name large and under it what is inside. */
+/** A page of the settings as a tile of the overview. */
+private class SettingTile(val mark: Mark, val title: Int, val tag: String, val open: () -> Unit, /** Something to be seen about, said under the name. */ val warn: Int = 0)
+
+/** The pages of the settings as tiles, three to a row: a touch goes there. */
 @Composable
-private fun SettingRow(mark: Mark, title: String, under: String, tag: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().metroPress(onClick = onClick).padding(vertical = 6.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
-        MarkIcon(mark, 28.dp, Modifier.padding(end = 16.dp), LocalAccent.current)
-        Column(Modifier.weight(1f)) {
-            MetroText(title, size = 24.sp, weight = FontWeight.Light, maxLines = 2)
-            MetroText(under, size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 2)
+private fun SettingsTiles(tiles: List<SettingTile>) {
+    androidx.compose.foundation.layout.BoxWithConstraints {
+    val across = (maxWidth / 130.dp).toInt().coerceIn(3, 5)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        tiles.chunked(across).forEachIndexed { row, line ->
+            Row(Modifier.featherRow(row), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                line.forEach { t ->
+                    Column(Modifier.weight(1f).aspectRatio(1f).metroPress(onClick = t.open).background(LocalAccent.current, controlShape(radius = 16.dp)).padding(8.dp).testTag("tg:${t.tag}"), verticalArrangement = Arrangement.SpaceBetween) {
+                        MarkIcon(t.mark, 32.dp, color = onAccent())
+                        MetroText(stringResource(t.title), Modifier.takeOff("page:" + stringResource(t.title)), size = 13.sp, weight = FontWeight.SemiBold, color = onAccent(), maxLines = 2)
+                        if (t.warn != 0) MetroText("! " + stringResource(t.warn), Modifier.testTag("tg:${t.tag}:warn"), size = 11.sp, weight = FontWeight.Bold, color = onAccent(), maxLines = 1)
+                    }
+                }
+                repeat(across - line.size) { Box(Modifier.weight(1f)) }
+            }
         }
+    }
     }
 }
 
@@ -892,5 +1231,21 @@ internal fun FoldNote(text: String) {
     Column(Modifier.fillMaxWidth().metroPress(onClick = { open = !open })) {
         MetroText(text, size = MetroType.Note, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, lineHeight = 19.sp, maxLines = if (open) Int.MAX_VALUE else 2)
         if (!open) MetroText(stringResource(R.string.tg_more), size = 13.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+    }
+}
+
+/** The state of a list is saved by itself, but a list that comes back empty (a process that died) forgets its place: it is kept apart and given back when the rows are there. */
+@Composable
+private fun KeepPlace(state: androidx.compose.foundation.lazy.LazyListState, name: String) {
+    var index by rememberSaveable(name, key = "$name:i") { mutableIntStateOf(0) }
+    var offset by rememberSaveable(name, key = "$name:o") { mutableIntStateOf(0) }
+    LaunchedEffect(state) {
+        val i = index
+        val o = offset
+        if (i > 0 || o > 0) {
+            withTimeoutOrNull(5000) { androidx.compose.runtime.snapshotFlow { state.layoutInfo.totalItemsCount }.first { it > i } }
+            state.scrollToItem(i, o)
+        }
+        androidx.compose.runtime.snapshotFlow { state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset }.collect { (a, b) -> index = a; offset = b }
     }
 }

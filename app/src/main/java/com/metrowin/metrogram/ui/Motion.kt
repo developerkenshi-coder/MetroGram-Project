@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.ui
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
@@ -29,11 +31,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -66,8 +70,8 @@ object Motion {
     val TurnstileOut = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
     /** How long a page takes to swing in and out, and a dialog to swivel in and out. */
-    const val PAGE_IN_MS = 520
-    const val PAGE_OUT_MS = 340
+    const val PAGE_IN_MS = 280
+    const val PAGE_OUT_MS = 150
     const val DIALOG_IN_MS = 250
     const val DIALOG_OUT_MS = 180
 
@@ -77,36 +81,42 @@ object Motion {
 
     /** Camera distance, in multiples of the screen density, so rotated elements keep a natural perspective. */
     const val CAMERA = 14f
+
+    /** A duration at the speed the person chose ([Look.speed]). */
+    fun ms(full: Int, speed: Int = Look.speed): Int = if (speed == Look.FAST) full * 3 / 5 else full
 }
 
-/** The turnstile: the element swings around its left edge like a turnstile arm. [away] is 0 when it faces the screen and 1 when it is turned away. */
+/** The turnstile: the element swings around its left edge like a turnstile arm. [away] is 0 when it faces the screen, 1 when it is turned away behind, -1 when turned away towards the camera. */
 fun GraphicsLayerScope.turnstile(away: Float, reduced: Boolean = false, rtl: Boolean = false) {
+    compositingStrategy = CompositingStrategy.ModulateAlpha
     if (reduced) {
-        alpha = 1f - away
+        alpha = 1f - kotlin.math.abs(away)
         return
     }
-    cameraDistance = Motion.CAMERA * density
+    // A wide page (tablet, foldable) is looked at from further, so the perspective stays that of a phone.
+    cameraDistance = Motion.CAMERA * density * maxOf(1f, size.width / (400f * density))
     transformOrigin = TransformOrigin(if (rtl) 1f else 0f, 0.5f)
     rotationY = (if (rtl) -1 else 1) * Motion.TURNSTILE_DEGREES * away
-    alpha = 1f - away * away * away
+    alpha = 1f - kotlin.math.abs(away * away * away)
 }
 
 /** The flip: the element turns around its middle like a card, edge on when it is [away] (1). The same fade as the turnstile for reduced motion. */
 fun GraphicsLayerScope.flip(away: Float, reduced: Boolean = false) {
+    compositingStrategy = CompositingStrategy.ModulateAlpha
     if (reduced) {
-        alpha = 1f - away
+        alpha = 1f - kotlin.math.abs(away)
         return
     }
     cameraDistance = Motion.CAMERA * density
     transformOrigin = TransformOrigin(0.5f, 0.5f)
     rotationY = Motion.FLIP_DEGREES * away
-    alpha = 1f - away * away * away
+    alpha = 1f - kotlin.math.abs(away * away * away)
 }
 
 /** The way pages change, by [Look.transition]: the turnstile, the flip, or none (the page is just there). */
 fun GraphicsLayerScope.swing(away: Float, style: Int, reduced: Boolean = false) = when (style) {
     Look.FLIP -> flip(away, reduced)
-    Look.NO_MOTION -> alpha = 1f - away
+    Look.NO_MOTION -> alpha = 1f - kotlin.math.abs(away)
     else -> turnstile(away, reduced)
 }
 
@@ -115,17 +125,36 @@ fun GraphicsLayerScope.swing(away: Float, style: Int, reduced: Boolean = false) 
  * turnstile does, a little later than the one above it. Plays once; with reduced motion the item is just there.
  */
 @Composable
-fun Modifier.featherRow(index: Int): Modifier {
-    if (index >= FEATHER_ROWS) return this
+fun Modifier.featherRow(index: Int, key: Any? = null): Modifier {
     val reduced = LocalReduceMotion.current
-    val progress = remember { Animatable(if (reduced) 1f else 0f) }
-    LaunchedEffect(reduced) {
-        if (reduced) return@LaunchedEffect
-        delay((index * 40L).coerceAtMost(420L))
-        progress.animateTo(1f, tween(340, easing = Motion.Decelerate))
+    if (reduced) return this
+    val leaving = LocalLeaving.current
+    val progress = remember { Animatable(if (index >= FEATHER_ROWS) 1f else 0f) }
+    val arrival = LocalArrival.current
+    LaunchedEffect(Unit) {
+        if (progress.value >= 1f) return@LaunchedEffect
+        if (arrival != null) snapshotFlow { arrival.here }.first { it }
+        delay(Motion.ms((index * 40).coerceAtMost(420)).toLong())
+        progress.animateTo(1f, tween(Motion.ms(340), easing = Motion.Decelerate))
     }
-    return graphicsLayer { turnstile(1f - progress.value) }
+    // The height of the row in the window, a plain holder: only read while drawing.
+    val at = remember { floatArrayOf(0f) }
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current
+    return onGloballyPositioned { if (leaving == null || leaving() == 0f) at[0] = it.positionInWindow().y / window.containerSize.height.coerceAtLeast(1) }.graphicsLayer {
+        val out = leaving?.invoke() ?: 0f
+        val own = if (out != 0f) featherOut(kotlin.math.abs(out), if (key != null && key == Leaving.last) 1f else at[0]) else 0f
+        val coming = 1f - progress.value
+        turnstile(if (own > coming) own * kotlin.math.sign(out) else coming)
+    }
 }
+
+/** How far a row is turned away while its list leaves ([out] 0 to 1): the higher rows go first; the one touched (order 1) goes last. */
+internal fun featherOut(out: Float, order: Float): Float = ((out - 0.5f * order.coerceIn(0f, 1f)) * 2f).coerceIn(0f, 1f)
+
+/** How far the list that holds a row has turned away, and the row that was touched. */
+val LocalLeaving = androidx.compose.runtime.staticCompositionLocalOf<(() -> Float)?> { null }
+
+object Leaving { var last: Any? = null }
 
 private const val FEATHER_ROWS = 10
 
@@ -220,20 +249,28 @@ private val ReleaseSpring = spring<Float>(dampingRatio = 0.55f, stiffness = Spri
  * but is out of reach while it is turned away. A page that handles Back itself in [detail] gets it first, and [onBack] is what Back does otherwise:
  * it has to make [page] null.
  */
+/** A tablet lying down, or an unfolded one: the list and what is open in it stand side by side. */
+@Composable
+fun twoPane(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp >= 720 && it.smallestScreenWidthDp >= 600 }
+
 @Composable
 fun <T : Any> PageSwitch(
     page: T?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     list: @Composable () -> Unit,
+    /** What the second column says while nothing is open in it. */
+    empty: @Composable () -> Unit = {},
+    /** Back from [page] leads to another page, not to the list: the list must not show behind. */
+    deeper: Boolean = false,
     detail: @Composable (T) -> Unit,
 ) {
     val screen = androidx.compose.ui.platform.LocalConfiguration.current
-    if (screen.screenWidthDp >= 720 && screen.smallestScreenWidthDp >= 600) {
+    if (twoPane()) {
         val folded = halfFolded()
         @Composable fun Side(m: Modifier) {
             Box(m) {
-                if (page != null) { BackHandler(onBack = onBack); key(page) { detail(page) } }
+                if (page != null) { BackHandler(onBack = onBack); key(page) { TurnIn { detail(page) } } } else empty()
             }
         }
         if (folded) Column(modifier.fillMaxSize()) { Side(Modifier.weight(1f).fillMaxWidth()); Box(Modifier.weight(1f).fillMaxWidth()) { list() } }
@@ -244,8 +281,8 @@ fun <T : Any> PageSwitch(
     val reduced = LocalReduceMotion.current
     val style = Look.transition
     val still = style == Look.NO_MOTION
-    val inMs = if (still) 1 else if (reduced) 120 else Motion.PAGE_IN_MS
-    val outMs = if (still) 1 else if (reduced) 120 else Motion.PAGE_OUT_MS
+    val inMs = if (still) 1 else if (reduced) 120 else Motion.ms(Motion.PAGE_IN_MS)
+    val outMs = if (still) 1 else if (reduced) 120 else Motion.ms(Motion.PAGE_OUT_MS)
     // 1 while the element is turned away, 0 when it faces the screen.
     val away = remember { Animatable(if (page == null) 1f else 0f) }
     val listAway = remember { Animatable(if (page == null) 0f else 1f) }
@@ -255,18 +292,36 @@ fun <T : Any> PageSwitch(
     var shown by remember { mutableStateOf<Any?>(page) }
     // How far the finger that goes back has come, 0 to 1.
     val dragged = remember { Animatable(0f) }
+    // The pages gone through, so that a return to one of them turns the other way.
+    val trail = remember { ArrayList<Any>() }
+    // Where this switch stands on the screen and the page at rest inside it, for what flies into the page ([land]).
+    val arrival = remember { Arrival { detailOn } }
     LaunchedEffect(page) {
+        if (page != shown) freezeStarts()
+        val back = page != null && trail.contains(page)
+        if (page == null) trail.clear() else if (back) while (trail.last() != page) trail.removeAt(trail.lastIndex) else trail.add(page)
         when {
-            page == null -> detailOn = false
+            page == null -> {
+                // Back before the page came in: it goes, and the list turns back.
+                if (!detailOn) { composed = false; listAway.animateTo(0f, tween(inMs, easing = Motion.TurnstileIn)) }
+                detailOn = false
+            }
             !detailOn -> {
                 shown = page
-                listAway.animateTo(1f, tween(outMs, easing = Motion.TurnstileOut))
+                // The page is built, still unseen, before anything moves: its first frame is the heavy one and must not fall inside the animation.
+                composed = true
+                settle()
+                // The list leaves towards the camera and the page comes from behind; back is the same the other way.
+                away.snapTo(1f)
+                listAway.animateTo(-1f, tween(outMs, easing = Motion.TurnstileOut))
                 detailOn = true
             }
             // From a page to another page (a chat to its info, back to the chat): the old one turns away, the new one turns in.
             page != shown -> {
-                away.animateTo(1f, tween(outMs, easing = Motion.TurnstileOut))
+                away.animateTo(if (back) 1f else -1f, tween(outMs, easing = Motion.TurnstileOut))
                 shown = page
+                away.snapTo(if (back) -1f else 1f)
+                settle()
                 away.animateTo(0f, tween(inMs, easing = Motion.TurnstileIn))
             }
         }
@@ -284,37 +339,71 @@ fun <T : Any> PageSwitch(
             }
         }
     }
-    Box(modifier) {
+    val leavingList = remember { { listAway.value } }
+    Box(modifier.onGloballyPositioned { arrival.at = it.positionInWindow() }) {
         Box(
             Modifier.fillMaxSize()
-                .graphicsLayer { swing(if (dragged.value > 0f) 0f else listAway.value, style, reduced) }
+                .graphicsLayer { swing(if (dragged.value > 0f && !deeper) 0f else listAway.value, style, reduced) }
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
-                            if (listAway.value > 0f) event.changes.forEach { it.consume() }
+                            if (listAway.value != 0f) event.changes.forEach { it.consume() }
                         }
                     }
                 }
                 .then(if (page != null) Modifier.clearAndSetSemantics { } else Modifier),
-        ) { list() }
+        ) { androidx.compose.runtime.CompositionLocalProvider(LocalLeaving provides leavingList) { list() } }
         if (composed) {
-            Box(Modifier.fillMaxSize().graphicsLayer { swing(away.value, style, reduced); if (dragged.value > 0f) { val k = 1f - 0.12f * dragged.value; scaleX = k; scaleY = k; translationX = size.width * 0.25f * dragged.value; alpha = 1f - 0.4f * dragged.value } }) {
+            Box(
+                Modifier.fillMaxSize()
+                    // The page follows the finger of Back with the same turnstile.
+                    .graphicsLayer { swing(if (dragged.value != 0f) dragged.value * DRAGGED else away.value, style, reduced) }
+                    .onGloballyPositioned { arrival.page = it }
+                    // A page not yet seen takes no touch.
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (!detailOn) event.changes.forEach { it.consume() }
+                            }
+                        }
+                    },
+            ) {
                 if (page != null) PredictiveBackHandler { steps ->
                     try {
                         steps.collect { dragged.snapTo(it.progress) }
+                        // It goes on from where the finger left it, over the list that is already there.
+                        if (dragged.value > 0f) { away.snapTo(dragged.value * DRAGGED); if (!deeper) listAway.snapTo(0f) }
                         dragged.snapTo(0f)
                         onBack()
-                    } finally {
-                        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { dragged.snapTo(0f) }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        // The finger went back where it was: the page springs into place.
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { dragged.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)) }
+                        throw e
                     }
                 }
                 @Suppress("UNCHECKED_CAST")
-                (shown as T?)?.let { key(it) { detail(it) } }
+                androidx.compose.runtime.CompositionLocalProvider(LocalArrival provides arrival) { (shown as T?)?.let { key(it) { detail(it) } } }
             }
         }
     }
 }
+
+private const val DRAGGED = 0.6f
+
+/** A page of the wide layout turns in by itself: there is no list to take turns with. */
+@Composable
+private fun TurnIn(content: @Composable () -> Unit) {
+    val reduced = LocalReduceMotion.current
+    val style = Look.transition
+    val away = remember { Animatable(if (reduced || style == Look.NO_MOTION) 0f else 1f) }
+    LaunchedEffect(Unit) { away.animateTo(0f, tween(Motion.ms(Motion.PAGE_IN_MS), easing = Motion.TurnstileIn)) }
+    Box(Modifier.graphicsLayer { if (away.value != 0f) swing(away.value, style, reduced) }) { content() }
+}
+
+/** Two frames: what was just composed has been measured and drawn. */
+private suspend fun settle() = repeat(2) { withFrameNanos { } }
 
 /**
  * The thin scroll bar of Windows Phone: 3.75 dp at the right edge, there while the list is scrolled and gone a moment after.

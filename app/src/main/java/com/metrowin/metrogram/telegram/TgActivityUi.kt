@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.controlShape
 import com.metrowin.metrogram.ui.clockText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +45,7 @@ private fun Bars(values: List<Int>, labels: List<String>, tag: String, height: a
     Row(Modifier.fillMaxWidth().height(height), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
         values.forEachIndexed { i, v ->
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
-                Box(Modifier.fillMaxWidth().fillMaxHeight(v.toFloat() / top).background(LocalAccent.current).semantics { contentDescription = "${labels[i]}: $v" }.testTag("$tag:$i"))
+                Box(Modifier.fillMaxWidth().fillMaxHeight(v.toFloat() / top).background(LocalAccent.current, controlShape(radius = 6.dp)).semantics { contentDescription = "${labels[i]}: $v" }.testTag("$tag:$i"))
             }
         }
     }
@@ -62,6 +63,7 @@ internal fun TgActivityPage(activity: TgActivity, nameOf: (Long) -> String, toda
         PageNote(stringResource(R.string.tg_l10_act_intro))
         Toggle(stringResource(R.string.tg_l10_act_on), on, "tg:act:on", Modifier.fillMaxWidth()) { activity.setEnabled(!activity.enabled) }
         if (!on) { PageNote(stringResource(R.string.tg_l10_act_off), Modifier.testTag("tg:act:off")); return@AccountPage }
+        Toggle(stringResource(R.string.tg_l10_act_no_archive), activity.data().skipArchived, "tg:act:noarchive", Modifier.fillMaxWidth()) { activity.setSkipArchived(!activity.data().skipArchived) }
         if (sum.days.all { it.second == 0 } && sum.received + sum.sent == 0) PageNote(stringResource(R.string.tg_l10_act_empty), Modifier.testTag("tg:act:empty"))
         MetroText(stringResource(R.string.tg_l10_act_totals, sum.received, sum.sent), Modifier.testTag("tg:act:totals"), size = 18.sp, weight = FontWeight.SemiBold)
         PageNote(pluralStringResource(R.plurals.tg_l10_act_days, sum.days.size, sum.days.size))
@@ -75,6 +77,8 @@ internal fun TgActivityPage(activity: TgActivity, nameOf: (Long) -> String, toda
             }
         }
         val context = androidx.compose.ui.platform.LocalContext.current
+        val files = rememberTgIo("text/csv", {}, {})
+        MetroButton(stringResource(R.string.tg_d_csv), Modifier.fillMaxWidth().testTag("tg:act:csv")) { files.save("metrogram-activity.csv", activityCsv(activity.data()).toByteArray()) }
         PageNote(stringResource(R.string.tg_l10_act_hours), Modifier.padding(top = 6.dp))
         Bars(sum.hours, sum.hours.indices.map { clockText(context, it * 60) }, "tg:act:hour")
         if (sum.peakHour >= 0) MetroText(stringResource(R.string.tg_l10_act_peak, clockText(context, sum.peakHour * 60)), Modifier.testTag("tg:act:peak"), size = 14.sp)

@@ -1,5 +1,9 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.controlShape
+import com.metrowin.metrogram.ui.takeOff
+import androidx.compose.ui.semantics.selected
+import com.metrowin.metrogram.ui.MarkIcon
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.height
@@ -121,7 +125,7 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
     var name by remember { mutableStateOf("") }
     var missing by remember { mutableStateOf(false) }
     val q = query.trim()
-    val rows = orderPeople(mergePeople(contacts.orEmpty(), chats, st.book.orEmpty()).filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }, st.sort, contacts.orEmpty().associate { it.id to it.seen })
+    val rows = orderPeople(mergePeople(contacts.orEmpty(), chats, st.book.orEmpty()).filter { q.isEmpty() || it.name.has(q) }, st.sort, contacts.orEmpty().associate { it.id to it.seen })
     val favorites = people.favorites(contacts.orEmpty(), local.favoritePeople)
     val listState = rememberLazyListState()
     fun write(id: Long) { scope.launch { store.privateChat(id)?.let(onOpen) } }
@@ -141,7 +145,7 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
                 MetroButton(stringResource(R.string.tg_pe_phone), Modifier.weight(1f).testTag("tg:people:import")) { st.dialog = PeopleDialog.Import }
                 MetroButton(stringResource(R.string.tg_pe_add), Modifier.weight(1f).testTag("tg:people:add")) { st.dialog = PeopleDialog.Add }
                 val more = stringResource(R.string.tg_l12_options)
-                Box(Modifier.size(48.dp).border(2.25.dp, LocalMetroColors.current.foreground).metroPress(onClick = { st.dialog = PeopleDialog.Options }).semantics { contentDescription = more }.testTag("tg:people:options"), contentAlignment = Alignment.Center) { MetroText("…", size = 22.sp, weight = FontWeight.SemiBold) }
+                Box(Modifier.size(48.dp).border(2.25.dp, LocalMetroColors.current.foreground, controlShape(radius = 24.dp)).metroPress(onClick = { st.dialog = PeopleDialog.Options }).semantics { contentDescription = more }.testTag("tg:people:options"), contentAlignment = Alignment.Center) { MetroText("…", size = 22.sp, weight = FontWeight.SemiBold) }
             } else {
                 MetroButton(stringResource(R.string.tg_l12_remove_n, picked.size), Modifier.weight(1f).testTag("tg:people:removepick"), ButtonRole.Danger, enabled = picked.isNotEmpty()) { st.dialog = PeopleDialog.Remove }
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:people:selectno")) { st.picked = null }
@@ -156,7 +160,7 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
             initials.distinct().chunked(4).forEach { line ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     line.forEach { l ->
-                        Box(Modifier.weight(1f).height(72.dp).background(LocalAccent.current).metroPress(onClick = { jumping = false; jumpScope.launch { listState.scrollToItem(initials.indexOf(l) + if (favorites.isNotEmpty() && q.isEmpty()) 1 else 0) } }).testTag("tg:jumpletter"), contentAlignment = Alignment.BottomStart) {
+                        Box(Modifier.weight(1f).height(72.dp).background(LocalAccent.current, controlShape(radius = 12.dp)).metroPress(onClick = { jumping = false; jumpScope.launch { listState.scrollToItem(initials.indexOf(l) + if (favorites.isNotEmpty() && q.isEmpty()) 1 else 0) } }).testTag("tg:jumpletter"), contentAlignment = Alignment.BottomStart) {
                             MetroText(l.lowercase(), Modifier.padding(start = 8.dp, bottom = 4.dp), size = 28.sp, weight = FontWeight.Light, color = com.metrowin.metrogram.ui.onAccent())
                         }
                     }
@@ -175,17 +179,20 @@ internal fun PeoplePage(s: TgSession, st: PeopleState, query: String, composing:
                 val letter = c.name.trim().take(1).uppercase()
                 val before = rows.getOrNull(i - 1)?.name?.trim()?.take(1)?.uppercase()
                 // Only while the list runs by name (a letter for each would mean nothing in another order).
-                if (byName && letter != before) Box(Modifier.padding(top = 8.dp, bottom = 2.dp).size(44.dp).background(LocalAccent.current).metroPress(onClick = { jumping = true }).testTag("tg:letter"), contentAlignment = Alignment.BottomStart) {
+                if (byName && letter != before) Box(Modifier.padding(top = 8.dp, bottom = 2.dp).size(44.dp).background(LocalAccent.current, controlShape(radius = 12.dp)).metroPress(onClick = { jumping = true }).testTag("tg:letter"), contentAlignment = Alignment.BottomStart) {
                     MetroText(letter.lowercase(), Modifier.padding(start = 6.dp, bottom = 2.dp), size = 24.sp, weight = FontWeight.Light, color = com.metrowin.metrogram.ui.onAccent())
                 }
                 if (c.userId != 0L) Row(
-                    Modifier.fillMaxWidth().featherRow(i).metroPress(onClick = { val p = st.picked; if (p == null) write(c.userId) else st.picked = if (c.userId in p) p - c.userId else p + c.userId }, onLongClick = { if (st.picked == null) st.dialog = PeopleDialog.Actions(c.userId, c.name) }).padding(vertical = 7.dp).testTag("tg:contact"),
+                    Modifier.fillMaxWidth().semantics { st.picked?.let { selected = c.userId in it } }.featherRow(i).metroPress(onClick = { val p = st.picked; if (p == null) write(c.userId) else st.picked = if (c.userId in p) p - c.userId else p + c.userId }, onLongClick = { if (st.picked == null) st.dialog = PeopleDialog.Actions(c.userId, c.name) }).padding(vertical = 7.dp).testTag("tg:contact"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TgAvatar(c.name, 44.dp, face = c.face)
+                    TgAvatar(c.name, 44.dp, Modifier.takeOff("face:${c.name}"), face = c.face)
                     Box(Modifier.size(10.dp))
                     Column(Modifier.weight(1f)) {
-                        MetroText((if (st.picked?.contains(c.userId) == true) "☑ " else if (st.picked != null) "☐ " else "") + c.name, size = 22.sp, weight = FontWeight.Light, maxLines = 1)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            st.picked?.let { MarkIcon(if (c.userId in it) Mark.BoxOn else Mark.Box, 22.dp, Modifier.padding(end = 8.dp), LocalAccent.current) }
+                            MetroText(c.name, Modifier.takeOff("title:${c.name}"), size = 22.sp, weight = FontWeight.Light, maxLines = 1)
+                        }
                         c.last?.let { MetroText(lineOf(it.kind, it.text), Modifier.testTag("tg:contact:last"), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1) }
                     }
                 } else Row(Modifier.fillMaxWidth().featherRow(i).padding(vertical = 7.dp).testTag("tg:invitee"), verticalAlignment = Alignment.CenterVertically) {
@@ -271,7 +278,7 @@ private fun GroupDialog(s: TgSession, userId: Long, name: String, onClose: () ->
     val groups = s.store.main.collectAsState().value.filter { it.kind == TgChatKind.Group }
     val scope = rememberCoroutineScope()
     DialogFrame(onClose, title = stringResource(R.string.tg_l12_group_title, name)) {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (groups.isEmpty()) PageNote(stringResource(R.string.tg_l12_group_none), Modifier.testTag("tg:people:group:none"))
             groups.forEach { g ->
                 MetroText(g.title, Modifier.fillMaxWidth().metroPress(onClick = { onClose(); scope.launch { s.people.addToGroup(g.id, userId) } }).padding(vertical = 8.dp).testTag("tg:people:group:row"), size = 20.sp, weight = FontWeight.Light, maxLines = 1)
@@ -299,7 +306,7 @@ private fun FavoritesGrid(favorites: List<TgContact>, onWrite: (Long) -> Unit, o
         favorites.chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 pair.forEach { c ->
-                    Column(Modifier.weight(1f).background(accent).padding(8.dp).testTag("tg:fav:${c.id}")) {
+                    Column(Modifier.weight(1f).background(accent, controlShape(radius = 12.dp)).padding(8.dp).testTag("tg:fav:${c.id}")) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TgAvatar(c.name, 36.dp, face = c.face)
                             Box(Modifier.size(8.dp))

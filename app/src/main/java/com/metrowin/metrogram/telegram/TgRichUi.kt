@@ -1,5 +1,15 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.runtime.DisposableEffect
+import com.metrowin.metrogram.ui.chip
+import com.metrowin.metrogram.ui.panel
+import com.metrowin.metrogram.ui.rememberDeparture
+import com.metrowin.metrogram.ui.MarkIcon
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.focus.onFocusChanged
+import com.metrowin.metrogram.ui.controlShape
+import com.metrowin.metrogram.ui.classic
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -124,8 +134,9 @@ internal fun PollCommandDialogs(content: TgContent, cmd: Pair<TgBubble, PollCmd>
 @Composable
 internal fun Toggle(text: String, on: Boolean, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val ink = LocalMetroColors.current.foreground
+    val line = if (on) LocalAccent.current else if (classic) ink else ink.copy(alpha = if (com.metrowin.metrogram.ui.Look.contrast) 1f else 0.2f)
     Box(
-        modifier.heightIn(min = 48.dp).semantics { selected = on }.metroPress(onClick = onClick).border(2.dp, if (on) LocalAccent.current else ink).background(if (on) LocalAccent.current else Color.Transparent).padding(horizontal = 10.dp, vertical = 8.dp).testTag(tag),
+        modifier.heightIn(min = 48.dp).semantics { selected = on }.metroPress(onClick = onClick).chip(on, LocalAccent.current, line).padding(horizontal = 10.dp, vertical = 8.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) { MetroText(text, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center, maxLines = 2) }
 }
@@ -156,9 +167,9 @@ private fun PanelChip(glyph: String?, on: Boolean, tag: String, content: (@Compo
 internal fun TgThumb(file: TgFile?, size: Dp, fallback: String, modifier: Modifier = Modifier, video: TgFile? = null) {
     val store = LocalTgStore.current
     var now by remember(file?.id) { mutableStateOf(file) }
+    SeenDownload(file, 4)
     LaunchedEffect(file?.id) {
         var cur = file ?: return@LaunchedEffect
-        if (!cur.done && !cur.loading) store?.download(cur.id, 4)
         var n = 0
         while (!cur.done && n < 40) {
             delay(500)
@@ -169,18 +180,18 @@ internal fun TgThumb(file: TgFile?, size: Dp, fallback: String, modifier: Modifi
     }
     val thumbPath = now?.path?.takeIf { now?.done == true }
     var read by remember(thumbPath) { mutableStateOf(false) }
-    val image by produceState<ImageBitmap?>(null, thumbPath) { value = if (thumbPath == null) null else withContext(kotlinx.coroutines.Dispatchers.IO) { TgBitmaps.file(thumbPath, 256) }; read = thumbPath != null }
+    val image by produceState(thumbPath?.let { TgBitmaps.cached("$it#256") }, thumbPath) { value = if (thumbPath == null) null else withContext(decoding) { TgBitmaps.file(thumbPath, 256) }; read = thumbPath != null }
     // A GIF with no thumbnail, or one of a kind that cannot be drawn: the GIF itself (a short video) comes down and gives its first picture.
     val wantVideo = video != null && image == null && (file == null || read)
+    if (wantVideo) SeenDownload(video, 4)
     val videoPath by produceState<String?>(null, wantVideo, video?.id) {
         if (!wantVideo) return@produceState
         var cur: TgFile = video
-        if (!cur.done && !cur.loading) store?.download(cur.id, 4)
         var n = 0
         while (!cur.done && n < 60) { delay(500); cur = store?.fileNow(cur.id) ?: cur; n++ }
         value = cur.path?.takeIf { cur.done }
     }
-    val frame by produceState<ImageBitmap?>(null, videoPath) { value = videoPath?.let { p -> withContext(kotlinx.coroutines.Dispatchers.IO) { videoFrame(p, 256) } } }
+    val frame by produceState<ImageBitmap?>(null, videoPath) { value = videoPath?.let { p -> withContext(decoding) { videoFrame(p, 256) } } }
     val shown = image ?: frame
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         if (shown != null) Image(shown, null, Modifier.matchParentSize(), contentScale = ContentScale.Fit) else MetroText(fallback, size = (size.value * 0.5f).sp, weight = FontWeight.Normal, maxLines = 1)
@@ -194,17 +205,33 @@ internal fun TgThumb(file: TgFile?, size: Dp, fallback: String, modifier: Modifi
 @Composable
 internal fun TgPanel(
     content: TgContent, onEmoji: (String) -> Unit, onSticker: (TgSticker) -> Unit, onGif: (TgGif) -> Unit, modifier: Modifier = Modifier, maxHeight: Dp = 380.dp, tools: (@Composable () -> Unit)? = null,
+    /** True while the panel wants the room of the box and its buttons (grown, or typing in its search); [onBack] leaves the panel for the keyboard. */
+    onBig: (Boolean) -> Unit = {}, onBack: () -> Unit = {},
 ) {
     var tab by remember { mutableIntStateOf(0) }
     var tall by remember { mutableStateOf(false) }
-    val rows = if (tall) (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.6f).dp else 240.dp
-    Column(modifier.fillMaxWidth().heightIn(max = if (tall) 900.dp else maxHeight).background(LocalMetroColors.current.surface).padding(horizontal = 12.dp).padding(bottom = 8.dp).testTag("tg:panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // The grip: up for more rows, down for the few of before.
+    var typing by remember { mutableStateOf(false) }
+    val big = tall || typing
+    val rows = if (big) (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.6f).dp else 240.dp
+    val report by rememberUpdatedState(onBig)
+    LaunchedEffect(big) { report(big) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { report(false) } }
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    Column(modifier.fillMaxWidth().onFocusChanged { typing = it.hasFocus }.heightIn(max = maxHeight).panel(controlShape(radius = 20.dp)).padding(horizontal = 12.dp).padding(bottom = 8.dp).testTag("tg:panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The grip: up for more rows, down for the few of before. Grown, the box and its buttons are away: the arrow brings them back.
+        Box(contentAlignment = Alignment.CenterStart) {
         Box(
-            Modifier.fillMaxWidth().height(20.dp).pointerInput(Unit) { detectVerticalDragGestures { change, d -> change.consume(); if (d < -4f) tall = true; if (d > 4f) tall = false } }
+            Modifier.fillMaxWidth().height(if (big) 36.dp else 20.dp).pointerInput(Unit) { detectVerticalDragGestures { change, d -> change.consume(); if (d < -4f) tall = true; if (d > 4f) tall = false } }
                 .metroPress(onClick = { tall = !tall }).testTag("tg:panel:grip"),
             contentAlignment = Alignment.Center,
         ) { Box(Modifier.width(48.dp).height(4.dp).background(LocalMetroColors.current.subtle)) }
+        if (big) {
+            val back = stringResource(R.string.tg_l7_key_back)
+            Box(Modifier.size(width = 64.dp, height = 36.dp).metroPress(onClick = { focus.clearFocus(); tall = false; onBack() }).semantics { contentDescription = back }.testTag("tg:panel:back"), contentAlignment = Alignment.CenterStart) {
+                MarkIcon(com.metrowin.metrogram.ui.Mark.Reply, 24.dp)
+            }
+        }
+        }
         // The tabs are the words of a pivot (the open one in the accent, with a line under it), not four boxes.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             PanelTab(stringResource(R.string.tg_r_emoji), tab == 0, "tg:panel:t0", Modifier.weight(1f)) { tab = 0 }
@@ -223,6 +250,11 @@ internal fun TgPanel(
         }
     }
 }
+
+private val EMOJI_NAMES = mapOf(
+    "smile" to R.string.tg_wp2_em_smile, "hand" to R.string.tg_wp2_em_hand, "heart" to R.string.tg_wp2_em_heart, "nature" to R.string.tg_wp2_em_nature,
+    "food" to R.string.tg_wp2_em_food, "travel" to R.string.tg_wp2_em_travel, "things" to R.string.tg_wp2_em_things, "flag" to R.string.tg_wp2_em_flag,
+)
 
 /** How tall the grids of the panel are. */
 private val LocalPanelRows = androidx.compose.runtime.compositionLocalOf { 240.dp }
@@ -244,8 +276,13 @@ private fun EmojiTab(content: TgContent, onEmoji: (String) -> Unit) {
     MetroTextField(q, { q = it }, stringResource(R.string.tg_r_emoji_search), Modifier.testTag("tg:panel:q"), action = ImeAction.Search)
     val strip = rememberScrollState()
     if (q.isBlank()) Row(Modifier.fadeEnd(strip).horizontalScroll(strip), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        val names = (if (rich.recentEmoji.isNotEmpty()) listOf("🕘") else emptyList()) + TgEmojiSet.groups.map { it.second.first() }
-        names.forEachIndexed { i, e -> PanelChip(e, group == i, "tg:panel:g$i") { group = i } }
+        val names = (if (rich.recentEmoji.isNotEmpty()) listOf(R.string.tg_wp2_em_recent) else emptyList()) + TgEmojiSet.groups.map { EMOJI_NAMES.getValue(it.first) }
+        names.forEachIndexed { i, name ->
+            MetroText(
+                stringResource(name), Modifier.metroPress(onClick = { group = i }).semantics { selected = group == i }.padding(horizontal = 6.dp, vertical = 6.dp).testTag("tg:panel:g$i"),
+                size = 24.sp, color = LocalMetroColors.current.let { if (group == i) it.foreground else it.subtle }, maxLines = 1,
+            )
+        }
     }
     if (q.isNotBlank() && hits.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.testTag("tg:panel:none"))
     LazyVerticalGrid(GridCells.Adaptive(48.dp), Modifier.fillMaxWidth().heightIn(max = LocalPanelRows.current).wholeRows(48.dp).testTag("tg:panel:emoji")) {
@@ -298,14 +335,15 @@ private fun StickerTab(content: TgContent, onSticker: (TgSticker) -> Unit) {
     if (list.isEmpty()) PageNote(stringResource(if (which == -1 && q.isBlank()) R.string.tg_r_no_favorites else R.string.tg_no_results), Modifier.testTag("tg:panel:none"))
     LazyVerticalGrid(GridCells.Adaptive(84.dp), Modifier.fillMaxWidth().heightIn(max = LocalPanelRows.current).testTag("tg:panel:stickers")) {
         items(list, key = { it.id }) { s ->
-            Box(Modifier.metroPress(onClick = { onSticker(s) }, onLongClick = { held = s }).padding(4.dp).testTag("tg:sticker:item"), contentAlignment = Alignment.Center) { TgThumb(s.thumb ?: s.file, 76.dp, s.emoji.ifEmpty { "🙂" }) }
+            val from = rememberDeparture()
+            Box(from.mark.metroPress(onClick = { from.go("sent"); onSticker(s) }, onLongClick = { held = s }).padding(4.dp).testTag("tg:sticker:item"), contentAlignment = Alignment.Center) { TgThumb(s.thumb ?: s.file, 76.dp, s.emoji.ifEmpty { "🙂" }) }
         }
     }
     held?.let { s ->
         val fav = favorites.any { it.id == s.id }
         DialogFrame({ held = null }, title = s.emoji) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (s.tgs) StickerPreview(s)
+                if (s.animated) StickerPreview(s)
                 MetroButton(stringResource(if (fav) R.string.tg_r_fav_off else R.string.tg_r_fav_on), Modifier.fillMaxWidth().testTag("tg:sticker:fav"), ButtonRole.Primary) {
                     held = null
                     scope.launch { if (content.favorite(s, !fav)) tick++ }
@@ -316,22 +354,11 @@ private fun StickerTab(content: TgContent, onSticker: (TgSticker) -> Unit) {
     }
 }
 
-/** A TGS sticker of the panel, big and moving (the grid shows still pictures: dozens of moving ones would cost too much); its file comes down by itself, it is small. */
+/** A moving sticker of the panel, big (the grid shows still pictures: dozens of moving ones would cost too much). */
 @Composable
 private fun StickerPreview(s: TgSticker) {
-    val store = LocalTgStore.current
-    var now by remember(s.id) { mutableStateOf(s.file) }
-    LaunchedEffect(s.id) {
-        var cur = s.file
-        if (!cur.done && !cur.loading) store?.download(cur.id, 4)
-        var n = 0
-        while (!cur.done && n < 40) { delay(500); cur = store?.fileNow(cur.id) ?: cur; now = cur; n++ }
-        now = cur
-    }
-    val path = now.path?.takeIf { now.done }
-    val json by produceState<String?>(null, path) { value = if (path != null) withContext(kotlinx.coroutines.Dispatchers.IO) { tgsJson(path) } else null }
     Box(Modifier.fillMaxWidth().testTag("tg:sticker:preview"), contentAlignment = Alignment.Center) {
-        json?.let { LottieSticker(it, s.emoji, 160.dp) } ?: TgThumb(s.thumb ?: s.file, 160.dp, s.emoji.ifEmpty { "🙂" })
+        MovingSticker(s, 160.dp) { TgThumb(s.thumb ?: s.file, 160.dp, s.emoji.ifEmpty { "🙂" }) }
     }
 }
 
@@ -350,11 +377,13 @@ private fun GifTab(content: TgContent, onGif: (TgGif) -> Unit) {
     MetroText(stringResource(if (q.isBlank()) R.string.tg_r_gif_saved else R.string.tg_r_gif_found), Modifier.testTag("tg:panel:gifnote"), size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
     if (list.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.testTag("tg:panel:none"))
     // Two columns of wide tiles, each with the shape of its GIF, so that they can be seen.
-    LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxWidth().heightIn(max = LocalPanelRows.current).testTag("tg:panel:gifs"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        items(list) { g ->
-            Box(Modifier.fillMaxWidth().aspectRatio(if (g.w > 0 && g.h > 0) (g.w.toFloat() / g.h).coerceIn(0.6f, 2.2f) else 1.5f).background(Color.Black.copy(alpha = 0.18f)).metroPress(onClick = { onGif(g) }, onLongClick = { held = g }).testTag("tg:gif:item"), contentAlignment = Alignment.Center) {
+    val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxWidth().heightIn(max = LocalPanelRows.current).testTag("tg:panel:gifs"), state = grid, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        items(list.distinctBy { it.fileId }, key = { it.fileId }) { g ->
+            val from = rememberDeparture()
+            Box(from.mark.fillMaxWidth().aspectRatio(if (g.w > 0 && g.h > 0) (g.w.toFloat() / g.h).coerceIn(0.6f, 2.2f) else 1.5f).background(Color.Black.copy(alpha = 0.18f)).metroPress(onClick = { from.go("sent"); onGif(g) }, onLongClick = { held = g }).testTag("tg:gif:item"), contentAlignment = Alignment.Center) {
                 TgThumb(g.thumb, 180.dp, "GIF", Modifier.matchParentSize(), video = g.file)
-                GifMoves(g, Modifier.matchParentSize())
+                GifMoves(g, grid, Modifier.matchParentSize())
             }
         }
     }
@@ -384,26 +413,29 @@ internal fun BotButtons(b: TgBubble, markup: TgMarkup, ink: Color) {
                 row.forEach { btn ->
                     val live = btn.kind != TgBtnKind.Other
                     MetroText(
-                        (if (btn.kind == TgBtnKind.Url || btn.kind == TgBtnKind.Login) "↗ " else if (btn.kind == TgBtnKind.WebApp) "▣ " else "") + btn.text,
-                        Modifier.weight(1f).border(1.dp, ink.copy(alpha = if (live) 0.8f else 0.35f)).metroPress(enabled = live && press != null, onClick = { press?.invoke(b, btn) }).padding(horizontal = 6.dp, vertical = 8.dp).testTag("tg:botbtn"),
+                        (if (btn.kind == TgBtnKind.Url || btn.kind == TgBtnKind.Login) "↗ " else if (btn.kind == TgBtnKind.WebApp) "▣ " else if (btn.kind == TgBtnKind.Game) "▶ " else "") + btn.text,
+                        Modifier.weight(1f).border(1.dp, ink.copy(alpha = if (live) 0.8f else 0.35f), controlShape(radius = 14.dp)).metroPress(enabled = live && press != null, onClick = { press?.invoke(b, btn) }).padding(horizontal = 6.dp, vertical = 8.dp).testTag("tg:botbtn"),
                         size = 14.sp, weight = FontWeight.SemiBold, color = ink.copy(alpha = if (live) 1f else 0.5f), textAlign = TextAlign.Center, maxLines = 2,
                     )
                 }
             }
         }
+        // A dim button says why it does nothing.
+        if (markup.rows.any { row -> row.any { it.kind == TgBtnKind.Other } }) MetroText(stringResource(R.string.tg_bot_unsupported), size = 12.sp, weight = FontWeight.Normal, color = ink.copy(alpha = 0.7f))
     }
 }
 
 /** The keyboard a bot asked for, in place of the one of the phone: a touch on a text button sends its words as a message; one of another kind (a phone number, a place) is dim. */
 @Composable
-internal fun BotKeyboard(markup: TgMarkup, onText: (String) -> Unit, onHide: () -> Unit, onAsk: (TgButton) -> Unit = {}) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).background(LocalMetroColors.current.surface).padding(6.dp).testTag("tg:botkeyboard"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+internal fun BotKeyboard(markup: TgMarkup, onText: (String) -> Unit, onHide: () -> Unit, onAsk: (TgButton) -> Unit = {}, onWeb: (TgButton) -> Unit = {}) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).panel(controlShape(radius = 20.dp)).padding(6.dp).testTag("tg:botkeyboard"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (markup.rows.any { row -> row.any { it.kind == TgBtnKind.Other } }) PageNote(stringResource(R.string.tg_bot_unsupported))
         markup.rows.forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { btn ->
-                    val live = btn.kind == TgBtnKind.Text || btn.kind == TgBtnKind.Ask
+                    val live = btn.kind == TgBtnKind.Text || btn.kind == TgBtnKind.Ask || btn.kind == TgBtnKind.WebApp
                     MetroText(
-                        btn.text, Modifier.weight(1f).border(2.dp, LocalMetroColors.current.foreground.copy(alpha = if (live) 1f else 0.35f)).metroPress(enabled = live, onClick = { if (btn.kind == TgBtnKind.Ask) onAsk(btn) else { onText(btn.text); if (markup.oneTime) onHide() } }).padding(vertical = 10.dp).testTag("tg:botkey"),
+                        btn.text, Modifier.weight(1f).border(2.dp, LocalMetroColors.current.foreground.copy(alpha = if (live) 1f else 0.35f), controlShape(radius = 18.dp)).metroPress(enabled = live, onClick = { if (btn.kind == TgBtnKind.WebApp) onWeb(btn) else if (btn.kind == TgBtnKind.Ask) onAsk(btn) else { onText(btn.text); if (markup.oneTime) onHide() } }).padding(vertical = 10.dp).testTag("tg:botkey"),
                         size = 15.sp, weight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2,
                     )
                 }
@@ -430,7 +462,7 @@ internal fun CommandsDialog(content: TgContent, store: TgStore, onPick: (String)
 /** What a bot found for `@bot words`: a line each (a kind and the title); a touch sends that result to the chat. The bot is shown by name, so nobody is led to think the person wrote it. */
 @Composable
 internal fun InlineResults(list: TgInlineList, onPick: (TgInlineHit) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState()).background(LocalMetroColors.current.surface).testTag("tg:inline")) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState()).panel(controlShape(radius = 20.dp)).testTag("tg:inline")) {
         if (list.hits.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(12.dp).testTag("tg:inline:none"))
         list.hits.forEach { h ->
             Column(Modifier.fillMaxWidth().metroPress(onClick = { onPick(h) }).padding(horizontal = 12.dp, vertical = 8.dp).testTag("tg:inline:hit")) {
@@ -444,14 +476,19 @@ internal fun InlineResults(list: TgInlineList, onPick: (TgInlineHit) -> Unit) {
 /** The question before a mini app of a bot opens: who sees what, and that the page lives apart from the rest of the app. */
 @Composable
 internal fun WebAskDialog(bot: String, url: String, onOpen: () -> Unit, onClose: () -> Unit) {
-    val host = runCatching { java.net.URI(url).host }.getOrNull().orEmpty()
+    // The menu button of a bot comes as `menu://https://…`: Telegram wants it back as it is, the person and the check see the page.
+    val page = url.removePrefix("menu://")
+    val host = runCatching { java.net.URI(page).host }.getOrNull().orEmpty()
     DialogFrame(onClose, title = stringResource(R.string.tg_r_app_title)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroText(stringResource(R.string.tg_r_app_ask, bot, host), Modifier.testTag("tg:webask:text"), size = 16.sp, weight = FontWeight.Normal)
+            val menu = url.isEmpty()
+            MetroText(if (menu) stringResource(R.string.tg_r_app_menu_what, bot) else stringResource(R.string.tg_r_app_ask, bot, host), Modifier.testTag("tg:webask:text"), size = 16.sp, weight = FontWeight.Normal)
             PageNote(stringResource(R.string.tg_r_app_risks), Modifier.testTag("tg:webask:risks"))
-            if (!TgWebGuard.allowed(url)) MetroText(stringResource(R.string.tg_r_app_unsafe), Modifier.testTag("tg:webask:unsafe"), size = 14.sp, weight = FontWeight.SemiBold, color = com.metrowin.metrogram.ui.Danger)
+            // The address Telegram answers with is checked again before the page opens.
+            val ok = menu || TgWebGuard.allowed(page)
+            if (!ok) MetroText(stringResource(R.string.tg_r_app_unsafe), Modifier.testTag("tg:webask:unsafe"), size = 14.sp, weight = FontWeight.SemiBold, color = com.metrowin.metrogram.ui.Danger)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (TgWebGuard.allowed(url)) MetroButton(stringResource(R.string.tg_r_app_open), Modifier.weight(1f).testTag("tg:webask:open"), ButtonRole.Primary, onClick = onOpen)
+                if (ok) MetroButton(stringResource(R.string.tg_r_app_open), Modifier.weight(1f).testTag("tg:webask:open"), ButtonRole.Primary, onClick = onOpen)
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:webask:no"), onClick = onClose)
             }
         }
@@ -462,9 +499,9 @@ internal fun WebAskDialog(bot: String, url: String, onOpen: () -> Unit, onClose:
 
 /** The poll the person makes: the question, two to ten options, anonymous or not, several answers or one, or a quiz with the right answer marked and a few words that explain it. */
 @Composable
-internal fun PollDialog(channel: Boolean, onSend: (TgPollDraft) -> TgPollProblem?, onClose: () -> Unit) {
+internal fun PollDialog(channel: Boolean, onSend: (TgPollDraft) -> TgPollProblem?, onClose: () -> Unit, start: List<String> = listOf("", "")) {
     var question by remember { mutableStateOf("") }
-    var options by remember { mutableStateOf(listOf("", "")) }
+    var options by remember { mutableStateOf(start) }
     var anonymous by remember { mutableStateOf(true) }
     var multiple by remember { mutableStateOf(false) }
     var quiz by remember { mutableStateOf(false) }
@@ -608,6 +645,12 @@ internal fun TgReader(title: String, text: String, rich: TgRich, onClose: () -> 
     val size = TgReading.SIZES[d.readSize].sp
     val width = TgReading.WIDTHS[d.readWidth]
     BackHandler(onBack = onClose)
+    // Where the reading of a long text was left, kept by the fingerprint of the text (the text itself is not).
+    val places = LocalContext.current.getSharedPreferences("tg_read", android.content.Context.MODE_PRIVATE)
+    val key = remember(text) { "${text.length}:${text.hashCode()}" }
+    val scroll = rememberScrollState(remember(text) { places.getInt(key, 0) })
+    DisposableEffect(text) { onDispose { if (TgReading.isLong(text)) places.edit().putInt(key, scroll.value).apply() } }
+    val done = if (d.readPaged) (page + 1f) / pages.size.coerceAtLeast(1) else if (scroll.maxValue in 1 until Int.MAX_VALUE) scroll.value.toFloat() / scroll.maxValue else 0f
     Box(Modifier.fillMaxSize().background(LocalMetroColors.current.background).statusBarsPadding().navigationBarsPadding().testTag("tg:reader")) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -617,6 +660,10 @@ internal fun TgReader(title: String, text: String, rich: TgRich, onClose: () -> 
                 Toggle(stringResource(R.string.tg_r_read_pages), d.readPaged, "tg:reader:paged") { rich.setReading(d.readSize, d.readWidth, !d.readPaged) }
                 Box(Modifier.weight(1f))
                 Toggle(stringResource(R.string.tg_r_read_close), false, "tg:reader:close") { onClose() }
+            }
+            if (TgReading.isLong(text)) {
+                Box(Modifier.fillMaxWidth(done.coerceIn(0f, 1f)).height(4.dp).background(LocalAccent.current).testTag("tg:reader:progress"))
+                MetroText(stringResource(R.string.tg_ch_minutes, readingMinutes(text)), Modifier.padding(horizontal = 16.dp), size = 13.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
             }
             val column = Modifier.then(if (width == 0) Modifier.fillMaxWidth() else Modifier.widthIn(max = width.dp)).padding(horizontal = 16.dp)
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -633,7 +680,7 @@ internal fun TgReader(title: String, text: String, rich: TgRich, onClose: () -> 
                         Box(Modifier.weight(1f).fillMaxSize().metroPress(onClick = { page = (page + 1).coerceAtMost((pages.size - 1).coerceAtLeast(0)) }).testTag("tg:reader:next"))
                     }
                 } else {
-                    Column(column.verticalScroll(rememberScrollState())) {
+                    Column(column.verticalScroll(scroll)) {
                         if (title.isNotBlank()) MetroText(title, size = 14.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
                         MetroText(text, Modifier.testTag("tg:reader:text"), size = size, weight = FontWeight.Normal, lineHeight = size * 1.45f)
                     }
@@ -670,18 +717,21 @@ private fun Modifier.wholeRows(row: Dp): Modifier = layout { measurable, constra
 
 /** The GIF itself over its still picture; a small one comes down by itself, like the stickers of the panel. */
 @Composable
-private fun GifMoves(g: TgGif, modifier: Modifier) {
+private fun GifMoves(g: TgGif, grid: androidx.compose.foundation.lazy.grid.LazyGridState, modifier: Modifier) {
     if (com.metrowin.metrogram.ui.LocalReduceMotion.current) return
     val store = LocalTgStore.current
     var now by remember(g.fileId) { mutableStateOf(g.file) }
+    if (now.size in 1..GIF_BY_ITSELF) SeenDownload(now, 2)
     LaunchedEffect(g.fileId) {
         if (!now.done && now.size in 1..GIF_BY_ITSELF) {
-            store?.download(now.id, 2)
             var n = 0
             while (!now.done && n++ < 40) { delay(500); now = store?.fileNow(now.id) ?: now }
         }
     }
-    now.path?.takeIf { now.done }?.let { InlineVideo(it, modifier) }
+    // Making a player costs the frame: only a tile still there once the grid stops gets one, and keeps it.
+    var still by remember(g.fileId) { mutableStateOf(false) }
+    LaunchedEffect(g.fileId) { androidx.compose.runtime.snapshotFlow { grid.isScrollInProgress }.collect { moving -> if (!moving && !still) { delay(150); if (!grid.isScrollInProgress) still = true } } }
+    if (still) now.path?.takeIf { now.done }?.let { InlineVideo(it, modifier) }
 }
 
 private const val GIF_BY_ITSELF = 1_000_000L

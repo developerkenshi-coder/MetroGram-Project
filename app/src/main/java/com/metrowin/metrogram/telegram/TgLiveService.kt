@@ -43,18 +43,24 @@ class TgLiveService : Service() {
             return START_NOT_STICKY
         }
         val n = notification(TgRichBook.of(this).data.value.live.size)
-        if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(ID, n)
+        // Android 14 refuses a service of the type location without the permission for the place (taken back in the settings, or given "only this time"): no crash, it stops.
+        if (runCatching { if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(ID, n) }.isFailure) { stopSelf(); return START_NOT_STICKY }
         if (listener == null) begin()
         return START_NOT_STICKY
     }
 
     private fun begin() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED
-        ) { stopSelf(); return }
+        if (!allowed(this)) { stopSelf(); return }
         Telegram.use(OWNER)
         val lm = getSystemService(LocationManager::class.java)
-        val l = LocationListener { loc -> push(loc) }
+        // Not a lambda: before Android 11 the system also calls the other three methods, and a lambda would crash there.
+        val l = object : LocationListener {
+            override fun onLocationChanged(location: Location) = push(location)
+            override fun onProviderEnabled(provider: String) = Unit
+            override fun onProviderDisabled(provider: String) = Unit
+            @Deprecated("Deprecated in Java")
+            override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
+        }
         listener = l
         val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
         if (providers.isEmpty()) { stopSelf(); return }
@@ -65,7 +71,7 @@ class TgLiveService : Service() {
         scope.launch {
             while (true) {
                 delay(60_000)
-                if (TgRichBook.of(applicationContext).data.value.live.none { it.until > System.currentTimeMillis() / 1000 }) { stopSelf(); break }
+                if (Telegram.session(applicationContext).content.liveCount() == 0) { stopSelf(); break }
             }
         }
     }
@@ -100,7 +106,7 @@ class TgLiveService : Service() {
 
     companion object {
         const val CHANNEL = "tg_live_location"
-        const val ID = 4208
+        const val ID = 4209
         const val STOP = "com.metrowin.metrogram.live.STOP"
         private const val OWNER = "live-service"
         private const val INTERVAL_MS = 15_000L
@@ -109,9 +115,14 @@ class TgLiveService : Service() {
         /** Starts the service when a share runs (a foreground app may start it; from the background the system may refuse, and then it waits for the next time the app opens). */
         fun ensure(context: Context) {
             val app = context.applicationContext
+            if (!allowed(app)) return
             if (TgRichBook.of(app).data.value.live.none { it.until > System.currentTimeMillis() / 1000 }) return
             runCatching { ContextCompat.startForegroundService(app, Intent(app, TgLiveService::class.java)) }
         }
+
+        /** The permission for the place, exact or approximate: without it the service must not even be started. */
+        fun allowed(context: Context): Boolean = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
 
         fun stop(context: Context) { context.applicationContext.stopService(Intent(context.applicationContext, TgLiveService::class.java)) }
     }

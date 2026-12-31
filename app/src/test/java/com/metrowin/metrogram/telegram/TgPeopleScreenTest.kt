@@ -285,10 +285,11 @@ class TgPeopleScreenTest {
         start(); settings("tg:profile")
         rule.waitUntil(3000) { exists("tg:pf:photo:11") }
         click("tg:pf:photo:11")
+        click("tg:pf:del")
         rule.onNodeWithTag("tg:pf:confirm:no").assertIsDisplayed()
         click("tg:pf:confirm:no")
         assertTrue(all<TdApi.DeleteProfilePhoto>().isEmpty())
-        click("tg:pf:photo:11"); click("tg:pf:confirm:yes")
+        click("tg:pf:del"); click("tg:pf:confirm:yes")
         assertEquals(11L, all<TdApi.DeleteProfilePhoto>().single().profilePhotoId)
     }
 
@@ -296,7 +297,7 @@ class TgPeopleScreenTest {
 
     @Test
     fun theAccountsAreListedAndATapOpensAnotherOneAndTheLimitIsSaid() {
-        book.setName(0, "Ada Lovelace")
+        book.setName(0, "Ada Lovelace"); book.setSignedIn(0, true)
         start(); tab(R.string.tg_tab_settings)
         rule.onNodeWithTag("tg:acc:0").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Ada Lovelace").assertExists()
@@ -308,8 +309,9 @@ class TgPeopleScreenTest {
         assertEquals(listOf(0), book.slots().map { it.slot })
         assertEquals(0, book.active())
         // Three at most.
-        book.add(); book.setName(1, "Second"); book.add(); book.setName(2, "Third")
-        rule.waitForIdle()
+        book.add(); book.setName(1, "Second"); book.setSignedIn(1, true); book.add(); book.setName(2, "Third"); book.setSignedIn(2, true)
+        // Another account is another screen: it starts from the chats.
+        rule.waitForIdle(); tab(R.string.tg_tab_settings)
         clickScroll("tg:acc:add")
         rule.onNodeWithTag("tg:acc:full").assertExists()
         assertEquals(3, book.slots().size)
@@ -317,7 +319,7 @@ class TgPeopleScreenTest {
 
     @Test
     fun leavingOneOfTwoAccountsKeepsTheOtherAndSignsOutOnlyTheOpenOne() {
-        book.setName(0, "Ada"); book.add(); book.setName(1, "Work"); book.activate(1)
+        book.setName(0, "Ada"); book.setSignedIn(0, true); book.add(); book.setName(1, "Work"); book.setSignedIn(1, true); book.activate(1)
         start(); tab(R.string.tg_tab_settings)
         clickScroll("tg:exit"); click("tg:exit:ok")
         assertEquals(1, all<TdApi.LogOut>().size)
@@ -366,6 +368,17 @@ class TgPeopleScreenTest {
     }
 
     // ---- 98
+
+    @Test
+    fun theTimelineOfBirthdaysHasEveryYearAndThePastOfThisOne() {
+        val today = LocalDate.of(2026, 6, 15)
+        val b = mapOf(1L to TgBirthday(1, 1, 2000, "Ada"), 2L to TgBirthday(20, 6, 0, "Bob"), 3L to TgBirthday(29, 2, 0, "Leap"))
+        assertEquals(listOf(2L, 1L, 3L), TgBirthdays.timeline(b, today).map { it.userId })
+        val year = TgBirthdays.timeline(b, today, 2026)
+        assertEquals(listOf(1L, 3L, 2L), year.map { it.userId })
+        assertTrue(year.first().daysLeft < 0)
+        assertEquals(28, TgBirthdays.timeline(b, today, 2028).first().turning)
+    }
 
     @Test
     fun theBirthdaysPageListsTheNextOnesAndAGreetingIsOnlyADraft() {

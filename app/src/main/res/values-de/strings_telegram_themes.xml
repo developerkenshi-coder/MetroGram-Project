@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_theme_file_title">Telegram-Themes</string>
+    <string name="tg_theme_choose">Theme-Datei auswählen</string>
+    <string name="tg_theme_apply">Anwenden</string>
+    <string name="tg_theme_remove">Entfernen</string>
+    <string name="tg_theme_back">Zurück zu den Farben der App</string>
+    <string name="tg_theme_bad">Diese Datei ist kein Theme, das die App lesen kann.</string>
+</resources>

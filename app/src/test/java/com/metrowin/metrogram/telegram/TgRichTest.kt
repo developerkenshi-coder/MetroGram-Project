@@ -149,16 +149,14 @@ class TgRichTest {
     }
 
     @Test
-    fun aGameOpensOnlyAnAddressOfHttpsAndListsItsBestScores() = runBlocking {
+    fun aGameOpensOnlyAnAddressOfHttps() = runBlocking {
         open()
         answer = { f -> when (f) {
             is TdApi.GetCallbackQueryAnswer -> TdApi.CallbackQueryAnswer("", false, "https://game.example/x")
-            is TdApi.GetGameHighScores -> TdApi.GameHighScores(arrayOf(TdApi.GameHighScore(1, 8, 120), TdApi.GameHighScore(2, 9, 90)))
             else -> null
         } }
         assertEquals("https://game.example/x", content.gameUrl(5, "snake"))
         assertEquals("snake", ((all<TdApi.GetCallbackQueryAnswer>().single().payload) as TdApi.CallbackQueryPayloadGame).gameShortName)
-        assertEquals(2, content.gameScores(5).size)
         answer = { f -> if (f is TdApi.GetCallbackQueryAnswer) TdApi.CallbackQueryAnswer("", false, "http://insecure/x") else null }
         assertNull(content.gameUrl(5, "snake"))
     }

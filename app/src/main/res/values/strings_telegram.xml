@@ -63,4 +63,8 @@
     <string name="tg_err_gone">The message is no longer there, or nothing changed.</string>
     <string name="tg_err_net">Telegram did not answer in time: the connection is weak or down.</string>
     <string name="tg_err_rejected_code">(%1$s) Try again in a moment.</string>
+    <string name="tg_service_title">Message from Telegram</string>
+    <string name="tg_tos_title">Terms of service</string>
+    <string name="tg_bot_unsupported">Dimmed buttons are not supported by MetroGram.</string>
+    <string name="tg_tile_nolauncher">MetroWin Launcher is not installed on this phone: there is no tile to show the number on.</string>
 </resources>

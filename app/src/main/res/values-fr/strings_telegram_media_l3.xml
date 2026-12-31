@@ -7,7 +7,7 @@
     <string name="tg_m_gallery">Tous les médias</string>
     <string name="tg_m_space">Place par discussion</string>
     <string name="tg_m_data">Données par discussion</string>
-    <string name="tg_m_rules_note">Pour chaque réseau, type de discussion et type de média, le plus gros fichier reçu sans toucher. Touchez une taille pour la changer. « auto » garde l’ancien choix des réglages.</string>
+    <string name="tg_m_rules_note">Chaque case montre le plus gros fichier reçu sans toucher. Touchez-la pour changer, maintenez-la pour l’éteindre. Un choix ci-dessus remet toutes les cases.</string>
     <string name="tg_m_net_wifi">Wi-Fi</string>
     <string name="tg_m_net_mobile">Données mobiles</string>
     <string name="tg_m_net_roaming">Itinérance</string>
@@ -20,7 +20,6 @@
     <string name="tg_m_cls_file">Fichiers</string>
     <string name="tg_m_off">non</string>
     <string name="tg_m_on">oui</string>
-    <string name="tg_m_auto">auto</string>
     <string name="tg_m_reset">Revenir à auto</string>
     <string name="tg_m_smart">Téléchargement intelligent</string>
     <string name="tg_m_smart_note">Dans les discussions favorites, vidéos et fichiers jusqu’à 200 Mo attendent et ne sont reçus qu’en Wi-Fi, téléphone en charge. Cela marche appli ouverte.</string>
@@ -43,7 +42,6 @@
     <string name="tg_m_gal_all">tout</string>
     <string name="tg_m_gal_photos">photos</string>
     <string name="tg_m_gal_videos">vidéos</string>
-    <string name="tg_m_gal_more">Plus</string>
     <string name="tg_m_gal_none">Pas encore de photos ni de vidéos.</string>
     <string name="tg_m_gal_failed">Telegram n’a pas répondu. Réessayez.</string>
     <string name="tg_m_sp_total">%1$s de fichiers</string>

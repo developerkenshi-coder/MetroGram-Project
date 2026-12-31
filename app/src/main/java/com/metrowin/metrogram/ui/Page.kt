@@ -48,7 +48,7 @@ fun Modifier.pageSide(base: Dp = 24.dp): Modifier = padding(horizontal = base)
  */
 @Composable
 fun MetroFrame(modifier: Modifier = Modifier, ime: Boolean = false, contentPadding: PaddingValues = PaddingValues(), content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.then(modifier).fillMaxSize().background(LocalMetroColors.current.background), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.then(modifier).fillMaxSize().pageBackground(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.fillMaxHeight().widthIn(max = PAGE_MAX_WIDTH).statusBarsPadding().navigationBarsPadding().then(if (ime) Modifier.imePadding() else Modifier)
                 .displayCutoutPadding().padding(contentPadding),
@@ -75,8 +75,9 @@ fun whenText(millis: Long, now: Long = System.currentTimeMillis()): String {
 }
 
 /** The bubble of Windows Phone: square corners (or rounded ones by [corner], the choice of the person) and a small tail under the side of whoever wrote it. */
-class BubbleShape(private val outgoing: Boolean, private val corner: Dp = 0.dp, private val pointed: Boolean = true) : Shape {
+class BubbleShape(private val outgoing: Boolean, private val corner: Dp = 0.dp, private val pointed: Boolean = true, private val style: ThemeStyle = ThemeStyle.Classic) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        if (style != ThemeStyle.Classic) return modern(size, density)
         val tail = with(density) { TAIL.toPx() }
         val inset = with(density) { maxOf(10.dp, corner + 4.dp).toPx() }
         val body = size.height - tail
@@ -91,7 +92,31 @@ class BubbleShape(private val outgoing: Boolean, private val corner: Dp = 0.dp, 
         return Outline.Generic(path)
     }
 
+    /** Strongly rounded: Glass grows the curled tail of iOS out of the lower corner, Droid squeezes that corner instead. */
+    private fun modern(size: Size, density: Density): Outline = with(density) {
+        // Square, soft and round stay apart here too: these looks are never quite square.
+        val round = (if (corner <= 0.dp) 6.dp else if (corner < 18.dp) 12.dp else corner).toPx().coerceAtMost(size.height / 2f)
+        val tight = if (style == ThemeStyle.Droid && pointed) 5.dp.toPx() else round
+        val body = Path().apply {
+            addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(round), CornerRadius(round), CornerRadius(if (outgoing) tight else round), CornerRadius(if (outgoing) round else tight)))
+        }
+        if (style != ThemeStyle.Glass || !pointed) return Outline.Generic(body)
+        // Drawn for the right side and mirrored for the left.
+        val unit = 1.dp.toPx()
+        fun x(fromRight: Float) = if (outgoing) size.width - fromRight * unit else fromRight * unit
+        val tail = Path().apply {
+            moveTo(x(1f), size.height - 14 * unit)
+            quadraticTo(x(1f), size.height - 3 * unit, x(-6f), size.height)
+            quadraticTo(x(4f), size.height + unit, x(12f), size.height - 4 * unit)
+            close()
+        }
+        Outline.Generic(Path.combine(androidx.compose.ui.graphics.PathOperation.Union, body, tail))
+    }
+
     companion object {
         val TAIL = 8.dp
+
+        /** The room under the words for the tail: only the Windows Phone one hangs below. */
+        @Composable fun room(): Dp = if (classic) TAIL else 0.dp
     }
 }

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.PageTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.Arrangement
@@ -46,15 +47,25 @@ internal fun TgExportPage(chatId: Long, s: TgSession, io: @Composable (onSaved: 
     var status by remember { mutableStateOf<Int?>(null) }
     var read by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
-    val files = io({ ok -> busy = false; status = if (ok) R.string.tg_l10_export_done else R.string.tg_l10_backup_not_saved }, {})
+    var cut by remember { mutableStateOf(false) }
+    var since by remember { mutableStateOf(TgSince.Any) }
+    var named by remember { mutableStateOf(true) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val confirm = stringResource(R.string.tg_d_confirm_export)
+    val cancel = stringResource(android.R.string.cancel)
+    val files = io({ ok -> busy = false; status = if (!ok) R.string.tg_l10_backup_not_saved else if (cut) R.string.tg_l10_export_cut else R.string.tg_l10_export_done }, {})
     val me = stringResource(R.string.tg_l10_export_me)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        MetroText(stringResource(R.string.tg_l10_export_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.testTag("tg:xp:title"))
+        PageTitle(stringResource(R.string.tg_l10_export_title), Modifier.testTag("tg:xp:title"))
         MetroText(title, Modifier.testTag("tg:xp:chat"))
         PageNote(stringResource(R.string.tg_l10_export_intro))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TgExportFormat.entries.forEach { f -> Toggle(f.ext.uppercase(), format == f, "tg:xp:f:${f.ext}", Modifier.weight(1f)) { format = f } }
         }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TgSince.entries.forEach { d -> Choice(stringResource(sinceLabel(d)), since == d, "tg:xp:since:${d.name}", Modifier.weight(1f)) { since = d } }
+        }
+        Toggle(stringResource(R.string.tg_d_export_named), named, "tg:xp:named", Modifier.fillMaxWidth()) { named = !named }
         Toggle(stringResource(R.string.tg_l10_export_seal), seal, "tg:xp:seal", Modifier.fillMaxWidth()) { seal = !seal }
         if (seal) {
             MetroTextField(pass, { pass = it.take(128) }, stringResource(R.string.tg_l10_pass_hint), Modifier.testTag("tg:xp:pass"), password = true)
@@ -63,15 +74,15 @@ internal fun TgExportPage(chatId: Long, s: TgSession, io: @Composable (onSaved: 
         }
         val ready = !busy && (!seal || PassCrypt.acceptable(pass))
         MetroButton(stringResource(R.string.tg_l10_export_go), Modifier.fillMaxWidth().testTag("tg:xp:go")) {
-            if (ready) scope.launch {
+            if (ready) askOwner(context, confirm, cancel) { scope.launch {
                 busy = true; status = R.string.tg_l10_working; read = 0
-                val r = s.export.read(chatId, me) { read = it }
+                val first = if (since == TgSince.Any) 0 else TgDays.startOf(java.time.LocalDate.now().minusDays(since.days - 1L), java.time.ZoneId.systemDefault()).toInt()
+                val r = s.export.read(chatId, me, progress = { read = it }, since = first)
                 if (r.refused) { busy = false; status = R.string.tg_l10_export_refused; return@launch }
                 val bytes = withContext(Dispatchers.Default) { TgExport.file(format, title, chatId, r.lines, if (seal) pass else null) }
-                if (r.truncated) status = R.string.tg_l10_export_cut
-                files.save(TgExport.fileName(title, format, seal), bytes)
-                if (r.truncated) status = R.string.tg_l10_export_cut
-            }
+                cut = r.truncated
+                files.save(TgExport.fileName(if (named) title else "", format, seal), bytes)
+            } }
         }
         if (busy) PageNote(pluralStringResource(R.plurals.tg_l10_export_progress, read, read), Modifier.testTag("tg:xp:progress"))
         status?.let { PageNote(stringResource(it), Modifier.testTag("tg:xp:status")) }

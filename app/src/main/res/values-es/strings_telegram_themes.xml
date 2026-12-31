@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_theme_file_title">Temas de Telegram</string>
+    <string name="tg_theme_choose">Elegir un archivo de tema</string>
+    <string name="tg_theme_apply">Aplicar</string>
+    <string name="tg_theme_remove">Quitar</string>
+    <string name="tg_theme_back">Volver a los colores de la app</string>
+    <string name="tg_theme_bad">Este archivo no es un tema que la app pueda leer.</string>
+</resources>

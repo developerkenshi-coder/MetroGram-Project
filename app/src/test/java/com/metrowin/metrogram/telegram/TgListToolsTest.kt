@@ -30,6 +30,20 @@ class TgListToolsTest {
     }
 
     @Test
+    fun readListAlsoReadsEachChatThatIsStillUnread() = runBlocking {
+        answer = { f ->
+            when (f) {
+                is TdApi.GetChats -> TdApi.Chats(2, longArrayOf(1, 2))
+                is TdApi.GetChat -> chatOf(f.chatId, "c", unread = if (f.chatId == 1L) 3 else 0).apply { if (f.chatId == 1L) lastMessage = textMsg(9, 1, "x"); isMarkedAsUnread = f.chatId == 2L }
+                else -> TdApi.Ok()
+            }
+        }
+        assertTrue(tools.readList(-1))
+        assertEquals(listOf(1L), sent.filterIsInstance<TdApi.ViewMessages>().map { it.chatId })
+        assertEquals(listOf(2L), sent.filterIsInstance<TdApi.ToggleChatIsMarkedAsUnread>().map { it.chatId })
+    }
+
+    @Test
     fun clearRecentAndRefusals() = runBlocking {
         assertTrue(tools.clearRecent())
         answer = { TdApi.Error(400, "SOMETHING") }

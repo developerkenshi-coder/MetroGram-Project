@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.ui
 
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.animateColorAsState
 import androidx.core.content.edit
@@ -32,7 +34,7 @@ val MetroAccents: List<Color> = listOf(
 const val DEFAULT_ACCENT = 4
 
 /** The two Windows Phone backgrounds: dark (the default) and light. */
-class MetroColors(val dark: Boolean, val background: Color, val foreground: Color, val subtle: Color, val surface: Color)
+class MetroColors(val dark: Boolean, val background: Color, val foreground: Color, val subtle: Color, val surface: Color, /** Set while a theme of Telegram is applied. */ val att: AttPalette? = null)
 
 val DarkColors = MetroColors(true, Color(0xFF000000), Color(0xFFFFFFFF), Color(0xFFA6A6A6), Color(0xFF1F1F1F))
 
@@ -45,12 +47,16 @@ val LocalReduceMotion = staticCompositionLocalOf { false }
 
 /** The colours of the page, turning softly from one theme to the other. */
 @Composable
-private fun themeColors(dark: Boolean): MetroColors {
+private fun themeColors(dark: Boolean, accent: Color, style: ThemeStyle): MetroColors {
+    val system = wallpaper(androidx.compose.ui.platform.LocalContext.current)
+    val att = Look.att
     val base = when {
+        att != null -> MetroColors(att.dark, att.background, att.foreground, att.subtle, att.surface, att)
         Look.paper != 0 -> Color(Look.paper).let { page ->
             val ink = if (dark) Color.White else Color(0xFF212121)
             MetroColors(dark, page, ink, lerp(page, ink, 0.66f), lerp(page, ink, 0.12f))
         }
+        style != ThemeStyle.Classic -> styleColors(style, dark, accent, system)
         !dark -> LightColors
         Look.grey -> MetroColors(true, Color(0xFF1B1B1B), Color.White, DarkColors.subtle, Color(0xFF2D2D2D))
         else -> DarkColors
@@ -60,12 +66,15 @@ private fun themeColors(dark: Boolean): MetroColors {
     val foreground by animateColorAsState(strong ?: base.foreground, label = "ink")
     val subtle by animateColorAsState(strong ?: base.subtle, label = "subtle")
     val surface by animateColorAsState(base.surface, label = "surface")
-    return MetroColors(dark, background, foreground, subtle, surface)
+    return MetroColors(base.dark, background, foreground, subtle, surface, att)
 }
 
 /** Text and glyphs on the accent are white, as on a Windows Phone tile. */
 @Composable
-fun onAccent(): Color = Color.White
+fun onAccent(): Color {
+    val accent = LocalAccent.current
+    return LocalMetroColors.current.att?.takeIf { it.accent == accent }?.onAccent ?: inkOnAccent(LocalStyle.current, accent)
+}
 
 /**
  * Selawik stands in for Segoe WP, which is proprietary. Microsoft made it as the open font with the metrics of Segoe UI, the
@@ -78,14 +87,19 @@ private val Selawik = FontFamily(
 )
 
 /** The font of every word of the app. */
-val MetroFont: FontFamily get() = if (Look.systemFont) FontFamily.Default else Selawik
+val MetroFont: FontFamily get() = if (Look.systemFont || Look.style != ThemeStyle.Classic) FontFamily.Default else Selawik
 
 @Composable
 fun MetroTheme(accent: Color, dark: Boolean, reduceMotion: Boolean = false, content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalAccent provides accent,
-        LocalMetroColors provides themeColors(dark),
-        LocalReduceMotion provides reduceMotion,
+        LocalStyle provides Look.style,
+        LocalMetroColors provides themeColors(dark, accent, Look.style),
+        LocalReduceMotion provides (reduceMotion || Look.speed == Look.MINIMAL),
+        // Windows Phone squeezes a list pulled past its end; the newer looks keep the stretch of the system.
+        androidx.compose.foundation.LocalOverscrollFactory provides if (Look.style == ThemeStyle.Classic && !reduceMotion) SquashOverscroll else androidx.compose.foundation.LocalOverscrollFactory.current,
+        // Selection and its handles in the accent, as on Windows Phone.
+        LocalTextSelectionColors provides TextSelectionColors(accent, accent.copy(alpha = 0.5f)),
         content = content,
     )
 }
@@ -104,6 +118,30 @@ object Look {
     const val FLIP = 1
     const val NO_MOTION = 2
 
+    var style by mutableStateOf(ThemeStyle.Classic)
+        private set
+    fun chooseStyle(context: Context, chosen: ThemeStyle) { style = chosen; prefs(context).edit { putInt("style", chosen.ordinal) } }
+
+    /** The theme of Telegram that is applied (its name and its colours), or null for the colours of the app. */
+    var att by mutableStateOf<AttPalette?>(null)
+        private set
+    var attName by mutableStateOf<String?>(null)
+        private set
+
+    fun chooseAtt(context: Context, name: String, theme: AttTheme) {
+        att = attPalette(theme)
+        attName = name
+        paper = 0
+        prefs(context).edit { putString("att", name); putString("attColors", theme.encodeColors()); putInt("paper", 0) }
+    }
+
+    /** Back to the colours of the app: also done by any choice of theme, accent or page colour. */
+    fun clearAtt(context: Context) {
+        att = null
+        attName = null
+        prefs(context).edit { remove("att"); remove("attColors") }
+    }
+
     var accent by mutableIntStateOf(DEFAULT_ACCENT)
         private set
     /** The colour picked on the wheel (when [accent] is [CUSTOM]) and the colour of the page of the own theme (0: none). */
@@ -116,14 +154,15 @@ object Look {
 
     /** The accent as a colour: one of the 21, the own one, or the one Android takes from the wallpaper. */
     fun accentColor(context: Context): Color = when {
+        att != null -> att!!.accent
         accent == CUSTOM && custom != 0 -> Color(custom)
         accent == PHONE && android.os.Build.VERSION.SDK_INT >= 31 -> Color(context.getColor(android.R.color.system_accent1_600))
         else -> MetroAccents.getOrElse(accent) { MetroAccents[DEFAULT_ACCENT] }
     }
 
-    fun chooseCustom(context: Context, argb: Int) { custom = argb; accent = CUSTOM; prefs(context).edit { putInt("custom", argb); putInt("accent", CUSTOM) } }
-    fun choosePhone(context: Context) { accent = PHONE; prefs(context).edit { putInt("accent", PHONE) } }
-    fun choosePaper(context: Context, argb: Int) { paper = argb; prefs(context).edit { putInt("paper", argb) } }
+    fun chooseCustom(context: Context, argb: Int) { clearAtt(context); custom = argb; accent = CUSTOM; prefs(context).edit { putInt("custom", argb); putInt("accent", CUSTOM) } }
+    fun choosePhone(context: Context) { clearAtt(context); accent = PHONE; prefs(context).edit { putInt("accent", PHONE) } }
+    fun choosePaper(context: Context, argb: Int) { clearAtt(context); paper = argb; prefs(context).edit { putInt("paper", argb) } }
     var theme by mutableIntStateOf(SYSTEM)
         private set
     /** The hours (0 to 23) between which the theme "night" is dark: from 21:00 to 7:00 unless chosen. */
@@ -149,11 +188,20 @@ object Look {
         private set
     fun chooseFast(context: Context, on: Boolean) { fast = on; prefs(context).edit { putBoolean("fast", on) } }
 
+    const val FULL = 0
+    const val FAST = 1
+    const val MINIMAL = 2
+    /** How fast the pages and dialogs move; [MINIMAL] counts as reduced motion. */
+    var speed by mutableIntStateOf(FULL)
+        private set
+    fun chooseSpeed(context: Context, chosen: Int) { if (chosen !in FULL..MINIMAL) return; speed = chosen; prefs(context).edit { putInt("speed", chosen) } }
+
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("look", Context.MODE_PRIVATE)
 
     fun load(context: Context) {
         val p = prefs(context)
         accent = p.getInt("accent", DEFAULT_ACCENT).takeIf { it in MetroAccents.indices || it == CUSTOM || it == PHONE } ?: DEFAULT_ACCENT
+        style = ThemeStyle.entries.getOrElse(p.getInt("style", 0)) { ThemeStyle.Classic }
         custom = p.getInt("custom", 0)
         paper = p.getInt("paper", 0)
         theme = p.getInt("theme", SYSTEM).takeIf { it in SYSTEM..NIGHT } ?: SYSTEM
@@ -163,17 +211,22 @@ object Look {
         grey = p.getBoolean("grey", false)
         contrast = p.getBoolean("contrast", false)
         systemFont = p.getBoolean("sysfont", false)
+        att = p.getString("attColors", null)?.let { parseAttheme(it.toByteArray()) }?.let(::attPalette)
+        attName = p.getString("att", null)?.takeIf { att != null }
         fast = p.getBoolean("fast", true)
+        speed = p.getInt("speed", FULL).coerceIn(FULL, MINIMAL)
     }
 
     fun chooseAccent(context: Context, index: Int) {
         if (index !in MetroAccents.indices) return
+        clearAtt(context)
         accent = index
         prefs(context).edit { putInt("accent", index) }
     }
 
     fun chooseTheme(context: Context, mode: Int) {
         if (mode !in SYSTEM..NIGHT) return
+        clearAtt(context)
         theme = mode
         prefs(context).edit { putInt("theme", mode) }
     }
@@ -192,7 +245,7 @@ object Look {
     }
 
     /** Whether the page is dark now: [systemDark] is the choice of the phone, [hour] the hour of the day (0 to 23). */
-    fun dark(systemDark: Boolean, hour: Int): Boolean = if (paper != 0) Color(paper).luminance() < 0.4f else when (theme) {
+    fun dark(systemDark: Boolean, hour: Int): Boolean = att?.dark ?: if (paper != 0) Color(paper).luminance() < 0.4f else when (theme) {
         DARK -> true
         LIGHT -> false
         NIGHT -> isNight(hour, nightFrom, nightTo) || systemDark
@@ -216,7 +269,7 @@ internal fun contrast(a: Color, b: Color): Float {
 /** [color] if it reads on [background]; else drawn towards the ink of the background just far enough (a yellow accent on white becomes a dark yellow). */
 internal fun readableOn(color: Color, background: Color, minimum: Float = 3f): Color {
     if (contrast(color, background) >= minimum) return color
-    val ink = if (background.luminance() > 0.5f) Color.Black else Color.White
+    val ink = if (contrast(Color.Black, background) >= contrast(Color.White, background)) Color.Black else Color.White
     for (step in 1..20) {
         val blended = lerp(color, ink, step * 0.05f)
         if (contrast(blended, background) >= minimum) return blended

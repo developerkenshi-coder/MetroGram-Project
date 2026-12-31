@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_x_desk">Desk</string>
+    <string name="tg_x_waiting">Waiting for me</string>
+    <string name="tg_x_nothing">Nothing here.</string>
+    <string name="tg_x_remove">Remove</string>
+    <string name="tg_x_pins">Pinned here</string>
+    <string name="tg_x_debts">Loans and returns</string>
+    <string name="tg_x_owes_me">owes me %1$s</string>
+    <string name="tg_x_i_owe">I owe %1$s</string>
+    <string name="tg_x_settled">Settled</string>
+    <string name="tg_x_past">The list on past days</string>
+    <string name="tg_x_past_note">The first 30 chats, kept once a day on this phone, only on days you opened the app.</string>
+    <string name="tg_x_insight">Look back at this chat</string>
+    <string name="tg_x_loading">Reading the messages…</string>
+    <string name="tg_x_insight_note">Computed on this phone from the last %1$d messages.</string>
+    <string name="tg_x_unanswered">Questions with no direct reply</string>
+    <string name="tg_x_since">Since your last message: links, files, questions</string>
+    <string name="tg_x_versions">File versions</string>
+    <string name="tg_x_private">What you sent: places, contacts, numbers</string>
+    <string name="tg_x_delete_all">Delete for everyone?</string>
+    <string name="tg_x_delete_all_ask">The message is deleted for everyone. It cannot be undone, and it may already have been read or copied.</string>
+    <string name="tg_x_not_deleted">Telegram does not allow deleting it for everyone: nothing was changed.</string>
+    <string name="tg_x_pin">To the desk, a thread or a debt</string>
+    <string name="tg_x_board">Thread name (empty: desk)</string>
+    <string name="tg_x_amount">Amount (optional)</string>
+    <string name="tg_x_amount_note">With an amount it is a debt: positive if they owe you, negative if you owe. No money moves.</string>
+    <string name="tg_x_save">Save</string>
+    <string name="tg_x_zone">Their time</string>
+    <string name="tg_x_off">off</string>
+    <string name="tg_x_budget">Minutes a day</string>
+    <string name="tg_x_minutes">%1$d min</string>
+    <string name="tg_x_budget_over">Today’s time for this chat is used up.</string>
+    <string name="tg_x_walkie_end">Walkie-talkie ends</string>
+    <string name="tg_x_night">It is night there (%1$s).</string>
+    <string name="tg_x_schedule">Schedule</string>
+    <string name="tg_x_promise">Sounds like a promise.</string>
+    <string name="tg_x_remind">Remind me</string>
+    <string name="tg_x_times">%1$d times proposed.</string>
+    <string name="tg_x_poll">Make a poll</string>
+    <string name="tg_x_sure">Send it?</string>
+    <string name="tg_x_no_attach">You mention an attachment, but there is none.</string>
+    <string name="tg_x_wrong_lang">This is not the language of this chat. Right chat?</string>
+    <string name="tg_x_send_anyway">Send anyway</string>
+    <string name="tg_x_no_reply">No reply needed</string>
+</resources>

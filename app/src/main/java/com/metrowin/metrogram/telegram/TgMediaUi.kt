@@ -1,6 +1,12 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.controlShape
+import com.metrowin.metrogram.ui.drawnOnChange
+import com.metrowin.metrogram.ui.riseIn
+import com.metrowin.metrogram.ui.MarkIcon
+import com.metrowin.metrogram.ui.Mark
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import com.metrowin.metrogram.ui.takeOff
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.asImageBitmap
@@ -26,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,7 +94,8 @@ internal fun Ring(file: TgFile?, upload: Boolean, size: Dp, tint: Color, onClick
             drawArc(tint.copy(alpha = 0.3f), 0f, 360f, false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w), style = Stroke(w))
             drawArc(tint, -90f, 360f * file.progress.coerceAtLeast(0.03f), false, Offset(w / 2, w / 2), Size(this.size.width - w, this.size.height - w), style = Stroke(w, cap = StrokeCap.Butt))
         }
-        MetroText(if (busy) "✕" else "↓", Modifier.label(if (busy) R.string.tg_a11y_cancel_download else R.string.tg_a11y_download), size = (size.value * 0.42f).sp, weight = FontWeight.SemiBold, color = tint)
+        val sending = busy && file.uploading && size >= 48.dp
+        MetroText(if (sending) "✕\n${(file.progress * 100).toInt()}%" else if (busy) "✕" else "↓", Modifier.label(if (busy) R.string.tg_a11y_cancel_download else R.string.tg_a11y_download), size = (size.value * if (sending) 0.22f else 0.42f).sp, weight = FontWeight.SemiBold, color = tint, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -118,6 +126,9 @@ private fun tapFile(store: TgStore?, f: TgFile?, manual: Boolean = false, open: 
  * What a message carries, drawn in its bubble: pictures and videos (a grid for an album), round videos, voice messages, music, files, stickers, places,
  * contacts and polls. [onView] opens the full screen viewer at a message. Nothing is downloaded here except at a tap (or as the policy of the user says, in the store).
  */
+/** True inside a message that has just arrived: its pieces come in one after the other. */
+internal val LocalTgArriving = androidx.compose.runtime.compositionLocalOf { false }
+
 @Composable
 internal fun MediaBlock(b: TgBubble, ink: Color, faint: Color, onView: (Long) -> Unit, onLong: () -> Unit) {
     val store = LocalTgStore.current
@@ -126,12 +137,13 @@ internal fun MediaBlock(b: TgBubble, ink: Color, faint: Color, onView: (Long) ->
     if (b.parts.isNotEmpty()) {
         Column(Modifier.width(MEDIA_WIDTH).testTag("tg:album"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val lead = b.parts.size % 2
-            if (lead == 1) Box(Modifier.fillMaxWidth().height(MEDIA_WIDTH * 0.66f)) { Thumb(b.parts.first(), store, onView, onLong) }
+            val arriving = LocalTgArriving.current
+            if (lead == 1) Box(Modifier.then(if (arriving) Modifier.riseIn() else Modifier).fillMaxWidth().height(MEDIA_WIDTH * 0.66f)) { Thumb(b.parts.first(), store, onView, onLong, Modifier.fillMaxSize()) }
             // Each row takes the shape of its pictures: a wide one gets more room than a tall one.
             b.parts.drop(lead).chunked(2).forEach { row ->
                 val shapes = row.map(::shapeOf)
                 Row(Modifier.fillMaxWidth().height((MEDIA_WIDTH / shapes.sum()).coerceIn(84.dp, 180.dp)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    row.forEachIndexed { i, part -> Box(Modifier.weight(shapes[i]).fillMaxHeight()) { Thumb(part, store, onView, onLong) } }
+                    row.forEachIndexed { i, part -> Box(Modifier.weight(shapes[i]).then(if (arriving) Modifier.riseIn(70 * b.parts.indexOf(part)) else Modifier).fillMaxHeight()) { Thumb(part, store, onView, onLong, Modifier.fillMaxSize()) } }
                 }
             }
         }
@@ -143,7 +155,7 @@ internal fun MediaBlock(b: TgBubble, ink: Color, faint: Color, onView: (Long) ->
         is TgMedia.Voice -> VoiceRow(b, m, store, ink, faint)
         is TgMedia.Audio -> AudioRow(b, m, store, ink, faint)
         is TgMedia.Doc -> DocRow(b, m, store, context, ink, faint, onLong)
-        is TgMedia.Sticker -> StickerBlock(m, store, faint)
+        is TgMedia.Sticker -> if (b.kind == TgKind.Text) AnimatedEmojiTouch(b.id) { StickerBlock(m, store, faint) } else if (m.effect != null) PremiumSticker(m.effect) { StickerBlock(m, store, faint) } else StickerBlock(m, store, faint)
         is TgMedia.Place -> PlaceCard(m, context, ink, faint)
         is TgMedia.Card -> ContactCard(m, context, ink, faint)
         is TgMedia.Poll -> PollBlock(b, m, store, ink, faint)
@@ -277,16 +289,21 @@ private fun VoiceRow(b: TgBubble, m: TgMedia.Voice, store: TgStore?, ink: Color,
     val content = LocalTgContent.current
     val chat = LocalTgChatId.current
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val play by TgPlayer.state.collectAsState()
     val mine = play.fileId == m.file.id
     PlayErrorNotice(m.file.id, play, store)
     Row(Modifier.width(MEDIA_WIDTH).testTag("tg:voice"), verticalAlignment = Alignment.CenterVertically) {
-        PlayDisc(mine && play.playing, m.file, b.send == TgSend.Sending, store, { m.file.path?.let { TgPlayer.toggle(m.file.id, it); if (!mine && !b.outgoing && !m.listened && b.id > 0) store?.heard(store.openChatId, b.id) } }, ink)
+        PlayDisc(mine && play.playing, m.file, b.send == TgSend.Sending, store, { val path = m.file.path; if (mine && path != null) TgPlayer.toggle(m.file.id, path) else playVoices(context, store, store?.conv?.value?.bubbles.orEmpty(), store?.openChatId ?: 0, b) }, ink)
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             // The bar: tap it to jump. It fills as the message plays.
             var width by remember { mutableStateOf(1) }
+            // A long press on the bar keeps a private bookmark there (or takes away the one that is near).
+            val local = store?.local
+            val key = "$chat:${b.id}"
+            val marks = local?.data?.collectAsState()?.value?.more?.marks?.get(key).orEmpty()
             Box(
-                Modifier.fillMaxWidth().height(48.dp).onSizeChanged { width = it.width.coerceAtLeast(1) }.pointerInput(mine) { detectTapGestures { if (mine) TgPlayer.seek(it.x / width) } }.testTag("tg:voice:bar"),
+                Modifier.fillMaxWidth().height(48.dp).onSizeChanged { width = it.width.coerceAtLeast(1) }.pointerInput(mine, key) { detectTapGestures(onLongPress = { if (b.id > 0) local?.voiceMark(key, (it.x / width * 1000).toInt()) }) { if (mine) TgPlayer.seek(it.x / width) } }.testTag("tg:voice:bar"),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 val frac = (if (mine && play.len > 0) play.pos.toFloat() / play.len else 0f).coerceIn(0f, 1f)
@@ -302,10 +319,17 @@ private fun VoiceRow(b: TgBubble, m: TgMedia.Voice, store: TgStore?, ink: Color,
                     }
                 }
             }
+            if (marks.isNotEmpty()) androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(4.dp).testTag("tg:voice:marks")) {
+                marks.forEach { drawRect(ink, Offset(it / 1000f * (size.width - 3.dp.toPx()), 0f), Size(3.dp.toPx(), size.height)) }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Not listened to yet: a dot of the accent beside the time.
+                if (!b.outgoing && !m.listened) Box(Modifier.padding(end = 6.dp).size(8.dp).background(LocalAccent.current, CircleShape).testTag("tg:voice:new"))
             MetroText(
-                durationText(if (mine && play.playing) play.pos / 1000 else m.duration) + if (!m.file.done) " · " + sizeText(m.file.size) else "",
+                (if (b.oneView) "① " else "") + durationText(if (mine && play.playing) play.pos / 1000 else m.duration) + if (!m.file.done) " · " + sizeText(m.file.size) else "",
                 size = 12.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:voice:time"), tabular = true,
             )
+            }
             if (m.words.isNotEmpty()) MetroText(m.words + if (m.pending) " …" else "", size = 14.sp, weight = FontWeight.Normal, color = ink, modifier = Modifier.padding(top = 2.dp).testTag("tg:voice:text"))
             if (m.failed) MetroText(stringResource(R.string.tg_l23_words_failed), size = 12.sp, weight = FontWeight.Normal, color = faint, modifier = Modifier.testTag("tg:voice:failed"))
             if (m.words.isNotEmpty() && !m.pending && !b.outgoing && content != null && b.id > 0) {
@@ -365,7 +389,15 @@ private fun DocRow(b: TgBubble, m: TgMedia.Doc, store: TgStore?, context: Contex
     val ext = m.name.substringAfterLast('.', "").take(4).uppercase().ifEmpty { "FILE" }
     // A file that looks dangerous (an installer, a double ending, a type that does not fit) asks before it opens, where the page can ask (idea 73).
     val guard = LocalTgFileGuard.current
-    val open = { if (!openFile(context, m)) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_no_app) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val open: () -> Unit = {
+        // A theme of Telegram is shown here, with a preview, not handed to another app.
+        val path = m.file.path
+        if (ext == "ATTH" && m.name.endsWith(".attheme", true) && path != null) scope.launch {
+            val bytes = withContext(Dispatchers.IO) { TgThemes.read(File(path)) }
+            if (bytes != null) TgThemes.ask(m.name, bytes) else com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_theme_bad)
+        } else if (!openFile(context, m)) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_no_app)
+    }
     if (ext == "PDF") PdfFirstPage(m.file.path?.takeIf { m.file.done })
     Row(
         Modifier.width(MEDIA_WIDTH).metroPress(onClick = { tapFile(store, if (b.send == TgSend.Sending) null else m.file, true) { if (guard != null) guard(m, open) else open() } }, onLongClick = onLong).testTag("tg:doc"),
@@ -397,13 +429,13 @@ private fun StickerBlock(m: TgMedia.Sticker, store: TgStore?, faint: Color) {
         val json by produceState<String?>(null, path, m.tgs) { value = if (m.tgs && path != null) withContext(Dispatchers.IO) { tgsJson(path) } else null }
         json?.let { LottieSticker(it, m.emoji); return }
         val still = rememberFileImage(m.thumb?.file?.path?.takeIf { m.thumb.file.done }, 512)
-        Column(Modifier.metroPress(enabled = m.tgs && !m.file.done, onClick = { tapFile(store, m.file) {} }).testTag("tg:sticker:animated"), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(160.dp), contentAlignment = Alignment.Center) {
+        val wait: @Composable () -> Unit = {
+            Box(Modifier.size(160.dp).metroPress(enabled = !m.file.done, onClick = { tapFile(store, m.file) {} }).testTag("tg:sticker:animated"), contentAlignment = Alignment.Center) {
                 if (still != null) androidx.compose.foundation.Image(still, null, Modifier.matchParentSize(), contentScale = ContentScale.Fit)
                 else MetroText(m.emoji.ifEmpty { "🙂" }, size = 64.sp, weight = FontWeight.Normal)
             }
-            if (!m.tgs) MetroText(stringResource(R.string.tg_sticker_animated), size = 11.sp, weight = FontWeight.Normal, color = faint)
         }
+        if (!m.tgs && path != null) WebmSticker(path, 160.dp, wait) else wait()
         return
     }
     val image = rememberFileImage(m.file.path?.takeIf { m.file.done }, 512)
@@ -457,14 +489,16 @@ private fun ContactCard(m: TgMedia.Card, context: Context, ink: Color, faint: Co
             MetroText(m.name.ifEmpty { m.phone }, size = 18.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 2, modifier = Modifier.testTag("tg:card:name"))
         }
         if (m.phone.isNotEmpty()) MetroText(m.phone, size = 14.sp, weight = FontWeight.Normal, color = faint, maxLines = 1, modifier = Modifier.testTag("tg:card:phone"))
-        if (m.phone.isNotEmpty()) MetroButton(stringResource(R.string.tg_call_voice), Modifier.fillMaxWidth().testTag("tg:card:call"), mark = com.metrowin.metrogram.ui.Mark.Phone) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (m.phone.isNotEmpty()) MetroButton(stringResource(R.string.tg_call_voice), Modifier.weight(1f).testTag("tg:card:call"), mark = com.metrowin.metrogram.ui.Mark.Phone) {
             if (!start(context, Intent(Intent.ACTION_DIAL, "tel:${android.net.Uri.encode(m.phone)}".toUri()))) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_no_app)
         }
-        MetroButton(stringResource(R.string.tg_save_contact), Modifier.fillMaxWidth().testTag("tg:card:save")) {
+        MetroButton(stringResource(R.string.tg_save_contact), Modifier.weight(1f).testTag("tg:card:save")) {
             // The contacts app of the phone asks the user to confirm: nothing is written from here.
             val i = Intent(ContactsContract.Intents.Insert.ACTION).setType(ContactsContract.RawContacts.CONTENT_TYPE)
                 .putExtra(ContactsContract.Intents.Insert.NAME, m.name).putExtra(ContactsContract.Intents.Insert.PHONE, m.phone)
             if (!start(context, i)) com.metrowin.metrogram.ui.MetroToast.show(context, R.string.tg_no_app)
+        }
         }
     }
 }
@@ -485,7 +519,7 @@ private fun ChecklistBlock(b: TgBubble, m: TgMedia.Checklist, ink: Color, faint:
                 Modifier.semantics(mergeDescendants = true) { selected = t.done }.fillMaxWidth().heightIn(min = 32.dp).metroPress(enabled = m.canMark && content != null && b.id > 0, onClick = { scope.launch { content?.tick(b.id, t.id, !t.done) } }).testTag("tg:check:task"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                com.metrowin.metrogram.ui.MarkIcon(if (t.done) com.metrowin.metrogram.ui.Mark.BoxOn else com.metrowin.metrogram.ui.Mark.Box, 16.dp, Modifier.padding(end = 8.dp), if (t.done) faint else ink)
+                com.metrowin.metrogram.ui.MarkIcon(if (t.done) com.metrowin.metrogram.ui.Mark.BoxOn else com.metrowin.metrogram.ui.Mark.Box, 16.dp, Modifier.padding(end = 8.dp).drawnOnChange(t.done), if (t.done) faint else ink)
                 MetroText(t.text, size = 14.sp, weight = FontWeight.Normal, color = if (t.done) faint else ink)
             }
         }
@@ -500,19 +534,15 @@ private fun ChecklistBlock(b: TgBubble, m: TgMedia.Checklist, ink: Color, faint:
 @Composable
 private fun GameCard(b: TgBubble, m: TgMedia.Game, ink: Color, faint: Color) {
     val content = LocalTgContent.current
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var scores by remember(b.id) { mutableStateOf<List<String>?>(null) }
+    val press = LocalTgButtons.current
     Column(Modifier.width(MEDIA_WIDTH).testTag("tg:game"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         m.photo?.shown()?.let { p -> TgPicture(p.file, m.photo.mini, Modifier.fillMaxWidth().height(120.dp), 480) }
         MetroText(m.title, size = 16.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:game:title"))
         if (m.description.isNotBlank()) MetroText(m.description, size = 13.sp, weight = FontWeight.Normal, color = faint, maxLines = 3)
         if (content != null && b.id > 0) {
             MetroButton(stringResource(R.string.tg_l23_game_play), Modifier.fillMaxWidth().testTag("tg:game:play")) {
-                scope.launch { content.gameUrl(b.id, m.short)?.let { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, it.toUri()).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
+                press?.invoke(b, TgButton(m.title, TgBtnKind.Game))
             }
-            MetroButton(stringResource(R.string.tg_l23_game_scores), Modifier.fillMaxWidth().testTag("tg:game:scores")) { scope.launch { scores = content.gameScores(b.id) } }
-            scores?.let { l -> if (l.isEmpty()) MetroText(stringResource(R.string.tg_l23_game_none), size = 13.sp, weight = FontWeight.Normal, color = faint, modifier = Modifier.testTag("tg:game:empty")) else l.take(10).forEach { MetroText(it, size = 13.sp, weight = FontWeight.Normal, color = ink, maxLines = 1, modifier = Modifier.testTag("tg:game:score")) } }
         }
     }
 }
@@ -526,7 +556,7 @@ private fun PollBlock(b: TgBubble, m: TgMedia.Poll, store: TgStore?, ink: Color,
         MetroText(m.question, size = 16.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:poll:q"))
         m.options.forEachIndexed { i, o ->
             Box(
-                Modifier.fillMaxWidth().heightIn(min = 36.dp).border(1.dp, faint.copy(alpha = 0.5f)).testTag("tg:poll:opt")
+                Modifier.fillMaxWidth().heightIn(min = 36.dp).border(1.dp, faint.copy(alpha = 0.5f), controlShape(radius = 14.dp)).testTag("tg:poll:opt")
                     .metroPress(enabled = !m.closed, onClick = {
                         when {
                             m.voted -> Unit
@@ -539,7 +569,11 @@ private fun PollBlock(b: TgBubble, m: TgMedia.Poll, store: TgStore?, ink: Color,
                 val share by androidx.compose.animation.core.animateFloatAsState(o.percent / 100f, label = "poll")
                 if (results) Box(Modifier.fillMaxWidth(share).heightIn(min = 36.dp).background(ink.copy(alpha = 0.2f)))
                 Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MetroText((if (o.chosen || i in ticked) "● " else if (o.correct && results) "✓ " else if (m.multiple) "□ " else "○ ") + o.text, Modifier.weight(1f), size = 14.sp, weight = FontWeight.Normal, color = ink)
+                    // Square boxes where several may be chosen, round ones where only one.
+                    val on = o.chosen || i in ticked
+                    val sign = when { on && m.multiple -> Mark.BoxOn; on -> Mark.Round; o.correct && results -> Mark.Check; m.multiple -> Mark.Box; else -> Mark.Radio }
+                    MarkIcon(sign, 16.dp, Modifier.padding(end = 6.dp), ink)
+                    MetroText(o.text, Modifier.weight(1f).semantics { selected = on }, size = 14.sp, weight = FontWeight.Normal, color = ink)
                     if (results) MetroText("${o.percent}%", size = 13.sp, weight = FontWeight.SemiBold, color = ink, modifier = Modifier.testTag("tg:poll:pct"))
                 }
             }
@@ -572,10 +606,19 @@ internal fun LinkCard(c: TgLinkCard, ink: Color, faint: Color, onLink: (TgTarget
     Row(Modifier.padding(top = 4.dp).metroPress(onClick = { onLink(TgTarget.Url(c.url)) }).testTag("tg:linkcard")) {
         Box(Modifier.width(3.dp).heightIn(min = 40.dp).background(LocalAccent.current))
         Column(Modifier.padding(start = 8.dp)) {
-            if (c.site.isNotEmpty()) MetroText(c.site, size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
+            // The real address beside the name the page gives itself.
+            val host = remember(c.url) { android.net.Uri.parse(c.url).host?.removePrefix("www.").orEmpty() }
+            val from = if (host.isEmpty() || c.site.equals(host, true)) c.site else if (c.site.isEmpty()) host else "${c.site} · $host"
+            if (from.isNotEmpty()) MetroText(from, Modifier.testTag("tg:linkcard:from"), size = 12.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 1)
             if (c.title.isNotEmpty()) MetroText(c.title, size = 15.sp, weight = FontWeight.SemiBold, color = ink, maxLines = 2, modifier = Modifier.testTag("tg:linkcard:title"))
             if (c.text.isNotEmpty()) MetroText(c.text, size = 13.sp, weight = FontWeight.Normal, color = faint, maxLines = 3)
-            c.photo?.shown()?.let { p -> TgPicture(p.file, c.photo.mini, Modifier.padding(top = 4.dp).width(MEDIA_WIDTH).height(MEDIA_WIDTH * 0.56f), 640) }
+            // The picture of a preview is no media of the message, so nothing else asks for it: it comes by the rules for photos, for one's own messages too.
+            val store = LocalTgStore.current
+            c.photo?.let { photo -> store?.autoHere(photo)?.forEach { key(it.id) { SeenDownload(it, 2) } } }
+            // Nothing to draw (downloads off and no tiny preview in the message): no empty box.
+            c.photo?.shown()?.takeIf { it.file.done || it.file.loading || c.photo.mini != null }?.let { p -> TgPicture(p.file, c.photo.mini, Modifier.padding(top = 4.dp).width(MEDIA_WIDTH).height(MEDIA_WIDTH * 0.56f), 640) }
+            val instant = LocalTgInstant.current
+            if (c.instant && instant != null) MetroButton(stringResource(R.string.tg_d_instant), Modifier.padding(top = 4.dp).testTag("tg:d:instant")) { instant(c.url) }
         }
     }
 }

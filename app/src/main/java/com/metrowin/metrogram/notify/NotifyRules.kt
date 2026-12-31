@@ -33,6 +33,8 @@ data class NotifyOptions(
     val vibration: Set<NKind> = NKind.entries.toSet(),
     /** Epoch milliseconds up to which nothing makes a sound (the notifications still come, quietly); 0 for none. */
     val muteUntil: Long = 0,
+    /** Real time only: a foreground service with its fixed notification, the most Android gives against being stopped. Off by default. */
+    val keep: Boolean = false,
 )
 
 /** What a notification shows of one message. */
@@ -111,11 +113,12 @@ object NotifyPrefs {
             sound = set(p.getInt("sound", all)),
             vibration = set(p.getInt("vibration", all)),
             muteUntil = p.getLong("muteUntil", 0),
+            keep = p.getBoolean("keep", false),
         )
     }
 
     fun save(context: Context, o: NotifyOptions) {
-        prefs(context).edit { putInt("mode", o.mode.ordinal); putInt("reveal", o.reveal.ordinal); putBoolean("names", o.names); putInt("sound", bits(o.sound)); putInt("vibration", bits(o.vibration)); putLong("muteUntil", o.muteUntil) }
+        prefs(context).edit { putInt("mode", o.mode.ordinal); putInt("reveal", o.reveal.ordinal); putBoolean("names", o.names); putInt("sound", bits(o.sound)); putInt("vibration", bits(o.vibration)); putLong("muteUntil", o.muteUntil); putBoolean("keep", o.keep) }
     }
 
     /** The permission to notify was asked once (Android 13 and later): never again by the app itself. */

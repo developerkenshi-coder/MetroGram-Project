@@ -34,6 +34,8 @@ enum class TgPrivacy(val setting: () -> TdApi.UserPrivacySetting) {
     /** Telegram lets only everybody or the contacts find a person by the number: the choice "nobody" does not exist here. */
     FindByPhone({ TdApi.UserPrivacySettingAllowFindingByPhoneNumber() }),
     Calls({ TdApi.UserPrivacySettingAllowCalls() }),
+    /** Voice and video messages: Premium only. */
+    Voice({ TdApi.UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages() }),
     /** With whom the call may go directly, phone to phone (the address is then seen by the other side). */
     CallsDirect({ TdApi.UserPrivacySettingAllowPeerToPeerCalls() }),
 }
@@ -255,12 +257,28 @@ class TgAccount(private val store: TgStore) {
     suspend fun clearCache(): TgError? = done(TdApi.OptimizeStorage(0, -1, -1, -1, emptyArray(), LongArray(0), LongArray(0), false, 1))
 
     /** The files of one chat on this phone: how many bytes and how many files ([chatId] 0 is what belongs to no chat). */
-    class TgChatSpace(val chatId: Long, val size: Long, val count: Int)
+    class TgChatSpace(val chatId: Long, val size: Long, val count: Int, val title: String = "", val kind: TgSpaceOf = TgSpaceOf.Private)
 
     /** The chats that take most room on this phone, biggest first. */
     suspend fun spaceByChat(limit: Int = 50): TgAnswer<List<TgChatSpace>> = reply(call(TdApi.GetStorageStatistics(limit))) { o ->
         (o as? TdApi.StorageStatistics)?.byChat.orEmpty().map { TgChatSpace(it.chatId, it.size, it.count) }.filter { it.size > 0 }.sortedByDescending { it.size }
     }
+
+    /** [spaceByChat] with the name and the kind of each chat; what belongs to no chat (or to one that is gone) is left out. */
+    suspend fun spaceNamed(limit: Int = 200): TgAnswer<List<TgChatSpace>> {
+        val all = spaceByChat(limit)
+        return TgAnswer(all.value?.mapNotNull { sp ->
+            val c = if (sp.chatId == 0L) null else call(TdApi.GetChat(sp.chatId)) as? TdApi.Chat
+            c?.let {
+                val kind = when (val t = it.type) { is TdApi.ChatTypeSupergroup -> if (t.isChannel) TgSpaceOf.Channel else TgSpaceOf.Group; is TdApi.ChatTypeBasicGroup -> TgSpaceOf.Group; else -> TgSpaceOf.Private }
+                TgChatSpace(sp.chatId, sp.size, sp.count, it.title.orEmpty(), kind)
+            }
+        }, all.error)
+    }
+
+    /** Deletes the files of [chatIds] that TDLib can download again; the messages stay. Nothing for an empty list (TDLib would take it as every chat). */
+    suspend fun clearChats(chatIds: List<Long>): TgError? =
+        if (chatIds.isEmpty()) null else done(TdApi.OptimizeStorage(0, -1, -1, -1, emptyArray(), chatIds.toLongArray(), LongArray(0), false, 1))
 
     /** Deletes the files of one chat that TDLib can download again. */
     suspend fun clearChat(chatId: Long): TgError? = done(TdApi.OptimizeStorage(0, -1, -1, -1, emptyArray(), longArrayOf(chatId), LongArray(0), false, 1))
@@ -268,6 +286,13 @@ class TgAccount(private val store: TgStore) {
     /** Deletes the files not opened for [days] days (those made in the last hour stay), except those of the chats in [keep]. */
     suspend fun cleanOlderThan(days: Int, keep: Set<Long>): TgError? =
         done(TdApi.OptimizeStorage(1L shl 50, days * 86_400, Int.MAX_VALUE, 3_600, emptyArray(), LongArray(0), keep.toLongArray(), false, 1))
+
+    /** Keeps the files that can be downloaded again under [bytes]: the ones used longest ago go first (those of the chats in [keep] stay). */
+    suspend fun capCache(bytes: Long, keep: Set<Long>): TgError? =
+        done(TdApi.OptimizeStorage(bytes, Int.MAX_VALUE, Int.MAX_VALUE, 3_600, emptyArray(), LongArray(0), keep.toLongArray(), false, 1))
+
+    /** The files on this phone by kind of content, biggest first. */
+    suspend fun spaceByKind(): TgAnswer<List<Pair<TgSpaceKind, Long>>> = reply(call(TdApi.GetStorageStatistics(1))) { o -> (o as? TdApi.StorageStatistics)?.let(::kindsOf) }
 
     /** Bytes sent and received so far, by TDLib, in all kinds of network. */
     suspend fun traffic(): Pair<Long, Long>? = (call(TdApi.GetNetworkStatistics(false)) as? TdApi.NetworkStatistics)?.entries?.fold(0L to 0L) { (s, r), e ->
@@ -295,3 +320,6 @@ class TgProxyRotation(private val scope: kotlinx.coroutines.CoroutineScope, priv
         }
     }
 }
+
+/** The three kinds the space of the chats is divided into. */
+enum class TgSpaceOf { Private, Group, Channel }

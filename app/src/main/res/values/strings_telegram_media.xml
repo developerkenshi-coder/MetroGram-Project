@@ -33,6 +33,7 @@
     <string name="tg_send_one">1 item</string>
     <string name="tg_send_many" tools:ignore="PluralsCandidate">%1$d items</string>
     <string name="tg_send_failed">Some items could not be read or are too big.</string>
+    <string name="tg_loc_wait">Finding the location…</string>
     <string name="tg_loc_none">The location could not be found. Is the location switched on?</string>
     <string name="tg_loc_denied">No permission for the location: nothing was sent.</string>
     <string name="tg_place_title">Send your location?</string>

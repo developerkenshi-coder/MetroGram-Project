@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.panel
+import com.metrowin.metrogram.ui.controlShape
+import com.metrowin.metrogram.ui.chip
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -79,7 +82,7 @@ private fun ToolButton(label: String, description: String, tag: String, on: Bool
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
     Box(
-        Modifier.size(44.dp).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).semantics { selected = on }.metroPress(onClick = onClick)
+        Modifier.size(44.dp).chip(on, accent, ink).semantics { selected = on }.metroPress(onClick = onClick)
             .semantics { contentDescription = description }.testTag(tag),
         contentAlignment = Alignment.Center,
     ) { style(if (on) onAccent() else ink) }
@@ -113,9 +116,12 @@ internal fun ComposeTools(box: TextFieldValue, onBox: (TextFieldValue) -> Unit, 
 @Composable
 internal fun Suggestions(list: List<TgSuggest>, onPick: (TgSuggest) -> Unit) {
     if (list.isEmpty()) return
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).background(LocalMetroColors.current.surface).testTag("tg:suggest")) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).panel(controlShape(radius = 20.dp)).testTag("tg:suggest")) {
         list.take(5).forEach { s ->
-            MetroText(s.shown, Modifier.fillMaxWidth().metroPress(onClick = { onPick(s) }).padding(horizontal = 12.dp, vertical = 10.dp).testTag("tg:suggest:item"), size = 17.sp, weight = FontWeight.Normal, maxLines = 1)
+            Row(Modifier.fillMaxWidth().metroPress(onClick = { onPick(s) }).padding(horizontal = 12.dp, vertical = 10.dp).testTag("tg:suggest:item"), verticalAlignment = Alignment.CenterVertically) {
+                s.who?.let { TgAvatar(it, 28.dp, Modifier.padding(end = 10.dp), face = s.face) }
+                MetroText(s.shown, size = 17.sp, weight = FontWeight.Normal, maxLines = 1)
+            }
         }
     }
 }
@@ -129,7 +135,7 @@ private fun <T> Choice(options: List<Pair<T, Int>>, now: T, tag: String, onPick:
         options.forEach { (v, label) ->
             val on = v == now
             Box(
-                Modifier.weight(1f).semantics { selected = on }.metroPress(onClick = { onPick(v) }).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).padding(vertical = 8.dp, horizontal = 2.dp).testTag("$tag:$v"),
+                Modifier.weight(1f).semantics { selected = on }.metroPress(onClick = { onPick(v) }).chip(on, accent, ink).padding(vertical = 8.dp, horizontal = 2.dp).testTag("$tag:$v"),
                 contentAlignment = Alignment.Center,
             ) { MetroText(stringResource(label), size = 13.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink, textAlign = TextAlign.Center, maxLines = 2) }
         }
@@ -143,8 +149,9 @@ private fun <T> Choice(options: List<Pair<T, Int>>, now: T, tag: String, onPick:
 @Composable
 internal fun SendOptionsDialog(
     hasLink: Boolean, link: TgLinkOpt, onLink: (TgLinkOpt) -> Unit, canSchedule: Boolean, hasScheduled: Boolean, onSchedule: () -> Unit, onScheduled: () -> Unit, onClose: () -> Unit,
+    extra: @Composable () -> Unit = {},
 ) {
-    DialogFrame(onClose, title = stringResource(R.string.tg_c_options), bottom = true) {
+    DialogFrame(onClose, title = stringResource(R.string.tg_c_options)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (hasLink) {
                 PageNote(stringResource(R.string.tg_c_preview))
@@ -155,6 +162,7 @@ internal fun SendOptionsDialog(
             MetroButton(stringResource(R.string.tg_c_schedule), Modifier.fillMaxWidth().testTag("tg:opt:schedule"), ButtonRole.Primary) { if (canSchedule) onSchedule() }
             if (!canSchedule) PageNote(stringResource(R.string.tg_c_schedule_empty), Modifier.testTag("tg:opt:empty"))
             if (hasScheduled) MetroButton(stringResource(R.string.tg_c_scheduled), Modifier.fillMaxWidth().testTag("tg:opt:list"), onClick = onScheduled)
+            extra()
             MetroButton(stringResource(R.string.tg_c_done), Modifier.fillMaxWidth().testTag("tg:opt:done"), onClick = onClose)
         }
     }
@@ -179,9 +187,9 @@ internal fun Stepper(text: String, tag: String, onMinus: () -> Unit, onPlus: () 
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         val faint = LocalMetroColors.current.subtle
-        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).border(2.dp, faint.copy(alpha = 0.4f)).metroPress(onClick = onMinus).label(R.string.tg_a11y_less).testTag("$tag:minus"), contentAlignment = Alignment.Center) { MetroText(before, size = 16.sp, color = faint, maxLines = 1, textAlign = TextAlign.Center) }
-        Box(Modifier.fillMaxWidth().heightIn(min = 64.dp).background(LocalAccent.current).padding(4.dp), contentAlignment = Alignment.Center) { MetroText(text, Modifier.testTag("$tag:text"), size = 24.sp, weight = FontWeight.SemiBold, color = onAccent(), textAlign = TextAlign.Center, maxLines = 2) }
-        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).border(2.dp, faint.copy(alpha = 0.4f)).metroPress(onClick = onPlus).label(R.string.tg_a11y_more).testTag("$tag:plus"), contentAlignment = Alignment.Center) { MetroText(after, size = 16.sp, color = faint, maxLines = 1, textAlign = TextAlign.Center) }
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).border(2.dp, faint.copy(alpha = 0.4f), controlShape(radius = 20.dp)).metroPress(onClick = onMinus).label(R.string.tg_a11y_less).testTag("$tag:minus"), contentAlignment = Alignment.Center) { MetroText(before, size = 16.sp, color = faint, maxLines = 1, textAlign = TextAlign.Center) }
+        Box(Modifier.fillMaxWidth().heightIn(min = 64.dp).background(LocalAccent.current, controlShape(radius = 20.dp)).padding(4.dp), contentAlignment = Alignment.Center) { MetroText(text, Modifier.testTag("$tag:text"), size = 24.sp, weight = FontWeight.SemiBold, color = onAccent(), textAlign = TextAlign.Center, maxLines = 2) }
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).border(2.dp, faint.copy(alpha = 0.4f), controlShape(radius = 20.dp)).metroPress(onClick = onPlus).label(R.string.tg_a11y_more).testTag("$tag:plus"), contentAlignment = Alignment.Center) { MetroText(after, size = 16.sp, color = faint, maxLines = 1, textAlign = TextAlign.Center) }
     }
 }
 

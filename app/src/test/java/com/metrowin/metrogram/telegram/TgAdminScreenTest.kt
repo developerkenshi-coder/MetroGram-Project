@@ -74,10 +74,10 @@ class TgAdminScreenTest {
         supers[id] = g
         push(TdApi.UpdateSupergroup(g))
     }
-    private fun click(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
-    private fun exists(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    private fun click(tag: String) { rule.openMore(tag);  rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
+    private fun exists(tag: String) = rule.openMore(tag).run { rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     private fun count(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
-    private fun soon(tag: String) { rule.waitUntil(3000) { exists(tag) }; rule.waitForIdle() }
+    private fun soon(tag: String) { rule.openMore(tag);  rule.waitUntil(3000) { exists(tag) }; rule.waitForIdle() }
     private fun typeInBox(text: String, index: Int = 0) { rule.onAllNodes(hasSetTextAction())[index].performTextReplacement(text); rule.waitForIdle() }
     private fun open(title: String) { rule.onNodeWithText(title).performClick(); rule.waitForIdle() }
     private inline fun <reified T : TdApi.Function<*>> all() = td.sent.filterIsInstance<T>()

@@ -52,7 +52,7 @@ class TgConvTools(private val store: TgStore) {
 
     /** The messages of [chatId] with a reaction not seen yet. */
     suspend fun unreadReactions(chatId: Long): List<TgBubble> {
-        val r = call(TdApi.SearchChatMessages(chatId, null, "", null, 0, 0, 50, TdApi.SearchMessagesFilterUnreadReaction())).also(store::failed) as? TdApi.FoundChatMessages ?: return emptyList()
+        val r = call(TdApi.SearchChatMessages(chatId, store.topicOf(chatId), "", null, 0, 0, 50, TdApi.SearchMessagesFilterUnreadReaction())).also(store::failed) as? TdApi.FoundChatMessages ?: return emptyList()
         return store.bubblesOf(r.messages.orEmpty().filterNotNull(), chatId)
     }
 
@@ -82,9 +82,7 @@ class TgConvTools(private val store: TgStore) {
 
     /** The first messages of the chat, oldest first (the history from its very beginning). */
     suspend fun firstMessages(chatId: Long, count: Int = 30): List<TgBubble> {
-        val first = call(TdApi.GetChatMessageByDate(chatId, 1)).also(store::failed) as? TdApi.Message ?: return emptyList()
-        // The page starts at the first message and goes forward in time (a negative offset).
-        val page = call(TdApi.GetChatHistory(chatId, first.id, -(count - 1), count, false)) as? TdApi.Messages ?: return emptyList()
+        val page = call(oldestOf(chatId, count)).also(store::failed) as? TdApi.Messages ?: return emptyList()
         return store.bubblesOf(page.messages.orEmpty().filterNotNull().sortedBy { it.id }, chatId)
     }
 
@@ -163,3 +161,6 @@ fun collapseQuotes(text: String, spans: List<TgSpan>, keep: Int = 160): Pair<Str
     }
     return out.toString() to moved
 }
+
+/** The oldest [count] messages of a chat: from the first id a server message can have, forward in time (a negative offset). A date of 1 would find nothing: there is no message before 1970. */
+internal fun oldestOf(chatId: Long, count: Int) = TdApi.GetChatHistory(chatId, 1L shl 20, -(count - 1).coerceAtMost(99), count, false)

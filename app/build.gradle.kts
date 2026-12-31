@@ -15,8 +15,8 @@ android {
         minSdk = 26
         targetSdk = 37
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "27.1S"
         // api_id and api_hash of the user (my.telegram.org), from local.properties, never from git. Without them the app builds and says what is missing.
         val local = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
         buildConfigField("int", "TELEGRAM_API_ID", (local.getProperty("telegram.api_id")?.trim()?.toIntOrNull() ?: 0).toString())
@@ -72,6 +72,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // The classes of the start come first in the dex (src/main/baselineProfiles/startup-prof.txt).
+    experimentalProperties["android.experimental.r8.dex-startup-optimization"] = true
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -119,6 +122,14 @@ dependencies {
     // Draws the QR code of the login by QR: Apache 2.0, nothing else is pulled in.
     implementation(libs.zxing.core)
     implementation(libs.lottie.compose)
+    // Round video messages: recorded in the app (CameraX) and brought to the square of 640 that Telegram takes (Media3).
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.video)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.androidx.media3.transformer)
+    implementation(libs.androidx.media3.effect)
+    implementation(libs.androidx.media3.common)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

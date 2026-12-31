@@ -260,6 +260,7 @@ class CallService : Service() {
     }
 
     private fun finishUp(audio: CallAudio, call: CallUi?) {
+        CallExtras.sendAfter()
         if (call?.end == CallEnd.Declined || call?.end == CallEnd.Busy) {
             audio.tone(ToneGenerator.TONE_SUP_BUSY)
             scope.launch { delay(2_000); stopSelf() }
@@ -312,6 +313,12 @@ class CallService : Service() {
             service.projecting = true
             service.front(CallNotice.build(service, call), phoneOnly = false)
             then()
+        }
+
+        /** The page of the call is in front: the service that was refused from the background starts now, with the audio and the microphone. */
+        fun ensure(context: Context) {
+            val call = Calls.controller?.state?.value ?: return
+            if (self == null && call.phase != CallPhase.Ended) runCatching { context.startForegroundService(Intent(context, CallService::class.java)) }
         }
 
         /** Stops the ring of the incoming call, which goes on waiting. */

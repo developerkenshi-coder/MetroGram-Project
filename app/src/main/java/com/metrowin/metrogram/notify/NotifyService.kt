@@ -1,8 +1,11 @@
 package com.metrowin.metrogram.notify
 
-import android.app.Notification
-import android.app.PendingIntent
-import android.app.Service
+import com.metrowin.metrogram.telegram.nextHour
+import com.metrowin.metrogram.telegram.plus
+import com.metrowin.metrogram.telegram.TgMute
+import com.metrowin.metrogram.telegram.muted
+import android.annotation.SuppressLint
+import android.app.NotificationManager
 import android.app.job.JobInfo
 import android.app.job.JobParameters
 import android.app.job.JobScheduler
@@ -11,18 +14,16 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
-import android.os.IBinder
-import androidx.core.app.NotificationCompat
+import android.os.BatteryManager
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
-import androidx.core.app.ServiceCompat
-import androidx.core.content.ContextCompat
-import com.metrowin.metrogram.R
 import com.metrowin.metrogram.lock.AppLock
 import com.metrowin.metrogram.lock.SecurityPrefs
 import com.metrowin.metrogram.telegram.Telegram
-import com.metrowin.metrogram.telegram.TelegramActivity
 import com.metrowin.metrogram.telegram.TgAuth
 import com.metrowin.metrogram.telegram.TgSession
 import kotlinx.coroutines.CoroutineScope
@@ -36,9 +37,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.drinkless.tdlib.TdApi
 
-/** Puts the background work in line with the mode the user chose: nothing, a job about every 15 minutes, or the service. Safe to call as often as needed. */
+/** Puts the background work in line with the mode the user chose: nothing, a job about every 15 minutes, or the listener. Safe to call as often as needed. */
 object NotifyControl {
     const val JOB_ID = 4711
+    private const val LOW = 20
+
+    /** Battery saver on, or under [LOW] percent with no charger. */
+    private fun saving(context: Context): Boolean {
+        if (context.getSystemService(PowerManager::class.java).isPowerSaveMode) return true
+        val battery = context.getSystemService(BatteryManager::class.java)
+        return !battery.isCharging && battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) in 1 until LOW
+    }
 
     fun apply(context: Context, o: NotifyOptions = NotifyPrefs.load(context)) {
         val app = context.applicationContext
@@ -46,7 +55,12 @@ object NotifyControl {
         val plan = NotifyRules.plan(BatteryAuto.effective(app, o))
         BatteryAuto.schedule(app, CalmPrefs.load(app).batteryAuto)
         val jobs = app.getSystemService(JobScheduler::class.java)
-        if (plan.job) {
+        val live = plan.service && NotifyService.granted(app)
+        // Against being stopped, or with real time chosen and no access yet: the foreground service, and the job too as the one that starts it again.
+        // It rests while the phone saves energy; the job stays and starts it again afterwards.
+        val watch = plan.service && (o.keep || !live)
+        KeepService.set(app, watch && !saving(app))
+        if (plan.job || watch) {
             // Persisted: the system brings the job back after a restart of the phone by itself (this is what RECEIVE_BOOT_COMPLETED is declared for).
             if (jobs.getPendingJob(JOB_ID) == null) {
                 runCatching {
@@ -56,57 +70,72 @@ object NotifyControl {
         } else {
             jobs.cancel(JOB_ID)
         }
-        val service = Intent(app, NotifyService::class.java)
-        // Starting a foreground service can be refused when the app is in the background and was not started by the user or the boot: then it just waits for the next time.
-        if (plan.service) runCatching { ContextCompat.startForegroundService(app, service) } else app.stopService(service)
+        if (live) runCatching { NotificationListenerService.requestRebind(NotifyService.component(app)) } else NotifyService.instance?.release()
     }
 }
 
 /**
- * The real time mode: a foreground service of the type `specialUse` (see the manifest and `docs/notifiche.md`) with a fixed, quiet notification, that keeps TDLib connected by being one of
- * its users. It stops by itself when the account is no longer signed in.
+ * The real time mode, with no fixed notification: the system keeps a notification listener bound, so the process lives and TDLib stays connected. It never reads a notification: the
+ * manifest filters out every type and nothing is overridden to receive one. It lets go when the mode is not real time or the account is no longer signed in.
  */
-class NotifyService : Service() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+class NotifyService : NotificationListenerService() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var used: Job? = null
 
-    override fun onBind(intent: Intent?): IBinder? = null
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val open = PendingIntent.getActivity(this, 0, Intent(this, TelegramActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val n = NotificationCompat.Builder(this, NotifyChannels.service(this)).setSmallIcon(R.drawable.ic_notify).setContentTitle(getString(R.string.app_name)).setContentText(getString(R.string.tg_n_service_text))
-            .setOngoing(true).setSilent(true).setPriority(NotificationCompat.PRIORITY_MIN).setVisibility(NotificationCompat.VISIBILITY_SECRET).setLocalOnly(true).setContentIntent(open)
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).setCategory(Notification.CATEGORY_SERVICE).build()
-        ServiceCompat.startForeground(this, ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+    override fun onListenerConnected() {
+        instance = this
+        if (!NotifyRules.plan(BatteryAuto.effective(this, NotifyPrefs.load(this))).service) return release()
         running = true
-        if (!used) {
-            used = true
-            Telegram.use(OWNER)
-            val s = Telegram.session(this)
-            scope.launch {
-                // Anything but "starting" and "ready" (signed out, closed, not signed in yet) ends it: the next sign in starts it again.
-                s.state.first { it !is TgAuth.Starting && it !is TgAuth.Ready }
-                stopSelf()
-            }
+        if (used != null) return
+        Telegram.use(OWNER)
+        val s = Telegram.session(this)
+        used = scope.launch {
+            // Anything but "starting" and "ready" (signed out, closed, not signed in yet) ends it: the next sign in starts it again.
+            s.state.first { it !is TgAuth.Starting && it !is TgAuth.Ready }
+            release()
         }
-        return START_STICKY
     }
 
-    private var used = false
+    fun release() {
+        letGo()
+        runCatching { requestUnbind() }
+    }
+
+    private fun letGo() {
+        running = false
+        used?.let { it.cancel(); used = null; Telegram.drop(OWNER) }
+    }
+
+    override fun onListenerDisconnected() = letGo()
 
     override fun onDestroy() {
-        running = false
+        letGo()
+        instance = null
         scope.cancel()
-        if (used) Telegram.drop(OWNER)
         super.onDestroy()
     }
 
     companion object {
-        private const val ID = 1
         private const val OWNER = "service"
 
         @Volatile
         var running = false
             private set
+
+        @SuppressLint("StaticFieldLeak") // cleared in onDestroy
+        var instance: NotifyService? = null
+            private set
+
+        fun component(context: Context) = ComponentName(context, NotifyService::class.java)
+
+        fun granted(context: Context) =
+            if (Build.VERSION.SDK_INT >= 27) context.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(component(context))
+            else context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
+
+        /** The page of Android where the person gives (or takes back) the access. */
+        fun accessScreen(context: Context): Intent =
+            (if (Build.VERSION.SDK_INT >= 30) Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component(context).flattenToString())
+            else Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
 
@@ -116,6 +145,7 @@ class PollJob : JobService() {
     private var job: Job? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
+        if (NotifyPrefs.load(this).mode == RecvMode.Realtime) NotifyControl.apply(this)
         job = scope.launch {
             Telegram.withSession(this@PollJob, "job", 60_000) { s ->
                 withTimeoutOrNull(20_000) { s.waitingForNetwork.first { !it }; s.connecting.first { !it } }
@@ -158,38 +188,55 @@ class NotifyReceiver : BroadcastReceiver() {
         val max = intent.getIntExtra(NotifyIds.EXTRA_MAX, 0)
         val messages = intent.getLongArrayExtra(NotifyIds.EXTRA_MESSAGES) ?: LongArray(0)
         val replyTo = intent.getLongExtra(NotifyIds.EXTRA_REPLY_TO, 0)
+        val topic = intent.getLongExtra(NotifyIds.EXTRA_TOPIC, 0)
+        val notifications = intent.getIntArrayExtra(NotifyIds.EXTRA_NOTIFICATIONS) ?: IntArray(0)
         val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(NotifyIds.KEY_REPLY)?.toString()?.trim()?.take(4096)
         if (chat == 0L && group == 0) return
-        val pending = goAsync()
         val app = context.applicationContext
+        val slot = intent.getIntExtra(NotifyIds.EXTRA_SLOT, -1)
+        val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
-            try { NotifyActions.run(app, action, chat, group, max, messages, replyTo, text) } finally { pending.finish() }
+            try { NotifyActions.run(app, action, chat, group, max, messages, replyTo, text, topic, notifications, slot) } finally { pending.finish() }
         }
     }
 }
 
 internal object NotifyActions {
-    suspend fun run(context: Context, action: String, chat: Long, group: Int, max: Int, messages: LongArray, replyTo: Long, text: String?) {
+    suspend fun run(context: Context, action: String, chat: Long, group: Int, max: Int, messages: LongArray, replyTo: Long, text: String?, topic: Long = 0, notifications: IntArray = IntArray(0), slot: Int = -1) {
         // What the person did is shown at once: the notification goes; Telegram is told as soon as the client is up.
-        if (action != NotifyIds.ACTION_DISMISS) NotificationManagerCompat.from(context).cancel(NotifyIds.TAG, group)
+        if (action != NotifyIds.ACTION_DISMISS) NotificationManagerCompat.from(context).cancel((if (slot > 0) "acc$slot:" else "") + NotifyIds.tag(topic), group)
         if (action == NotifyIds.ACTION_REPLY && text.isNullOrBlank()) return
         // A notification made before the lock was set may still offer the answer: with the lock on it is refused unless the person allowed it.
         if (action == NotifyIds.ACTION_REPLY && AppLock.enabled(context) && !SecurityPrefs.quickReply(context)) return
-        Telegram.withSession(context, "action", 25_000) { act(it, action, chat, group, max, messages, replyTo, text) }
+        Telegram.withSession(context, "action", 25_000, slot) { act(it, action, chat, group, max, messages, replyTo, text, topic, notifications) }
+        // "Tonight" and "in an hour" put a reminder in the list: its alarm is set here.
+        if (action == NotifyIds.ACTION_TONIGHT || action == NotifyIds.ACTION_SNOOZE) TgReminders.rearm(context)
     }
 
     /** With the account ready: answers (and marks as read, as Telegram does), marks as read, or only tells TDLib that the notifications of the chat are gone. */
-    suspend fun act(s: TgSession, action: String, chat: Long, group: Int, max: Int, messages: LongArray, replyTo: Long, text: String?) {
+    suspend fun act(s: TgSession, action: String, chat: Long, group: Int, max: Int, messages: LongArray, replyTo: Long, text: String?, topic: Long = 0, notifications: IntArray = IntArray(0)) {
         val td = s.store
         if (action == NotifyIds.ACTION_REPLY && !text.isNullOrBlank()) {
             val reply = if (replyTo != 0L) TdApi.InputMessageReplyToMessage(replyTo, null, 0, null) else null
-            val sent = td.callTd(TdApi.SendMessage(chat, null, reply, null, null, TdApi.InputMessageText(TdApi.FormattedText(text, emptyArray()), null, true))) as? TdApi.Message
+            val sent = td.callTd(TdApi.SendMessage(chat, if (topic != 0L) TdApi.MessageTopicForum(topic.toInt()) else null, reply, null, null, TdApi.InputMessageText(TdApi.FormattedText(text, emptyArray()), null, true))) as? TdApi.Message
             // The client must stay up until the message has gone out: look until it is no longer "sending" (its id changes when it is sent).
             if (sent != null) withTimeoutOrNull(15_000) {
                 while ((td.callTd(TdApi.GetMessage(chat, sent.id)) as? TdApi.Message)?.sendingState is TdApi.MessageSendingStatePending) delay(500)
             }
         }
-        if (action != NotifyIds.ACTION_DISMISS && messages.isNotEmpty()) td.callTd(TdApi.ViewMessages(chat, messages, TdApi.MessageSourceNotification(), true))
-        td.callTd(TdApi.RemoveNotificationGroup(group, max))
+        if (action == NotifyIds.ACTION_MUTE) (td.callTd(TdApi.GetChat(chat)) as? TdApi.Chat)?.let {
+            td.callTd(TdApi.SetChatNotificationSettings(chat, muted(it.notificationSettings, TgMute.FOREVER)))
+        }
+        val later = action == NotifyIds.ACTION_TONIGHT || action == NotifyIds.ACTION_SNOOZE
+        if (later) {
+            val now = System.currentTimeMillis() / 1000
+            val title = td.local.plus(chat).alias.ifEmpty { (td.callTd(TdApi.GetChat(chat)) as? TdApi.Chat)?.title.orEmpty() }
+            val at = if (action == NotifyIds.ACTION_TONIGHT) nextHour(now, 20) else now + 3600
+            td.local.readLater(chat, messages.lastOrNull() ?: 0, at, title)
+        }
+        // Muting or putting off does not say the messages were read.
+        if (!later && action != NotifyIds.ACTION_DISMISS && action != NotifyIds.ACTION_MUTE && messages.isNotEmpty()) td.callTd(TdApi.ViewMessages(chat, messages, TdApi.MessageSourceNotification(), true))
+        // The group of the chat holds every topic: for one topic only its own notifications go.
+        if (topic == 0L) td.callTd(TdApi.RemoveNotificationGroup(group, max)) else notifications.forEach { td.callTd(TdApi.RemoveNotification(group, it)) }
     }
 }

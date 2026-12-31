@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_d_cap_off">Cache limit: none</string>
+    <string name="tg_d_cap">Cache limit: %1$d GB</string>
+    <string name="tg_d_low_disk">The phone is almost full: %1$s free.</string>
+    <string name="tg_d_k_photos">Photos</string>
+    <string name="tg_d_k_videos">Videos</string>
+    <string name="tg_d_k_audio">Audio and voice</string>
+    <string name="tg_d_k_files">Files</string>
+    <string name="tg_d_k_other">Stickers and other</string>
+    <string name="tg_d_confirm_export">Confirm it is you</string>
+    <string name="tg_d_export_named">Chat name in the file name</string>
+    <string name="tg_d_notehits">In your notes</string>
+    <string name="tg_d_csv">Export as CSV</string>
+    <string name="tg_d_mine">Your data</string>
+    <string name="tg_d_mine_note">Kept only on this phone. Messages and files are Telegram\'s: see Storage.</string>
+    <string name="tg_d_notes_labels">Notes, labels and reminders</string>
+    <string name="tg_d_media">Download rules and data counter</string>
+    <string name="tg_d_rich">Translation, reading and offline</string>
+    <string name="tg_d_templates">Quick replies</string>
+    <string name="tg_d_temp">Temporary files</string>
+    <string name="tg_d_crash">Trace of the last crash</string>
+    <string name="tg_d_delete">Delete</string>
+    <string name="tg_d_delete_text">This is deleted from this phone and cannot be undone.</string>
+    <string name="tg_d_again">Set the database aside and sign in again</string>
+    <string name="tg_d_again_text">The old database is kept on the phone, not deleted. Messages come back from Telegram; secret chats do not.</string>
+    <string name="tg_d_pass_weak">Weak passphrase</string>
+    <string name="tg_d_pass_fair">Fair passphrase</string>
+    <string name="tg_d_pass_strong">Strong passphrase</string>
+    <string name="tg_d_bak_last">Last backup: %1$s.</string>
+    <string name="tg_d_bak_old">It is old: make a new one.</string>
+    <string name="tg_d_bak_preview">Backup of %1$s. Notes: %2$d (now %3$d). Labels: %4$d (now %5$d). Quick replies: %6$d, added to yours. The choices of now are replaced.</string>
+</resources>

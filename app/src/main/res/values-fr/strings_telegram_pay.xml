@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_pay_title">Paiement</string>
+    <string name="tg_pay_seller">Vendeur : %1$s</string>
+    <string name="tg_pay_failed">Le paiement n’a pas abouti</string>
+    <string name="tg_pay_card">Numéro de carte</string>
+    <string name="tg_pay_expiry">MM/AA</string>
+    <string name="tg_pay_holder">Titulaire de la carte</string>
+    <string name="tg_pay_bad_card">Les données de la carte ne sont pas correctes</string>
+    <string name="tg_pay_name">Nom</string>
+    <string name="tg_pay_phone">Téléphone</string>
+    <string name="tg_pay_email">E-mail</string>
+    <string name="tg_pay_street">Rue et numéro</string>
+    <string name="tg_pay_city">Ville</string>
+    <string name="tg_pay_state">Province ou État</string>
+    <string name="tg_pay_zip">Code postal</string>
+    <string name="tg_pay_country">Pays (2 lettres)</string>
+    <string name="tg_pay_tip">Pourboire</string>
+    <string name="tg_pay_total">Total : %1$s</string>
+    <string name="tg_pay_test">Facture de test : aucun argent ne circule</string>
+    <string name="tg_pay_terms">J’accepte les conditions : %1$s</string>
+    <string name="tg_pay_continue">Continuer</string>
+    <string name="tg_pay_safe">La carte part chiffrée directement chez le prestataire de paiement. MetroGram ne la garde pas, et ni Telegram ni le vendeur ne la voient.</string>
+</resources>

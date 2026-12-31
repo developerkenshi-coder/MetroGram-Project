@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.horizontalScroll
 import com.metrowin.metrogram.ui.scrollIndicator
 import com.metrowin.metrogram.ui.Loading
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -103,11 +106,11 @@ internal fun AdminTools(d: TgInfoData, chatId: Long, s: TgSession, onRoute: (TgR
     val log = d.supergroup && admin
     val edit = (d.kind == TgChatKind.Group || d.kind == TgChatKind.Channel) && (d.rights.canChangeInfo || d.rights.canRestrict)
     if (requests || log || d.canStats || edit) PageNote(stringResource(R.string.tg_a_tools), Modifier.padding(top = 6.dp))
-    if (edit) MetroButton(stringResource(R.string.tg_l16_btn), Modifier.fillMaxWidth().testTag("tg:admin:edit")) { onRoute(TgRoute.GroupEdit(chatId)) }
-    if (requests) MetroButton(stringResource(R.string.tg_a_req_btn, d.pendingRequests), Modifier.fillMaxWidth().testTag("tg:admin:requests")) { onRoute(TgRoute.Requests(chatId)) }
-    if (log) MetroButton(stringResource(R.string.tg_a_log_btn), Modifier.fillMaxWidth().testTag("tg:admin:log")) { onRoute(TgRoute.EventLog(chatId)) }
-    if (d.canStats) MetroButton(stringResource(R.string.tg_a_stats_btn), Modifier.fillMaxWidth().testTag("tg:admin:stats")) { onRoute(TgRoute.Stats(chatId)) }
-    if (d.canReport) MetroButton(stringResource(R.string.tg_a_report), Modifier.fillMaxWidth().testTag("tg:info:report"), onClick = onReport)
+    if (edit) MetroButton(stringResource(R.string.tg_l16_btn), Modifier.fillMaxWidth().testTag("tg:admin:edit"), mark = com.metrowin.metrogram.ui.Mark.Gear) { onRoute(TgRoute.GroupEdit(chatId)) }
+    if (requests) MetroButton(stringResource(R.string.tg_a_req_btn, d.pendingRequests), Modifier.fillMaxWidth().testTag("tg:admin:requests"), mark = com.metrowin.metrogram.ui.Mark.Person) { onRoute(TgRoute.Requests(chatId)) }
+    if (log) MetroButton(stringResource(R.string.tg_a_log_btn), Modifier.fillMaxWidth().testTag("tg:admin:log"), mark = com.metrowin.metrogram.ui.Mark.Tasks) { onRoute(TgRoute.EventLog(chatId)) }
+    if (d.canStats) MetroButton(stringResource(R.string.tg_a_stats_btn), Modifier.fillMaxWidth().testTag("tg:admin:stats"), mark = com.metrowin.metrogram.ui.Mark.Chart) { onRoute(TgRoute.Stats(chatId)) }
+    if (d.canReport) MetroButton(stringResource(R.string.tg_a_report), Modifier.fillMaxWidth().testTag("tg:info:report"), onClick = onReport, mark = com.metrowin.metrogram.ui.Mark.Shield)
 }
 
 /**
@@ -233,7 +236,9 @@ internal fun TgRequestsPage(chatId: Long, s: TgSession) {
         val list_requests = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyColumn(Modifier.weight(1f).scrollIndicator(list_requests).testTag("tg:requests"), state = list_requests) {
             items(list.orEmpty(), key = { it.userId }) { r ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("tg:request")) {
+                val no = { scope.launch { if (s.admin.answerRequest(chatId, r.userId, false)) list = list?.filter { it.userId != r.userId } }; Unit }
+                val yes = { scope.launch { if (s.admin.answerRequest(chatId, r.userId, true)) list = list?.filter { it.userId != r.userId } }; Unit }
+                Column(Modifier.fillMaxWidth().swipeRow(true, true, no, yes, leftWord = stringResource(R.string.tg_a_req_no), rightWord = stringResource(R.string.tg_a_req_yes)).padding(vertical = 8.dp).testTag("tg:request")) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TgAvatar(r.name, 44.dp, face = r.face)
                         Box(Modifier.size(10.dp))
@@ -319,10 +324,12 @@ internal fun TgEventLogPage(chatId: Long, s: TgSession) {
     var query by remember { mutableStateOf("") }
     var events by remember { mutableStateOf<List<TgEvent>?>(null) }
     var atEnd by remember { mutableStateOf(false) }
-    LaunchedEffect(group, query) {
+    var by by remember { mutableLongStateOf(0L) }
+    val people by produceState(emptyList<TgMember>(), chatId) { value = s.info.members(chatId, "", 0, TgMemberFilter.Admins) }
+    LaunchedEffect(group, query, by) {
         events = null
         if (query.isNotBlank()) delay(300)
-        val r = s.admin.events(chatId, group, query, 0)
+        val r = s.admin.events(chatId, group, query, 0, by)
         events = r; atEnd = r.size < TgInfo.PAGE
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
@@ -335,6 +342,9 @@ internal fun TgEventLogPage(chatId: Long, s: TgSession) {
                     .forEach { (g, label) -> Choice(stringResource(label), group == g, "tg:log:${g.name}", Modifier.weight(1f)) { group = g } }
             }
             MetroTextField(query, { query = it.take(64) }, stringResource(R.string.tg_a_log_search), Modifier.testTag("tg:log:search"), action = ImeAction.Search)
+            if (people.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                people.forEach { m -> Choice(m.name, by == m.userId, "tg:log:by") { by = if (by == m.userId) 0L else m.userId } }
+            }
         }
         val list = events
         if (list == null) Loading(stringResource(R.string.tg_g_loading), Modifier.padding(top = 8.dp))
@@ -350,7 +360,7 @@ internal fun TgEventLogPage(chatId: Long, s: TgSession) {
             }
             item(key = "more") {
                 if (!atEnd && !list.isNullOrEmpty()) MetroButton(stringResource(R.string.tg_g_more), Modifier.fillMaxWidth().testTag("tg:log:more")) {
-                    scope.launch { val next = s.admin.events(chatId, group, query, list.orEmpty().last().id); events = list.orEmpty() + next; if (next.size < TgInfo.PAGE) atEnd = true }
+                    scope.launch { val next = s.admin.events(chatId, group, query, list.orEmpty().last().id, by); events = list.orEmpty() + next; if (next.size < TgInfo.PAGE) atEnd = true }
                 }
             }
         }
@@ -420,6 +430,7 @@ internal fun TgStatsPage(chatId: Long, s: TgSession) {
                 }
             }
             st.graphs.forEach { GraphCard(it) }
+            if (st.channel) ChannelNumbers(chatId, s, st)
             if (st.graphs.isEmpty()) PageNote(stringResource(R.string.tg_a_st_graphs), Modifier.padding(top = 8.dp, bottom = 16.dp))
         }
     }
@@ -441,7 +452,7 @@ internal fun PermRow(label: Int, on: Boolean, tag: String, set: (Boolean) -> Uni
 
 /** The permissions of one member: eight switches and how long they last. All on lifts the restriction. */
 @Composable
-internal fun PermsDialog(chatId: Long, m: TgMember, s: TgSession, onDone: () -> Unit, onClose: () -> Unit) {
+internal fun PermsDialog(chatId: Long, m: TgMember, s: TgSession, onDone: () -> Unit, onClose: () -> Unit, others: List<Long> = emptyList()) {
     var perms by remember { mutableStateOf<TgPerms?>(null) }
     var forSeconds by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -460,10 +471,22 @@ internal fun PermsDialog(chatId: Long, m: TgMember, s: TgSession, onDone: () -> 
                 PermRow(R.string.tg_a_p_invite, p.invite, "invite") { perms = p.copy(invite = it) }
                 PermRow(R.string.tg_a_p_pin, p.pin, "pin") { perms = p.copy(pin = it) }
                 PermRow(R.string.tg_a_p_info, p.info, "info") { perms = p.copy(info = it) }
+                // Where this differs from what every member of the group may do.
+                val base = remember(chatId) { permsOf(s.store.chatOf(chatId)?.permissions) }
+                val differ = listOf(
+                    R.string.tg_a_p_messages to (p.messages != base.messages), R.string.tg_a_p_media to (p.media != base.media), R.string.tg_a_p_polls to (p.polls != base.polls),
+                    R.string.tg_a_p_other to (p.other != base.other), R.string.tg_a_p_links to (p.links != base.links), R.string.tg_a_p_invite to (p.invite != base.invite),
+                    R.string.tg_a_p_pin to (p.pin != base.pin), R.string.tg_a_p_info to (p.info != base.info),
+                ).filter { it.second }.map { stringResource(it.first) }
+                if (differ.isNotEmpty()) PageNote(stringResource(R.string.tg_gk_differs, differ.joinToString(", ")), Modifier.testTag("tg:perm:differs"))
                 PageNote(stringResource(R.string.tg_a_p_for), Modifier.padding(top = 4.dp))
                 ChoiceRows(TgAdminChoices.banFor, forSeconds, "tg:permfor", R.string.tg_a_t_forever) { forSeconds = it }
                 MetroButton(stringResource(R.string.tg_a_p_apply), Modifier.fillMaxWidth().testTag("tg:perm:apply"), ButtonRole.Primary) {
-                    scope.launch { if (s.admin.setMemberPerms(chatId, m.userId, p, forSeconds)) onDone() }
+                    scope.launch {
+                        var ok = true
+                        for (id in listOf(m.userId) + others) ok = s.admin.setMemberPerms(chatId, id, p, forSeconds) && ok
+                        if (ok) onDone()
+                    }
                 }
             }
         }

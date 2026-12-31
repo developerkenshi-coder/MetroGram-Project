@@ -20,8 +20,6 @@
     <string name="tg_l23_att_check">Lista di compiti</string>
     <string name="tg_l23_dice">Lancia un dado</string>
     <string name="tg_l23_game_play">Gioca</string>
-    <string name="tg_l23_game_scores">Migliori punteggi</string>
-    <string name="tg_l23_game_none">Ancora nessun punteggio.</string>
     <string name="tg_l23_date">Data nel messaggio</string>
     <string name="tg_l23_date_add">Aggiungi al calendario</string>
 </resources>

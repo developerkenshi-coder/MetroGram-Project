@@ -63,4 +63,8 @@
     <string name="tg_err_gone">Die Nachricht gibt es nicht mehr, oder nichts hat sich geändert.</string>
     <string name="tg_err_net">Telegram hat nicht rechtzeitig geantwortet: die Verbindung ist schwach oder fehlt.</string>
     <string name="tg_err_rejected_code">(%1$s) Versuche es gleich noch einmal.</string>
+    <string name="tg_service_title">Nachricht von Telegram</string>
+    <string name="tg_tos_title">Nutzungsbedingungen</string>
+    <string name="tg_bot_unsupported">Ausgegraute Tasten werden von MetroGram nicht unterstützt.</string>
+    <string name="tg_tile_nolauncher">MetroWin Launcher ist auf diesem Telefon nicht installiert: Es gibt keine Kachel für die Zahl.</string>
 </resources>

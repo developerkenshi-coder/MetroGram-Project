@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_d_cap_off">Limite do cache: nenhum</string>
+    <string name="tg_d_cap">Limite do cache: %1$d GB</string>
+    <string name="tg_d_low_disk">Telefone quase cheio: %1$s livres.</string>
+    <string name="tg_d_k_photos">Fotos</string>
+    <string name="tg_d_k_videos">Vídeos</string>
+    <string name="tg_d_k_audio">Áudio e voz</string>
+    <string name="tg_d_k_files">Ficheiros</string>
+    <string name="tg_d_k_other">Autocolantes e outros</string>
+    <string name="tg_d_confirm_export">Confirme que é você</string>
+    <string name="tg_d_export_named">Nome do chat no ficheiro</string>
+    <string name="tg_d_notehits">Nas suas notas</string>
+    <string name="tg_d_csv">Exportar em CSV</string>
+    <string name="tg_d_mine">Os seus dados</string>
+    <string name="tg_d_mine_note">Apenas neste telefone. Mensagens e ficheiros: ver Armazenamento.</string>
+    <string name="tg_d_notes_labels">Notas, etiquetas e lembretes</string>
+    <string name="tg_d_media">Regras de transferência e contador</string>
+    <string name="tg_d_rich">Tradução, leitura e offline</string>
+    <string name="tg_d_templates">Respostas rápidas</string>
+    <string name="tg_d_temp">Ficheiros temporários</string>
+    <string name="tg_d_crash">Registo da última falha</string>
+    <string name="tg_d_delete">Eliminar</string>
+    <string name="tg_d_delete_text">É eliminado deste telefone e não pode ser anulado.</string>
+    <string name="tg_d_again">Pôr a base de dados de lado e entrar de novo</string>
+    <string name="tg_d_again_text">A base antiga fica no telefone. As mensagens voltam do Telegram; os chats secretos não.</string>
+    <string name="tg_d_pass_weak">Frase fraca</string>
+    <string name="tg_d_pass_fair">Frase razoável</string>
+    <string name="tg_d_pass_strong">Frase forte</string>
+    <string name="tg_d_bak_last">Última cópia: %1$s.</string>
+    <string name="tg_d_bak_old">É antiga: faça uma nova.</string>
+    <string name="tg_d_bak_preview">Cópia de %1$s. Notas: %2$d (agora %3$d). Etiquetas: %4$d (agora %5$d). Respostas rápidas: %6$d, adicionadas. As escolhas atuais são substituídas.</string>
+</resources>

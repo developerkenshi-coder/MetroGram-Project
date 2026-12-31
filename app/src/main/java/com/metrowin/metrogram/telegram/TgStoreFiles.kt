@@ -15,8 +15,8 @@ internal fun TgStore.register(chatId: Long, m: TgMedia) {
         is TgMedia.Doc -> m.file to m.name.ifEmpty { "file" }
         else -> return
     }
-    // A voice message is listened to, not a download to keep in the folder of downloads.
-    if (f != null) fileInfo[f.id] = TgStore.FileInfo(chatId, name, f.size, keep = m !is TgMedia.Voice)
+    // Voice, photo, video: downloading is not saving. Only the command of the person ([saveToDevice], or Save in the viewer) puts them outside the app.
+    if (f != null) fileInfo[f.id] = TgStore.FileInfo(chatId, name, f.size, keep = m !is TgMedia.Voice && m !is TgMedia.Photo && m !is TgMedia.Clip)
 }
 
 /** A file the person asked for is whole: it is copied to the folder of downloads, once. */
@@ -41,7 +41,42 @@ internal fun TgStore.keepWhole(id: Int, path: String) {
 
 /** Starts the download of [fileId] (a tap, or the policy of the user). Only a [manual] one (the button of download) is also copied into the folder of downloads; what is just looked at stays in the private folder of TDLib. The progress comes back as updates of the file. A big file goes through the queue (see [transfers]). */
 fun TgStore.download(fileId: Int, priority: Int = 16, manual: Boolean = false) {
-    if (manual) synchronized(lock) { wanted.add(fileId) }
+    synchronized(lock) { asked.add(fileId); onScreen.remove(fileId); if (manual) wanted.add(fileId) }
+    fetch(fileId, priority)
+}
+
+/** TDLib counts [fileId] as down but it is not on the disk any more: forgotten and fetched again, once for each run of the app. */
+fun TgStore.heal(fileId: Int) {
+    if (!synchronized(lock) { healed.add(fileId) }) return
+    scope.launch { call(TdApi.DeleteFile(fileId)); download(fileId, 16) }
+}
+
+/**
+ * A file that something on the screen wants. True when this is what keeps it coming: then [unseen], once it is off the screen, stops it.
+ * A file asked for any other way (a tap, the rules of the automatic download, saving) is never stopped by scrolling.
+ */
+fun TgStore.seen(fileId: Int, priority: Int): Boolean {
+    synchronized(lock) {
+        onScreen[fileId]?.let { onScreen[fileId] = it + 1; return true }
+        val l = files[fileId]?.local
+        if (l?.isDownloadingCompleted == true || l?.isDownloadingActive == true) return false
+    }
+    val mine = synchronized(lock) { (fileId !in asked && fileId !in wanted && fileId !in autosaving && queue.get(fileId) == null).also { if (it) onScreen[fileId] = 1 } }
+    fetch(fileId, priority)
+    return mine
+}
+
+fun TgStore.unseen(fileId: Int) {
+    synchronized(lock) {
+        val n = onScreen[fileId] ?: return
+        if (n > 1) { onScreen[fileId] = n - 1; return }
+        onScreen.remove(fileId)
+        if (files[fileId]?.local?.isDownloadingCompleted == true || fileId in wanted || fileId in autosaving) return
+    }
+    cancelDownload(fileId)
+}
+
+private fun TgStore.fetch(fileId: Int, priority: Int) {
     val info = synchronized(lock) { fileInfo[fileId] }
     if (info == null || info.size < TgStore.QUEUE_MIN) { startDownload(fileId, priority); return }
     // What a person touched (or a video that plays while it comes) does not wait in the line behind the ones that came by themselves: it starts now, and the line only shows it.
@@ -59,7 +94,7 @@ fun TgStore.downloadFrom(fileId: Int, offset: Long) { scope.launch { call(TdApi.
 suspend fun TgStore.fetchWhole(fileId: Int): String? {
     val r = call(TdApi.DownloadFile(fileId, 32, 0, 0, true))
     if (r !is TdApi.File) { synchronized(lock) { fail(r) }; return null }
-    synchronized(lock) { files[r.id] = r; if (openId != 0L) publishConv() }
+    synchronized(lock) { files[r.id] = r; forgetFile(r.id); if (openId != 0L) publishConv(NONE) }
     return r.local?.takeIf { it.isDownloadingCompleted }?.path?.takeIf { it.isNotEmpty() }
 }
 
@@ -67,7 +102,7 @@ internal fun TgStore.startDownload(fileId: Int, priority: Int) {
     scope.launch {
         val r = call(TdApi.DownloadFile(fileId, priority, 0, 0, false))
         synchronized(lock) {
-            if (r is TdApi.File) { files[r.id] = r; maybeKeep(r); if (r.local?.isDownloadingCompleted != true) moving.add(r.id); settle(r); if (openId != 0L) publishConv() } else if (fail(r)) { moving.remove(fileId); queue.fail(fileId); pump() }
+            if (r is TdApi.File) { files[r.id] = r; forgetFile(r.id); maybeKeep(r); if (r.id in faceIds) faceMoved(); if (r.local?.isDownloadingCompleted != true) moving.add(r.id); settle(r); if (openId != 0L) publishConv(NONE) } else if (fail(r)) { moving.remove(fileId); queue.fail(fileId); pump() }
         }
     }
 }
@@ -104,7 +139,7 @@ fun TgStore.bumpTransfer(fileId: Int, delta: Int) {
 }
 
 fun TgStore.cancelDownload(fileId: Int) {
-    synchronized(lock) { queue.remove(fileId); wanted.remove(fileId); forced.remove(fileId); moving.remove(fileId); pump() }
+    synchronized(lock) { queue.remove(fileId); asked.remove(fileId); onScreen.remove(fileId); wanted.remove(fileId); forced.remove(fileId); moving.remove(fileId); pump() }
     scope.launch { call(TdApi.CancelDownloadFile(fileId, false)) }
 }
 
@@ -166,24 +201,38 @@ fun TgStore.flushUsage() { synchronized(lock) { flushUsageLocked() } }
 /** Automatic download is on here and now, and this file is over its limit: the bubble says why it did not come by itself. */
 internal fun TgStore.overAutoLimit(media: TgMedia, size: Long): Boolean {
     val kind = synchronized(lock) { chats[openId]?.let(::kindOf) } ?: TgChatKind.Private
-    val limit = autoLimitFor(box.data.value, auto(), net(), chatClassOf(kind), media)
+    val limit = autoLimitFor(box.data.value, autoFor(synchronized(lock) { openId }), net(), chatClassOf(kind), media)
     return limit in 1 until size
 }
 
-/** A message that came in: the files the rules of the user let come down without a tap (never in a message of this phone, never a one view picture). */
+/** What may come down by itself in [chatId]: the choice of a group when it has one. */
+internal fun TgStore.autoFor(chatId: Long): TgAuto = local.groupPref(chatId).auto.let { if (it in 1..TgAuto.entries.size) TgAuto.entries[it - 1] else auto() }
+
+/** The files of [media] the rules let come down by themselves in the chat that is open. */
+internal fun TgStore.autoHere(media: TgMedia): List<TgFile> {
+    if (autoBlocked()) return emptyList()
+    val kind = synchronized(lock) { chats[openId]?.let(::kindOf) } ?: TgChatKind.Private
+    return autoFilesFor(media, autoLimitFor(box.data.value, autoFor(synchronized(lock) { openId }), net(), chatClassOf(kind), media))
+}
+
+/** A message that came in: the files the rules of the user let come down without a tap (of our own only the photos, never a one view picture). */
 internal fun TgStore.autoFetch(m: TdApi.Message) {
-    if (m.isOutgoing) return
     val media = mediaOf(m.content, ::latest) ?: return
     if (oneViewOf(m.content)) return
+    // The still of a video comes down whatever the rules: it is tiny, and without it nothing tells what the video is.
+    (media as? TgMedia.Clip)?.thumb?.file?.takeIf { !it.done && !it.loading }?.let { download(it.id, 8) }
+    // Our own photo too: sent from another device, or its copy gone, it would stay a blur. Other kinds wait for a tap.
+    if (m.isOutgoing && media !is TgMedia.Photo) return
     val c = chats[m.chatId]
     val kind = c?.let(::kindOf) ?: TgChatKind.Private
     val data = box.data.value
-    val limit = autoLimitFor(data, auto(), net(), chatClassOf(kind), media)
+    val blocked = autoBlocked()
+    val limit = if (blocked) 0L else autoLimitFor(data, autoFor(m.chatId), net(), chatClassOf(kind), media)
     register(m.chatId, media)
     autoFilesFor(media, limit).forEach { download(it.id, 1, manual = false) }
-    autosaveOf(m, media, kind)
+    if (!m.isOutgoing) autosaveOf(m, media, kind)
     // A favorite chat with the smart download on: big files wait in the queue and start when the phone is on Wi-Fi and charging.
-    if (data.smart && m.chatId in data.favorites && (media is TgMedia.Clip || media is TgMedia.Doc || media is TgMedia.Audio)) {
+    if (!blocked && data.smart && m.chatId in data.favorites && (media is TgMedia.Clip || media is TgMedia.Doc || media is TgMedia.Audio)) {
         val f = when (media) { is TgMedia.Clip -> media.file; is TgMedia.Doc -> media.file; is TgMedia.Audio -> media.file }
         if (!f.done && !f.loading && f.size in 1..TgStore.SMART_MAX) {
             register(m.chatId, media)

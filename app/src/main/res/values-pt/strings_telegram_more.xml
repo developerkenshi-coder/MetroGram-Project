@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_x_desk">Mesa</string>
+    <string name="tg_x_waiting">À minha espera</string>
+    <string name="tg_x_nothing">Nada aqui.</string>
+    <string name="tg_x_remove">Remover</string>
+    <string name="tg_x_pins">Fixados</string>
+    <string name="tg_x_debts">Empréstimos</string>
+    <string name="tg_x_owes_me">deve-me %1$s</string>
+    <string name="tg_x_i_owe">devo %1$s</string>
+    <string name="tg_x_settled">Liquidado</string>
+    <string name="tg_x_past">A lista em dias passados</string>
+    <string name="tg_x_past_note">As primeiras 30 conversas, guardadas uma vez por dia neste telemóvel, só nos dias em que abriu a app.</string>
+    <string name="tg_x_insight">Rever esta conversa</string>
+    <string name="tg_x_loading">A ler mensagens…</string>
+    <string name="tg_x_insight_note">Calculado no telemóvel com as últimas %1$d mensagens.</string>
+    <string name="tg_x_unanswered">Perguntas sem resposta direta</string>
+    <string name="tg_x_since">Desde a sua última mensagem: links, ficheiros, perguntas</string>
+    <string name="tg_x_versions">Versões de ficheiros</string>
+    <string name="tg_x_private">O que enviou: localizações, contactos, números</string>
+    <string name="tg_x_delete_all">Apagar para todos?</string>
+    <string name="tg_x_delete_all_ask">A mensagem é apagada para todos. Não se pode anular e pode já ter sido lida ou copiada.</string>
+    <string name="tg_x_not_deleted">O Telegram não permite apagar para todos: nada mudou.</string>
+    <string name="tg_x_pin">Mesa, fio ou dívida</string>
+    <string name="tg_x_board">Nome do fio (vazio: mesa)</string>
+    <string name="tg_x_amount">Valor (opcional)</string>
+    <string name="tg_x_amount_note">Com valor é uma dívida: positivo se lhe devem, negativo se deve. Nenhum pagamento.</string>
+    <string name="tg_x_save">Guardar</string>
+    <string name="tg_x_zone">A hora dessa pessoa</string>
+    <string name="tg_x_off">não</string>
+    <string name="tg_x_budget">Minutos por dia</string>
+    <string name="tg_x_minutes">%1$d min</string>
+    <string name="tg_x_budget_over">O tempo de hoje para esta conversa acabou.</string>
+    <string name="tg_x_walkie_end">O walkie-talkie termina</string>
+    <string name="tg_x_night">Lá é de noite (%1$s).</string>
+    <string name="tg_x_schedule">Agendar</string>
+    <string name="tg_x_promise">Parece uma promessa.</string>
+    <string name="tg_x_remind">Lembrar</string>
+    <string name="tg_x_times">%1$d horários propostos.</string>
+    <string name="tg_x_poll">Criar sondagem</string>
+    <string name="tg_x_sure">Enviar?</string>
+    <string name="tg_x_no_attach">Menciona um anexo, mas não há nenhum.</string>
+    <string name="tg_x_wrong_lang">Não é a língua desta conversa. Conversa certa?</string>
+    <string name="tg_x_send_anyway">Enviar mesmo assim</string>
+    <string name="tg_x_no_reply">Não precisa de resposta</string>
+</resources>

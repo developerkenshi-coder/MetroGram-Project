@@ -2,6 +2,7 @@ package com.metrowin.metrogram.telegram
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,6 +70,12 @@ internal fun SecretSection(chatId: Long, s: TgSession) {
     if (key.isEmpty()) PageNote(stringResource(R.string.tg_sc_key_none), Modifier.testTag("tg:secret:key"))
     else MetroText(key, size = 18.sp, weight = FontWeight.Normal, lineHeight = 26.sp, modifier = Modifier.testTag("tg:secret:key"))
     PageNote(stringResource(R.string.tg_sc_key_note))
+    if (key.isNotEmpty()) {
+        var qr by remember(chatId) { androidx.compose.runtime.mutableStateOf(false) }
+        com.metrowin.metrogram.ui.MetroButton(stringResource(R.string.tg_cp_qr_key), Modifier.fillMaxWidth().testTag("tg:secret:qr"), mark = com.metrowin.metrogram.ui.Mark.Qr) { qr = !qr }
+        if (qr) QrCode(key, Modifier.fillMaxWidth().testTag("tg:secret:qrcode"))
+    }
+    PageNote(stringResource(R.string.tg_cp_secret_shots))
     if (state != TgSecretState.Closed) {
         PageNote(stringResource(R.string.tg_sc_timer), Modifier.padding(top = 8.dp))
         Choice(

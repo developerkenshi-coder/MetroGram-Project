@@ -6,6 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
@@ -92,7 +95,7 @@ class TgChatsScreenTest {
     private fun push(o: TdApi.Object) { rule.runOnIdle { td.push(o) }; rule.waitForIdle() }
     private fun chat(c: TdApi.Chat) { allChats[c.id] = c; push(TdApi.UpdateNewChat(c)) }
     // The panels of a dialog slide in; a tap by semantics does not depend on where the panel is while it moves.
-    private fun click(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
+    private fun click(tag: String) { rule.openMore(tag);  rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
     private fun typeInBox(text: String) { rule.onAllNodes(hasSetTextAction())[0].performTextReplacement(text); rule.waitForIdle() }
     private fun open(title: String) { rule.onNodeWithText(title).performClick(); rule.waitForIdle() }
     private inline fun <reified T : TdApi.Function<*>> last(): T? = td.last<T>()
@@ -111,7 +114,8 @@ class TgChatsScreenTest {
             chatOf(4, "Secret friend", type = TdApi.ChatTypeSecret(1, 4)),
         )
         rule.onAllNodesWithTag("tg:chat").assertCountEquals(4)
-        rule.onNodeWithText("hello there").assertIsDisplayed()
+        // The tile of the pinned chat may be on the side of its words too (it turns by the clock): the row of the list is the last one.
+        rule.onAllNodesWithText("hello there").onLast().assertIsDisplayed()
         rule.onNodeWithText("see you at 8").assertIsDisplayed()
         rule.onNodeWithContentDescription("3 unread messages").assertIsDisplayed()
         // A photo is named, not shown; the kind of the chat is said in words.
@@ -410,6 +414,7 @@ class TgChatsScreenTest {
         start()
         chat(chatOf(5, "Ada"))
         open("Ada")
+        click("metro:more")
         rule.onAllNodesWithContentDescription(str(R.string.tg_search_in)).onFirst().performClick()
         rule.waitForIdle()
         typeInBox("bread")
@@ -467,6 +472,21 @@ class TgChatsScreenTest {
         rule.onNodeWithTag("tg:ready").assertIsDisplayed()
         rule.onNodeWithTag("tg:exit").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("tg:unofficial").performScrollTo().assertIsDisplayed()
+        // The guide opens: a scroll inside the scroll of the dialog crashed here.
+        rule.onNodeWithTag("tg:gestures").performScrollTo().performClick()
+        rule.onNodeWithTag("tg:gestures:ok").assertExists()
+    }
+
+    @Test
+    fun aSwipeOnTheTitlesChangesThePageOfThePivot() {
+        start()
+        rule.onNodeWithTag("metro:pivot").performTouchInput { swipeRight(left + 20f, left + width / 4, 100) }
+        rule.waitForIdle()
+        // Round the circle: before the chats come the settings.
+        rule.onNodeWithTag("tg:ready").assertIsDisplayed()
+        rule.onNodeWithTag("metro:pivot").performTouchInput { swipeLeft(left + width / 4, left + 20f, 100) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("tg:chats").assertIsDisplayed()
     }
 
     @Test

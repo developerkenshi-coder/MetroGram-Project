@@ -54,6 +54,7 @@ class NotifySettingsScreenTest {
 
     @Test
     fun theModesStartAndStopTheirOwnWork() {
+        shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationListenerAccessGranted(NotifyService.component(context), true)
         page()
         click("tg:n:mode:Periodic")
         assertEquals(RecvMode.Periodic, saved.mode)
@@ -66,12 +67,10 @@ class NotifySettingsScreenTest {
         click("tg:n:mode:Realtime")
         assertEquals(RecvMode.Realtime, saved.mode)
         assertNull(jobs().getPendingJob(NotifyControl.JOB_ID))
-        assertEquals(NotifyService::class.java.name, shadowOf(context as android.app.Application).nextStartedService.component!!.className)
 
         click("tg:n:mode:OpenOnly")
         assertEquals(RecvMode.OpenOnly, saved.mode)
         assertNull(jobs().getPendingJob(NotifyControl.JOB_ID))
-        assertEquals(NotifyService::class.java.name, shadowOf(context as android.app.Application).nextStoppedService.component!!.className)
         rule.onAllNodesWithTag("tg:n:battery").assertCountEquals(0)
     }
 

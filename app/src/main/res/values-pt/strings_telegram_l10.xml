@@ -62,6 +62,7 @@
     <string name="tg_l10_act_chats">Conversas mais ativas</string>
     <string name="tg_l10_act_hours">Horas do dia</string>
     <string name="tg_l10_act_peak">Hora de pico: %s</string>
+    <string name="tg_l10_act_no_archive">Ignorar conversas arquivadas</string>
     <string name="tg_l10_act_erase">Apagar as estatísticas</string>
     <string name="tg_l10_diag_title">Diagnóstico</string>
     <string name="tg_l10_diag_intro">O que a conexão está fazendo e o que está esperando. Útil quando algo não funciona e para relatórios de erro.</string>
@@ -74,6 +75,7 @@
     <string name="tg_l10_diag_outbox">Saída: %1$d (falharam %2$d)</string>
     <string name="tg_l10_diag_downloads">Downloads: %1$d em curso, %2$d em espera, %3$d em pausa, %4$d falharam</string>
     <string name="tg_l10_diag_drafts">Rascunhos: %d</string>
+    <string name="tg_l10_diag_net">Registro de conexão (UTC)</string>
     <string name="tg_l10_diag_log">Últimos eventos</string>
     <string name="tg_l10_diag_log_empty">Ainda nada.</string>
     <string name="tg_l10_diag_note">O relatório tem os números acima e o registro: nomes de estados, de chamadas e o motivo curto de um erro. Nenhuma mensagem, nome, número de telefone, link ou endereço. Não é salvo em lugar nenhum e só vai para onde você o enviar.</string>
@@ -112,4 +114,8 @@
     <string name="tg_l10_widget_head_more">Conversas não lidas (+%1$d mais)</string>
     <string name="tg_l10_qs_label">Mensagens salvas</string>
     <string name="tg_l10_qs_note">Configurações rápidas: edite o painel e adicione «Mensagens salvas» para abrir essa conversa com um toque. O bloco tem um título fixo e não mostra conteúdo.</string>
+    <string name="tg_style_title">Estilo</string>
+    <string name="tg_style_classic">Clássico</string>
+    <string name="tg_style_glass">Modern Glass</string>
+    <string name="tg_style_droid">Modern Droid</string>
 </resources>

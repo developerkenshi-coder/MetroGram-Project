@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.call
 
+import kotlinx.coroutines.launch
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -73,6 +74,16 @@ object CallExtras {
     suspend fun send(s: TgSession, userId: Long, content: TdApi.InputMessageContent) {
         val chat = s.store.callTd(TdApi.CreatePrivateChat(userId, false)) as? TdApi.Chat ?: return
         s.store.callTd(TdApi.SendMessage(chat.id, null, null, null, null, content))
+    }
+
+    /** A note to send to the person as a message once the call is over. */
+    @Volatile var after: Pair<Long, String>? = null
+
+    fun sendAfter() {
+        val (userId, text) = after ?: return
+        after = null
+        val s = Calls.session ?: return
+        s.store.scope.launch { message(s, userId, text) }
     }
 
     /** Adds a line to the private note of the person, which stays on this phone. */

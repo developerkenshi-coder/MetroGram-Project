@@ -1,5 +1,8 @@
 package com.metrowin.metrogram.telegram
 
+import kotlin.math.abs
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
@@ -63,7 +66,11 @@ private val videoThread by lazy { Handler(HandlerThread("tg-video").apply { star
  * the small window (picture-in-picture). Where the video was left is kept (only in the middle of it) and taken up the next time. The download starts at a touch, never by itself.
  */
 @Composable
-internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: () -> Unit) {
+internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, /** The small window over a chat: the picture alone. */ bare: Boolean = false, onTap: () -> Unit, onDrag: (Float) -> Unit = {}, onClose: (() -> Unit)? = null) {
+    // A long swipe up or down closes the video, as it does a picture; the small window has nothing to close this way.
+    var away by remember { mutableFloatStateOf(0f) }
+    val close by rememberUpdatedState(onClose)
+    val dragged by rememberUpdatedState(onDrag)
     val context = LocalContext.current
     val file by rememberUpdatedState(m.file)
     val loop = m.kind == ClipKind.Animation
@@ -74,6 +81,12 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
     var surface by remember { mutableStateOf<Surface?>(null) }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var paused by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        // A recording stops the sound of this video.
+        val quiet: () -> Unit = { player?.let { p -> if (runCatching { p.isPlaying && !p.isLooping }.getOrDefault(false)) { p.pause(); paused = true } } }
+        TgPlayer.others.add(quiet)
+        onDispose { TgPlayer.others.remove(quiet) }
+    }
     var speed by remember { mutableFloatStateOf(1f) }
     var pos by remember { mutableIntStateOf(0) }
     var len by remember { mutableIntStateOf(0) }
@@ -118,6 +131,9 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
             }
         }
     }
+    val ended by androidx.compose.runtime.rememberUpdatedState(LocalTgVideoEnd.current)
+    LaunchedEffect(player, active) { if (active && !bare && !loop) player?.let { p -> videoThread.post { runCatching { p.setOnCompletionListener { _ -> android.os.Handler(android.os.Looper.getMainLooper()).post { ended?.invoke() } } } } } }
+    LaunchedEffect(active, pos) { if (active) TgVideoNow.ms = pos.toLong() }
     LaunchedEffect(player, active) {
         var sinceSave = 0
         while (active && player != null) {
@@ -128,7 +144,19 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
             delay(250)
         }
     }
-    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { onTap() }) }.testTag("tg:viewer:clip"), contentAlignment = Alignment.Center) {
+    val swipe = if (onClose == null) Modifier else Modifier.pointerInput(Unit) {
+        detectVerticalDragGestures(
+            onDragEnd = { if (abs(away) > 200f) close?.invoke() else { away = 0f; dragged(0f) } },
+            onDragCancel = { away = 0f; dragged(0f) },
+        ) { change, dy -> change.consume(); away += dy; dragged(abs(away)) }
+    }.graphicsLayer { translationY = away }
+    Box(Modifier.fillMaxSize().pointerInput(player, bare) {
+        detectTapGestures(onTap = { onTap() }, onDoubleTap = if (bare || loop) null else { o ->
+            // The half that is touched twice says which way: ten seconds back or on.
+            val step = if (o.x < size.width / 2) -10_000 else 10_000
+            player?.let { p -> videoThread.post { runCatching { p.seekTo((p.currentPosition + step).coerceIn(0, p.duration)) } } }
+        })
+    }.then(swipe).testTag("tg:viewer:clip"), contentAlignment = Alignment.Center) {
         if (ready && active) {
             AndroidView(
                 factory = { ctx ->
@@ -144,7 +172,7 @@ internal fun ClipPage(m: TgMedia.Clip, active: Boolean, store: TgStore, onTap: (
             )
             val path = file.path
             scrub?.let { at -> if (file.done && path != null && len > 0) FrameAt(path, (len * at).toLong(), Modifier.align(Alignment.BottomCenter).padding(bottom = 170.dp)) }
-            if (!pip) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp).fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!pip && !bare) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp).fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 MetroText(
                     if (paused) "▶" else "❚❚",
                     Modifier.metroPress(onClick = { player?.let { p -> videoThread.post { runCatching { if (p.isPlaying) { p.pause(); paused = true } else { p.start(); applySpeed(p); paused = false } } } } }).padding(8.dp).testTag("tg:viewer:pause"),

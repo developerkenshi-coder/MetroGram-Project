@@ -49,6 +49,8 @@ data class TgLocalData(
     val exempt: Set<Long> = emptySet(),
     /** Chats whose incoming messages are translated as they come (a choice of this phone; Telegram's own flag is Premium only). */
     val autoTranslate: Set<Long> = emptySet(),
+    /** Groups used as a walkie-talkie: a big button to talk, and new voice messages play by themselves. */
+    val walkie: Set<Long> = emptySet(),
     val pinOrder: Map<Long, List<Long>> = emptyMap(),
     val archiveRule: Boolean = false,
     /** The line of the archive is not in the list until the person pulls the list down (it hides again when they scroll or leave the page). */
@@ -56,7 +58,7 @@ data class TgLocalData(
     /** The folder the list of chats shows when the person comes back to it or to the app (0: all the chats). */
     val favoriteFolder: Int = 0,
     val swipeLeft: TgSwipe = TgSwipe.None,
-    val swipeRight: TgSwipe = TgSwipe.Read,
+    val swipeRight: TgSwipe = TgSwipe.None,
     /** The up to six people of the grid of favorites (user ids, in the order shown). */
     val favoritePeople: List<Long> = emptyList(),
     /** The birthdays of the contacts that were seen, and whether the reminder of them is on (off by default: nothing is shown or sent by itself). */
@@ -73,6 +75,14 @@ data class TgLocalData(
     /** For a person, a question only the real one can answer, shown while they call: against a copied voice. */
     val secrets: Map<Long, String> = emptyMap(),
     val calls: Map<Long, TgContactCall> = emptyMap(),
+    val more: TgMoreData = TgMoreData(),
+    val topics: Map<String, TgTopicPref> = emptyMap(),
+    val topicView: TgTopicView = TgTopicView(),
+    val groups: Map<Long, TgGroupPref> = emptyMap(),
+    val plus: Map<Long, TgChatPlus> = emptyMap(),
+    val channel: TgChannelData = TgChannelData(),
+    /** The fingerprint of the code that shows the hidden chats in the search ("" for none). */
+    val hideCode: String = "",
 ) {
     fun toJson(): String = JSONObject().apply {
         put("v", 1)
@@ -83,12 +93,13 @@ data class TgLocalData(
         put("prefs", JSONObject().also { o -> prefs.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(v.sound, v.preview, v.vibration))) } })
         put("exempt", JSONArray(exempt.toList()))
         put("autoTranslate", JSONArray(autoTranslate.toList()))
+        put("walkie", JSONArray(walkie.toList()))
         put("pinOrder", JSONObject().also { o -> pinOrder.forEach { (k, v) -> o.put(k.toString(), JSONArray(v)) } })
         put("archiveRule", archiveRule)
         put("archiveHidden", archiveHidden)
         put("favoriteFolder", favoriteFolder)
         put("swipeLeft", swipeLeft.name)
-        put("swipeRight", swipeRight.name)
+        put("swipeRight", swipeRight.name); put("swipeV2", true)
         put("favoritePeople", JSONArray(favoritePeople))
         put("birthdays", JSONObject().also { o -> birthdays.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(v.day, v.month, v.year, v.name))) } })
         put("birthdayRemind", birthdayRemind)
@@ -98,6 +109,13 @@ data class TgLocalData(
         put("keywords", JSONArray(keywords))
         put("personal", JSONObject().also { o -> personal.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(v.sound, v.vib, v.name))) } })
         put("calls", JSONObject().also { o -> calls.forEach { (k, v) -> o.put(k.toString(), JSONArray(listOf(JSONArray(v.todos), v.nudgeDays, v.emergency, v.gain))) } })
+        put("more", more.toJson())
+        put("topics", JSONObject().also { o -> topics.forEach { (k, v) -> o.put(k, v.toJson()) } })
+        put("topicView", topicView.toJson())
+        put("groups", JSONObject().also { o -> groups.forEach { (k, v) -> o.put(k.toString(), v.toJson()) } })
+        put("plus", JSONObject().also { o -> plus.forEach { (k, v) -> o.put(k.toString(), v.toJson()) } })
+        put("hideCode", hideCode)
+        put("channel", channel.toJson())
         put("secrets", JSONObject().also { o -> secrets.forEach { (k, v) -> o.put(k.toString(), v) } })
     }.toString()
 
@@ -115,12 +133,14 @@ data class TgLocalData(
                 prefs = j.each("prefs") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgChatPref(a.getInt(0), a.getInt(1), a.getInt(2)) } }.toMap(),
                 exempt = j.optJSONArray("exempt")?.longs()?.toSet().orEmpty(),
                 autoTranslate = j.optJSONArray("autoTranslate")?.longs()?.toSet().orEmpty(),
+                walkie = j.optJSONArray("walkie")?.longs()?.toSet().orEmpty(),
                 pinOrder = j.each("pinOrder") { k, v -> k.toLong() to (v as JSONArray).longs() }.toMap(),
                 archiveRule = j.optBoolean("archiveRule"),
                 archiveHidden = j.optBoolean("archiveHidden"),
                 favoriteFolder = j.optInt("favoriteFolder"),
                 swipeLeft = TgSwipe.entries.firstOrNull { it.name == j.optString("swipeLeft") } ?: TgSwipe.None,
-                swipeRight = TgSwipe.entries.firstOrNull { it.name == j.optString("swipeRight") } ?: TgSwipe.Read,
+                // "Read" written before swipeV2 was the old default, not a choice: it kept the sections from turning.
+                swipeRight = TgSwipe.entries.firstOrNull { it.name == j.optString("swipeRight") }?.takeIf { j.optBoolean("swipeV2") || it != TgSwipe.Read } ?: TgSwipe.None,
                 favoritePeople = j.optJSONArray("favoritePeople")?.longs().orEmpty(),
                 birthdays = j.each("birthdays") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgBirthday(a.getInt(0), a.getInt(1), a.getInt(2), a.getString(3)) } }.toMap(),
                 birthdayRemind = j.optBoolean("birthdayRemind"),
@@ -131,6 +151,13 @@ data class TgLocalData(
                 personal = j.each("personal") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgPersonal(a.getString(0), a.getInt(1), a.getString(2)) } }.toMap(),
                 calls = j.each("calls") { k, v -> (v as JSONArray).let { a -> k.toLong() to TgContactCall(a.getJSONArray(0).let { t -> (0 until t.length()).map { t.getString(it) } }, a.getInt(1), a.getBoolean(2), a.getInt(3)) } }.toMap(),
                 secrets = j.each("secrets") { k, v -> k.toLong() to v.toString() }.toMap(),
+                more = TgMoreData.fromJson(j.optJSONObject("more")),
+                topics = j.each("topics") { k, v -> k to TgTopicPref.fromJson(v as JSONObject) }.toMap(),
+                topicView = TgTopicView.fromJson(j.optJSONObject("topicView")),
+                groups = j.each("groups") { k, v -> k.toLong() to TgGroupPref.fromJson(v as JSONObject) }.toMap(),
+                plus = j.each("plus") { k, v -> k.toLong() to TgChatPlus.fromJson(v as JSONObject) }.toMap(),
+                hideCode = j.optString("hideCode"),
+                channel = TgChannelData.fromJson(j.optJSONObject("channel")),
             )
         }
     }
@@ -141,7 +168,7 @@ data class TgLocalData(
  * local data. A file that cannot be read is as empty data, and the next change starts a new one. Without a [file] (the tests, the made-up Telegram) it lives in memory only.
  */
 class TgLocal(private val file: File? = null, crypt: Crypt? = null) {
-    private val sealed = if (file != null && crypt != null) AtomicEncryptedFile(file, crypt) else null
+    private val sealed = if (file != null && crypt != null) AtomicEncryptedFile(file, crypt, keepPrevious = true) else null
     private val state = MutableStateFlow(runCatching { TgLocalData.fromJson(sealed?.read()!!) }.getOrDefault(TgLocalData()))
     val data: StateFlow<TgLocalData> = state.asStateFlow()
 
@@ -158,7 +185,7 @@ class TgLocal(private val file: File? = null, crypt: Crypt? = null) {
     @Synchronized
     fun wipe() {
         state.value = TgLocalData()
-        file?.delete()
+        sealed?.delete() ?: file?.delete()
     }
 
     /** Lets the person [userId] out of the box of message requests (idea 76). */
@@ -273,6 +300,8 @@ class TgLocal(private val file: File? = null, crypt: Crypt? = null) {
     fun setFavoriteFolder(id: Int) = update { it.copy(favoriteFolder = id) }
     fun setSwipe(left: TgSwipe, right: TgSwipe) = update { it.copy(swipeLeft = left, swipeRight = right) }
 
+    fun walkie(chat: Long, on: Boolean) = update { it.copy(walkie = if (on) it.walkie + chat else it.walkie - chat, more = it.more.copy(walkieUntil = it.more.walkieUntil - chat)) }
+
     /** The person put [chat] back from the archive by hand: the rule leaves it alone from now on (and takes it again if the person archives it by hand). */
     fun autoTranslate(chat: Long, on: Boolean) = update { d -> d.copy(autoTranslate = if (on) d.autoTranslate + chat else d.autoTranslate - chat) }
 
@@ -304,7 +333,7 @@ class TgLocal(private val file: File? = null, crypt: Crypt? = null) {
 object TgLocalBook {
     @Volatile private var made: TgLocal? = null
 
-    @Volatile internal var make: (Context) -> TgLocal = { TgLocal(File(it.applicationContext.noBackupFilesDir, FILE), KeystoreCrypt) }
+    @Volatile internal var make: (Context) -> TgLocal = { TgLocal(TgAccountBook.dataFile(it, FILE), KeystoreCrypt) }
 
     const val FILE = "local.dat"
 

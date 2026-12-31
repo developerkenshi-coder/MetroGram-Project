@@ -77,6 +77,17 @@ class TgMediaStoreTest {
         assertEquals(listOf("/data/r.pdf" to "report.pdf"), saved.toList())
     }
 
+    @Test fun theDownloadArrowOfAVideoOrAPhotoDoesNotSaveItOutsideTheApp() {
+        val saved = java.util.Collections.synchronizedList(mutableListOf<String>())
+        store.saveDownload = { f, _ -> saved += f.path }
+        open(media(8, 1, videoContent(tdFile(31, 5000))), photoMsg(5, 1))
+        store.download(31, manual = true); store.download(11, manual = true)
+        store.onUpdate(TdApi.UpdateFile(tdFile(31, 5000, "/data/v.mp4", done = true)))
+        store.onUpdate(TdApi.UpdateFile(tdFile(11, 20_000, "/data/p.jpg", done = true)))
+        Thread.sleep(200)
+        assertTrue(saved.isEmpty())
+    }
+
     @Test fun aFileJustLookedAtIsNeverCopiedToTheFolderOfDownloads() {
         val saved = java.util.Collections.synchronizedList(mutableListOf<String>())
         store.saveDownload = { f, _ -> saved += f.path }
@@ -213,15 +224,16 @@ class TgMediaStoreTest {
         assertEquals(1, all<TdApi.DownloadFile>().single().priority)
     }
 
-    @Test fun neverAnOutgoingMessageNorAVideoOverTheLimitByThemselves() {
+    @Test fun ofOurOwnOnlyThePhotoAndNeverAVideoOverTheLimitByThemselves() {
         policy = TgAuto.Always
         open()
         store.onUpdate(TdApi.UpdateNewMessage(photoMsg(6, 1, outgoing = true)))
-        // A video over the limit of the choice (30 MB) waits for a touch.
+        assertEquals(listOf(11), all<TdApi.DownloadFile>().map { it.fileId })
+        // A video over the limit of the choice (30 MB) waits for a touch: only its still comes.
         store.onUpdate(TdApi.UpdateNewMessage(media(7, 1, videoContent(tdFile(31, 31L shl 20), tdFile(32)))))
-        assertTrue(all<TdApi.DownloadFile>().isEmpty())
+        assertEquals(listOf(11, 32), all<TdApi.DownloadFile>().map { it.fileId })
         store.onUpdate(TdApi.UpdateNewMessage(media(8, 1, voiceContent(tdFile(33, 4000)))))
-        assertEquals(listOf(33), all<TdApi.DownloadFile>().map { it.fileId })
+        assertEquals(listOf(11, 32, 33), all<TdApi.DownloadFile>().map { it.fileId })
     }
 
     @Test fun theHistoryIsFetchedByThePolicyToo() {
@@ -245,6 +257,9 @@ class TgMediaStoreTest {
         assertNotNull(face.mini)
         assertFalse(face.file.done)
         store.onUpdate(TdApi.UpdateFile(tdFile(61, 3000, "/data/a.jpg", done = true)))
+        // Photos are published a moment later, together.
+        val until = System.currentTimeMillis() + 2000
+        while (store.publishWaiting && System.currentTimeMillis() < until) Thread.sleep(10)
         assertTrue(store.main.value.single().face!!.file.done)
     }
 
@@ -275,7 +290,7 @@ class TgMediaStoreTest {
         assertTrue(doc.document.disableContentTypeDetection)
     }
 
-    @Test fun theCopyInTheCacheGoesWhenTheSendIsDone() {
+    @Test fun theCopyOfAPhotoStaysWhenTheSendIsDone() {
         open()
         val f = temp()
         answer = { if (it is TdApi.SendMessage) media(900, 1, photoContent(photo()), true) else TdApi.Ok() }
@@ -285,7 +300,8 @@ class TgMediaStoreTest {
         store.onUpdate(TdApi.UpdateMessageSendFailed(media(901, 1, photoContent(photo()), true), 900, TdApi.Error(500, "x")))
         assertTrue(f.exists())
         store.onUpdate(TdApi.UpdateMessageSendSucceeded(media(902, 1, photoContent(photo()), true), 900))
-        assertFalse(f.exists())
+        // TDLib goes on naming it: without it the photo shows blurred.
+        assertTrue(f.exists())
     }
 
     @Test fun aRefusedSendDropsTheCopyAndSaysSo() {

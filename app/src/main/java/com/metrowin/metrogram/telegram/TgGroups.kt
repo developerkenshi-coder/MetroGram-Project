@@ -129,30 +129,42 @@ fun tmeOf(raw: String): TgTme? {
     Regex("""^tg://join\?invite=([A-Za-z0-9_-]+)$""").find(t)?.let { return if (hash.matches(it.groupValues[1])) TgTme.Invite("https://t.me/+${it.groupValues[1]}") else null }
     Regex("""^tg://(addstickers|addemoji)\?set=([A-Za-z0-9_]{1,64})$""").find(t)?.let { return TgTme.Internal("https://t.me/${it.groupValues[1]}/${it.groupValues[2]}") }
     Regex("""^tg://resolve\?phone=([0-9]{7,15})$""").find(t)?.let { return TgTme.Internal("https://t.me/+${it.groupValues[1]}") }
+    Regex("""^tg://addtheme\?slug=([A-Za-z0-9_-]{1,64})$""").find(t)?.let { return TgTme.Internal("https://t.me/addtheme/${it.groupValues[1]}") }
     if (Regex("""^tg://(proxy|socks)\?""").containsMatchIn(t)) return if (TgProxyLink.parse(t) != null) TgTme.Internal(t) else null
     Regex("""^tg://addlist\?slug=([A-Za-z0-9_-]+)$""").find(t)?.let { return if (hash.matches(it.groupValues[1])) TgTme.Folder("https://t.me/addlist/${it.groupValues[1]}") else null }
     Regex("""^tg://resolve\?([^#]*)$""").find(t)?.let { m ->
         val q = queryOf(m.groupValues[1])
         val n = q["domain"] ?: return null
+        if (name.matches(n) && q.keys.all { it in APP_KEYS } && q.keys.any { it in APP_ONLY }) return TgTme.Internal(t)
         return if (name.matches(n) && q.keys.all { it in RESOLVE_KEYS }) nameLink(n, q) else null
     }
     val m = Regex("""^https://(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)/([^/?#]+)(?:/([^/?#]*))?(?:\?([^#]*))?(?:#.*)?$""", RegexOption.IGNORE_CASE).find(t) ?: return null
     val first = m.groupValues[1]
     val rest = m.groupValues[2]
     return when {
+        // An invoice as a link: t.me/$name or t.me/invoice/name.
+        first.startsWith("$") -> first.drop(1).takeIf(hash::matches)?.let { TgTme.Internal("https://t.me/$first") }
+        first.equals("invoice", true) -> rest.takeIf(hash::matches)?.let { TgTme.Internal("https://t.me/invoice/$it") }
         first.startsWith("+") && Regex("[0-9]{7,15}").matches(first.drop(1)) -> TgTme.Internal("https://t.me/$first")
         first.lowercase() in setOf("addstickers", "addemoji") -> rest.takeIf { Regex("[A-Za-z0-9_]{1,64}").matches(it) }?.let { TgTme.Internal("https://t.me/${first.lowercase()}/$it") }
+        first.equals("addtheme", true) -> rest.takeIf { Regex("[A-Za-z0-9_-]{1,64}").matches(it) }?.let { TgTme.Internal("https://t.me/addtheme/$it") }
         first.lowercase() in setOf("proxy", "socks") && rest.isEmpty() -> if (TgProxyLink.parse(t) != null) TgTme.Internal(t) else null
         first.startsWith("+") -> first.drop(1).takeIf(hash::matches)?.let { TgTme.Invite("https://t.me/+$it") }
         first.equals("addlist", true) -> rest.takeIf(hash::matches)?.let { TgTme.Folder("https://t.me/addlist/$it") }
         first.equals("joinchat", true) -> rest.takeIf(hash::matches)?.let { TgTme.Invite("https://t.me/+$it") }
         first.lowercase() in reserved || !name.matches(first) -> null
+        rest.isEmpty() && queryOf(m.groupValues[3]).keys.any { it in APP_ONLY } -> TgTme.Internal(t)
         rest.isEmpty() -> nameLink(first, queryOf(m.groupValues[3]))
+        // t.me/bot/app is a mini app; a number there is a message of a chat.
+        appName.matches(rest) -> TgTme.Internal(t)
         else -> null
     }
 }
 
 private val RESOLVE_KEYS = setOf("domain", "start", "startgroup")
+private val APP_ONLY = setOf("appname", "startapp", "game")
+private val APP_KEYS = APP_ONLY + setOf("domain", "mode")
+private val appName = Regex("(?=[0-9_]*[A-Za-z])[A-Za-z0-9_]{3,64}")
 
 private fun queryOf(q: String): Map<String, String> = q.split('&').filter { it.isNotEmpty() }.associate { it.substringBefore('=') to it.substringAfter('=', "") }
 
@@ -186,4 +198,6 @@ sealed interface TgTopic {
 }
 
 /** A topic of a forum as a line of the list. */
-data class TgTopicRow(val id: Int, val name: String, val unread: Int, val closed: Boolean, val pinned: Boolean, val preview: TgPreview?, val date: Int, val muted: Boolean = false, val general: Boolean = false, val hidden: Boolean = false)
+data class TgTopicRow(val id: Int, val name: String, val unread: Int, val closed: Boolean, val pinned: Boolean, val preview: TgPreview?, val date: Int, val muted: Boolean = false, val general: Boolean = false, val hidden: Boolean = false,
+    val color: Int = 0, val iconId: Long = 0, val mentions: Int = 0, val reactions: Int = 0, val sender: String? = null, val mini: ByteArray? = null, val draft: String = "",
+    val outgoing: Boolean = false, val read: Boolean = false, val lastId: Long = 0, val mutedFor: Int = 0, val custom: Boolean = false, val mentionsOnly: Boolean = false)

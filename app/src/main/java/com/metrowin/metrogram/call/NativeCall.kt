@@ -31,4 +31,21 @@ internal object NativeCall {
     @JvmStatic external fun captureActive(capture: Long, active: Boolean)
     @JvmStatic external fun captureSink(capture: Long, sink: Any?)
     @JvmStatic external fun captureDestroy(capture: Long)
+
+    interface GroupListener {
+        fun onPayload(source: Int, json: String)
+        fun onConnected(on: Boolean)
+        fun onLevels(sources: IntArray, levels: FloatArray)
+    }
+
+    @JvmStatic external fun groupCreate(screencast: Boolean, capture: Long, logPath: String, listener: GroupListener): Long
+    @JvmStatic external fun groupPayload(group: Long)
+    @JvmStatic external fun groupResponse(group: Long, json: String)
+    @JvmStatic external fun groupMute(group: Long, muted: Boolean)
+    @JvmStatic external fun groupCapture(group: Long, capture: Long)
+    @JvmStatic external fun groupSources(group: Long, sources: IntArray, users: LongArray)
+    @JvmStatic external fun groupVideos(group: Long, endpoints: Array<String>, audio: IntArray, users: LongArray, groups: Array<String>, quality: IntArray)
+    @JvmStatic external fun groupSink(group: Long, endpoint: String, sink: Any?)
+    @JvmStatic external fun groupVolume(group: Long, source: Int, volume: Double)
+    @JvmStatic external fun groupStop(group: Long)
 }

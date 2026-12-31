@@ -86,6 +86,7 @@ object Calls {
         controller = c
         session = s
         s.observe(c::onUpdate)
+        GroupCalls.attach(app, s)
         s.observe { u ->
             // "Tell me when they are online": asked for one person at a time, answered once.
             if (u is TdApi.UpdateUserStatus && u.userId == waitingFor && u.status is TdApi.UserStatusOnline) {
@@ -106,6 +107,8 @@ object Calls {
                 if (on) runCatching { ContextCompat.startForegroundService(app, Intent(app, CallService::class.java)) }
                     // Android refuses a service started from the background: the notification alone still rings.
                     .onFailure { CallNotice.show(app, c.state.value ?: return@collect) }
+                // A ring shown without the service (refused from the background) has nobody else to take it away.
+                else app.getSystemService(android.app.NotificationManager::class.java).cancel(CallNotice.ID)
             }
         }
     }

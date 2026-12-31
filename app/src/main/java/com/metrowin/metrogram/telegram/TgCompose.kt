@@ -26,6 +26,8 @@ object TgMarks {
     /** The address a `[word](address)` may carry: a web, mail or phone address, or `tg://user?id=` for a person. */
     private fun linkType(url: String): TdApi.TextEntityType? {
         if (url.startsWith("tg://user?id=")) return url.removePrefix("tg://user?id=").toLongOrNull()?.let { TdApi.TextEntityTypeMentionName(it) }
+        // A custom emoji of Premium, written as the bots of Telegram do.
+        if (url.startsWith("tg://emoji?id=")) return url.removePrefix("tg://emoji?id=").toLongOrNull()?.let { TdApi.TextEntityTypeCustomEmoji(it) }
         val s = safeUrl(url)
         return if (s != null && ':' in url) TdApi.TextEntityTypeTextUrl(s) else null
     }
@@ -157,10 +159,11 @@ object TgMarks {
 
     private fun openOf(s: TgSpan) = when (s.style) {
         TgStyle.Bold -> "**"; TgStyle.Italic -> "__"; TgStyle.Underline -> "++"; TgStyle.Strike -> "~~"; TgStyle.Code -> "`"; TgStyle.Pre -> "```"
-        TgStyle.Spoiler -> "||"; TgStyle.Link -> "["; TgStyle.Quote -> ""
+        TgStyle.Spoiler -> "||"; TgStyle.Link -> "["; TgStyle.Quote -> ""; TgStyle.Emoji -> if (s.target is TgTarget.Emoji) "[" else ""
     }
 
     private fun closeOf(s: TgSpan) = when (s.style) {
+        TgStyle.Emoji -> (s.target as? TgTarget.Emoji)?.let { "](tg://emoji?id=${it.id})" }.orEmpty()
         TgStyle.Link -> "](" + when (val t = s.target) { is TgTarget.User -> "tg://user?id=${t.id}"; is TgTarget.Url -> t.url; else -> "" } + ")"
         else -> openOf(s)
     }

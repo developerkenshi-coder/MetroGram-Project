@@ -11,11 +11,31 @@ import com.metrowin.metrogram.R
  * ([plan] switches the new one on before the others go off, so that the app never lacks an icon). What the system draws elsewhere (the header of a notification, the list of apps in
  * its settings) is the name of the app itself and stays "MetroGram".
  */
-enum class TgDisguise(val alias: String, @param:StringRes val label: Int, val onByDefault: Boolean = false) {
+enum class TgDisguise(val alias: String, @param:StringRes val label: Int, val onByDefault: Boolean = false, /** The accent of the plain icon in this colour (an index of the 21), or -1. */ val colour: Int = -1) {
     Plain("AliasPlain", R.string.app_name, true),
     Notes("AliasNotes", R.string.tg_l7_dis_notes),
     Calculator("AliasCalc", R.string.tg_l7_dis_calc),
-    Clock("AliasClock", R.string.tg_l7_dis_clock);
+    Clock("AliasClock", R.string.tg_l7_dis_clock),
+    Colour0("AliasColour0", R.string.app_name, colour = 0),
+    Colour1("AliasColour1", R.string.app_name, colour = 1),
+    Colour2("AliasColour2", R.string.app_name, colour = 2),
+    Colour3("AliasColour3", R.string.app_name, colour = 3),
+    Colour5("AliasColour5", R.string.app_name, colour = 5),
+    Colour6("AliasColour6", R.string.app_name, colour = 6),
+    Colour7("AliasColour7", R.string.app_name, colour = 7),
+    Colour8("AliasColour8", R.string.app_name, colour = 8),
+    Colour9("AliasColour9", R.string.app_name, colour = 9),
+    Colour10("AliasColour10", R.string.app_name, colour = 10),
+    Colour11("AliasColour11", R.string.app_name, colour = 11),
+    Colour12("AliasColour12", R.string.app_name, colour = 12),
+    Colour13("AliasColour13", R.string.app_name, colour = 13),
+    Colour14("AliasColour14", R.string.app_name, colour = 14),
+    Colour15("AliasColour15", R.string.app_name, colour = 15),
+    Colour16("AliasColour16", R.string.app_name, colour = 16),
+    Colour17("AliasColour17", R.string.app_name, colour = 17),
+    Colour18("AliasColour18", R.string.app_name, colour = 18),
+    Colour19("AliasColour19", R.string.app_name, colour = 19),
+    Colour20("AliasColour20", R.string.app_name, colour = 20);
 
     fun component(context: Context) = ComponentName(context.packageName, "com.metrowin.metrogram.telegram.$alias")
 }

@@ -38,4 +38,7 @@
     <string name="tg_l20_invite_note">Cochez les discussions à rejoindre. Rien n’est ajouté avant que vous appuyiez sur le bouton.</string>
     <string name="tg_l20_invite_none">Vous avez déjà toutes les discussions de ce dossier.</string>
     <string name="tg_l20_invite_add">Ajouter le dossier</string>
+    <string name="tg_fed_saved">Dossier enregistré</string>
+    <string name="tg_fed_refused">Telegram n’a pas accepté la modification</string>
+    <string name="tg_more_no_answer">Telegram ne répond pas. Réessayez plus tard.</string>
 </resources>

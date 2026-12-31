@@ -37,4 +37,7 @@
     <string name="tg_l11_link_at_hint">Tempo, como 1:23</string>
     <string name="tg_l11_link_at_bad">Escreve um tempo como 1:23.</string>
     <string name="tg_l11_key_edit">Editar a última mensagem enviada</string>
+    <string name="tg_walkie">Walkie-talkie</string>
+    <string name="tg_walkie_hold">Toque sem soltar para falar</string>
+    <string name="tg_walkie_note">Só para este grupo: um botão grande para falar, e as novas mensagens de voz tocam sozinhas com a conversa aberta.</string>
 </resources>

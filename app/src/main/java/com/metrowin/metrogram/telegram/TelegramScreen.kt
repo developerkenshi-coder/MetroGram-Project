@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.controlShape
+import com.metrowin.metrogram.ui.PageTitle
 import com.metrowin.metrogram.ui.metroPress
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.height
@@ -84,7 +86,10 @@ fun TelegramScreen(open: () -> TgSession) {
     val connecting by session.connecting.collectAsState()
     // After a log out the client is gone: the next one is made at once, to sign in again.
     LaunchedEffect(state) { if (state is TgAuth.Closed) session = open() }
-    TelegramPage(state, offline, session, connecting)
+    val context = LocalContext.current
+    val accounts by remember { TgAccountBook.of(context) }.data.collectAsState()
+    // Nothing remembered by the pages of one account (the open chat, a text being written) is shown with another.
+    androidx.compose.runtime.key(accounts.active) { TelegramPage(state, offline, session, connecting) }
 }
 
 @Composable
@@ -92,11 +97,10 @@ internal fun TelegramPage(state: TgAuth, offline: Boolean, s: TgSession, connect
     // The choices of the first start are offered only to who has just signed in here.
     var signedIn by rememberSaveable { mutableStateOf(false) }
     if (state is TgAuth.Phone || state is TgAuth.Code || state is TgAuth.Qr) signedIn = true
-    if (state is TgAuth.Ready && signedIn) Welcome { signedIn = false }
     when (state) {
         TgAuth.MissingKeys -> MissingKeysPage(offline, s)
         TgAuth.NoKeystore -> Page(R.string.tg_title_error, offline) { PageNote(stringResource(R.string.tg_nokeystore)) }
-        TgAuth.Failed -> Page(R.string.tg_title_error, offline) { PageNote(stringResource(R.string.tg_failed)) }
+        TgAuth.Failed -> Page(R.string.tg_title_error, offline) { MetroText(":(", size = 96.sp, maxLines = 1); PageNote(stringResource(R.string.tg_failed)); TgStartAgain(s) }
         TgAuth.Unsupported -> Page(R.string.tg_title_error, offline) { PageNote(stringResource(R.string.tg_unsupported)) }
         TgAuth.Starting, TgAuth.Closed -> Page(R.string.tg_title_ready, offline) { PageNote(stringResource(R.string.tg_starting)) }
         TgAuth.LoggingOut -> Page(R.string.tg_title_ready, offline) { PageNote(stringResource(R.string.tg_logging_out)) }
@@ -109,6 +113,8 @@ internal fun TelegramPage(state: TgAuth, offline: Boolean, s: TgSession, connect
         is TgAuth.Qr -> QrPage(state, offline, s)
         is TgAuth.Ready -> TgHome(state, offline, connecting, s)
     }
+    // After the home, so that it is drawn over it and not left unseen behind.
+    if (state is TgAuth.Ready && signedIn) Welcome { signedIn = false }
 }
 
 @Composable
@@ -167,6 +173,17 @@ private fun MissingKeysPage(offline: Boolean, s: TgSession) {
     }
 }
 
+/** On every step of the sign in of one more account: the way back to the one before, by the button or the back key. It stays after a restart of the app. */
+@Composable
+private fun TgBackToAccount() {
+    val context = LocalContext.current
+    val data by remember { TgAccountBook.of(context) }.data.collectAsState()
+    val slot = data.returnSlot() ?: return
+    androidx.activity.compose.BackHandler { Telegram.cancelSignIn(context) }
+    val name = data.of(slot)?.name?.takeIf { it.isNotBlank() }
+    MetroButton(name?.let { stringResource(R.string.tg_ac_back_to, it) } ?: stringResource(R.string.tg_ac_back), Modifier.fillMaxWidth().testTag("tg:acc:back"), mark = Mark.Close) { Telegram.cancelSignIn(context) }
+}
+
 /** The page of every step: the name of the app in small capitals, a large lower case title, the steps, and the line Telegram asks for. */
 @Composable
 private fun Page(title: Int, offline: Boolean, content: @Composable ColumnScope.() -> Unit) {
@@ -175,10 +192,11 @@ private fun Page(title: Int, offline: Boolean, content: @Composable ColumnScope.
             LocalAppTitle.current?.let {
                 MetroText(it.uppercase(currentLocale()), size = MetroType.AppTitle, weight = FontWeight.SemiBold, maxLines = 1, letterSpacing = 1.sp, modifier = Modifier.padding(top = 12.dp))
             }
-            MetroText(stringResource(title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.padding(bottom = 8.dp))
+            PageTitle(stringResource(title), Modifier.padding(bottom = 8.dp), app = false)
             SignInSteps(title)
             if (offline) ErrorText(stringResource(R.string.tg_no_network), "tg:offline")
             content()
+            TgBackToAccount()
             PageNote(stringResource(R.string.tg_unofficial), Modifier.padding(top = 16.dp, bottom = 24.dp).testTag("tg:unofficial"))
         }
     }
@@ -207,6 +225,8 @@ internal fun errorText(e: TgError?): String? = when (e) {
     TgError.BadLink -> stringResource(R.string.tg_err_badlink)
     is TgError.PinLimit -> if (e.max > 0) pluralStringResource(R.plurals.tg_l11_pin_limit, e.max, e.max) else stringResource(R.string.tg_l11_pin_limit0)
     TgError.Other -> stringResource(R.string.tg_err_other)
+    TgError.NeedsPremium -> stringResource(R.string.tg_prem_needed)
+    TgError.Limit -> stringResource(if (isPremium()) R.string.tg_prem_limit_top else R.string.tg_prem_limit)
     is TgError.Rejected -> rejectedText(e)
 }
 
@@ -360,7 +380,7 @@ private fun SignInSteps(title: Int) {
         else -> (if (title == R.string.tg_title_phone) 0 else if (title == R.string.tg_title_code) 1 else 2) to (if (title == R.string.tg_title_phone) Mark.Phone else if (title == R.string.tg_title_code) Mark.Send else Mark.Lock)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(88.dp).background(LocalAccent.current), contentAlignment = Alignment.Center) { MarkIcon(mark, 48.dp, color = onAccent()) }
+        Box(Modifier.size(88.dp).background(LocalAccent.current, controlShape(radius = 28.dp)), contentAlignment = Alignment.Center) { MarkIcon(mark, 48.dp, color = onAccent()) }
         Row(Modifier.padding(start = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             repeat(3) { Box(Modifier.size(if (it == step) 24.dp else 8.dp, 8.dp).background(if (it <= step) LocalAccent.current else LocalMetroColors.current.subtle)) }
         }
@@ -377,10 +397,11 @@ private fun Welcome(onDone: () -> Unit) {
         Column(Modifier.testTag("tg:welcome"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PageNote(stringResource(R.string.tg_wel_text))
             when (step) {
-                0 -> listOf(Look.SYSTEM to R.string.ui_theme_system, Look.DARK to R.string.ui_theme_dark, Look.LIGHT to R.string.ui_theme_light).forEach { (mode, label) ->
+                0 -> StyleChooser("tg:welcome:style")
+                1 -> listOf(Look.SYSTEM to R.string.ui_theme_system, Look.DARK to R.string.ui_theme_dark, Look.LIGHT to R.string.ui_theme_light).forEach { (mode, label) ->
                     MetroButton(stringResource(label), Modifier.fillMaxWidth().testTag("tg:welcome:theme:$mode"), if (Look.theme == mode) ButtonRole.Primary else ButtonRole.Normal) { Look.chooseTheme(context, mode) }
                 }
-                1 -> MetroAccents.chunked(7).forEachIndexed { row, colours ->
+                2 -> MetroAccents.chunked(7).forEachIndexed { row, colours ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         colours.forEachIndexed { i, c -> Box(Modifier.weight(1f).height(44.dp).background(c).metroPress(onClick = { Look.chooseAccent(context, row * 7 + i) }).testTag("tg:welcome:accent:${row * 7 + i}"), contentAlignment = Alignment.Center) { if (Look.accent == row * 7 + i) MarkIcon(Mark.Check, 20.dp, color = onAccent()) } }
                     }
@@ -389,7 +410,7 @@ private fun Welcome(onDone: () -> Unit) {
                     if (android.os.Build.VERSION.SDK_INT >= 33) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) else onDone()
                 }
             }
-            MetroButton(stringResource(if (step < 2) R.string.tg_wel_next else R.string.tg_wel_done), Modifier.fillMaxWidth().testTag("tg:welcome:next"), ButtonRole.Primary) { if (step < 2) step++ else onDone() }
+            MetroButton(stringResource(if (step < 3) R.string.tg_wel_next else R.string.tg_wel_done), Modifier.fillMaxWidth().testTag("tg:welcome:next"), ButtonRole.Primary) { if (step < 3) step++ else onDone() }
         }
     }
 }

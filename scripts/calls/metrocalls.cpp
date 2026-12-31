@@ -5,7 +5,9 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -21,6 +23,8 @@
 #include <tgcalls/Instance.h>
 #include <tgcalls/StaticThreads.h>
 #include <tgcalls/VideoCaptureInterface.h>
+#include <tgcalls/group/GroupInstanceCustomImpl.h>
+#include <tgcalls/platform/PlatformInterface.h>
 #include <tgcalls/platform/android/AndroidContext.h>
 #include <tgcalls/v2/InstanceV2Impl.h>
 #include <tgcalls/v2/InstanceV2ReferenceImpl.h>
@@ -88,6 +92,74 @@ void initialize(JNIEnv *env) {
   tgcalls::Register<tgcalls::InstanceV2Impl>();
   tgcalls::Register<tgcalls::InstanceV2ReferenceImpl>();
   initialized = true;
+}
+
+// A group call. [sources] is who owns each audio source: tgcalls asks before it plays one it does not know.
+struct Sources {
+  std::mutex mutex;
+  std::map<uint32_t, int64_t> users;
+};
+
+struct Group {
+  std::unique_ptr<tgcalls::GroupInstanceCustomImpl> instance;
+  std::shared_ptr<JRef> listener;
+  std::shared_ptr<Sources> sources = std::make_shared<Sources>();
+  std::map<std::string, std::shared_ptr<Sink>> sinks;
+};
+
+// The answer is given at once, there is nothing to cancel.
+struct Answered : tgcalls::RequestMediaChannelDescriptionTask {
+  void cancel() override {}
+};
+
+// tgcalls drives the audio module of a group call as on a computer (choice of the device, mute of the microphone). WebRTC's Android module
+// aborts on those instead of saying no: here they say that there is one device and no mute of its own.
+struct PhoneAudio : tgcalls::DefaultWrappedAudioDeviceModule {
+  using DefaultWrappedAudioDeviceModule::DefaultWrappedAudioDeviceModule;
+  int16_t PlayoutDevices() override { return 0; }
+  int16_t RecordingDevices() override { return 0; }
+  int32_t PlayoutDeviceName(uint16_t, char *, char *) override { return -1; }
+  int32_t RecordingDeviceName(uint16_t, char *, char *) override { return -1; }
+  int32_t SetPlayoutDevice(uint16_t) override { return 0; }
+  int32_t SetPlayoutDevice(webrtc::AudioDeviceModule::WindowsDeviceType) override { return 0; }
+  int32_t SetRecordingDevice(uint16_t) override { return 0; }
+  int32_t SetRecordingDevice(webrtc::AudioDeviceModule::WindowsDeviceType) override { return 0; }
+  int32_t SetMicrophoneVolume(uint32_t) override { return -1; }
+  int32_t MicrophoneVolume(uint32_t *) const override { return -1; }
+  int32_t MaxMicrophoneVolume(uint32_t *) const override { return -1; }
+  int32_t MinMicrophoneVolume(uint32_t *) const override { return -1; }
+  int32_t SpeakerMuteIsAvailable(bool *available) override { *available = false; return 0; }
+  int32_t SetSpeakerMute(bool) override { return -1; }
+  int32_t SpeakerMute(bool *) const override { return -1; }
+  int32_t MicrophoneMuteIsAvailable(bool *available) override { *available = false; return 0; }
+  int32_t SetMicrophoneMute(bool) override { return -1; }
+  int32_t MicrophoneMute(bool *) const override { return -1; }
+};
+
+Group *group(jlong ptr) { return reinterpret_cast<Group *>(ptr); }
+
+// "SIM:1,2,3;FID:1,4" as written by GroupCallState.kt.
+std::vector<tgcalls::MediaSsrcGroup> ssrcGroups(const std::string &text) {
+  std::vector<tgcalls::MediaSsrcGroup> out;
+  size_t at = 0;
+  while (at < text.size()) {
+    size_t end = text.find(';', at);
+    if (end == std::string::npos) end = text.size();
+    const size_t colon = text.find(':', at);
+    if (colon != std::string::npos && colon < end) {
+      tgcalls::MediaSsrcGroup g;
+      g.semantics = text.substr(at, colon - at);
+      for (size_t i = colon + 1; i < end;) {
+        size_t comma = text.find(',', i);
+        if (comma == std::string::npos || comma > end) comma = end;
+        g.ssrcs.push_back((uint32_t) strtoul(text.substr(i, comma - i).c_str(), nullptr, 10));
+        i = comma + 1;
+      }
+      out.push_back(std::move(g));
+    }
+    at = end + 1;
+  }
+  return out;
 }
 
 // The fields of CallEndpoint (Kotlin), by name.
@@ -325,3 +397,153 @@ NATIVE(void, captureSink)(JNIEnv *env, jclass, jlong ptr, jobject sink) {
 }
 
 NATIVE(void, captureDestroy)(JNIEnv *, jclass, jlong ptr) { delete cam(ptr); }
+
+// Group calls (tgcalls/group). [capture] is the screen for a screen sharing connection, 0 for the call itself.
+NATIVE(jlong, groupCreate)(JNIEnv *env, jclass, jboolean screencast, jlong capture, jstring logPath, jobject listener) {
+  initialize(env);
+  auto context = std::make_unique<Group>();
+  context->listener = std::make_shared<JRef>(env, listener);
+  auto l = context->listener;
+  auto sources = context->sources;
+
+  tgcalls::GroupInstanceDescriptor d;
+  d.threads = tgcalls::StaticThreads::getThreads();
+  d.config.need_log = true;
+  d.config.logPath.data = str(env, logPath);
+  d.videoContentType = screencast == JNI_TRUE ? tgcalls::VideoContentType::Screencast : tgcalls::VideoContentType::Generic;
+  d.disableAudioInput = screencast == JNI_TRUE;
+  d.initialEnableNoiseSuppression = true;
+  d.videoCodecPreferences = {tgcalls::VideoCodecName::VP8, tgcalls::VideoCodecName::VP9};
+  if (capture != 0) d.videoCapture = cam(capture)->capture;
+  // The sharing of the screen has no sound: without a module of its own tgcalls gives it a silent one.
+  if (screencast != JNI_TRUE) d.createWrappedAudioDeviceModule = [](webrtc::TaskQueueFactory *factory) {
+    webrtc::EnvironmentFactory environment;
+    environment.Set(factory);
+    auto module = webrtc::CreateAndroidAudioDeviceModule(environment.Create(), webrtc::AudioDeviceModule::kPlatformDefaultAudio);
+    return webrtc::scoped_refptr<tgcalls::WrappedAudioDeviceModule>(webrtc::make_ref_counted<PhoneAudio>(module));
+  };
+  d.networkStateUpdated = [l](tgcalls::GroupNetworkState state) {
+    const bool on = state.isConnected;
+    onListener(l, "onConnected", "(Z)V", [on](JNIEnv *e, jobject o, jmethodID m) { e->CallVoidMethod(o, m, (jboolean) on); });
+  };
+  d.audioLevelsUpdated = [l](tgcalls::GroupLevelsUpdate const &update) {
+    std::vector<jint> ids;
+    std::vector<jfloat> levels;
+    for (const auto &u : update.updates) {
+      ids.push_back((jint) u.ssrc);
+      levels.push_back(u.value.voice && !u.value.isMuted ? u.value.level : 0.f);
+    }
+    onListener(l, "onLevels", "([I[F)V", [&](JNIEnv *e, jobject o, jmethodID m) {
+      jintArray i = e->NewIntArray((jsize) ids.size());
+      jfloatArray f = e->NewFloatArray((jsize) levels.size());
+      e->SetIntArrayRegion(i, 0, (jsize) ids.size(), ids.data());
+      e->SetFloatArrayRegion(f, 0, (jsize) levels.size(), levels.data());
+      e->CallVoidMethod(o, m, i, f);
+      e->DeleteLocalRef(i);
+      e->DeleteLocalRef(f);
+    });
+  };
+  d.requestMediaChannelDescriptions = [sources](std::vector<uint32_t> const &ssrcs, std::function<void(std::vector<tgcalls::MediaChannelDescription> &&)> done) {
+    std::vector<tgcalls::MediaChannelDescription> out;
+    {
+      std::lock_guard<std::mutex> lock(sources->mutex);
+      for (uint32_t ssrc : ssrcs) {
+        const auto it = sources->users.find(ssrc);
+        if (it == sources->users.end()) continue;
+        tgcalls::MediaChannelDescription c;
+        c.audioSsrc = ssrc;
+        c.userId = it->second;
+        out.push_back(c);
+      }
+    }
+    done(std::move(out));
+    return std::make_shared<Answered>();
+  };
+
+  context->instance = std::make_unique<tgcalls::GroupInstanceCustomImpl>(std::move(d));
+  return reinterpret_cast<jlong>(context.release());
+}
+
+NATIVE(void, groupPayload)(JNIEnv *, jclass, jlong ptr) {
+  auto l = group(ptr)->listener;
+  group(ptr)->instance->emitJoinPayload([l](tgcalls::GroupJoinPayload const &payload) {
+    onListener(l, "onPayload", "(ILjava/lang/String;)V", [&payload](JNIEnv *e, jobject o, jmethodID m) {
+      jstring json = e->NewStringUTF(payload.json.c_str());
+      e->CallVoidMethod(o, m, (jint) payload.audioSsrc, json);
+      e->DeleteLocalRef(json);
+    });
+  });
+}
+
+NATIVE(void, groupResponse)(JNIEnv *env, jclass, jlong ptr, jstring json) {
+  group(ptr)->instance->setConnectionMode(tgcalls::GroupConnectionMode::GroupConnectionModeRtc);
+  group(ptr)->instance->setJoinResponsePayload(str(env, json));
+}
+
+NATIVE(void, groupMute)(JNIEnv *, jclass, jlong ptr, jboolean muted) { group(ptr)->instance->setIsMuted(muted == JNI_TRUE); }
+
+NATIVE(void, groupCapture)(JNIEnv *, jclass, jlong ptr, jlong capture) {
+  group(ptr)->instance->setVideoCapture(capture == 0 ? nullptr : cam(capture)->capture);
+}
+
+NATIVE(void, groupSources)(JNIEnv *env, jclass, jlong ptr, jintArray ssrcs, jlongArray users) {
+  const jsize n = env->GetArrayLength(ssrcs);
+  std::vector<jint> ids(n);
+  std::vector<jlong> who(n);
+  env->GetIntArrayRegion(ssrcs, 0, n, ids.data());
+  env->GetLongArrayRegion(users, 0, n, who.data());
+  std::vector<uint32_t> gone;
+  {
+    Sources &s = *group(ptr)->sources;
+    std::lock_guard<std::mutex> lock(s.mutex);
+    std::map<uint32_t, int64_t> next;
+    for (jsize i = 0; i < n; i++) next[(uint32_t) ids[i]] = who[i];
+    for (const auto &old : s.users) if (next.count(old.first) == 0) gone.push_back(old.first);
+    s.users = std::move(next);
+  }
+  if (!gone.empty()) group(ptr)->instance->removeSsrcs(std::move(gone));
+}
+
+// Which videos to receive: one entry of every array per video.
+NATIVE(void, groupVideos)(JNIEnv *env, jclass, jlong ptr, jobjectArray endpoints, jintArray audio, jlongArray users, jobjectArray groups, jintArray quality) {
+  const jsize n = env->GetArrayLength(endpoints);
+  std::vector<jint> ssrcs(n), q(n);
+  std::vector<jlong> who(n);
+  env->GetIntArrayRegion(audio, 0, n, ssrcs.data());
+  env->GetIntArrayRegion(quality, 0, n, q.data());
+  env->GetLongArrayRegion(users, 0, n, who.data());
+  std::vector<tgcalls::VideoChannelDescription> out;
+  for (jsize i = 0; i < n; i++) {
+    env->PushLocalFrame(8);
+    tgcalls::VideoChannelDescription c;
+    c.audioSsrc = (uint32_t) ssrcs[i];
+    c.userId = who[i];
+    c.endpointId = str(env, (jstring) env->GetObjectArrayElement(endpoints, i));
+    c.ssrcGroups = ssrcGroups(str(env, (jstring) env->GetObjectArrayElement(groups, i)));
+    c.maxQuality = static_cast<tgcalls::VideoChannelDescription::Quality>(q[i]);
+    out.push_back(std::move(c));
+    env->PopLocalFrame(nullptr);
+  }
+  group(ptr)->instance->setRequestedVideoChannels(std::move(out));
+}
+
+NATIVE(void, groupSink)(JNIEnv *env, jclass, jlong ptr, jstring endpoint, jobject sink) {
+  Group *g = group(ptr);
+  const std::string id = str(env, endpoint);
+  if (sink == nullptr) {
+    g->sinks.erase(id);
+    return;
+  }
+  auto next = std::shared_ptr<Sink>(webrtc::JavaToNativeVideoSink(env, sink));
+  g->sinks[id] = next;
+  g->instance->addIncomingVideoOutput(id, next);
+}
+
+NATIVE(void, groupVolume)(JNIEnv *, jclass, jlong ptr, jint ssrc, jdouble volume) { group(ptr)->instance->setVolume((uint32_t) ssrc, volume); }
+
+// Destroyed here, not from a thread of tgcalls: the destructor waits for them.
+NATIVE(void, groupStop)(JNIEnv *, jclass, jlong ptr) {
+  Group *g = group(ptr);
+  g->instance->stop([] {});
+  delete g;
+}

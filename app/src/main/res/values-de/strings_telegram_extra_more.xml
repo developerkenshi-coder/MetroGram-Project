@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_more_stories">Stories</string>
+    <string name="tg_more_post">Story veröffentlichen</string>
+    <string name="tg_more_stars">Stars</string>
+    <string name="tg_more_gifts">Geschenke</string>
+    <string name="tg_more_frequent">Häufige Kontakte</string>
+    <string name="tg_more_bots">Zuletzt genutzte Inline-Bots</string>
+    <string name="tg_more_searches">Letzte Suchen löschen</string>
+    <string name="tg_more_payments">Gespeicherte Zahlungsdaten vergessen</string>
+    <string name="tg_more_calls">Anrufliste löschen</string>
+    <string name="tg_more_silent">Standardmäßig ohne Ton senden</string>
+    <string name="tg_more_close_secret">Geheimen Chat schließen</string>
+    <string name="tg_more_boost">Boosten</string>
+    <string name="tg_more_no_slot">Kein freier Boost (Telegram Premium nötig)</string>
+    <string name="tg_more_read_at">Gelesen %1$s</string>
+    <string name="tg_more_pay">Bezahlen</string>
+    <string name="tg_more_pay_ask">★ %1$s bezahlen? Die Stars werden sofort ausgegeben.</string>
+    <string name="tg_more_done">Erledigt</string>
+    <string name="tg_more_none">Nichts vorhanden</string>
+    <string name="tg_more_pick">Foto wählen</string>
+    <string name="tg_more_picked">Foto gewählt (ändern)</string>
+    <string name="tg_more_caption">Bildunterschrift</string>
+    <string name="tg_more_everyone">Für alle sichtbar (aus: nur Kontakte)</string>
+    <string name="tg_more_publish">Veröffentlichen</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.lock
 
+import com.metrowin.metrogram.ui.PageTitle
 import androidx.compose.ui.semantics.heading
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
@@ -107,10 +108,11 @@ fun LockScreen(onUnlocked: () -> Unit, onForgot: () -> Unit) {
 
     MetroFrame(ime = true, modifier = Modifier.testTag("tg:lock")) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).pageSide(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 640) LockClock()
             LocalAppTitle.current?.let {
                 MetroText(it.uppercase(currentLocale()), size = MetroType.AppTitle, weight = FontWeight.SemiBold, maxLines = 1, letterSpacing = 1.sp, modifier = Modifier.padding(top = 12.dp))
             }
-            MetroText(stringResource(R.string.tg_lock_title).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.padding(bottom = 8.dp))
+            PageTitle(stringResource(R.string.tg_lock_title), Modifier.padding(bottom = 8.dp), app = false)
             when {
                 broken -> PageNote(stringResource(R.string.tg_lock_broken), Modifier.testTag("tg:lock:broken"))
                 waiting > 0 -> MetroText(stringResource(R.string.tg_lock_wait, duration(waiting)), size = MetroType.Note, weight = FontWeight.Normal, color = Danger, modifier = Modifier.testTag("tg:lock:wait"))
@@ -138,6 +140,18 @@ fun LockScreen(onUnlocked: () -> Unit, onForgot: () -> Unit) {
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:lock:forgot:no")) { forgot = false }
             }
         }
+    }
+}
+
+/** The hour and the date, huge and thin, as on the lock screen of Windows Phone. */
+@Composable
+private fun LockClock() {
+    val context = LocalContext.current
+    var now by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { delay(60_000 - System.currentTimeMillis() % 60_000); now = System.currentTimeMillis() } }
+    Column(Modifier.padding(top = 12.dp).testTag("tg:lock:clock")) {
+        MetroText(android.text.format.DateFormat.getTimeFormat(context).format(now), size = 80.sp, lineHeight = 90.sp, maxLines = 1)
+        MetroText(android.text.format.DateUtils.formatDateTime(context, now, android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY or android.text.format.DateUtils.FORMAT_SHOW_DATE), size = 22.sp, maxLines = 1)
     }
 }
 
@@ -177,6 +191,13 @@ private fun Key(label: String, modifier: Modifier, description: String, primary:
         modifier.height(72.dp).metroPress(onClick = onClick).background(if (primary) LocalAccent.current else colors.surface).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) { MetroText(label, size = 28.sp, weight = FontWeight.Light, color = if (primary) com.metrowin.metrogram.ui.onAccent() else colors.foreground) }
+}
+
+/** A dialog or a popup is a window of its own, which would lie over the lock: it is not there while the app is locked. */
+@Composable
+fun Unlocked(content: @Composable () -> Unit) {
+    val locked by AppLock.locked.collectAsState()
+    if (!locked) content()
 }
 
 /**

@@ -130,4 +130,9 @@
     <string name="tg_call_all">Todas</string>
     <string name="tg_l7_fast">Taxa de atualização máxima</string>
     <string name="tg_l7_fast_note">Rolagem e animações mais fluidas; gasta um pouco mais de bateria. O Android ainda pode reduzi-la para poupar.</string>
+    <string name="tg_look_saved_folders">Mensagens salvas em todas as pastas</string>
+    <string name="tg_look_recent">Conversas recentes na pesquisa</string>
+    <string name="tg_look_top">Mais contactados na pesquisa</string>
+    <string name="tg_sto_by_chat">Espaço por conversa</string>
+    <string name="tg_sto_free_all">Libertar todas estas</string>
 </resources>

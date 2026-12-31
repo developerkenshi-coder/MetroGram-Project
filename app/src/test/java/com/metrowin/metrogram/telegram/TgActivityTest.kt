@@ -108,6 +108,19 @@ class TgActivityTest {
     }
 
     @Test
+    fun archivedChatsAreLeftOutWhenAsked() {
+        val a = activity()
+        a.archived = { it == 2L }
+        fun message(chat: Long) = org.drinkless.tdlib.TdApi.UpdateNewMessage(org.drinkless.tdlib.TdApi.Message().also { it.chatId = chat; it.date = at(0, 9) })
+        a.onUpdate(message(2))
+        a.setSkipArchived(true)
+        a.onUpdate(message(1)); a.onUpdate(message(2))
+        assertEquals(2, a.summary(today).received)
+        assertEquals(listOf(1L to 1), a.summary(today).topChats)
+        assertTrue(TgActivityData.fromJson(a.data().toJson()).skipArchived)
+    }
+
+    @Test
     fun thePageSaysOffAtFirstThenShowsTotalsDaysChatsAndPeak() {
         android.provider.Settings.System.putString(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver, android.provider.Settings.System.TIME_12_24, "24")
         val a = activity(on = false)

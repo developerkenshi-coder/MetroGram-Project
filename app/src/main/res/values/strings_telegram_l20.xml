@@ -38,4 +38,7 @@
     <string name="tg_l20_invite_note">Tick the chats to join. Nothing is added before you press the button.</string>
     <string name="tg_l20_invite_none">You already have every chat of this folder.</string>
     <string name="tg_l20_invite_add">Add folder</string>
+    <string name="tg_fed_saved">Folder saved</string>
+    <string name="tg_fed_refused">Telegram did not accept the change</string>
+    <string name="tg_more_no_answer">Telegram is not answering. Try again later.</string>
 </resources>

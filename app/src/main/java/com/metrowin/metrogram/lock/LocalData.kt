@@ -7,7 +7,7 @@ import com.metrowin.metrogram.telegram.Telegram
 
 /** Leaves the account and deletes what this app keeps on the phone, outside the database of TDLib (which Telegram's own log out wipes). */
 object LocalData {
-    private val prefs = listOf("tgnotify", "tgmedia", "tgsecurity", "tgproxy", "tgsafe", "tgtile", "tgshare", "tgwidget")
+    private val prefs = listOf("tgnotify", "tgmedia", "tgsecurity", "tgproxy", "tgsafe", "tgtile", "tgshare", "tgwidget", "tgcalm", "tgcalls", "tgbackup")
 
     /** Signs out every account at Telegram (TDLib then deletes its database and files), removes the code of the lock, the choices, the notifications and the temporary files. */
     fun wipe(context: Context, logOut: Boolean = true) {
@@ -21,8 +21,11 @@ object LocalData {
         com.metrowin.metrogram.telegram.TgShare.clear()
         com.metrowin.metrogram.notify.WidgetPrefs.reload(app)
         com.metrowin.metrogram.notify.TgWidget.erase(app)
+        com.metrowin.metrogram.notify.TgContactWidget.erase(app)
         runCatching { NotificationManagerCompat.from(app).cancelAll() }
         app.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+        // The copies of sealed files that could not be read, and the trace of the last crash.
+        listOf(app.noBackupFilesDir, app.filesDir).forEach { dir -> dir.walk().filter { it.name.endsWith(".bad") || it.name.endsWith(".prev") || it.name == com.metrowin.metrogram.telegram.TgCrash.FILE }.forEach { it.delete() } }
         // The phrases kept for quick answers are the person's own words: they go with the rest.
         java.io.File(app.noBackupFilesDir, "templates.dat").delete()
         com.metrowin.metrogram.telegram.TgBook.reset()

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.notify
 
+import com.metrowin.metrogram.telegram.plus
 import androidx.compose.ui.graphics.toArgb
 import com.metrowin.metrogram.ui.underWhite
 import com.metrowin.metrogram.ui.Look
@@ -151,9 +152,21 @@ object TgWidget {
         if (ids.isEmpty()) return
         val snapshot = read(app)
         val rows = widgetRows(snapshot, WidgetPrefs.flow(app).value.names, AppLock.namesHidden(app))
-        ids.forEach { manager.updateAppWidget(it, views(app, rows, snapshot.faces)) }
+        val full = views(app, rows, snapshot.faces)
+        // Three sizes of tile (Android 12 and later choose by the room): the small one only counts, the medium names two chats, the wide one all five.
+        val shown = if (android.os.Build.VERSION.SDK_INT < 31) full else RemoteViews(
+            mapOf(
+                android.util.SizeF(40f, 40f) to views(app, smallRows(rows, snapshot)),
+                android.util.SizeF(180f, 110f) to views(app, if (rows is WidgetRows.Names) rows.copy(lines = rows.lines.take(2), more = snapshot.chats - rows.lines.take(2).size) else rows, snapshot.faces),
+                android.util.SizeF(180f, 200f) to full,
+            ),
+        )
+        ids.forEach { manager.updateAppWidget(it, shown) }
     }
 }
+
+/** What the smallest tile says: never more than [rows] does, and only the number where the names would be. */
+fun smallRows(rows: WidgetRows, s: WidgetSnapshot): WidgetRows = if (rows is WidgetRows.Names) WidgetRows.Count(s.chats, s.messages) else rows
 
 class TgWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = TgWidget.refresh(context)
@@ -164,13 +177,14 @@ class TgWidgetProvider : AppWidgetProvider() {
 class TgWidgetFeed(private val context: Context, scope: CoroutineScope, s: TgSession, options: StateFlow<WidgetOptions>, locked: StateFlow<Boolean>, private val settle: Long = 1_000) {
     init {
         scope.launch {
-            combine(s.store.main.map { rows -> rows.map { listOf(it.id, it.title, it.unread, it.muted, it.markedUnread, it.request) } }.distinctUntilChanged(), options, locked) { _, o, _ -> o }.collectLatest { o ->
+            combine(s.store.main.map { rows -> rows.map { listOf(it.id, it.title, it.unread, it.muted, it.markedUnread, it.request, it.preview.text) } }.distinctUntilChanged(), options, locked) { _, o, _ -> o }.collectLatest { o ->
                 delay(settle)
-                TgWidget.write(context, WidgetSnapshot.of(s.store.main.value, o.names))
+                TgWidget.write(context, WidgetSnapshot.of(s.store.main.value.filterNot { s.store.local.plus(it.id).hidden }, o.names))
                 TgWidget.refresh(context)
+                TgContactWidget.update(context, s)
             }
         }
         // A log out: the snapshot goes and the widget shows nothing more than "nothing to read".
-        s.observe { u -> if (u is TdApi.UpdateAuthorizationState && u.authorizationState is TdApi.AuthorizationStateLoggingOut) TgWidget.erase(context) }
+        s.observe { u -> if (u is TdApi.UpdateAuthorizationState && u.authorizationState is TdApi.AuthorizationStateLoggingOut) { TgWidget.erase(context); TgContactWidget.erase(context) } }
     }
 }

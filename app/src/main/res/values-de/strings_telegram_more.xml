@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_x_desk">Schreibtisch</string>
+    <string name="tg_x_waiting">Wartet auf mich</string>
+    <string name="tg_x_nothing">Nichts hier.</string>
+    <string name="tg_x_remove">Entfernen</string>
+    <string name="tg_x_pins">Angeheftet</string>
+    <string name="tg_x_debts">Geliehenes</string>
+    <string name="tg_x_owes_me">schuldet mir %1$s</string>
+    <string name="tg_x_i_owe">ich schulde %1$s</string>
+    <string name="tg_x_settled">Beglichen</string>
+    <string name="tg_x_past">Die Liste früherer Tage</string>
+    <string name="tg_x_past_note">Die ersten 30 Chats, einmal täglich auf diesem Telefon gespeichert, nur an Tagen, an denen die App offen war.</string>
+    <string name="tg_x_insight">Rückblick auf den Chat</string>
+    <string name="tg_x_loading">Nachrichten werden gelesen…</string>
+    <string name="tg_x_insight_note">Auf dem Telefon aus den letzten %1$d Nachrichten berechnet.</string>
+    <string name="tg_x_unanswered">Fragen ohne direkte Antwort</string>
+    <string name="tg_x_since">Seit deiner letzten Nachricht: Links, Dateien, Fragen</string>
+    <string name="tg_x_versions">Dateiversionen</string>
+    <string name="tg_x_private">Was du gesendet hast: Orte, Kontakte, Nummern</string>
+    <string name="tg_x_delete_all">Für alle löschen?</string>
+    <string name="tg_x_delete_all_ask">Die Nachricht wird für alle gelöscht. Nicht rückgängig zu machen; sie kann schon gelesen oder kopiert sein.</string>
+    <string name="tg_x_not_deleted">Telegram erlaubt kein Löschen für alle: nichts wurde geändert.</string>
+    <string name="tg_x_pin">Schreibtisch, Faden oder Schuld</string>
+    <string name="tg_x_board">Name des Fadens (leer: Schreibtisch)</string>
+    <string name="tg_x_amount">Betrag (optional)</string>
+    <string name="tg_x_amount_note">Mit Betrag ist es eine Schuld: positiv, wenn man dir schuldet, negativ, wenn du schuldest. Es fließt kein Geld.</string>
+    <string name="tg_x_save">Speichern</string>
+    <string name="tg_x_zone">Ortszeit der Person</string>
+    <string name="tg_x_off">aus</string>
+    <string name="tg_x_budget">Minuten pro Tag</string>
+    <string name="tg_x_minutes">%1$d Min.</string>
+    <string name="tg_x_budget_over">Die heutige Zeit für diesen Chat ist aufgebraucht.</string>
+    <string name="tg_x_walkie_end">Walkie-Talkie endet</string>
+    <string name="tg_x_night">Dort ist es Nacht (%1$s).</string>
+    <string name="tg_x_schedule">Planen</string>
+    <string name="tg_x_promise">Klingt nach einem Versprechen.</string>
+    <string name="tg_x_remind">Erinnern</string>
+    <string name="tg_x_times">%1$d Uhrzeiten vorgeschlagen.</string>
+    <string name="tg_x_poll">Umfrage erstellen</string>
+    <string name="tg_x_sure">Senden?</string>
+    <string name="tg_x_no_attach">Du erwähnst einen Anhang, aber es gibt keinen.</string>
+    <string name="tg_x_wrong_lang">Das ist nicht die Sprache dieses Chats. Richtiger Chat?</string>
+    <string name="tg_x_send_anyway">Trotzdem senden</string>
+    <string name="tg_x_no_reply">Keine Antwort nötig</string>
+</resources>

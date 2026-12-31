@@ -38,4 +38,7 @@
     <string name="tg_l20_invite_note">Marca los chats a los que unirte. No se añade nada hasta que pulses el botón.</string>
     <string name="tg_l20_invite_none">Ya tienes todos los chats de esta carpeta.</string>
     <string name="tg_l20_invite_add">Añadir carpeta</string>
+    <string name="tg_fed_saved">Carpeta guardada</string>
+    <string name="tg_fed_refused">Telegram no ha aceptado el cambio</string>
+    <string name="tg_more_no_answer">Telegram no responde. Inténtalo más tarde.</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.chip
 import com.metrowin.metrogram.ui.scrollIndicator
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -97,6 +98,16 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
     var banConfirm by remember { mutableStateOf<Pair<TgMember, Int>?>(null) }
     var permsOf by remember { mutableStateOf<TgMember?>(null) }
     var reporting by remember { mutableStateOf<Long?>(null) }
+    // 0 who is online first, 1 by last seen, 2 by messages written (counted for those on the screen).
+    var order by remember { mutableIntStateOf(0) }
+    val counts = remember(chatId) { androidx.compose.runtime.mutableStateMapOf<Long, Int>() }
+    var several by remember { mutableStateOf<Set<Long>?>(null) }
+    val local by s.store.local.data.collectAsState()
+    LaunchedEffect(order, members) {
+        if (order == 2) members.filter { it.userId !in counts }.take(100).forEach { m ->
+            counts[m.userId] = (s.store.searchMessagesOf(chatId, null, "", org.drinkless.tdlib.TdApi.MessageSenderUser(m.userId), 0, 1, null) as? org.drinkless.tdlib.TdApi.FoundChatMessages)?.totalCount ?: 0
+        }
+    }
     val contacts by s.store.contacts.collectAsState()
 
     LaunchedEffect(query, reload, which) {
@@ -132,6 +143,11 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
                         Choice(stringResource(memberFilterLabel(k)), which == k, "tg:members:f:${k.name}") { which = k }
                     }
                 }
+                if (!adding) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(R.string.tg_g_online, R.string.tg_gk_by_seen, R.string.tg_gk_by_messages).forEachIndexed { i, word -> Choice(stringResource(word), order == i, "tg:members:order:$i") { order = i } }
+                    if (rights.canRestrict && big) Choice(stringResource(R.string.tg_gk_several), several != null, "tg:members:several") { several = if (several == null) emptySet() else null }
+                }
+                several?.takeIf { it.isNotEmpty() }?.let { chosen -> MetroButton(stringResource(R.string.tg_gk_perms_n, chosen.size), Modifier.fillMaxWidth().padding(top = 6.dp).testTag("tg:members:permsn")) { permsOf = members.firstOrNull { it.userId in chosen } } }
             }
             if (adding) {
                 val list_list = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -147,10 +163,17 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
                 if (loaded && members.isEmpty()) PageNote(stringResource(R.string.tg_no_results), Modifier.padding(horizontal = 24.dp).testTag("tg:members:empty"))
                 val list_members = androidx.compose.foundation.lazy.rememberLazyListState()
                 LazyColumn(Modifier.weight(1f).padding(horizontal = 24.dp).scrollIndicator(list_members).testTag("tg:members"), state = list_members) {
-                    items(members, key = { it.userId }) { m ->
-                        val note = roleText(m.role) ?: m.tag.takeIf { it.isNotBlank() }
+                    // Who is online comes first, among those already here.
+                    items(members.sortedByDescending { if (order == 1) it.seen else if (order == 2) counts[it.userId] ?: 0 else if (it.online) 1 else 0 }, key = { it.userId }) { m ->
+                        val note = listOfNotNull(
+                            roleText(m.role) ?: m.tag.takeIf { it.isNotBlank() } ?: if (m.online) stringResource(R.string.tg_g_online) else null,
+                            if (isNewMember(m.joined)) stringResource(R.string.tg_gk_new) else null,
+                            if (m.until > 0) stringResource(R.string.tg_gk_restricted_until, com.metrowin.metrogram.ui.whenText(m.until * 1000L)) else null,
+                            counts[m.userId]?.takeIf { order == 2 }?.let { "$it" },
+                        ).joinToString(" · ").ifEmpty { null }
                         val canAct = (rights.canRestrict || rights.canPromote) && m.role != TgRole.Owner
-                        PersonRow(m.name, m.face, note, Modifier.metroPress(onClick = { menu = m }).testTag(if (canAct) "tg:member:act" else "tg:member"))
+                        val chosen = several
+                        PersonRow(m.name, m.face, note, Modifier.metroPress(onClick = { if (chosen == null) menu = m else if (canAct) several = if (m.userId in chosen) chosen - m.userId else chosen + m.userId }).testTag(if (canAct) "tg:member:act" else "tg:member"), mark = chosen != null && m.userId in chosen)
                     }
                     item(key = "more") { LaunchedEffect(members.size, loaded) { more() } }
                 }
@@ -165,6 +188,11 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
                     MetroButton(stringResource(R.string.tg_g_open_chat), Modifier.fillMaxWidth().testTag("tg:member:chat")) { menu = null; scope.launch { s.store.privateChat(m.userId)?.let(onOpen) } }
                     // A private note about the person: kept on this phone, under the id of the user (the same note shows in the private chat with them).
                     MetroButton(stringResource(R.string.tg_o_note), Modifier.fillMaxWidth().testTag("tg:member:note")) { menu = null; org = OrgDialog.Note(m.userId, m.name) }
+                    if (rights.canRestrict) {
+                        var reason by remember(m.userId) { mutableStateOf(local.groups[chatId]?.peer(m.userId)?.banReason.orEmpty()) }
+                        MetroTextField(reason, { reason = it.take(200); s.store.local.editGroup(chatId) { g -> g.with(m.userId, g.peer(m.userId).copy(banReason = reason.trim())) } }, stringResource(R.string.tg_gk_ban_reason), Modifier.testTag("tg:member:reason"))
+                    }
+                    if (rights.canRestrict && m.role != TgRole.Banned && m.role != TgRole.Left && big) MemberTagEditor(chatId, m.userId, m.tag, s) { menu = null; reload++ }
                     if (m.userId != s.store.meId()) MetroButton(stringResource(R.string.tg_a_report), Modifier.fillMaxWidth().testTag("tg:member:report")) { menu = null; scope.launch { s.store.privateChat(m.userId)?.let { reporting = it } } }
                     if (m.role != TgRole.Owner) {
                         if (rights.canRestrict) {
@@ -194,7 +222,7 @@ internal fun TgMembersPage(chatId: Long, s: TgSession, onOpen: (Long) -> Unit) {
             )
         }
         handOver?.let { m -> OwnerDialog(chatId, m, s) { done -> handOver = null; if (done) reload++ } }
-        permsOf?.let { m -> PermsDialog(chatId, m, s, { permsOf = null; reload++ }, { permsOf = null }) }
+        permsOf?.let { m -> PermsDialog(chatId, m, s, { permsOf = null; several = null; reload++ }, { permsOf = null }, several.orEmpty().filter { it != m.userId }) }
         reporting?.let { id -> ReportDialog(id, emptyList(), s) { reporting = null } }
         confirm?.let { (m, what) ->
             val text = when (what) {
@@ -307,7 +335,7 @@ private fun ChoiceBox(text: String, on: Boolean, tag: String, onClick: () -> Uni
     val accent = LocalAccent.current
     val ink = LocalMetroColors.current.foreground
     Box(
-        Modifier.fillMaxWidth().semantics { selected = on }.metroPress(onClick = onClick).border(2.dp, if (on) accent else ink).background(if (on) accent else Color.Transparent).padding(vertical = 10.dp).testTag(tag),
+        Modifier.fillMaxWidth().semantics { selected = on }.metroPress(onClick = onClick).chip(on, accent, ink).padding(vertical = 10.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) { MetroText(text, size = 16.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else ink) }
 }
@@ -405,97 +433,4 @@ object TgIncoming {
     /** Only the addresses that [tmeOf] knows are kept; anything else the system sends is dropped. */
     fun offer(raw: String?) { if (raw != null && tmeOf(raw) != null) _link.value = raw }
     fun clear() { _link.value = null }
-}
-
-/** The topics of a forum: a tap chooses one and the conversation shows only its messages (and sends to it). The title opens the information of the group. */
-@Composable
-internal fun TgTopicsPage(chatId: Long, s: TgSession, onPick: (Long) -> Unit, onInfo: () -> Unit) {
-    var topics by remember { mutableStateOf<List<TgTopicRow>?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
-    var menu by remember { mutableStateOf<TgTopicRow?>(null) }
-    // The name of a topic being made (id 0) or changed.
-    var naming by remember { mutableStateOf<Pair<Int, String>?>(null) }
-    var deleting by remember { mutableStateOf<TgTopicRow?>(null) }
-    val scope = rememberCoroutineScope()
-    val title = s.store.chatOf(chatId)?.title.orEmpty()
-    val manage = s.store.rightsIn(chatId).canTopics
-    val canNew = s.organize.canCreateTopic(chatId)
-    // The topics are asked again when the forum says something changed (a message came, a topic was read).
-    val tick by s.store.topicsTick.collectAsState()
-    LaunchedEffect(chatId, reload, tick) { topics = s.store.topics(chatId) }
-    Box(Modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().metroPress(onClick = onInfo).padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp).testTag("tg:topics:titlebar")) {
-            MetroText(title.lowercase(), size = 36.sp, maxLines = 1, modifier = Modifier.testTag("tg:topics:title"))
-            MetroText(stringResource(R.string.tg_g_topics), size = 14.sp, weight = FontWeight.Normal, color = LocalAccent.current)
-        }
-        NoticeLine(s.store, Modifier.padding(horizontal = 24.dp))
-        val list = topics
-        if (list != null && list.isEmpty()) PageNote(stringResource(R.string.tg_g_nothing), Modifier.padding(horizontal = 24.dp).testTag("tg:topics:empty"))
-        val list_topics = androidx.compose.foundation.lazy.rememberLazyListState()
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 24.dp).scrollIndicator(list_topics).testTag("tg:topics"), state = list_topics) {
-            items(list.orEmpty(), key = { it.id }) { t ->
-                Row(Modifier.fillMaxWidth().metroPress(onClick = { onPick(t.id.toLong()) }, onLongClick = { menu = t }).padding(vertical = 8.dp).testTag("tg:topic"), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        MetroText(t.name, size = 22.sp, weight = if (t.unread > 0) FontWeight.SemiBold else FontWeight.Light, maxLines = 1)
-                        t.preview?.let { MetroText(lineOf(it.kind, it.text), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 1) }
-                    }
-                    if (t.muted) MarkIcon(Mark.Moon, 14.dp, Modifier.padding(end = 6.dp).testTag("tg:topic:muted"), LocalMetroColors.current.subtle)
-                    if (t.closed) MetroText(stringResource(R.string.tg_g_closed), Modifier.padding(end = 6.dp), size = 12.sp, weight = FontWeight.SemiBold, color = LocalMetroColors.current.subtle)
-                    if (t.unread > 0) Badge(t.unread)
-                }
-            }
-        }
-        if (canNew) AppBar(listOf(AppBarItem(Mark.Add, stringResource(R.string.tg_o_topic_new)) { naming = 0 to "" }))
-    }
-    // A long touch on a topic: change its name or close it (administrators who manage topics), silence it (anyone).
-    menu?.let { t ->
-        DialogFrame({ menu = null }, title = t.name) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (manage) {
-                    MetroButton(stringResource(R.string.tg_o_topic_rename), Modifier.fillMaxWidth().testTag("tg:topic:rename")) { menu = null; naming = t.id to t.name }
-                    MetroButton(stringResource(if (t.closed) R.string.tg_o_topic_reopen else R.string.tg_o_topic_close), Modifier.fillMaxWidth().testTag("tg:topic:close")) {
-                        menu = null; scope.launch { if (s.organize.closeTopic(chatId, t.id, !t.closed)) reload++ }
-                    }
-                    MetroButton(stringResource(if (t.pinned) R.string.tg_l17_unpin else R.string.tg_l17_pin), Modifier.fillMaxWidth().testTag("tg:topic:pin")) {
-                        menu = null; scope.launch { if (s.organize.pinTopic(chatId, t.id, !t.pinned)) reload++ }
-                    }
-                    if (t.pinned) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MetroButton(stringResource(R.string.tg_l17_up), Modifier.weight(1f).testTag("tg:topic:up")) { menu = null; scope.launch { if (s.organize.movePinned(chatId, topics.orEmpty(), t.id, true)) reload++ } }
-                        MetroButton(stringResource(R.string.tg_l17_down), Modifier.weight(1f).testTag("tg:topic:down")) { menu = null; scope.launch { if (s.organize.movePinned(chatId, topics.orEmpty(), t.id, false)) reload++ } }
-                    }
-                    if (t.general) MetroButton(stringResource(if (t.hidden) R.string.tg_l25_general_show else R.string.tg_l25_general_hide), Modifier.fillMaxWidth().testTag("tg:topic:hide")) { menu = null; scope.launch { if (s.organize.hideGeneral(chatId, !t.hidden)) reload++ } }
-                    else MetroButton(stringResource(R.string.tg_l17_topic_delete), Modifier.fillMaxWidth().testTag("tg:topic:delete"), ButtonRole.Danger) { menu = null; deleting = t }
-                }
-                MetroButton(stringResource(if (t.muted) R.string.tg_g_mute_off else R.string.tg_o_topic_mute), Modifier.fillMaxWidth().testTag("tg:topic:mute")) {
-                    menu = null; scope.launch { if (s.organize.muteTopic(chatId, t.id, !t.muted)) reload++ }
-                }
-            }
-        }
-    }
-    deleting?.let { t ->
-        val close = { deleting = null }
-        ConfirmDialog(stringResource(R.string.tg_l17_topic_delete), stringResource(R.string.tg_l17_topic_delete_text, t.name), stringResource(R.string.tg_l17_topic_delete), "tg:ask", { close(); scope.launch { if (s.organize.deleteTopic(chatId, t.id)) reload++ } }, close)
-    }
-    naming?.let { (id, start) ->
-        var name by remember { mutableStateOf(start) }
-        var color by remember { mutableIntStateOf(TgOrganize.TOPIC_COLOR) }
-        DialogFrame({ naming = null }, title = stringResource(if (id == 0) R.string.tg_o_topic_new else R.string.tg_o_topic_rename)) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetroTextField(name, { name = it.take(128) }, stringResource(R.string.tg_o_topic_name), Modifier.testTag("tg:topic:name"), capital = KeyboardCapitalization.Words)
-                // The colour is for a new topic only (Telegram does not change it afterwards).
-                if (id == 0) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TgOrganize.TOPIC_COLORS.forEach { c -> Box(Modifier.weight(1f).height(36.dp).background(Color(0xFF000000.toInt() or c)).border(if (c == color) 3.dp else 0.dp, LocalMetroColors.current.foreground).metroPress(onClick = { color = c }).testTag("tg:topic:color:${c.toString(16)}")) }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MetroButton(stringResource(R.string.tg_o_save), Modifier.weight(1f).testTag("tg:topic:save"), ButtonRole.Primary) {
-                        naming = null
-                        scope.launch { if (if (id == 0) s.organize.createTopic(chatId, name, color) else s.organize.renameTopic(chatId, id, name)) reload++ }
-                    }
-                    MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:topic:no")) { naming = null }
-                }
-            }
-        }
-    }
-    }
 }

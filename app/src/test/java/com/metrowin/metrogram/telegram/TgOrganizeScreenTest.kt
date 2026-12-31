@@ -88,8 +88,8 @@ class TgOrganizeScreenTest {
 
     private fun push(o: TdApi.Object) { rule.runOnIdle { td.push(o) }; rule.waitForIdle() }
     private fun chat(c: TdApi.Chat) { chatsById[c.id] = c; push(TdApi.UpdateNewChat(c)) }
-    private fun click(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
-    private fun exists(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    private fun click(tag: String) { rule.openMore(tag);  rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
+    private fun exists(tag: String) = rule.openMore(tag).run { rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     private fun long(title: String) { row(title).performSemanticsAction(SemanticsActions.OnLongClick); rule.waitForIdle() }
     private fun longTag(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnLongClick); rule.waitForIdle() }
     private fun open(title: String) { rule.onNodeWithText(title).performClick(); rule.waitForIdle() }
@@ -454,7 +454,7 @@ class TgOrganizeScreenTest {
 
     // ---- messages
 
-    private fun group(id: Long, title: String = "Hikers") = chatOf(id, title, type = TdApi.ChatTypeSupergroup(id, false), last = textMsg(1, id, "hello all"))
+    private fun group(id: Long, title: String = "Hikers") = chatOf(id, title, type = TdApi.ChatTypeSupergroup(id, false), last = textMsg(1, id, "hello all")).apply { viewAsTopics = true }
     private fun status(id: Long, s: TdApi.ChatMemberStatus, forum: Boolean = false) {
         push(TdApi.UpdateSupergroup(TdApi.Supergroup().apply { this.id = id; status = s; isForum = forum }))
     }
@@ -549,6 +549,7 @@ class TgOrganizeScreenTest {
         }
         start(); chat(group(5)); status(5, TdApi.ChatMemberStatusMember(0))
         open("Hikers")
+        click("metro:more")
         rule.onAllNodesWithContentDescription(str(R.string.tg_o_timeline)).onFirst().performClick(); rule.waitForIdle()
         rule.waitUntil(3000) { exists("tg:tl:dayrow") }
         rule.onAllNodesWithTag("tg:tl:dayrow").assertCountEquals(1)
@@ -569,6 +570,7 @@ class TgOrganizeScreenTest {
         }
         start(); chat(group(5)); status(5, TdApi.ChatMemberStatusMember(0))
         open("Hikers")
+        click("metro:more")
         rule.onAllNodesWithContentDescription(str(R.string.tg_o_timeline)).onFirst().performClick(); rule.waitForIdle()
         rule.waitUntil(3000) { exists("tg:tl:none") }
         click("tg:tl:day:minus"); click("tg:tl:go")

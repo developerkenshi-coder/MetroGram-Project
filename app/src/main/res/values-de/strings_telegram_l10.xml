@@ -59,6 +59,7 @@
     <string name="tg_l10_act_chats">Aktivste Chats</string>
     <string name="tg_l10_act_hours">Stunden des Tages</string>
     <string name="tg_l10_act_peak">Stärkste Stunde: %s</string>
+    <string name="tg_l10_act_no_archive">Archivierte Chats ignorieren</string>
     <string name="tg_l10_act_erase">Statistik löschen</string>
     <string name="tg_l10_diag_title">Diagnose</string>
     <string name="tg_l10_diag_intro">Was die Verbindung tut und was wartet. Nützlich, wenn etwas nicht klappt, und für Fehlerberichte.</string>
@@ -71,6 +72,7 @@
     <string name="tg_l10_diag_outbox">Postausgang: %1$d (fehlgeschlagen %2$d)</string>
     <string name="tg_l10_diag_downloads">Downloads: %1$d laufen, %2$d warten, %3$d pausiert, %4$d fehlgeschlagen</string>
     <string name="tg_l10_diag_drafts">Entwürfe: %d</string>
+    <string name="tg_l10_diag_net">Verbindungsprotokoll (UTC)</string>
     <string name="tg_l10_diag_log">Letzte Ereignisse</string>
     <string name="tg_l10_diag_log_empty">Noch nichts.</string>
     <string name="tg_l10_diag_note">Der Bericht enthält die Zahlen oben und das Protokoll: Namen von Zuständen, Aufrufen und den kurzen Grund eines Fehlers. Keine Nachricht, kein Name, keine Telefonnummer, kein Link, keine Adresse. Er wird nirgends gespeichert und geht nur dorthin, wohin du ihn schickst.</string>
@@ -109,4 +111,8 @@
     <string name="tg_l10_widget_head_more">Ungelesene Chats (+%1$d weitere)</string>
     <string name="tg_l10_qs_label">Gespeicherte Nachrichten</string>
     <string name="tg_l10_qs_note">Schnelleinstellungen: Bearbeite das Panel und füge «Gespeicherte Nachrichten» hinzu, um den Chat mit einem Tipp zu öffnen. Die Kachel hat einen festen Titel und zeigt keinen Inhalt.</string>
+    <string name="tg_style_title">Stil</string>
+    <string name="tg_style_classic">Klassisch</string>
+    <string name="tg_style_glass">Modern Glass</string>
+    <string name="tg_style_droid">Modern Droid</string>
 </resources>

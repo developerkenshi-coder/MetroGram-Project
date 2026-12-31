@@ -70,7 +70,7 @@ class TgFolderToolsTest {
         answer = {
             TdApi.ChatFolder().apply {
                 name = TdApi.ChatFolderName(TdApi.FormattedText("Work", emptyArray()), false); icon = TdApi.ChatFolderIcon("Work")
-                includedChatIds = longArrayOf(1, 2); pinnedChatIds = longArrayOf(2); includeBots = true; isShareable = true
+                includedChatIds = longArrayOf(1, 2); pinnedChatIds = longArrayOf(2); includeBots = true; isShareable = true; colorId = -1
             }
         }
         val d = folders.load(5)!!

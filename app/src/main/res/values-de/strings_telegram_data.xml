@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_d_cap_off">Cache-Limit: keines</string>
+    <string name="tg_d_cap">Cache-Limit: %1$d GB</string>
+    <string name="tg_d_low_disk">Telefon fast voll: %1$s frei.</string>
+    <string name="tg_d_k_photos">Fotos</string>
+    <string name="tg_d_k_videos">Videos</string>
+    <string name="tg_d_k_audio">Audio und Sprache</string>
+    <string name="tg_d_k_files">Dateien</string>
+    <string name="tg_d_k_other">Sticker und Sonstiges</string>
+    <string name="tg_d_confirm_export">Bestätige, dass du es bist</string>
+    <string name="tg_d_export_named">Chatname im Dateinamen</string>
+    <string name="tg_d_notehits">In deinen Notizen</string>
+    <string name="tg_d_csv">Als CSV exportieren</string>
+    <string name="tg_d_mine">Deine Daten</string>
+    <string name="tg_d_mine_note">Nur auf diesem Telefon. Nachrichten und Dateien: siehe Speicher.</string>
+    <string name="tg_d_notes_labels">Notizen, Labels und Erinnerungen</string>
+    <string name="tg_d_media">Download-Regeln und Datenzähler</string>
+    <string name="tg_d_rich">Übersetzung, Lesen und offline</string>
+    <string name="tg_d_templates">Schnellantworten</string>
+    <string name="tg_d_temp">Temporäre Dateien</string>
+    <string name="tg_d_crash">Spur des letzten Absturzes</string>
+    <string name="tg_d_delete">Löschen</string>
+    <string name="tg_d_delete_text">Wird von diesem Telefon gelöscht und ist nicht umkehrbar.</string>
+    <string name="tg_d_again">Datenbank beiseitelegen und neu anmelden</string>
+    <string name="tg_d_again_text">Die alte Datenbank bleibt auf dem Telefon. Nachrichten kommen von Telegram zurück, geheime Chats nicht.</string>
+    <string name="tg_d_pass_weak">Schwache Passphrase</string>
+    <string name="tg_d_pass_fair">Passable Passphrase</string>
+    <string name="tg_d_pass_strong">Starke Passphrase</string>
+    <string name="tg_d_bak_last">Letzte Sicherung: %1$s.</string>
+    <string name="tg_d_bak_old">Sie ist alt: erstelle eine neue.</string>
+    <string name="tg_d_bak_preview">Sicherung vom %1$s. Notizen: %2$d (jetzt %3$d). Labels: %4$d (jetzt %5$d). Schnellantworten: %6$d, werden ergänzt. Aktuelle Einstellungen werden ersetzt.</string>
+</resources>

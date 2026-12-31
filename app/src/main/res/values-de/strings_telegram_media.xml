@@ -33,6 +33,7 @@
     <string name="tg_send_one">1 Element</string>
     <string name="tg_send_many">%1$d Elemente</string>
     <string name="tg_send_failed">Einige Elemente konnten nicht gelesen werden oder sind zu groß.</string>
+    <string name="tg_loc_wait">Standort wird gesucht…</string>
     <string name="tg_loc_none">Der Standort wurde nicht gefunden. Ist die Ortung eingeschaltet?</string>
     <string name="tg_loc_denied">Keine Berechtigung für den Standort: Es wurde nichts gesendet.</string>
     <string name="tg_place_title">Deinen Standort senden?</string>

@@ -112,7 +112,24 @@ private class Shooter(private val context: Context, private val id: String, priv
         }, main)
     }.onFailure { done(false) }
 
+    /** With the flash the lamp is lit first and held: many phones ignore a flash asked for with the single shot only, and the exposure needs the light to settle. */
     fun shoot(flash: Boolean) {
+        if (!flash) { still(false); return }
+        val camera = device ?: return
+        val s = session ?: return
+        val surface = preview ?: return
+        runCatching {
+            s.setRepeatingRequest(camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply { addTarget(surface); torch() }.build(), null, main)
+            main.postDelayed({ still(true) }, 700)
+        }.onFailure { done(false) }
+    }
+
+    private fun CaptureRequest.Builder.torch() {
+        set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
+        set(CaptureRequest.FLASH_MODE, CaptureRequest.FLASH_MODE_TORCH)
+    }
+
+    private fun still(flash: Boolean) {
         val camera = device ?: return
         val s = session ?: return
         val out = reader ?: return
@@ -120,7 +137,7 @@ private class Shooter(private val context: Context, private val id: String, priv
             val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
                 addTarget(out.surface)
                 set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
-                if (flash) set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON_ALWAYS_FLASH)
+                if (flash) torch()
                 val sensor = facts.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
                 val front = facts.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_FRONT
                 set(CaptureRequest.JPEG_ORIENTATION, (sensor + if (front) 360 - turn else turn) % 360)
@@ -130,6 +147,7 @@ private class Shooter(private val context: Context, private val id: String, priv
     }
 
     fun close() {
+        main.removeCallbacksAndMessages(null)
         runCatching { session?.close() }
         runCatching { device?.close() }
         runCatching { reader?.close() }
@@ -145,7 +163,7 @@ internal fun CameraScreen(to: File, onShot: (File?) -> Unit) {
     var flash by remember { mutableStateOf(false) }
     var shooter by remember { mutableStateOf<Shooter?>(null) }
     var busy by remember { mutableStateOf(false) }
-    Dialog({ onShot(null) }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    com.metrowin.metrogram.lock.Unlocked { Dialog({ onShot(null) }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         BackHandler { onShot(null) }
         val turned = remember {
             var last = 0
@@ -166,7 +184,7 @@ internal fun CameraScreen(to: File, onShot: (File?) -> Unit) {
                                     shooter = Shooter(context, id, to) { ok -> onShot(to.takeIf { ok }) }.also { it.open(t) }
                                 }
                                 override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, h: Int) {}
-                                override fun onSurfaceTextureDestroyed(t: SurfaceTexture) = true
+                                override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean { shooter?.close(); shooter = null; return true }
                                 override fun onSurfaceTextureUpdated(t: SurfaceTexture) {}
                             }
                         }
@@ -177,10 +195,12 @@ internal fun CameraScreen(to: File, onShot: (File?) -> Unit) {
             Row(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 Key(Mark.Flip, stringResource(R.string.tg_flip), 52, false, "tg:camera:flip") { if (!busy && cameraFacing(context, !front) != null) front = !front }
                 Key(Mark.Camera, stringResource(R.string.tg_shoot), 76, false, "tg:camera:shoot") { shooter?.let { if (!busy) { busy = true; it.shoot(flash) } } }
-                Key(Mark.Flash, stringResource(R.string.tg_flash), 52, flash, "tg:camera:flash") { flash = !flash }
+                // The front camera, and some phones, have no flash: then the key is not there.
+                val lamp = remember(front) { cameraFacing(context, front)?.let { runCatching { context.getSystemService(CameraManager::class.java)!!.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) }.getOrNull() } == true }
+                if (lamp) Key(Mark.Flash, stringResource(R.string.tg_flash), 52, flash, "tg:camera:flash") { flash = !flash } else Box(Modifier.size(52.dp))
             }
         }
-    }
+    } }
 }
 
 @Composable

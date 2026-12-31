@@ -24,7 +24,7 @@ data class TgInfoData(
 data class TgBotAbout(val description: String, val commands: List<String>, val privacyUrl: String)
 
 /** A member of a group, with the role Telegram gives. */
-data class TgMember(val userId: Long, val name: String, val role: TgRole, val tag: String, val face: TgFace?)
+data class TgMember(val userId: Long, val name: String, val role: TgRole, val tag: String, val face: TgFace?, val online: Boolean = false, val joined: Int = 0, val until: Int = 0, val seen: Int = 0)
 
 /** A link of invitation of a chat. */
 data class TgInvite(
@@ -33,7 +33,7 @@ data class TgInvite(
     val expires: Int = 0, val limit: Int = 0, val request: Boolean = false, val pending: Int = 0,
 )
 
-enum class TgShared { Media, Files, Links }
+enum class TgShared { Media, Voice, Files, Links, Music, Gif }
 
 /** What can be done to a member (by an administrator who may). */
 /** Which members a list of a supergroup or channel shows. */
@@ -67,7 +67,7 @@ class TgInfo(private val store: TgStore) {
             else -> TgChatKind.Private
         }
         val base = TgInfoData(
-            chatId, c.title.orEmpty(), kind, null, "", null, 0, store.rightsIn(chatId), mute, protectedContent = c.hasProtectedContent || c.type is TdApi.ChatTypeSecret,
+            chatId, c.title.orEmpty(), kind, store.faceOfChat(c), "", null, 0, store.rightsIn(chatId), mute, protectedContent = c.hasProtectedContent || c.type is TdApi.ChatTypeSecret,
             autoDelete = c.messageAutoDeleteTime, pendingRequests = c.pendingJoinRequests?.totalCount ?: 0, canReport = c.canBeReported,
         )
         val wide = base.copy(large = c.photo?.big?.let(store::latestFile))
@@ -94,6 +94,10 @@ class TgInfo(private val store: TgStore) {
         }
     }
 
+    /** Every photo of the profile of a person, the current one first. */
+    suspend fun photos(userId: Long): List<TgMedia.Photo> =
+        (call(TdApi.GetUserProfilePhotos(userId, 0, TgProfile.MAX_PHOTOS)) as? TdApi.ChatPhotos)?.photos.orEmpty().map(store::photoOf).filter { it.sizes.isNotEmpty() }
+
     private suspend fun person(base: TgInfoData, userId: Long): TgInfoData {
         val u = store.userOf(userId) ?: (call(TdApi.GetUser(userId)) as? TdApi.User)?.also(store::knowUser)
         val full = call(TdApi.GetUserFullInfo(userId)) as? TdApi.UserFullInfo
@@ -101,7 +105,7 @@ class TgInfo(private val store: TgStore) {
         val risk = if (u != null && !bot && !u.isContact && userId != store.meId() && userId != TgScam.SERVICE_ID) riskOf(base.chatId, u, full) else null
         return base.copy(
             userId = userId, description = full?.bio?.text.orEmpty(), username = u?.usernames?.editableUsername?.takeIf { it.isNotBlank() }, presence = if (bot) null else presenceOf(u?.status),
-            phone = u?.phoneNumber.orEmpty(), blocked = full?.blockList != null, inCommon = full?.groupInCommonCount ?: 0, bot = bot, face = store.faceOf(u), large = u?.profilePhoto?.big?.let(store::latestFile), risk = risk,
+            phone = u?.phoneNumber.orEmpty(), blocked = full?.blockList != null, inCommon = full?.groupInCommonCount ?: 0, bot = bot, face = store.faceOf(u) ?: base.face, large = u?.profilePhoto?.big?.let(store::latestFile) ?: base.large, risk = risk,
             about = full?.botInfo?.takeIf { bot }?.let { b -> TgBotAbout(b.description.orEmpty().ifBlank { b.shortDescription.orEmpty() }, b.commands.orEmpty().filterNotNull().map { "/${it.command}: ${it.description}" }, b.privacyPolicyUrl.orEmpty()) },
         )
     }
@@ -110,7 +114,7 @@ class TgInfo(private val store: TgStore) {
     internal suspend fun riskOf(chatId: Long, u: TdApi.User, full: TdApi.UserFullInfo?): TgRisk {
         val bar = store.chatOf(chatId)?.actionBar
         val info = (bar as? TdApi.ChatActionBarReportAddBlock)?.accountInfo
-        val first = (call(TdApi.GetChatMessageByDate(chatId, 1)) as? TdApi.Message)?.date ?: 0
+        val first = (call(oldestOf(chatId, 10)) as? TdApi.Messages)?.messages?.filterNotNull()?.minOfOrNull { it.date } ?: 0
         return TgRisk(
             scam = u.verificationStatus?.isScam == true, fake = u.verificationStatus?.isFake == true, restricted = u.restrictionInfo != null,
             canReport = bar is TdApi.ChatActionBarReportSpam || bar is TdApi.ChatActionBarReportAddBlock, inCommon = full?.groupInCommonCount ?: 0,
@@ -145,8 +149,10 @@ class TgInfo(private val store: TgStore) {
         val users = coroutineScope { ids.map { id -> async { id to (store.userOf(id) ?: (call(TdApi.GetUser(id)) as? TdApi.User)?.also(store::knowUser)) } }.awaitAll().toMap() }
         return list.mapNotNull { m ->
             val id = (m.memberId as? TdApi.MessageSenderUser)?.userId ?: return@mapNotNull null
-            TgMember(id, userName(users[id]).ifBlank { users[id]?.usernames?.editableUsername.orEmpty() }, roleOf(m.status), m.tag.orEmpty(), store.faceOf(users[id]))
-        }.filter { q.isEmpty() || it.name.contains(q, true) }
+            TgMember(id, userName(users[id]).ifBlank { users[id]?.usernames?.editableUsername.orEmpty() }, roleOf(m.status), m.tag.orEmpty(), store.faceOf(users[id]), users[id]?.status is TdApi.UserStatusOnline,
+                m.joinedChatDate, (m.status as? TdApi.ChatMemberStatusRestricted)?.restrictedUntilDate ?: 0,
+                when (val u = users[id]?.status) { is TdApi.UserStatusOnline -> Int.MAX_VALUE; is TdApi.UserStatusOffline -> u.wasOnline; is TdApi.UserStatusRecently -> 3; is TdApi.UserStatusLastWeek -> 2; is TdApi.UserStatusLastMonth -> 1; else -> 0 })
+        }.filter { q.isEmpty() || it.name.has(q) }
     }
 
     /** What the person may do to [userId] in [chatId]: the status of that member (Telegram refuses what the rights do not allow). */
@@ -178,25 +184,38 @@ class TgInfo(private val store: TgStore) {
     /** Gives the ownership of [chatId] to [userId]; the owner stays an administrator. The password of the account is asked by Telegram and checked there. */
     suspend fun transfer(chatId: Long, userId: Long, password: String): Boolean = store.rightsIn(chatId).role == TgRole.Owner && password.isNotEmpty() && ok(TdApi.TransferChatOwnership(chatId, userId, password))
 
-    suspend fun addMembers(chatId: Long, userIds: List<Long>): Boolean = userIds.isNotEmpty() && ok(TdApi.AddChatMembers(chatId, userIds.toLongArray()))
+    suspend fun addMembers(chatId: Long, userIds: List<Long>): Boolean {
+        if (userIds.isEmpty()) return false
+        // A basic group takes one person at a time.
+        if (store.chatOf(chatId)?.type is TdApi.ChatTypeBasicGroup) return userIds.map { ok(TdApi.AddChatMember(chatId, it, 0)) }.all { it }
+        return ok(TdApi.AddChatMembers(chatId, userIds.toLongArray()))
+    }
 
     // ---- what is shared in a chat
 
     private fun filterOf(k: TgShared): TdApi.SearchMessagesFilter = when (k) {
         TgShared.Media -> TdApi.SearchMessagesFilterPhotoAndVideo()
         TgShared.Files -> TdApi.SearchMessagesFilterDocument()
+        TgShared.Voice -> TdApi.SearchMessagesFilterVoiceNote()
         TgShared.Links -> TdApi.SearchMessagesFilterUrl()
+        TgShared.Music -> TdApi.SearchMessagesFilterAudio()
+        TgShared.Gif -> TdApi.SearchMessagesFilterAnimation()
     }
 
     /** A page of the photos and videos, files or links of [chatId], newest first, from the message [from] (0: the newest); [next] is where the following page starts (0: no more). */
-    suspend fun shared(chatId: Long, kind: TgShared, from: Long): Pair<List<TgBubble>, Long> {
-        val r = call(TdApi.SearchChatMessages(chatId, null, "", null, from, 0, PAGE, filterOf(kind))).also(store::failed) as? TdApi.FoundChatMessages ?: return emptyList<TgBubble>() to 0L
-        return store.bubblesOf(r.messages.orEmpty().filterNotNull(), chatId) to r.nextFromMessageId
+    suspend fun shared(chatId: Long, kind: TgShared, from: Long, inTopic: Long? = null, query: String = ""): Pair<List<TgBubble>, Long> {
+        val where = inTopic?.let { TdApi.MessageTopicForum(it.toInt()) } ?: store.topicOf(chatId)
+        val r = call(TdApi.SearchChatMessages(chatId, where, query, null, from, 0, PAGE, filterOf(kind))).also(store::failed) as? TdApi.FoundChatMessages ?: return emptyList<TgBubble>() to 0L
+        // What belongs to another topic is never shown among those of this one.
+        val mine = r.messages.orEmpty().filterNotNull().filter { m -> inTopic == null || (m.topicId as? TdApi.MessageTopicForum)?.forumTopicId?.toLong().let { it == null || it == inTopic } }
+        val bubbles = store.bubblesOf(mine, chatId)
+        store.follow(bubbles)
+        return bubbles to r.nextFromMessageId
     }
 
     /** How many photos and videos, files and links [chatId] holds (what Telegram counts; a kind it cannot count is left out). */
-    suspend fun counts(chatId: Long): Map<TgShared, Int> = TgShared.entries.mapNotNull { k ->
-        (call(TdApi.GetChatMessageCount(chatId, null, filterOf(k), false)) as? TdApi.Count)?.let { k to it.count }
+    suspend fun counts(chatId: Long, inTopic: Long? = null): Map<TgShared, Int> = TgShared.entries.mapNotNull { k ->
+        (call(TdApi.GetChatMessageCount(chatId, inTopic?.let { TdApi.MessageTopicForum(it.toInt()) } ?: store.topicOf(chatId), filterOf(k), false)) as? TdApi.Count)?.let { k to it.count }
     }.toMap()
 
     /** The channels that readers of this channel also read. */
@@ -225,7 +244,19 @@ class TgInfo(private val store: TgStore) {
         return ok(if (private) TdApi.DeleteChatHistory(chatId, true, false) else TdApi.LeaveChat(chatId))
     }
 
-    suspend fun join(chatId: Long): Boolean = ok(TdApi.JoinChat(chatId))
+    suspend fun join(chatId: Long): Boolean {
+        if (!ok(TdApi.JoinChat(chatId))) return false
+        // A new channel goes to the folder chosen for them.
+        val folder = store.local.data.value.channel.autoFolder
+        if (folder != 0 && (store.chatOf(chatId)?.type as? TdApi.ChatTypeSupergroup)?.isChannel == true) call(TdApi.AddChatToList(chatId, TdApi.ChatListFolder(folder)))
+        return true
+    }
+
+    /** The channels of the list of all chats, in its order. */
+    suspend fun myChannels(list: TdApi.ChatList = TdApi.ChatListMain()): List<TgChatRow> {
+        call(TdApi.LoadChats(list, 500))
+        return store.chatRows((call(TdApi.GetChats(list, 500)) as? TdApi.Chats)?.chatIds).filter { it.kind == TgChatKind.Channel }
+    }
 
     // ---- making groups and channels
 

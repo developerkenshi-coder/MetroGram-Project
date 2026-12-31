@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.panel
+import com.metrowin.metrogram.ui.controlShape
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.graphics.SurfaceTexture
@@ -43,6 +45,8 @@ import com.metrowin.metrogram.ui.onAccent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private val releasing = java.util.concurrent.Executors.newSingleThreadExecutor()
+
 /** A video that runs by itself inside a page, on a texture so that it can be cut to any shape. With [onEnd] it plays once, else over and over. */
 @Composable
 internal fun InlineVideo(path: String, modifier: Modifier, muted: Boolean = true, loop: Boolean = true, onEnd: (() -> Unit)? = null) {
@@ -61,7 +65,14 @@ internal fun InlineVideo(path: String, modifier: Modifier, muted: Boolean = true
         owner.lifecycle.addObserver(watch)
         onDispose { owner.lifecycle.removeObserver(watch) }
     }
-    DisposableEffect(path) { onDispose { runCatching { player.release() } } }
+    // A recording stops what is heard.
+    if (!muted) DisposableEffect(player) {
+        val quiet: () -> Unit = { runCatching { player.pause() } }
+        TgPlayer.others.add(quiet)
+        onDispose { TgPlayer.others.remove(quiet) }
+    }
+    val gone = remember(path) { java.util.concurrent.atomic.AtomicBoolean() }
+    DisposableEffect(path) { onDispose { gone.set(true); runCatching { player.setSurface(null) }; releasing.execute { runCatching { player.release() } } } }
     AndroidView(
         factory = { context ->
             TextureView(context).apply {
@@ -88,7 +99,7 @@ internal fun InlineVideo(path: String, modifier: Modifier, muted: Boolean = true
                         }
                     }
                     override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) {}
-                    override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean { runCatching { player.reset() }; return true }
+                    override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean { if (!gone.get()) runCatching { player.reset() }; return true }
                     override fun onSurfaceTextureUpdated(texture: SurfaceTexture) {}
                 }
             }
@@ -111,9 +122,9 @@ internal fun MusicBar(bubbles: List<TgBubble>) {
             }.getOrNull()
         }
     }
-    Column(Modifier.fillMaxWidth().background(LocalMetroColors.current.surface).testTag("tg:musicbar")) {
+    Column(Modifier.fillMaxWidth().panel(controlShape(radius = 20.dp)).testTag("tg:musicbar")) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).background(LocalAccent.current), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).background(LocalAccent.current, controlShape(radius = 12.dp)), contentAlignment = Alignment.Center) {
                 cover?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: MetroText("♪", size = 20.sp, weight = FontWeight.SemiBold, color = onAccent())
             }
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
@@ -125,6 +136,6 @@ internal fun MusicBar(bubbles: List<TgBubble>) {
             }
             Box(Modifier.size(44.dp).metroPress(onClick = { TgPlayer.stop() }).testTag("tg:musicbar:close"), contentAlignment = Alignment.Center) { MarkIcon(Mark.Close, 16.dp) }
         }
-        Box(Modifier.fillMaxWidth(if (play.len > 0) (play.pos.toFloat() / play.len).coerceIn(0f, 1f) else 0f).height(3.dp).background(LocalAccent.current))
+        Box(Modifier.fillMaxWidth(if (play.len > 0) (play.pos.toFloat() / play.len).coerceIn(0f, 1f) else 0f).height(3.dp).background(LocalAccent.current, controlShape(radius = 12.dp)))
     }
 }

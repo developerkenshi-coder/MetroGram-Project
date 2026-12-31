@@ -8,15 +8,9 @@ Notifiche senza Firebase e senza servizi Google: l'app chiede a TDLib gli aggior
 |---|---|---|
 | Solo con l'app aperta (**predefinito**) | Il client vive con la schermata (e finché la schermata non è chiusa). Nessun servizio, nessun lavoro, nessun permesso in più. | Nessuno. Chiusa l'app, niente notifiche. |
 | Periodico | `JobScheduler`, lavoro persistente ogni 15 min (id 4711, il minimo di Android). Il lavoro apre il client, aspetta rete e connessione (al massimo 20 s), lascia a TDLib 8 s per ricevere, poi chiude (al massimo 60 s in tutto). | Poca batteria; i messaggi arrivano fino a ~15 min dopo (Android può ritardare di più in Doze). |
-| Tempo reale | Servizio in primo piano con la notifica fissa «MetroGram è in ascolto» (canale a parte, a bassa importanza). | Più batteria e una notifica sempre visibile. Android la obbliga. |
+| Tempo reale | `NotificationListenerService` che il sistema tiene legato: nessuna notifica fissa. Filtra ogni tipo di notifica e non ne legge. Serve l’«accesso alle notifiche»; senza, resta il lavoro periodico. | Più batteria. |
 
 `RECEIVE_BOOT_COMPLETED` è dichiarato ma `BootReceiver` non fa nulla se il modo è «solo con l'app aperta»: negli altri due rimette a posto lavoro o servizio dopo il riavvio e dopo un aggiornamento dell'app.
-
-### Perché `foregroundServiceType="specialUse"`
-
-- `dataSync`: da Android 15 dura al massimo 6 ore su 24, poi il sistema lo ferma. Un ascolto che dura giorni non ci sta.
-- `remoteMessaging`: è per messaggi tra dispositivi dello stesso utente, non per un client di una rete di messaggi.
-- `specialUse`: nessun limite di tempo, ma serve dire a cosa serve. Nel manifest c'è `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` con la spiegazione («tiene aperta la connessione con Telegram per mostrare i messaggi senza servizi Google»), e i permessi `FOREGROUND_SERVICE` e `FOREGROUND_SERVICE_SPECIAL_USE`. Per un'app su Google Play servirebbe anche la dichiarazione nel modulo; per F-Droid no.
 
 ### Batteria
 

@@ -1,5 +1,12 @@
 package com.metrowin.metrogram.telegram
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.text.input.ImeAction
+import com.metrowin.metrogram.ui.MetroTextField
+import com.metrowin.metrogram.ui.controlShape
+import com.metrowin.metrogram.ui.panel
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.metrowin.metrogram.ui.CheckLine
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
@@ -50,13 +57,13 @@ import com.metrowin.metrogram.ui.currentLocale
 
 /** The question before messages go: for me, and for everybody where Telegram allows it for all of them (it knows the time limits). */
 @Composable
-internal fun DeleteDialog(ids: List<Long>, store: TgStore, onDone: () -> Unit) {
+internal fun DeleteDialog(ids: List<Long>, store: TgStore, onDone: () -> Unit, run: (() -> Unit) -> Unit = { it() }) {
     val forAll by produceState(false, ids) { value = store.canDeleteAll(ids) }
     DialogFrame(onDone, title = stringResource(R.string.tg_delete_title)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (ids.size > 1) PageNote(stringResource(R.string.tg_c_delete_n, ids.size), Modifier.testTag("tg:del:count"))
-            MetroButton(stringResource(R.string.tg_delete_me), Modifier.fillMaxWidth().testTag("tg:del:me"), ButtonRole.Danger) { store.delete(ids, false); onDone() }
-            if (forAll) MetroButton(stringResource(R.string.tg_delete_all), Modifier.fillMaxWidth().testTag("tg:del:all"), ButtonRole.Danger) { store.delete(ids, true); onDone() }
+            MetroButton(stringResource(R.string.tg_delete_me), Modifier.fillMaxWidth().testTag("tg:del:me"), ButtonRole.Danger) { run { store.delete(ids, false) }; onDone() }
+            if (forAll) MetroButton(stringResource(R.string.tg_delete_all), Modifier.fillMaxWidth().testTag("tg:del:all"), ButtonRole.Danger) { run { store.delete(ids, true) }; onDone() }
             MetroButton(stringResource(android.R.string.cancel), Modifier.fillMaxWidth().testTag("tg:del:no"), onClick = onDone)
         }
     }
@@ -64,9 +71,10 @@ internal fun DeleteDialog(ids: List<Long>, store: TgStore, onDone: () -> Unit) {
 
 /** The bar that takes the place of the box while messages are picked: what can be done to all of them. Nothing leaves a chat with protected content. */
 @Composable
-internal fun SelectionBar(count: Int, c: TgConv?, locked: Boolean, onForward: () -> Unit, onCopy: () -> Unit, onSave: () -> Unit, onDelete: () -> Unit, onCancel: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(LocalMetroColors.current.surface).padding(12.dp).testTag("tg:selbar"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+internal fun SelectionBar(count: Int, c: TgConv?, locked: Boolean, onForward: () -> Unit, onCopy: () -> Unit, onSave: () -> Unit, onDelete: () -> Unit, onCancel: () -> Unit, onMore: () -> Unit = {}) {
+    Column(Modifier.fillMaxWidth().panel(controlShape(radius = 20.dp)).padding(12.dp).testTag("tg:selbar"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            MetroText(count.toString(), Modifier.padding(end = 12.dp).clearAndSetSemantics { }, size = 48.sp, color = LocalAccent.current, maxLines = 1)
             MetroText(pluralStringResource(R.plurals.tg_c_picked, count, count), Modifier.weight(1f).testTag("tg:selbar:count"), size = 24.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
             MetroText("✕", Modifier.metroPress(onClick = onCancel).padding(8.dp).label(R.string.tg_a11y_close).testTag("tg:selbar:cancel"), size = 18.sp, weight = FontWeight.SemiBold)
         }
@@ -78,19 +86,25 @@ internal fun SelectionBar(count: Int, c: TgConv?, locked: Boolean, onForward: ()
             if (!locked && c?.saved != true) MetroButton(stringResource(R.string.tg_c_save), Modifier.weight(1f).testTag("tg:sel:save"), mark = com.metrowin.metrogram.ui.Mark.Check, onClick = onSave)
             MetroButton(stringResource(R.string.tg_delete), Modifier.weight(1f).testTag("tg:sel:delete"), ButtonRole.Danger, mark = com.metrowin.metrogram.ui.Mark.Trash, onClick = onDelete)
         }
+        MetroButton(stringResource(R.string.tg_act_more), Modifier.fillMaxWidth().testTag("tg:sel:more"), mark = com.metrowin.metrogram.ui.Mark.Down, onClick = onMore)
     }
 }
 
 /** The chats of the list to send a message to: as many as wanted, and "without the author" for a copy that does not say where it comes from. */
 @Composable
-internal fun ForwardDialog(store: TgStore, onSend: (List<Long>, Boolean, Boolean) -> Unit, onClose: () -> Unit) {
+internal fun ForwardDialog(store: TgStore, onSend: (List<Long>, Boolean, Boolean, Map<Long, Long>) -> Unit, onClose: () -> Unit) {
+    var topics by remember { mutableStateOf(mapOf<Long, Long>()) }
     val rows by store.main.collectAsState()
     var picked by remember { mutableStateOf(listOf<Long>()) }
     var copy by remember { mutableStateOf(false) }
     var noCaption by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var found by remember { mutableStateOf(listOf<TgChatRow>()) }
+    LaunchedEffect(query) { if (query.isNotBlank()) delay(300); found = store.forwardTargets(query) }
     DialogFrame(onClose, title = stringResource(R.string.tg_forward_title)) {
+        MetroTextField(query, { query = it.take(64) }, stringResource(R.string.tg_search), Modifier.padding(bottom = 8.dp).testTag("tg:fwd:search"), action = ImeAction.Search)
         LazyColumn(Modifier.heightIn(max = 300.dp).testTag("tg:fwd")) {
-            itemsIndexed(rows, key = { _, r -> r.id }) { _, r ->
+            itemsIndexed(if (query.isBlank()) rows else found, key = { _, r -> r.id }) { _, r ->
                 Row(Modifier.fillMaxWidth().metroPress(onClick = { picked = if (r.id in picked) picked - r.id else picked + r.id }).padding(vertical = 8.dp).testTag("tg:fwd:chat"), verticalAlignment = Alignment.CenterVertically) {
                     TgAvatar(r.title, 36.dp, face = r.face)
                     Box(Modifier.size(10.dp))
@@ -99,16 +113,10 @@ internal fun ForwardDialog(store: TgStore, onSend: (List<Long>, Boolean, Boolean
                 }
             }
         }
-        val accent = LocalAccent.current
-        MetroText(
-            (if (copy) "☑ " else "☐ ") + stringResource(R.string.tg_g_noauthor), Modifier.fillMaxWidth().padding(top = 8.dp).semantics { selected = copy }.metroPress(onClick = { copy = !copy }).testTag("tg:fwd:copy"),
-            size = 16.sp, weight = FontWeight.SemiBold, color = if (copy) accent else LocalMetroColors.current.foreground,
-        )
-        MetroText(
-            (if (noCaption) "☑ " else "☐ ") + stringResource(R.string.tg_l11_nocaption), Modifier.fillMaxWidth().padding(top = 4.dp).semantics { selected = noCaption }.metroPress(onClick = { noCaption = !noCaption }).testTag("tg:fwd:nocaption"),
-            size = 16.sp, weight = FontWeight.SemiBold, color = if (noCaption) accent else LocalMetroColors.current.foreground,
-        )
-        MetroButton(stringResource(R.string.tg_g_send_n, picked.size), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:fwd:send"), ButtonRole.Primary) { if (picked.isNotEmpty()) onSend(picked, copy, noCaption) }
+        picked.forEach { id -> TopicPick(id, store, topics[id]) { topics = topics + (id to it) } }
+        CheckLine(stringResource(R.string.tg_g_noauthor), copy, Modifier.padding(top = 8.dp).testTag("tg:fwd:copy")) { copy = !copy }
+        CheckLine(stringResource(R.string.tg_l11_nocaption), noCaption, Modifier.padding(top = 4.dp).testTag("tg:fwd:nocaption")) { noCaption = !noCaption }
+        MetroButton(stringResource(R.string.tg_g_send_n, picked.size), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("tg:fwd:send"), ButtonRole.Primary) { if (picked.isNotEmpty()) onSend(picked, copy, noCaption, topics) }
     }
 }
 
@@ -122,7 +130,7 @@ internal fun SponsoredCard(ad: TgSponsored, store: TgStore, onAd: (TgSponsored, 
     val colors = LocalMetroColors.current
     LaunchedEffect(ad.id) { store.sponsoredShown(ad.id) }
     val url = safeUrl(ad.url)
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).background(colors.surface).padding(12.dp).testTag("tg:sponsored"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).panel(controlShape(radius = 20.dp)).padding(12.dp).testTag("tg:sponsored"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             MetroText(stringResource(R.string.tg_g_sponsored).uppercase(currentLocale()), Modifier.weight(1f).testTag("tg:sponsored:label"), size = 12.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
             MetroText(stringResource(R.string.tg_g_why), Modifier.metroPress(onClick = { onAd(ad, true) }).padding(4.dp).testTag("tg:sponsored:why"), size = 12.sp, weight = FontWeight.SemiBold, color = colors.subtle, maxLines = 1)

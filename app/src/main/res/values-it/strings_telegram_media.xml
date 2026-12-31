@@ -34,6 +34,7 @@
     <string name="tg_send_one">1 elemento</string>
     <string name="tg_send_many">%1$d elementi</string>
     <string name="tg_send_failed">Alcuni elementi non si sono potuti leggere o sono troppo grandi.</string>
+    <string name="tg_loc_wait">Cerco la posizione…</string>
     <string name="tg_loc_none">Non trovo la posizione. La localizzazione è attiva?</string>
     <string name="tg_loc_denied">Nessun permesso per la posizione: non è stato inviato nulla.</string>
     <string name="tg_place_title">Inviare la tua posizione?</string>

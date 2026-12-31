@@ -37,4 +37,7 @@
     <string name="tg_l11_link_at_hint">Zeit, z. B. 1:23</string>
     <string name="tg_l11_link_at_bad">Schreibe eine Zeit wie 1:23.</string>
     <string name="tg_l11_key_edit">Die zuletzt gesendete Nachricht bearbeiten</string>
+    <string name="tg_walkie">Walkie-Talkie</string>
+    <string name="tg_walkie_hold">Zum Sprechen halten</string>
+    <string name="tg_walkie_note">Nur für diese Gruppe: eine große Taste zum Sprechen, und neue Sprachnachrichten werden bei geöffnetem Chat von selbst abgespielt.</string>
 </resources>

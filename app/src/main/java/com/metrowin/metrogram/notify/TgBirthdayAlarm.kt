@@ -49,10 +49,13 @@ object TgBirthdayAlarm {
         runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent(app)) }
     }
 
-    fun cancel(context: Context) {
+    fun cancel(context: Context, keepMessages: Boolean = false) {
         val app = context.applicationContext
         runCatching { app.getSystemService(AlarmManager::class.java).cancel(intent(app)) }
-        runCatching { NotificationManagerCompat.from(app).cancelAll() }
+        runCatching {
+            val nm = NotificationManagerCompat.from(app)
+            if (!keepMessages) nm.cancelAll() else nm.activeNotifications.filter { it.notification.group?.startsWith(NotifyIds.BUNDLE) != true }.forEach { nm.cancel(it.tag, it.id) }
+        }
     }
 
     @SuppressLint("MissingPermission")

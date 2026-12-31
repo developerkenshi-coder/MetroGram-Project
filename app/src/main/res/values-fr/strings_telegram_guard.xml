@@ -50,12 +50,6 @@
     <string name="tg_l8_req_empty">Aucune demande.</string>
     <string name="tg_l8_req_accept">Accepter</string>
     <string name="tg_l8_req_block">Bloquer</string>
-    <string name="tg_l8_req_peek">Aperçu</string>
-    <string name="tg_l8_peek">Aperçu</string>
-    <string name="tg_l8_peek_note">Un coup d’œil aux derniers messages sans ouvrir la discussion. Ils ne sont pas marqués comme lus : l’expéditeur les voit toujours comme non lus tant que vous n’ouvrez pas la discussion. Les marques de lecture et d’écriture sont toujours les vraies.</string>
-    <string name="tg_l8_peek_empty">Rien à afficher.</string>
-    <string name="tg_l8_peek_open">Ouvrir la discussion</string>
-    <string name="tg_l8_peek_close">Fermer</string>
     <string name="tg_l8_risk_title">Pouvez-vous faire confiance à cette personne ?</string>
     <string name="tg_l8_risk_low">Risque faible</string>
     <string name="tg_l8_risk_med">Risque modéré</string>

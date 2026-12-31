@@ -207,6 +207,19 @@ class TgPeopleTest {
         assertEquals(TgError.BadLink, profile.setUsername("taken_name"))
     }
 
+    /** Only "make current" exists: the calls, replayed as Telegram does them (the one made current goes first), must give the order asked for. */
+    @Test
+    fun aPhotoMovesToAnyPlaceByMakingPhotosCurrent() = runBlocking {
+        val ids = listOf(1L, 2L, 3L, 4L, 5L)
+        for (from in ids.indices) for (to in ids.indices) {
+            val before = all<TdApi.SetProfilePhoto>().size
+            assertNull(profile.movePhoto(ids, from, to))
+            val line = ids.toMutableList()
+            all<TdApi.SetProfilePhoto>().drop(before).forEach { val id = (it.photo as TdApi.InputChatPhotoPrevious).chatPhotoId; line.remove(id); line.add(0, id) }
+            assertEquals("$from to $to", ids.toMutableList().also { it.add(to, it.removeAt(from)) }, line)
+        }
+    }
+
     @Test
     fun aPhotoIsAddedFromAFileAndDeletedById() = runBlocking {
         assertNull(profile.addPhoto("/cache/photo.jpg"))

@@ -107,6 +107,8 @@ class TgWidgetTest {
         assertEquals("Ada Lovelace", TgWidget.read(context).top.single().second)
     }
 
+    // Android 11: one view. From 12 there are three sizes and Robolectric applies the smallest, which only counts.
+    @org.robolectric.annotation.Config(sdk = [30])
     @Test
     fun theFeedWritesTheChoiceAndTheWidgetOnTheHomeScreenFollowsLockAndLogOut() {
         val manager = AppWidgetManager.getInstance(context)
@@ -143,7 +145,7 @@ class TgWidgetTest {
     @Test
     fun theWidgetIsInTheManifestAndAppLockWipesItsChoice() {
         val found = context.packageManager.queryBroadcastReceivers(Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setPackage(context.packageName), 0)
-        assertEquals(listOf("com.metrowin.metrogram.notify.TgWidgetProvider"), found.map { it.activityInfo.name })
+        assertEquals(setOf("com.metrowin.metrogram.notify.TgContactWidget", "com.metrowin.metrogram.notify.TgWidgetProvider"), found.map { it.activityInfo.name }.toSet())
         WidgetPrefs.save(context, WidgetOptions(true))
         assertTrue(com.metrowin.metrogram.telegram.TgBackup.PREFS.contains("tgwidget"))
         assertTrue(AppLock.namesHidden(context).not())

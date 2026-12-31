@@ -24,7 +24,9 @@ object TgFileIo {
     const val MAX_READ = 20L * 1024 * 1024
 
     suspend fun write(context: Context, uri: Uri, bytes: ByteArray): Boolean = withContext(Dispatchers.IO) {
-        runCatching { context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }; true }.getOrDefault(false)
+        runCatching { context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }; true }.getOrDefault(false) &&
+            // Read back: a backup cut short is found now, not on the day it is needed. A place that cannot be read (or a file too big) is taken at its word.
+            (read(context, uri)?.contentEquals(bytes) != false)
     }
 
     /** At most [MAX_READ] bytes (readNBytes needs API 33); null when the file is bigger. */

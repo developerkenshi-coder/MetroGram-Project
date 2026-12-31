@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds libmetrocalls.so (tgcalls + WebRTC, one-to-one calls) from source for Android and installs it in the app, with the Java classes of WebRTC.
+# Builds libmetrocalls.so (tgcalls + WebRTC, one-to-one and group calls) from source for Android and installs it in the app, with the Java classes of WebRTC.
 # The CMake recipes are those of Telegram X (GPL-3.0, same licence as this app); every input is pinned to a git commit, which fixes its content.
 # Needs: NDK + CMake 3.22.1 in the Android SDK, git, perl, make, and the OpenSSL built by scripts/tdlib/build.sh (run that first).
 # See README.md. Usage: scripts/calls/build.sh   (re-run is cheap: finished steps are skipped)

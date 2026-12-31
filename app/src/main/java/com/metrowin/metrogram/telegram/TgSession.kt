@@ -36,6 +36,12 @@ sealed interface TgError {
     /** The chat cannot be pinned: [max] are pinned already (0 when Telegram refused without saying how many). */
     data class PinLimit(val max: Int) : TgError
     data object Other : TgError
+
+    /** Telegram does this only for Premium accounts. */
+    data object NeedsPremium : TgError
+
+    /** A count Telegram limits (folders, links, groups, stories…): Premium raises most of them. */
+    data object Limit : TgError
 }
 
 /** Where the code went: [via] is one of the `CODE_*` constants. */
@@ -97,7 +103,7 @@ class TgSession(
     private val key: TgKey?,
     private val wipe: () -> Unit,
     private val gateway: () -> TdGateway,
-    before: Job? = null,
+    private val before: Job? = null,
     auto: () -> TgAuto = { TgAuto.Tap },
     wifi: () -> Boolean = { false },
     /** Called once, before the first update can come: where whoever listens ([observe]) registers, so that no update is missed. */
@@ -108,7 +114,12 @@ class TgSession(
     net: (() -> TgNet)? = null,
     charging: () -> Boolean = { false },
     rich: TgRich = TgRich(),
+    /** An account that is only listened to for its notifications: it loads no chat list and leaves alone what belongs to the open account (Premium). */
+    private val quiet: Boolean = false,
 ) {
+    /** The account was switched away from: the screen that still shows it must not take what is meant for the next one. */
+    @Volatile var retired = false
+
     private val _state = MutableStateFlow<TgAuth>(
         when {
             params.apiId <= 0 || params.apiHash.isBlank() -> TgAuth.MissingKeys
@@ -144,6 +155,8 @@ class TgSession(
     val bots = TgBotTools(store)
     val folders = TgFolderTools(store)
     val plus = TgAccountPlus(store)
+    val extra = TgExtra(store)
+    val big = TgBig(store)
 
     /** Information, members, links and the making of groups and channels. */
     val info = TgInfo(store)
@@ -177,6 +190,10 @@ class TgSession(
     /** Ends when the client is closed and the database free. */
     val closed: Job get() = done
 
+    /** A message of Telegram that must be shown in a window, and new terms of service to accept (see [TgNotices]). */
+    val serviceNotice = MutableStateFlow<TdApi.UpdateServiceNotification?>(null)
+    val terms = MutableStateFlow<TdApi.UpdateTermsOfService?>(null)
+
     private var client: TdGateway? = null
     private var collecting: Job? = null
     private val observers = java.util.concurrent.CopyOnWriteArrayList<(TdApi.Object) -> Unit>()
@@ -185,6 +202,9 @@ class TgSession(
     fun observe(f: (TdApi.Object) -> Unit) { observers += f }
 
     init {
+        observe(extra::onUpdate)
+        if (!quiet) TgPremium.reset()
+        store.quiet = quiet
         attach(this)
         if (_state.value == TgAuth.Starting) {
             scope.launch {
@@ -201,10 +221,13 @@ class TgSession(
     private fun onUpdate(update: TdApi.Object) {
         diag.onUpdate(update)
         store.onUpdate(update)
+        big.onUpdate(update)
         // An observer that fails must not stop the updates of the account.
         observers.forEach { runCatching { it(update) } }
         when (update) {
             is TdApi.UpdateAuthorizationState -> onAuthorization(update.authorizationState)
+            is TdApi.UpdateServiceNotification -> serviceNotice.value = update
+            is TdApi.UpdateTermsOfService -> terms.value = update
             is TdApi.UpdateConnectionState -> {
                 _waitingForNetwork.value = update.state is TdApi.ConnectionStateWaitingForNetwork
                 _connecting.value = update.state is TdApi.ConnectionStateConnecting || update.state is TdApi.ConnectionStateConnectingToProxy
@@ -232,7 +255,7 @@ class TgSession(
             is TdApi.AuthorizationStateWaitEmailCode -> _state.value = TgAuth.EmailCode(s.codeInfo?.emailAddressPattern.orEmpty(), s.codeInfo?.length ?: 0)
             is TdApi.AuthorizationStateReady -> {
                 _state.value = TgAuth.Ready(null)
-                store.start()
+                if (!quiet) store.start()
                 scope.launch {
                     val me = client?.send(TdApi.GetMe()) as? TdApi.User ?: return@launch
                     _state.update { if (it is TgAuth.Ready) TgAuth.Ready(listOf(me.firstName, me.lastName).filter { n -> n.isNotBlank() }.joinToString(" ")) else it }
@@ -296,16 +319,21 @@ class TgSession(
         val g = client
         // Closed at once for whoever asks for a session next; that one waits for [closed] before it opens the database.
         _state.value = TgAuth.Closed
-        if (g == null) done.complete() else g.close()
+        // With no client yet, the one before may still hold the database of the next: wait for it too.
+        if (g != null) g.close() else before?.invokeOnCompletion { done.complete() } ?: done.complete()
     }
 }
 
 object TgErrors {
     private val retryAfter = Regex("""(?:retry after|FLOOD_WAIT_)\s*(\d+)""", RegexOption.IGNORE_CASE)
 
+    private val limits = Regex("DIALOG_FILTERS_TOO_MUCH|FILTER_INCLUDE_TOO_MUCH|CHATLISTS_TOO_MUCH|INVITES_TOO_MUCH|(?<![A-Z_])CHANNELS_TOO_MUCH|CHANNELS_ADMIN_PUBLIC_TOO_MUCH|STORIES_TOO_MUCH|STORY_SEND_FLOOD", RegexOption.IGNORE_CASE)
+
     fun of(e: TdApi.Error, where: String = ""): TgError {
         val m = e.message.orEmpty()
         retryAfter.find(m)?.let { return TgError.FloodWait(it.groupValues[1].toInt()) }
+        if (limits.containsMatchIn(m)) return TgError.Limit
+        if (m.contains("PREMIUM", true)) return TgError.NeedsPremium
         return when {
             e.code == 429 || m.contains("FLOOD", true) -> TgError.FloodWait(0)
             m.contains("PHONE_NUMBER_INVALID", true) || m.contains("PHONE_NUMBER_BANNED", true) -> TgError.InvalidPhone

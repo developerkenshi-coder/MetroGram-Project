@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_gc_chat">videochat</string>
+    <string name="tg_gc_start">Iniciar videochat</string>
+    <string name="tg_gc_schedule">Programar videochat</string>
+    <string name="tg_gc_name">Título (opcional)</string>
+    <string name="tg_gc_pick_time">Elegir fecha y hora</string>
+    <string name="tg_gc_in_hour">En una hora</string>
+    <string name="tg_gc_scheduled_for">Programado para %1$s</string>
+    <string name="tg_gc_start_now">Iniciar ahora</string>
+    <string name="tg_gc_join">Unirse</string>
+    <string name="tg_gc_open">Abrir</string>
+    <string name="tg_gc_live">Videochat en curso</string>
+    <string name="tg_gc_joining">conectando…</string>
+    <string name="tg_gc_reconnecting">reconectando…</string>
+    <string name="tg_gc_people">Participantes: %1$d</string>
+    <string name="tg_gc_end_left">Has salido</string>
+    <string name="tg_gc_end_ended">El videochat ha terminado</string>
+    <string name="tg_gc_end_failed">No se pudo entrar</string>
+    <string name="tg_gc_end_unsupported">Este directo (modo difusión) no se puede reproducir aquí</string>
+    <string name="tg_gc_mic_on">Activar</string>
+    <string name="tg_gc_mic_off">Silenciar</string>
+    <string name="tg_gc_hand">Levantar mano</string>
+    <string name="tg_gc_hand_down">Bajar mano</string>
+    <string name="tg_gc_muted_admin">Silenciado por un admin</string>
+    <string name="tg_gc_screen_on">Compartir pantalla</string>
+    <string name="tg_gc_screen_off">Dejar de compartir</string>
+    <string name="tg_gc_leave">Salir</string>
+    <string name="tg_gc_end_all">Finalizar para todos</string>
+    <string name="tg_gc_invite">Enlace de invitación</string>
+    <string name="tg_gc_invite_speak">Enlace para hablar</string>
+    <string name="tg_gc_you">tú</string>
+    <string name="tg_gc_speaking">hablando</string>
+    <string name="tg_gc_muted">silenciado</string>
+    <string name="tg_gc_listening">escuchando</string>
+    <string name="tg_gc_wants">quiere hablar</string>
+    <string name="tg_gc_volume">Volumen</string>
+    <string name="tg_gc_allow">Permitir hablar</string>
+    <string name="tg_gc_mute_all">Silenciar para todos</string>
+    <string name="tg_gc_mute_me">Silenciar para mí</string>
+    <string name="tg_gc_unmute_me">Activar para mí</string>
+    <string name="tg_gc_pin">Fijar vídeo</string>
+    <string name="tg_gc_unpin">Desfijar</string>
+    <string name="tg_gc_paused">vídeo en pausa</string>
+    <string name="tg_gc_refused">Telegram lo ha rechazado</string>
+    <string name="tg_gc_busy">Cuelga primero</string>
+</resources>

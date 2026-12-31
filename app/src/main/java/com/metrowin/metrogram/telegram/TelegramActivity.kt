@@ -19,6 +19,7 @@ import com.metrowin.metrogram.lock.LocalData
 import com.metrowin.metrogram.lock.LockGate
 import com.metrowin.metrogram.lock.ScreenGuard
 import com.metrowin.metrogram.notify.LocalAskNotifications
+import com.metrowin.metrogram.notify.NotifyIds
 import com.metrowin.metrogram.notify.TgOpen
 import com.metrowin.metrogram.ui.MetroActivity
 import kotlinx.coroutines.flow.combine
@@ -39,6 +40,9 @@ class TelegramActivity : MetroActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        TgCrash.install(this)
+        // Debug build only: disk and network work on the thread of the screen is written to the log.
+        if (com.metrowin.metrogram.BuildConfig.DEBUG) android.os.StrictMode.setThreadPolicy(android.os.StrictMode.ThreadPolicy.Builder().detectDiskWrites().detectNetwork().penaltyLog().build())
         AppLock.start(this)
         // Secure from the first frame when the choice or the lock asks for it: the window is made before the choice is read from the compositions.
         if (ScreenGuard.shouldSecure(this, AppLock.locked.value, false, false)) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -47,9 +51,14 @@ class TelegramActivity : MetroActivity() {
         // An icon of the disguise is always on (a change that was cut short is mended).
         TgDisguises.repair(this)
         super.onCreate(savedInstanceState)
+        if (android.os.Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { splash ->
+            splash.pivotX = 0f
+            splash.cameraDistance = splash.width * 8f
+            splash.animate().rotationY(-80f).alpha(0f).setDuration(280).withEndAction { splash.remove() }
+        }
         Telegram.use("screen")
-        // A share that started this window is taken once: a window that Android brings back after the process died is not a new share.
-        offer(intent, share = savedInstanceState == null)
+        // What started this window is taken once: a window made again (a turn of the screen, a process that died) must not open the chat or the link again.
+        if (savedInstanceState == null) offer(intent)
         lifecycleScope.launch { combine(AppLock.locked, ScreenGuard.forced, ScreenGuard.changed) { _, _, _ -> }.collect { applySecure() } }
     }
 
@@ -89,12 +98,15 @@ class TelegramActivity : MetroActivity() {
     }
 
     /** A `t.me` link that the person chose to open with this app: only kept; the page asks before anything is opened or joined. */
-    private fun offer(i: Intent?, share: Boolean = true) {
+    private fun offer(i: Intent?) {
         if (i?.action == Intent.ACTION_VIEW) TgIncoming.offer(i.data?.toString())
         // A notification or a shortcut: only an id (or "new message") is kept until the account is ready.
+        // A notification of another account opens that account first.
+        val slot = i?.takeIf { it.action == NotifyIds.ACTION_OPEN }?.getIntExtra(NotifyIds.EXTRA_SLOT, -1) ?: -1
+        if (slot >= 0) Telegram.switchTo(this, slot)
         TgOpen.offer(i)
         // Something another app shared: only kept in memory until the account is ready and the person has opened the app (behind the lock).
-        if (share) TgShare.offer(this, i)
+        TgShare.offer(this, i)
     }
 
     // The small window of a playing video (the button of the viewer, or the home key while a video plays). The app does not lock while it is shown: it is not stopped.
@@ -108,9 +120,15 @@ class TelegramActivity : MetroActivity() {
         TgPip.setActive(isInPictureInPictureMode)
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Not at every trip to the background: only when the system is after memory.
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) TgBitmaps.clear()
+    }
+
     override fun onStop() {
         super.onStop()
-        AppLock.leave(this)
+        AppLock.leave(this, isChangingConfigurations)
         TgCover.hideAll()
         Telegram.foreground = false
         // A sound that plays (the queue, one voice message or a song) goes on with the screen off or the app behind: its notification has the buttons. A sound that is not playing, and the preview of a draft, stop.
@@ -142,10 +160,12 @@ class TelegramActivity : MetroActivity() {
                         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f).then(if (calling) androidx.compose.ui.Modifier.consumeWindowInsets(androidx.compose.foundation.layout.WindowInsets.navigationBars) else androidx.compose.ui.Modifier)) { TelegramScreen { Telegram.session(context) } }
                         com.metrowin.metrogram.call.CallBanner(call)
                     }
+                    ThemeAsk()
                 }
             }
             // The question of the panic key lies over the lock as well.
             TgPanicHost()
+            com.metrowin.metrogram.ui.AccentWave.Host()
         }
     }
 }

@@ -165,7 +165,8 @@ object TgClip {
         val app = context.applicationContext
         val clip = ClipData.newPlainText("telegram", text)
         val code = TgSafe.clipSeconds > 0 && TgCodeText.isCode(text)
-        if (code && Build.VERSION.SDK_INT >= 33) clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+        // With a lock on the app, its words are not for the preview of the clipboard either.
+        if ((code || com.metrowin.metrogram.lock.AppLock.enabled(app)) && Build.VERSION.SDK_INT >= 33) clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
         app.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
         timer?.let(main::removeCallbacks)
         if (!code) { pendingText = null; timer = null; return }

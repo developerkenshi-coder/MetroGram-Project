@@ -31,6 +31,14 @@ fun TgStore.loadFolder() {
     }
 }
 
+/** The chats of the folder [id], after asking Telegram for all of them. */
+internal suspend fun TgStore.chatsInFolder(id: Int): Set<Long> {
+    val list = TdApi.ChatListFolder(id)
+    // LoadChats answers Ok until there is no more (then 404).
+    for (page in 1..20) if (callTd(TdApi.LoadChats(list, 100)) !is TdApi.Ok) break
+    return synchronized(lock) { chats.values.filter { position(it, list) != null }.map { it.id }.toSet() }
+}
+
 /** Folders in a new order ([ids] without the list of all chats, which sits at [mainAt]); Telegram sends the new order back as an update. */
 fun TgStore.reorderFolders(ids: List<Int>, mainAt: Int) { fire(TdApi.ReorderChatFolders(ids.toIntArray(), mainAt.coerceIn(0, ids.size))) }
 
@@ -67,7 +75,6 @@ fun TgStore.markRead(chatId: Long) {
 }
 
 /** Marks every chat of the archive as read (the ones that are loaded here), one by one as [markRead] does. */
-fun TgStore.markArchiveRead() { _archive.value.filter { it.unread > 0 || it.markedUnread }.forEach { markRead(it.id) } }
 
 fun TgStore.markUnread(chatId: Long) { fire(TdApi.ToggleChatIsMarkedAsUnread(chatId, true)) }
 
@@ -93,3 +100,5 @@ suspend fun TgStore.messageLink(chatId: Long, messageId: Long, inThread: Boolean
 
 /** The order of the pinned chats of a list, the first on top. */
 fun TgStore.orderPinned(ids: List<Long>, inArchive: Boolean = false) { fire(TdApi.SetPinnedChats(if (inArchive) TdApi.ChatListArchive() else TdApi.ChatListMain(), ids.toLongArray())) }
+/** The loaded chats of the archive, read at once; [TgListTools.readList] then asks for all of the list. */
+fun TgStore.markArchiveRead() { _archive.value.filter { it.unread > 0 || it.markedUnread }.forEach { markRead(it.id) } }

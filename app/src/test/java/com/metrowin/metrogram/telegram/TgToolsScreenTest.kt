@@ -96,6 +96,10 @@ class TgToolsScreenTest {
         assertEquals("mine", b.note(1))
         type("tg:bak:pass", "correct horse battery")
         click("tg:bak:restore")
+        // Shown first: nothing changes before the yes.
+        rule.waitUntil(15_000) { exists("tg:bak:confirm:yes") }
+        assertEquals("mine", b.note(1))
+        click("tg:bak:confirm:yes")
         rule.waitUntil(15_000) { b.note(3) == "from the file" }
         assertEquals("", b.note(1))
         rule.waitUntil(5_000) { runCatching { statusIs(R.string.tg_l10_backup_restored); true }.getOrDefault(false) }

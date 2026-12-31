@@ -130,4 +130,9 @@
     <string name="tg_call_all">Tous</string>
     <string name="tg_l7_fast">Fréquence d’affichage maximale</string>
     <string name="tg_l7_fast_note">Défilement et animations plus fluides ; consomme un peu plus de batterie. Android peut tout de même la réduire pour économiser.</string>
+    <string name="tg_look_saved_folders">Messages enregistrés dans chaque dossier</string>
+    <string name="tg_look_recent">Discussions récentes dans la recherche</string>
+    <string name="tg_look_top">Les plus contactés dans la recherche</string>
+    <string name="tg_sto_by_chat">Espace par discussion</string>
+    <string name="tg_sto_free_all">Tout libérer ici</string>
 </resources>

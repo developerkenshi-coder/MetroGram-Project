@@ -48,7 +48,15 @@ class TgAttachScreenTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val sent = mutableListOf<TdApi.Function<*>>()
-    private val store = TgStore(scope, { f -> sent += f; if (f is TdApi.GetChatHistory) TdApi.Messages(0, emptyArray()) else TdApi.Ok() })
+    private val store = TgStore(scope, { f ->
+        sent += f
+        when (f) {
+            is TdApi.GetChatHistory -> TdApi.Messages(0, emptyArray())
+            is TdApi.GetContacts -> TdApi.Users(2, longArrayOf(7, 8))
+            is TdApi.GetUser -> TdApi.User().apply { id = f.userId; firstName = if (f.userId == 7L) "Ada" else "Bruno"; lastName = ""; phoneNumber = "39${f.userId}"; status = TdApi.UserStatusEmpty() }
+            else -> TdApi.Ok()
+        }
+    })
 
     private var galleryPicks: List<Uri> = emptyList()
     private var documentPick: Uri? = null
@@ -108,9 +116,31 @@ class TgAttachScreenTest {
         assertTrue(!exists("tg:att:gallery"))
     }
 
+    @Test fun aContactIsFoundByName() {
+        start()
+        click("tg:att:contact")
+        soon("tg:contactpick:item")
+        assertEquals(2, rule.onAllNodesWithTag("tg:contactpick:item", useUnmergedTree = true).fetchSemanticsNodes().size)
+        rule.onNode(hasSetTextAction()).performTextReplacement("bru")
+        rule.waitForIdle()
+        assertEquals(1, rule.onAllNodesWithTag("tg:contactpick:item", useUnmergedTree = true).fetchSemanticsNodes().size)
+        click("tg:contactpick:item")
+        assertEquals(8L, (all<TdApi.SendMessage>().single().inputMessageContent as TdApi.InputMessageContact).contact.userId)
+    }
+
+    @Test fun aBotOfTheAttachMenuIsExplainedAndCanBeOpened() {
+        var opened = false
+        rule.setContent { WebAskDialog("Wallet", "", { opened = true }, {}) }
+        assertTrue(!exists("tg:webask:unsafe"))
+        click("tg:webask:open")
+        assertTrue(opened)
+    }
+
     @Test fun theCameraAsksForItsPermissionFirstAndARefusalStartsNothing() {
         start()
         click("tg:att:camera")
+        assertTrue(asked.isEmpty())
+        soon("metro:perm:go"); click("metro:perm:go")
         assertEquals(listOf<Any?>("android.permission.CAMERA"), asked)
     }
 
@@ -185,7 +215,7 @@ class TgAttachScreenTest {
     @Test fun aDeniedPermissionForThePlaceSaysSo() {
         start()
         click("tg:att:place")
-        rule.waitForIdle()
+        soon("metro:perm:go"); click("metro:perm:go")
         assertEquals(context.getString(R.string.tg_loc_denied), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
         assertTrue(all<TdApi.SendMessage>().isEmpty())
     }

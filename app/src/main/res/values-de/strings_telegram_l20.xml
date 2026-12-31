@@ -38,4 +38,7 @@
     <string name="tg_l20_invite_note">Hake die Chats an, denen du beitreten willst. Es wird nichts hinzugefügt, bevor du die Taste drückst.</string>
     <string name="tg_l20_invite_none">Du hast schon alle Chats dieses Ordners.</string>
     <string name="tg_l20_invite_add">Ordner hinzufügen</string>
+    <string name="tg_fed_saved">Ordner gespeichert</string>
+    <string name="tg_fed_refused">Telegram hat die Änderung nicht angenommen</string>
+    <string name="tg_more_no_answer">Telegram antwortet nicht. Versuche es später erneut.</string>
 </resources>

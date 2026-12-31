@@ -75,9 +75,11 @@ data class TgPerson(val userId: Long, val name: String)
 class TgOrganize(private val store: TgStore) {
     private suspend fun call(f: TdApi.Function<*>) = store.callTd(f)
 
-    /** The days of [chatId] that have messages, from [from] (0: the newest) back in time. A secret chat has no calendar (Telegram says so): the list is empty. */
-    suspend fun calendar(chatId: Long, from: Long = 0, zone: ZoneId = ZoneId.systemDefault()): TgCalendar {
-        val r = call(TdApi.GetChatMessageCalendar(chatId, null, TdApi.SearchMessagesFilterEmpty(), from)).also(store::failed) as? TdApi.MessageCalendar ?: return TgCalendar(emptyList(), 0)
+    /** The days of [chatId] that have messages of [kind], from [from] (0: the newest) back in time. TDLib has no calendar of all messages, so [TgFind.All] counts as photos; a secret chat has none. */
+    suspend fun calendar(chatId: Long, from: Long = 0, zone: ZoneId = ZoneId.systemDefault(), kind: TgFind = TgFind.Photo): TgCalendar {
+        if (store.chatOf(chatId)?.type is TdApi.ChatTypeSecret) return TgCalendar(emptyList(), 0)
+        val filter = (if (kind == TgFind.All) TgFind.Photo else kind).filter()
+        val r = call(TdApi.GetChatMessageCalendar(chatId, null, filter, from)).also(store::failed) as? TdApi.MessageCalendar ?: return TgCalendar(emptyList(), 0)
         val days = r.days.orEmpty().filterNotNull().mapNotNull { d -> d.message?.let { TgDay(TgDays.dayOf(it.date.toLong(), zone), d.totalCount, it.id, smallOf(it.content)) } }
         return TgCalendar(days, if (days.isEmpty()) 0 else days.last().messageId)
     }
@@ -97,8 +99,11 @@ class TgOrganize(private val store: TgStore) {
         // The last message written up to the end of the day is where the page starts; the page goes back in time from there.
         val last = call(TdApi.GetChatMessageByDate(chatId, end.toInt())) as? TdApi.Message ?: return emptyList()
         if (last.date < start) return emptyList()
-        val page = call(TdApi.GetChatHistory(chatId, last.id, 0, 100, false)) as? TdApi.Messages ?: return emptyList()
-        return store.bubblesOf(page.messages.orEmpty().filterNotNull().filter { it.date in start..end }.sortedBy { it.id }, chatId)
+        // In a topic the page is its own: the history of the whole forum would be mostly of the others.
+        val topic = store.topicOf(chatId)
+        val page = if (topic == null) (call(TdApi.GetChatHistory(chatId, last.id, 0, 100, false)) as? TdApi.Messages)?.messages ?: return emptyList()
+            else (call(TdApi.SearchChatMessages(chatId, topic, "", null, last.id, -1, 100, TdApi.SearchMessagesFilterEmpty())) as? TdApi.FoundChatMessages)?.messages ?: return emptyList()
+        return store.bubblesOf(page.orEmpty().filterNotNull().filter { it.date in start..end }.sortedBy { it.id }, chatId)
     }
 
     /** What was written on this day and month in each of the last [years] years, only the years that have something. */
@@ -107,10 +112,15 @@ class TgOrganize(private val store: TgStore) {
     }
 
     /** The messages of [chatId] that say [query] (may be empty), of one [kind] and written by [from] (0: anyone), from [fromMessage] back in time. */
-    suspend fun find(chatId: Long, query: String, kind: TgFind, from: Long = 0, fromMessage: Long = 0): TgFound {
+    suspend fun find(chatId: Long, query: String, kind: TgFind, from: Long = 0, fromMessage: Long = 0, since: Long = 0, until: Long = 0): TgFound {
+        // TDLib cannot search between two dates: start from the last message of the end day and stop before the first day.
+        var start = fromMessage
+        if (start == 0L && until != 0L) start = ((call(TdApi.GetChatMessageByDate(chatId, until.toInt())) as? TdApi.Message)?.id ?: return TgFound(emptyList(), 0)) + 1
         val sender = if (from != 0L) TdApi.MessageSenderUser(from) else null
-        val r = call(TdApi.SearchChatMessages(chatId, null, query.trim(), sender, fromMessage, 0, 30, kind.filter())).also(store::failed) as? TdApi.FoundChatMessages ?: return TgFound(emptyList(), 0)
-        return TgFound(store.bubblesOf(r.messages.orEmpty().filterNotNull(), chatId), r.nextFromMessageId)
+        val r = store.searchMessagesOf(chatId, null, query.trim(), sender, start, 30, kind.filter()).also(store::failed)
+        val found = (r as? TdApi.FoundChatMessages)?.messages ?: (r as? TdApi.FoundMessages)?.messages ?: return TgFound(emptyList(), 0)
+        val inside = found.filterNotNull().filter { it.date >= since }
+        return TgFound(store.bubblesOf(inside, chatId), if (inside.size < found.filterNotNull().size) 0 else (r as? TdApi.FoundChatMessages)?.nextFromMessageId ?: 0)
     }
 
     /** The people of a chat whose name has [query]: both sides of a private chat, the members of a group. A channel has none to choose (its posts are by the channel). */

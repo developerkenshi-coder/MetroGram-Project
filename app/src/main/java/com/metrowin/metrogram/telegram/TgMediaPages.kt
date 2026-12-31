@@ -1,5 +1,9 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.titled
+import com.metrowin.metrogram.ui.controlShape
+import com.metrowin.metrogram.ui.chip
+import com.metrowin.metrogram.ui.PageTitle
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -74,11 +78,11 @@ internal fun TgMediaHubPage(onRoute: (TgRoute) -> Unit) {
 
 /** A small button that shows a value and changes it at a touch. */
 @Composable
-private fun Chip(text: String, tag: String, on: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun Chip(text: String, tag: String, on: Boolean = false, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     Box(
-        modifier.heightIn(min = 48.dp).border(2.dp, if (on) LocalAccent.current else LocalMetroColors.current.subtle).background(if (on) LocalAccent.current else Color.Transparent).semantics { selected = on }.metroPress(onClick = onClick).padding(horizontal = 6.dp, vertical = 8.dp).testTag(tag),
+        modifier.heightIn(min = 48.dp).chip(on, LocalAccent.current, LocalMetroColors.current.subtle).semantics { selected = on }.metroPress(onClick = onClick, onLongClick = onLongClick).padding(horizontal = 6.dp, vertical = 8.dp).testTag(tag),
         contentAlignment = Alignment.Center,
-    ) { MetroText(text, size = 13.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else LocalMetroColors.current.foreground, maxLines = 1) }
+    ) { MetroText(text, size = 13.sp, weight = FontWeight.SemiBold, color = if (on) onAccent() else LocalMetroColors.current.foreground, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
 }
 
 @Composable
@@ -90,11 +94,13 @@ internal fun TgRulesPage(s: TgSession) {
     val box = s.store.box
     val data by box.data.collectAsState()
     val off = stringResource(R.string.tg_m_off)
-    val auto = stringResource(R.string.tg_m_auto)
+    // The choice of the four buttons above, read again when one is touched: the boxes without a rule of their own show what it means for them.
+    var choice by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(s.store.auto()) }
     var gallery by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     if (gallery) AutosaveDialog(s) { gallery = false }
     AccountPage(R.string.tg_m_rules, "tg:rules") {
-        MediaSettings()
+        // A choice above is for everything: rules touched before would silently go on downloading, so they go.
+        MediaSettings { choice = it; box.update { d -> d.copy(rules = emptyMap()) } }
         PageNote(stringResource(R.string.tg_m_rules_note))
         TgNet.entries.forEach { net ->
             MetroText(if (net == s.store.net()) stringResource(R.string.tg_m_now, netName(net)) else netName(net), size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp))
@@ -105,10 +111,12 @@ internal fun TgRulesPage(s: TgSession) {
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TgMediaClass.entries.forEach { cls ->
-                        val v = data.rules[ruleKey(net, chat, cls)]
+                        val v = ruleLimit(data, choice, net, chat, cls)
                         val name = stringResource(when (cls) { TgMediaClass.Photo -> R.string.tg_m_cls_photo; TgMediaClass.Voice -> R.string.tg_m_cls_voice; TgMediaClass.Video -> R.string.tg_m_cls_video; TgMediaClass.File -> R.string.tg_m_cls_file })
-                        Chip("$name\n" + (if (v == null) auto else sizeLabel(v) ?: off), "tg:rule:${net.ordinal}:${chat.ordinal}:${cls.ordinal}", v != null && v > 0, Modifier.weight(1f)) {
-                            box.setRule(net, chat, cls, nextStep(v ?: 0))
+                        // A touch on a box that downloads by the choice above turns it off; a box with its own rule goes through the sizes; holding always turns it off.
+                        val own = ruleKey(net, chat, cls) in data.rules
+                        Chip("$name\n" + (sizeLabel(v) ?: off), "tg:rule:${net.ordinal}:${chat.ordinal}:${cls.ordinal}", v > 0, Modifier.weight(1f), { box.setRule(net, chat, cls, 0) }) {
+                            box.setRule(net, chat, cls, if (!own && v > 0) 0 else nextStep(v))
                         }
                     }
                 }
@@ -155,7 +163,7 @@ internal fun TgTransfersPage(s: TgSession) {
                 MetroText(t.name, size = 18.sp, weight = FontWeight.SemiBold, maxLines = 1)
                 val frac = if (t.size > 0) (t.got.toFloat() / t.size).coerceIn(0f, 1f) else 0f
                 MetroText(transferState(t) + " · " + sizeText(t.got) + " / " + sizeText(t.size) + " · " + s.store.titleOf(t.chatId), Modifier.testTag("tg:tr:state"), size = 13.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle, maxLines = 2)
-                Box(Modifier.fillMaxWidth().padding(vertical = 2.dp).background(LocalMetroColors.current.subtle.copy(alpha = 0.3f)).aspectRatio(60f)) { Box(Modifier.fillMaxWidth(frac).fillMaxSize().background(LocalAccent.current)) }
+                Box(Modifier.fillMaxWidth().padding(vertical = 2.dp).background(LocalMetroColors.current.subtle.copy(alpha = 0.3f)).aspectRatio(60f)) { Box(Modifier.fillMaxWidth(frac).fillMaxSize().background(LocalAccent.current, controlShape(radius = 4.dp))) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     when (t.state) {
                         TgTState.Running, TgTState.Waiting -> MetroButton(stringResource(R.string.tg_m_pause), Modifier.weight(1f).testTag("tg:tr:pause")) { s.store.pauseTransfer(t.fileId) }
@@ -193,6 +201,10 @@ internal fun TgSpacePage(s: TgSession) {
             stringResource(R.string.tg_m_sp_keep) + ": " + stringResource(if (data.keepFavorites) R.string.tg_m_on else R.string.tg_m_off), Modifier.fillMaxWidth().testTag("tg:space:keep"),
             if (data.keepFavorites) ButtonRole.Primary else ButtonRole.Normal,
         ) { s.store.box.setSpace(data.spaceDays, !data.keepFavorites) }
+        MetroButton(
+            if (data.spaceGb == 0) stringResource(R.string.tg_d_cap_off) else stringResource(R.string.tg_d_cap, data.spaceGb), Modifier.fillMaxWidth().testTag("tg:space:cap"),
+            if (data.spaceGb == 0) ButtonRole.Normal else ButtonRole.Primary,
+        ) { s.store.box.setSpaceGb(TgSpace.nextCap(data.spaceGb)) }
         PageNote(stringResource(R.string.tg_m_sp_note))
         rows?.value?.forEach { r ->
             val star = r.chatId in data.favorites
@@ -273,7 +285,7 @@ internal fun TgGalleryPage(s: TgSession) {
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetroText(stringResource(R.string.tg_m_gallery).lowercase(currentLocale()), size = MetroType.Pivot, modifier = Modifier.semantics { heading() }.testTag("tg:gal:title"))
+            PageTitle(stringResource(R.string.tg_m_gallery), Modifier.testTag("tg:gal:title"))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(TgGalleryKind.All to R.string.tg_m_gal_all, TgGalleryKind.Photos to R.string.tg_m_gal_photos, TgGalleryKind.Videos to R.string.tg_m_gal_videos).forEach { (k, label) ->
                     Chip(stringResource(label), "tg:gal:" + k.name, kind == k) { kind = k }
@@ -287,12 +299,14 @@ internal fun TgGalleryPage(s: TgSession) {
             var month = ""
             bubbles.forEachIndexed { i, b ->
                 val m = DateUtils.formatDateTime(context, b.date * 1000L, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_MONTH_DAY or DateUtils.FORMAT_SHOW_YEAR)
-                if (m != month) { month = m; item(span = { GridItemSpan(maxLineSpan) }, key = "h$i") { MetroText(m.lowercase(currentLocale()), Modifier.padding(start = 24.dp, top = 12.dp, bottom = 4.dp).testTag("tg:gal:month"), size = 22.sp, color = LocalAccent.current) } }
+                if (m != month) { month = m; item(span = { GridItemSpan(maxLineSpan) }, key = "h$i") { MetroText(m.titled(), Modifier.padding(start = 24.dp, top = 12.dp, bottom = 4.dp).testTag("tg:gal:month"), size = 22.sp, color = LocalAccent.current) } }
                 item(key = "t$i") { Tile(b, store) { viewing = i } }
             }
-            if (next != null) item(span = { GridItemSpan(maxLineSpan) }, key = "more") {
-                MetroButton(stringResource(R.string.tg_m_gal_more), Modifier.fillMaxWidth().padding(24.dp).testTag("tg:gal:more")) { more() }
-            }
+            // The end of the grid coming into view brings the next page.
+            next?.let { offset -> if (!failed) item(span = { GridItemSpan(maxLineSpan) }, key = "more") {
+                LaunchedEffect(offset, loading) { more() }
+                Box(Modifier.fillMaxWidth().height(48.dp).testTag("tg:gal:more"))
+            } }
         }
     }
     viewing?.let { start ->
@@ -310,7 +324,7 @@ private fun Tile(b: TgBubble, store: TgStore, onClick: () -> Unit) {
         is TgMedia.Clip -> m.thumb?.file to m.mini
         else -> null to null
     }
-    LaunchedEffect(file?.id, file?.done) { if (file != null && !file.done && !file.loading) store.download(file.id, 4) }
+    SeenDownload(file, 4)
     Box(Modifier.fillMaxWidth().aspectRatio(1f).metroPress(onClick = onClick).testTag("tg:gal:tile")) {
         TgPicture(file, mini, Modifier.fillMaxSize(), 360)
         (b.media as? TgMedia.Clip)?.let { MetroText("▶ " + durationText(it.duration), Modifier.align(Alignment.BottomStart).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 4.dp), size = 12.sp, weight = FontWeight.SemiBold, color = Color.White) }
@@ -323,5 +337,5 @@ private fun ShareBar(part: Long, most: Long) {
     val still = com.metrowin.metrogram.ui.LocalReduceMotion.current
     val grown = remember { androidx.compose.animation.core.Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) { grown.animateTo(1f, androidx.compose.animation.core.tween(600, easing = com.metrowin.metrogram.ui.Motion.Decelerate)) }
-    if (most > 0) Box(Modifier.padding(top = 4.dp).fillMaxWidth((part.toFloat() / most).coerceIn(0.01f, 1f) * grown.value).height(6.dp).background(LocalAccent.current))
+    if (most > 0) Box(Modifier.padding(top = 4.dp).fillMaxWidth((part.toFloat() / most).coerceIn(0.01f, 1f) * grown.value).height(6.dp).background(LocalAccent.current, controlShape(radius = 4.dp)))
 }

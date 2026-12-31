@@ -1,10 +1,12 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.runtime.Immutable
 import java.util.Locale
 import org.drinkless.tdlib.TdApi
 
 /** A file of TDLib as the screens need it: where it is on this phone when it is whole, how far a download or an upload went. Nothing of its path is ever logged. */
-class TgFile(
+@Immutable
+data class TgFile(
     val id: Int, val size: Long, val path: String?, val done: Boolean, val loading: Boolean, val got: Long, val uploading: Boolean, val sent: Long,
     /** How many bytes from the start of the file are down in one piece: what a video can play while it still downloads. */
     val prefix: Long = 0,
@@ -28,7 +30,7 @@ fun fileOf(f: TdApi.File?): TgFile? {
 }
 
 /** One size of a picture: [file] at [w] by [h] pixels. */
-class TgPic(val file: TgFile, val w: Int, val h: Int)
+data class TgPic(val file: TgFile, val w: Int, val h: Int)
 
 enum class ClipKind { Video, Animation, Round }
 
@@ -36,36 +38,36 @@ enum class ClipKind { Video, Animation, Round }
 sealed interface TgMedia {
     val mini: ByteArray? get() = null
 
-    class Photo(val sizes: List<TgPic>, override val mini: ByteArray?, val w: Int, val h: Int) : TgMedia
-    class Clip(val kind: ClipKind, val file: TgFile, val thumb: TgPic?, override val mini: ByteArray?, val duration: Int, val w: Int, val h: Int, val name: String, val streams: Boolean = false) : TgMedia
+    data class Photo(val sizes: List<TgPic>, override val mini: ByteArray?, val w: Int, val h: Int) : TgMedia
+    data class Clip(val kind: ClipKind, val file: TgFile, val thumb: TgPic?, override val mini: ByteArray?, val duration: Int, val w: Int, val h: Int, val name: String, val streams: Boolean = false) : TgMedia
     /** [listened] is false for a voice message of someone else that was not played yet. */
     /** [words] is what Telegram heard in the voice message (the part so far while [pending]); [failed] when it could not. */
-    class Voice(val file: TgFile, val duration: Int, val listened: Boolean = true, val words: String = "", val pending: Boolean = false, val failed: Boolean = false, /** The loudness of the recording, five bits a sample, as Telegram sends it. */ val wave: ByteArray? = null) : TgMedia
-    class Audio(val file: TgFile, val duration: Int, val title: String, val performer: String, val name: String) : TgMedia
-    class Doc(val file: TgFile, val name: String, val mime: String, val thumb: TgPic?, override val mini: ByteArray?) : TgMedia
-    class Sticker(val file: TgFile, val thumb: TgPic?, val emoji: String, val animated: Boolean, val w: Int, val h: Int, /** A TGS sticker (Lottie, compressed): the one kind of moving sticker this app plays. */ val tgs: Boolean = false) : TgMedia
+    data class Voice(val file: TgFile, val duration: Int, val listened: Boolean = true, val words: String = "", val pending: Boolean = false, val failed: Boolean = false, /** The loudness of the recording, five bits a sample, as Telegram sends it. */ val wave: ByteArray? = null) : TgMedia
+    data class Audio(val file: TgFile, val duration: Int, val title: String, val performer: String, val name: String) : TgMedia
+    data class Doc(val file: TgFile, val name: String, val mime: String, val thumb: TgPic?, override val mini: ByteArray?) : TgMedia
+    data class Sticker(val file: TgFile, val thumb: TgPic?, val emoji: String, val animated: Boolean, val w: Int, val h: Int, /** A TGS sticker (Lottie, compressed): the one kind of moving sticker this app plays. */ val tgs: Boolean = false, /** The animation of a Premium sticker, played on a touch. */ val effect: TgFile? = null) : TgMedia
     /** [live] when it is a live location; [expiresIn] is the seconds it still has to go (0 when it ended). */
-    class Place(val lat: Double, val lon: Double, val live: Boolean = false, val expiresIn: Int = 0, /** A venue: its name and address. */ val name: String = "", val address: String = "") : TgMedia
-    class Card(val name: String, val phone: String, val userId: Long) : TgMedia
+    data class Place(val lat: Double, val lon: Double, val live: Boolean = false, val expiresIn: Int = 0, /** A venue: its name and address. */ val name: String = "", val address: String = "") : TgMedia
+    data class Card(val name: String, val phone: String, val userId: Long) : TgMedia
     /** A game of a bot: [short] is the name Telegram asks for to play it. */
-    class Game(val title: String, val description: String, val short: String, val photo: Photo?) : TgMedia
+    data class Game(val title: String, val description: String, val short: String, val photo: Photo?) : TgMedia
 
-    class Checklist(val title: String, val tasks: List<TgTask>, val canMark: Boolean, val canAdd: Boolean) : TgMedia
+    data class Checklist(val title: String, val tasks: List<TgTask>, val canMark: Boolean, val canAdd: Boolean) : TgMedia
 
-    class Poll(val question: String, val options: List<TgPollOption>, val total: Int, val closed: Boolean, val anonymous: Boolean, val multiple: Boolean, val voted: Boolean, val quiz: Boolean, val canVoters: Boolean = false, val explanation: String = "", val revoting: Boolean = false, val canAdd: Boolean = false, val closeDate: Int = 0) : TgMedia
+    data class Poll(val question: String, val options: List<TgPollOption>, val total: Int, val closed: Boolean, val anonymous: Boolean, val multiple: Boolean, val voted: Boolean, val quiz: Boolean, val canVoters: Boolean = false, val explanation: String = "", val revoting: Boolean = false, val canAdd: Boolean = false, val closeDate: Int = 0) : TgMedia
 }
 
 /** A list of tasks in a chat: each can be ticked by who may ([canMark]); [canAdd] lets the person put one more. */
-class TgTask(val id: Int, val text: String, val done: Boolean)
+data class TgTask(val id: Int, val text: String, val done: Boolean)
 
-class TgPollOption(val text: String, val votes: Int, val percent: Int, val chosen: Boolean, val correct: Boolean)
+data class TgPollOption(val text: String, val votes: Int, val percent: Int, val chosen: Boolean, val correct: Boolean)
 
 /** The preview of a link that came with a message (`WebPage` of the old API): the site, the title, a few words and maybe a picture. */
-class TgLinkCard(val url: String, val site: String, val title: String, val text: String, val photo: TgMedia.Photo?)
+data class TgLinkCard(val url: String, val site: String, val title: String, val text: String, val photo: TgMedia.Photo?, val instant: Boolean = false)
 
 private fun pic(t: TdApi.Thumbnail?, f: (TdApi.File?) -> TgFile?): TgPic? = t?.let { x -> f(x.file)?.let { TgPic(it, x.width, x.height) } }
 
-private fun photoOf(p: TdApi.Photo?, f: (TdApi.File?) -> TgFile?): TgMedia.Photo? {
+internal fun photoOf(p: TdApi.Photo?, f: (TdApi.File?) -> TgFile?): TgMedia.Photo? {
     p ?: return null
     val sizes = p.sizes.orEmpty().mapNotNull { s -> f(s.photo)?.let { TgPic(it, s.width, s.height) } }.sortedBy { maxOf(it.w, it.h) }
     val big = sizes.lastOrNull()
@@ -75,17 +77,18 @@ private fun photoOf(p: TdApi.Photo?, f: (TdApi.File?) -> TgFile?): TgMedia.Photo
 /** The media of a message, or null for a message of words only. [f] gives the latest state of a file (the one TDLib told in its updates). */
 fun mediaOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgMedia? = when (c) {
     is TdApi.MessagePhoto -> photoOf(c.photo, f)
-    is TdApi.MessageVideo -> c.video?.let { v -> f(v.video)?.let { TgMedia.Clip(ClipKind.Video, it, pic(v.thumbnail, f), v.minithumbnail?.data, v.duration, v.width, v.height, v.fileName.orEmpty(), v.supportsStreaming) } }
+    is TdApi.MessageRichMessage -> richMedia(richBlocks(c))?.let { mediaOf(it, f) }
+    is TdApi.MessageVideo -> c.video?.let { v -> f(v.video)?.let { TgMedia.Clip(ClipKind.Video, it, photoOf(c.cover, f)?.sizes?.minByOrNull { kotlin.math.abs(it.w - 800) } ?: pic(v.thumbnail, f), v.minithumbnail?.data, v.duration, v.width, v.height, v.fileName.orEmpty(), v.supportsStreaming) } }
     is TdApi.MessageAnimation -> c.animation?.let { a -> f(a.animation)?.let { TgMedia.Clip(ClipKind.Animation, it, pic(a.thumbnail, f), a.minithumbnail?.data, a.duration, a.width, a.height, a.fileName.orEmpty()) } }
     is TdApi.MessageVideoNote -> c.videoNote?.let { v -> f(v.video)?.let { TgMedia.Clip(ClipKind.Round, it, pic(v.thumbnail, f), v.minithumbnail?.data, v.duration, v.length, v.length, "") } }
     is TdApi.MessageVoiceNote -> c.voiceNote?.let { v -> f(v.voice)?.let { TgMedia.Voice(it, v.duration, c.isListened, speechWords(v.speechRecognitionResult), v.speechRecognitionResult is TdApi.SpeechRecognitionResultPending, v.speechRecognitionResult is TdApi.SpeechRecognitionResultError, v.waveform) } }
     is TdApi.MessageAudio -> c.audio?.let { a -> f(a.audio)?.let { TgMedia.Audio(it, a.duration, a.title.orEmpty(), a.performer.orEmpty(), a.fileName.orEmpty()) } }
     is TdApi.MessageDocument -> c.document?.let { d -> f(d.document)?.let { TgMedia.Doc(it, d.fileName.orEmpty(), d.mimeType.orEmpty(), pic(d.thumbnail, f), d.minithumbnail?.data) } }
     is TdApi.MessageSticker -> c.sticker?.let { s ->
-        f(s.sticker)?.let { TgMedia.Sticker(it, pic(s.thumbnail, f), s.emoji.orEmpty(), s.format !is TdApi.StickerFormatWebp, s.width, s.height, s.format is TdApi.StickerFormatTgs) }
+        f(s.sticker)?.let { TgMedia.Sticker(it, pic(s.thumbnail, f), s.emoji.orEmpty(), s.format !is TdApi.StickerFormatWebp, s.width, s.height, s.format is TdApi.StickerFormatTgs, (s.fullType as? TdApi.StickerFullTypeRegular)?.premiumAnimation?.let(f)) }
     }
     // A lone emoji that Telegram animates is a TGS sticker that the person's words stand for.
-    is TdApi.MessageAnimatedEmoji -> c.animatedEmoji?.sticker?.takeIf { it.format is TdApi.StickerFormatTgs }?.let { s -> f(s.sticker)?.let { TgMedia.Sticker(it, pic(s.thumbnail, f), c.emoji.orEmpty(), true, s.width, s.height, true) } }
+    is TdApi.MessageAnimatedEmoji -> c.animatedEmoji?.sticker?.takeIf { it.format !is TdApi.StickerFormatWebp }?.let { s -> f(s.sticker)?.let { TgMedia.Sticker(it, pic(s.thumbnail, f), c.emoji.orEmpty(), true, s.width, s.height, s.format is TdApi.StickerFormatTgs) } }
     is TdApi.MessageLocation -> c.location?.let { TgMedia.Place(it.latitude, it.longitude) }
     is TdApi.MessageVenue -> c.venue?.let { v -> v.location?.let { TgMedia.Place(it.latitude, it.longitude, name = v.title.orEmpty(), address = v.address.orEmpty()) } }
     is TdApi.MessageLiveLocation -> c.location?.location?.let { TgMedia.Place(it.latitude, it.longitude, true, c.expiresIn) }
@@ -108,13 +111,38 @@ fun oneViewOf(c: TdApi.MessageContent?): Boolean = (c as? TdApi.MessagePhoto)?.i
 /** The preview of a link of a text message, or null when there is none. */
 fun linkOf(c: TdApi.MessageContent?, f: (TdApi.File?) -> TgFile?): TgLinkCard? {
     val p = (c as? TdApi.MessageText)?.linkPreview ?: return null
-    val photo = when (val t = p.type) {
-        is TdApi.LinkPreviewTypePhoto -> photoOf(t.photo, f)
-        is TdApi.LinkPreviewTypeArticle -> photoOf(t.photo, f)
+    val card = TgLinkCard(p.url.orEmpty(), p.siteName.orEmpty(), p.title.orEmpty(), p.description?.text.orEmpty(), pictureOf(p.type, f), p.instantViewVersion > 0)
+    return if (card.title.isEmpty() && card.text.isEmpty() && card.site.isEmpty() && card.photo == null) null else card
+}
+
+/** The picture that stands for a preview, whatever the link is: a page, a video (its cover), an album (the first), a file, a chat or a person. */
+private fun pictureOf(type: TdApi.LinkPreviewType?, f: (TdApi.File?) -> TgFile?): TgMedia.Photo? {
+    fun thumb(t: TdApi.Thumbnail?, mini: TdApi.Minithumbnail?) = pic(t, f)?.let { TgMedia.Photo(listOf(it), mini?.data, it.w, it.h) }
+    fun video(v: TdApi.Video?, cover: TdApi.Photo?) = photoOf(cover, f) ?: thumb(v?.thumbnail, v?.minithumbnail)
+    fun face(c: TdApi.ChatPhoto?): TgMedia.Photo? {
+        val sizes = c?.sizes.orEmpty().mapNotNull { s -> f(s.photo)?.let { TgPic(it, s.width, s.height) } }.sortedBy { it.w }
+        return if (sizes.isEmpty()) null else TgMedia.Photo(sizes, c?.minithumbnail?.data, sizes.last().w, sizes.last().h)
+    }
+    return when (type) {
+        is TdApi.LinkPreviewTypePhoto -> photoOf(type.photo, f)
+        is TdApi.LinkPreviewTypeArticle -> photoOf(type.photo, f)
+        is TdApi.LinkPreviewTypeApp -> photoOf(type.photo, f)
+        is TdApi.LinkPreviewTypeWebApp -> photoOf(type.photo, f)
+        is TdApi.LinkPreviewTypeVideo -> video(type.video, type.cover)
+        is TdApi.LinkPreviewTypeEmbeddedVideoPlayer -> photoOf(type.thumbnail, f) ?: video(type.video, null)
+        is TdApi.LinkPreviewTypeEmbeddedAudioPlayer -> photoOf(type.thumbnail, f)
+        is TdApi.LinkPreviewTypeEmbeddedAnimationPlayer -> photoOf(type.thumbnail, f)
+        is TdApi.LinkPreviewTypeAnimation -> thumb(type.animation?.thumbnail, type.animation?.minithumbnail)
+        is TdApi.LinkPreviewTypeDocument -> thumb(type.document?.thumbnail, type.document?.minithumbnail)
+        is TdApi.LinkPreviewTypeAlbum -> when (val first = type.media?.firstOrNull()) {
+            is TdApi.LinkPreviewAlbumMediaPhoto -> photoOf(first.photo, f)
+            is TdApi.LinkPreviewAlbumMediaVideo -> video(first.video, null)
+            else -> null
+        }
+        is TdApi.LinkPreviewTypeChat -> face(type.photo)
+        is TdApi.LinkPreviewTypeUser -> face(type.photo)
         else -> null
     }
-    val card = TgLinkCard(p.url.orEmpty(), p.siteName.orEmpty(), p.title.orEmpty(), p.description?.text.orEmpty(), photo)
-    return if (card.title.isEmpty() && card.text.isEmpty() && card.site.isEmpty()) null else card
 }
 
 // ---- pure helpers

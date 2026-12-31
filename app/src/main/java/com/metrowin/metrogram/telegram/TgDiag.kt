@@ -54,6 +54,8 @@ data class TgDiagInfo(
     val app: String, val android: String, val device: String, val tdlib: String, val connection: String, val authorization: String, val network: String, val proxy: String,
     val outbox: Int, val outboxFailed: Int, val downloadsRunning: Int, val downloadsWaiting: Int, val downloadsPaused: Int, val downloadsFailed: Int,
     val drafts: Int, val chats: Int, val unreadChats: Int, val log: List<TgDiag.Entry>,
+    /** The last lines of [ConnLog]. */
+    val net: List<String> = emptyList(),
 )
 
 object TgDiagReport {
@@ -69,5 +71,7 @@ object TgDiagReport {
         append("drafts: ${i.drafts}\nchats: ${i.chats} (unread ${i.unreadChats})\n")
         append("log (UTC):\n")
         i.log.takeLast(last).forEach { append("  ${stamp(it.at)} ${it.text}\n") }
+        if (i.net.isNotEmpty()) append("connection log (UTC):\n")
+        i.net.takeLast(200).forEach { append("  $it\n") }
     }
 }

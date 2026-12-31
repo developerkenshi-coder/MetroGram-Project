@@ -20,8 +20,10 @@ data class TgActivityData(
     val days: Map<Int, IntArray> = emptyMap(),
     val hours: IntArray = IntArray(24),
     val chats: Map<Long, Int> = emptyMap(),
+    /** Archived chats are left out of the counting and of the busiest ones. */
+    val skipArchived: Boolean = false,
 ) {
-    fun toJson(): String = JSONObject().put("v", 1).put("on", on).put("since", since)
+    fun toJson(): String = JSONObject().put("v", 1).put("on", on).put("skipArchived", skipArchived).put("since", since)
         .put("days", JSONObject().also { o -> days.forEach { (d, c) -> o.put(d.toString(), JSONArray(listOf(c[0], c[1]))) } })
         .put("hours", JSONArray(hours.toList()))
         .put("chats", JSONObject().also { o -> chats.forEach { (c, n) -> o.put(c.toString(), n) } }).toString()
@@ -37,6 +39,7 @@ data class TgActivityData(
                 d?.keys()?.asSequence()?.associate { k -> k.toInt() to d.getJSONArray(k).let { a -> intArrayOf(a.getInt(0), a.getInt(1)) } }.orEmpty(),
                 IntArray(24) { h?.optInt(it) ?: 0 },
                 c?.keys()?.asSequence()?.associate { k -> k.toLong() to c.getInt(k) }.orEmpty(),
+                j.optBoolean("skipArchived"),
             )
         }
     }
@@ -51,7 +54,7 @@ data class TgActivitySummary(val days: List<Pair<LocalDate, Int>>, val received:
  * older than [KEEP_DAYS] is dropped, and so is the quietest chat when more than [MAX_CHATS] are counted. The file is written at most every [gap] ms, and at once on [flush].
  */
 class TgActivity(private val file: File? = null, crypt: Crypt? = null, private val zone: () -> ZoneId = { ZoneId.systemDefault() }, private val clock: () -> Long = System::currentTimeMillis, private val gap: Long = 20_000) {
-    private val sealed = if (file != null && crypt != null) AtomicEncryptedFile(file, crypt) else null
+    private val sealed = if (file != null && crypt != null) AtomicEncryptedFile(file, crypt, keepPrevious = true) else null
     private var data = runCatching { TgActivityData.fromJson(sealed?.read()!!) }.getOrDefault(TgActivityData())
     private var lastWrite = 0L
     private var dirty = false
@@ -59,6 +62,12 @@ class TgActivity(private val file: File? = null, crypt: Crypt? = null, private v
 
     @Synchronized fun data(): TgActivityData = data
     val enabled get() = data.on
+
+    /** Says whether a chat is in the archive; the open session puts it in. */
+    @Volatile var archived: (Long) -> Boolean = { false }
+
+    @Synchronized
+    fun setSkipArchived(skip: Boolean) { data = data.copy(skipArchived = skip); save(true); listeners.forEach { it() } }
 
     /** Called after any change, so that the page redraws. */
     fun onChange(f: () -> Unit) { listeners += f }
@@ -88,7 +97,7 @@ class TgActivity(private val file: File? = null, crypt: Crypt? = null, private v
 
     /** Hears an update of TDLib: a new message counts. */
     fun onUpdate(u: TdApi.Object) {
-        if (u is TdApi.UpdateNewMessage) record(u.message.chatId, u.message.date, u.message.isOutgoing)
+        if (u is TdApi.UpdateNewMessage && !(data().skipArchived && archived(u.message.chatId))) record(u.message.chatId, u.message.date, u.message.isOutgoing)
     }
 
     /** Writes what was counted since the last write. */
@@ -96,11 +105,11 @@ class TgActivity(private val file: File? = null, crypt: Crypt? = null, private v
 
     /** Takes the counters away (the choice to count stays). */
     @Synchronized
-    fun erase() { data = TgActivityData(on = data.on); save(true); listeners.forEach { it() } }
+    fun erase() { data = TgActivityData(on = data.on, skipArchived = data.skipArchived); save(true); listeners.forEach { it() } }
 
     /** Takes everything away, file included. */
     @Synchronized
-    fun wipe() { data = TgActivityData(); dirty = false; file?.delete(); listeners.forEach { it() } }
+    fun wipe() { data = TgActivityData(); dirty = false; sealed?.delete() ?: file?.delete(); listeners.forEach { it() } }
 
     private fun save(force: Boolean) {
         val now = clock()
@@ -115,7 +124,7 @@ class TgActivity(private val file: File? = null, crypt: Crypt? = null, private v
         val days = (span - 1 downTo 0).map { back -> today.minusDays(back.toLong()).let { day -> day to (d.days[day.toEpochDay().toInt()]?.sum() ?: 0) } }
         TgActivitySummary(
             days, d.days.values.sumOf { it[0] }, d.days.values.sumOf { it[1] },
-            d.chats.entries.sortedWith(compareByDescending<Map.Entry<Long, Int>> { it.value }.thenBy { it.key }).take(top).map { it.key to it.value },
+            d.chats.entries.filterNot { d.skipArchived && archived(it.key) }.sortedWith(compareByDescending<Map.Entry<Long, Int>> { it.value }.thenBy { it.key }).take(top).map { it.key to it.value },
             d.hours.toList(), d.hours.withIndex().maxByOrNull { it.value }?.takeIf { it.value > 0 }?.index ?: -1,
         )
     }
@@ -129,7 +138,7 @@ class TgActivity(private val file: File? = null, crypt: Crypt? = null, private v
 /** The one store of statistics of the app; tests put their own in place. */
 object TgActivityBook {
     @Volatile private var made: TgActivity? = null
-    @Volatile internal var make: (Context) -> TgActivity = { TgActivity(File(it.applicationContext.noBackupFilesDir, FILE), KeystoreCrypt) }
+    @Volatile internal var make: (Context) -> TgActivity = { TgActivity(TgAccountBook.dataFile(it, FILE), KeystoreCrypt) }
     const val FILE = "activity.dat"
 
     fun of(context: Context): TgActivity = made ?: synchronized(this) { made ?: make(context).also { made = it } }

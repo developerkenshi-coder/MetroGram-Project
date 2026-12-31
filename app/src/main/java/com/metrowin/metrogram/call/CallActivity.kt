@@ -40,6 +40,13 @@ class CallActivity : MetroActivity() {
     private var pending: (() -> Unit)? = null
     private var needCamera = false
 
+    override fun finish() {
+        super.finish()
+        // Back to the chats: the call shrinks towards the bottom, where its banner is.
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, R.anim.call_shrink)
+    }
+
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         val then = pending
         pending = null
@@ -77,6 +84,11 @@ class CallActivity : MetroActivity() {
             return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        CallService.ensure(this)
     }
 
     private fun granted(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
@@ -163,7 +175,7 @@ class CallActivity : MetroActivity() {
                     retry = { Calls.keepTrying(call.userId, call.video); controller.dismiss(); finish() },
                     show = controller::show, hideIp = controller::hideIp,
                     screen = { screenPermission.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent()) },
-                    note = { text -> Calls.session?.let { CallExtras.note(it, call.userId, text) } },
+                    note = { text -> Calls.session?.let { CallExtras.note(it, call.userId, text) } }, noteAfter = { CallExtras.after = call.userId to it },
                     message = { text ->
                         val to = call.userId
                         controller.hangUp()

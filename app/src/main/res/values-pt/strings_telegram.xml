@@ -63,4 +63,8 @@
     <string name="tg_err_gone">A mensagem já não existe, ou nada mudou.</string>
     <string name="tg_err_net">O Telegram não respondeu a tempo: a ligação é fraca ou não existe.</string>
     <string name="tg_err_rejected_code">(%1$s) Tenta de novo daqui a pouco.</string>
+    <string name="tg_service_title">Mensagem do Telegram</string>
+    <string name="tg_tos_title">Termos de serviço</string>
+    <string name="tg_bot_unsupported">O MetroGram não suporta os botões esbatidos.</string>
+    <string name="tg_tile_nolauncher">O MetroWin Launcher não está instalado neste telefone: não há um bloco onde mostrar o número.</string>
 </resources>

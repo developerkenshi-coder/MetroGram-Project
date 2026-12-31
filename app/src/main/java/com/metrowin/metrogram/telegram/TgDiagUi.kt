@@ -40,7 +40,7 @@ internal suspend fun diagInfoOf(s: TgSession, network: String): TgDiagInfo {
         BuildConfig.VERSION_NAME + (if (BuildConfig.DEBUG) " debug" else ""), "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})", "${Build.MANUFACTURER} ${Build.MODEL}", tdlib,
         s.diag.connection.ifEmpty { "?" }, s.diag.authorization.ifEmpty { "?" }, network, proxy,
         out.size, out.count { it.failed }, tr.count { it.state == TgTState.Running }, tr.count { it.state == TgTState.Waiting }, tr.count { it.state == TgTState.Paused }, tr.count { it.state == TgTState.Failed },
-        s.store.drafts.value.size, rows.size, rows.count { it.unread > 0 || it.markedUnread }, s.diag.entries(),
+        s.store.drafts.value.size, rows.size, rows.count { it.unread > 0 || it.markedUnread }, s.diag.entries(), ConnLog.lines(),
     )
 }
 
@@ -53,7 +53,10 @@ internal fun TgDiagPage(s: TgSession, network: () -> String = { "?" }, share: ((
     val context = LocalContext.current
     var info by remember { mutableStateOf<TgDiagInfo?>(null) }
     var copied by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { while (true) { info = diagInfoOf(s, network()); delay(2_000) } }
+    LaunchedEffect(Unit) {
+        (s.store.callTd(TdApi.GetStorageStatisticsFast()) as? TdApi.StorageStatisticsFast)?.let { s.diag.log("storage MB: files ${it.filesSize shr 20}, database ${it.databaseSize shr 20}, log ${it.logSize shr 20}") }
+        while (true) { info = diagInfoOf(s, network()); delay(2_000) }
+    }
     AccountPage(R.string.tg_l10_diag_title, "tg:diag") {
         PageNote(stringResource(R.string.tg_l10_diag_intro))
         val i = info
@@ -75,6 +78,8 @@ internal fun TgDiagPage(s: TgSession, network: () -> String = { "?" }, share: ((
         PageNote(stringResource(R.string.tg_l10_diag_log))
         i.log.takeLast(8).reversed().forEachIndexed { n, e -> MetroText(e.text, Modifier.testTag("tg:diag:log:$n"), size = 13.sp, weight = FontWeight.Normal, maxLines = 2) }
         if (i.log.isEmpty()) PageNote(stringResource(R.string.tg_l10_diag_log_empty), Modifier.testTag("tg:diag:log:none"))
+        if (i.net.isNotEmpty()) PageNote(stringResource(R.string.tg_l10_diag_net))
+        i.net.takeLast(20).reversed().forEachIndexed { n, line -> MetroText(line, Modifier.testTag("tg:diag:net:$n"), size = 13.sp, weight = FontWeight.Normal, maxLines = 2) }
         PageNote(stringResource(R.string.tg_l10_diag_note))
         MetroButton(stringResource(R.string.tg_l10_diag_copy), Modifier.fillMaxWidth().testTag("tg:diag:copy")) {
             context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("MetroGram", TgDiagReport.text(i)))

@@ -58,7 +58,7 @@ class TgDemo : TdGateway {
         else -> null
     }
 
-    private fun demoName(id: Int) = when (id) { 201 -> "video.mp4"; 202 -> "thumb.jpg"; 211 -> "voice.m4a"; 221 -> "song.m4a"; 231 -> "report.pdf"; 241 -> "sticker.webp"; 242 -> "tgs.tgs"; else -> "p$id.jpg" }
+    private fun demoName(id: Int) = when (id) { 201 -> "video.mp4"; 202 -> "thumb.jpg"; 211 -> "voice.m4a"; 221 -> "song.m4a"; 231 -> "report.pdf"; 241 -> "sticker.webp"; 242 -> "tgs.tgs"; 243 -> "anim.webm"; else -> "p$id.jpg" }
 
     private fun draw(id: Int, f: File) {
         val w = if (id % 2 == 0) 1280 else 320
@@ -75,7 +75,8 @@ class TgDemo : TdGateway {
         val f = File(dir, demoName(id))
         if (f.exists()) return
         if (id == 241) { draw(id, f); return }
-        if (id in 101..160 || id == 301 || id == 302) draw(id, f) else if (id == 202) draw(1, f) else if (id == 231) f.writeText("%PDF-1.4 demo")
+        if (id == 243) { javaClass.classLoader?.getResourceAsStream("demo_sticker.webm")?.use { f.writeBytes(it.readBytes()) }; return }
+        if (id in 101..160 || id in 301..312) draw(id, f) else if (id == 202) draw(1, f) else if (id == 231) f.writeText("%PDF-1.4 demo")
     }
 
     private var nextMessage = 1000L
@@ -164,7 +165,7 @@ class TgDemo : TdGateway {
         val none = TdApi.FormattedText("", emptyArray())
         val link = TdApi.LinkPreview().apply {
             url = "https://example.org/notes"; displayUrl = "example.org/notes"; siteName = "Example Notes"; title = "How to take better notes"
-            description = TdApi.FormattedText("Five small habits that make a page of notes worth reading again.", emptyArray()); type = TdApi.LinkPreviewTypeUnsupported()
+            description = TdApi.FormattedText("Five small habits that make a page of notes worth reading again.", emptyArray()); type = TdApi.LinkPreviewTypeArticle(TdApi.Photo(false, null, arrayOf(TdApi.PhotoSize("x", file(312, 90_000), 800, 450, IntArray(0)))))
         }
         val poll = TdApi.Poll().apply {
             id = 77; question = TdApi.FormattedText("Where do we meet?", emptyArray()); type = TdApi.PollTypeRegular(); isAnonymous = true; totalVoterCount = 0
@@ -177,6 +178,7 @@ class TgDemo : TdGateway {
         return listOf(
             // L8: a link with tracking, and a program that wears the name of an invoice (it asks before it opens).
             media(48, chat, TdApi.MessageText(TdApi.FormattedText("Offer: https://shop.example.com/p?id=7&utm_source=tg&fbclid=abc", emptyArray()), tracked, null), ago = 2),
+            media(48, chat, TdApi.MessageSticker(TdApi.Sticker(3, 1, 128, 128, "🔴", TdApi.StickerFormatWebm(), null, null, file(243, 3_000, 2).also { make(243) }), false), ago = 1).apply { effectId = 1 },
             media(47, chat, TdApi.MessageDocument(TdApi.Document("invoice.pdf.exe", "application/pdf", null, null, file(231, 250_000)), none), ago = 3),
             // L4: a long post (the reader), a place shared live, a quiz of mine that can be closed, and a public poll that shows who voted.
             media(46, chat, TdApi.MessageText(TdApi.FormattedText(longPost(), emptyArray()), null, null), ago = 5),
@@ -205,7 +207,7 @@ class TgDemo : TdGateway {
     /** What TDLib sends at the start for every group it knows (the screens read it before a chat is opened). */
     private fun supergroup(n: Int) = TdApi.Supergroup().apply {
         id = n.toLong(); memberCount = 41 + n; isChannel = n == 4; isForum = n == 6
-        status = if (n == 3 || n == 6) TdApi.ChatMemberStatusAdministrator(true, TdApi.ChatAdministratorRights().apply { canManageTopics = true; canPinMessages = true; canDeleteMessages = true; canRestrictMembers = true; canInviteUsers = true; canChangeInfo = true }) else TdApi.ChatMemberStatusMember(0)
+        status = if (n == 3 || n == 6) TdApi.ChatMemberStatusAdministrator(true, TdApi.ChatAdministratorRights().apply { canManageTopics = true; canPinMessages = true; canDeleteMessages = true; canRestrictMembers = true; canInviteUsers = true; canChangeInfo = true; canManageVideoChats = true }) else TdApi.ChatMemberStatusMember(0)
         usernames = TdApi.Usernames(arrayOf("demo_$n"), emptyArray(), "demo_$n", emptyArray(), "")
     }.also { queue.trySend(TdApi.UpdateSupergroup(it)) }
 
@@ -288,7 +290,23 @@ class TgDemo : TdGateway {
 
     private fun demoSecret() = TdApi.SecretChat(3, 7, TdApi.SecretChatStateReady(), true, ByteArray(32) { (it * 7 + 3).toByte() }, 144)
 
-    override suspend fun send(function: TdApi.Function<*>): TdApi.Object = when (function) {
+    private val groupCall = com.metrowin.metrogram.call.DemoGroupCall { queue.trySend(it) }
+
+    override suspend fun send(function: TdApi.Function<*>): TdApi.Object = groupCall.answer(function) ?: when (function) {
+        is TdApi.GetMessageEffect -> TdApi.MessageEffect(function.effectId, null, "🎉", false, TdApi.MessageEffectTypeEmojiReaction(null, webm()))
+        is TdApi.GetInstalledBackgrounds -> TdApi.Backgrounds(arrayOf(demoBackground(1, 0xFF203A60.toInt(), 0xFF0B7A75.toInt()), demoBackground(2, 0xFF5B2A86.toInt(), 0xFFE51400.toInt())))
+        is TdApi.SetChatBackground -> TdApi.Ok().also { queue.trySend(TdApi.UpdateChatBackground(function.chatId, TdApi.ChatBackground(demoBackground(1, 0xFF203A60.toInt(), 0xFF0B7A75.toInt()), 0))) }
+        is TdApi.SetChatTheme -> TdApi.Ok().also { queue.trySend(TdApi.UpdateChatTheme(function.chatId, (function.theme as? TdApi.InputChatThemeEmoji)?.let { TdApi.ChatThemeEmoji(it.name) })) }
+        is TdApi.GetBusinessChatLinks -> TdApi.BusinessChatLinks(arrayOf(TdApi.BusinessChatLink("https://t.me/m/demo", TdApi.FormattedText("Hello", emptyArray()), "Orders", 3)))
+        is TdApi.GetBusinessConnectedBot -> TdApi.Error(404, "Not Found")
+        is TdApi.LoadQuickReplyShortcuts -> TdApi.Ok().also {
+            queue.trySend(TdApi.UpdateQuickReplyShortcut(TdApi.QuickReplyShortcut(1, "hello", TdApi.QuickReplyMessage(1, null, true, 0, 0, 0, TdApi.MessageText(TdApi.FormattedText("Hello! How can I help?", emptyArray()), null, null), null), 1)))
+            queue.trySend(TdApi.UpdateQuickReplyShortcuts(intArrayOf(1)))
+        }
+        is TdApi.GetDefaultEmojiStatuses -> TdApi.EmojiStatusCustomEmojis(longArrayOf(1, 2, 3))
+        is TdApi.GetThemedEmojiStatuses -> TdApi.EmojiStatusCustomEmojis(LongArray(0))
+        is TdApi.GetRecentEmojiStatuses -> TdApi.EmojiStatuses(emptyArray())
+        is TdApi.GetCustomEmojiStickers -> TdApi.Stickers(function.customEmojiIds.map { webm() }.toTypedArray())
         is TdApi.SetOption -> { if (function.name == "notification_group_count_max") startIncoming(); TdApi.Ok() }
         is TdApi.SetTdlibParameters -> { queue.trySend(TdApi.UpdateAuthorizationState(TdApi.AuthorizationStateReady())); TdApi.Ok() }
         is TdApi.GetMe -> TdApi.User().apply { id = DEMO_ME; firstName = "Demo"; lastName = "Account"; phoneNumber = "393330000000"; usernames = TdApi.Usernames(arrayOf("demo_account"), emptyArray(), "demo_account", emptyArray(), "") }
@@ -298,10 +316,11 @@ class TgDemo : TdGateway {
         is TdApi.GetMessageLink -> TdApi.MessageLink("https://t.me/demo_${function.chatId}/${function.messageId}", false)
         is TdApi.LoadChats -> {
             if (function.chatList is TdApi.ChatListMain) {
+                demoExtras()
                 listOf(
                     chat(1, "Ada Lovelace", 60, text(10, 1, "See you at eight, bring the notes", false, 300), unread = 2, pinned = true),
                     chat(2, "Family", 50, text(11, 2, "Mum: dinner is ready", false, 4000), unread = 14, type = TdApi.ChatTypeBasicGroup(2)),
-                    chat(3, "Hiking club", 40, text(12, 3, "Sunday at 7?", true, 9000), type = TdApi.ChatTypeSupergroup(3, false)),
+                    chat(3, "Hiking club", 40, text(12, 3, "Sunday at 7?", true, 9000), type = TdApi.ChatTypeSupergroup(3, false)).apply { videoChat = TdApi.VideoChat(77, true, null) },
                     chat(4, "Daily news", 30, TdApi.Message().apply { id = 13; chatId = 4; date = now - 20000; content = TdApi.MessagePhoto(null, null, TdApi.FormattedText("Sunrise over the lake", emptyArray()), false, false, false) }, unread = 1, type = TdApi.ChatTypeSupergroup(4, true)),
                     chat(5, "Bob Stone", 20, text(14, 5, "ok", false, 90000)),
                     chat(6, "Makers forum", 10, text(15, 6, "New rules in Rules", false, 7000, from = 6), type = TdApi.ChatTypeSupergroup(6, false)),
@@ -382,10 +401,14 @@ class TgDemo : TdGateway {
             members = demoMembers()
         }
         is TdApi.GetSupergroupMembers -> TdApi.ChatMembers(3, demoMembers())
-        is TdApi.GetUserFullInfo -> TdApi.UserFullInfo().apply { canBeCalled = true; supportsVideoCalls = true; bio = TdApi.FormattedText("Maths, engines and notes.", emptyArray()); groupInCommonCount = 1 ; birthdate = demoBirthday(function.userId); if (function.userId == 8L) botInfo = TdApi.BotInfo().apply { commands = arrayOf(TdApi.BotCommand("start", "Begin", false), TdApi.BotCommand("help", "What I can do", false)); menuButton = TdApi.BotMenuButton("Open", "https://example.org/app") } }
+        is TdApi.GetUserFullInfo -> TdApi.UserFullInfo().apply { canBeCalled = true; supportsVideoCalls = true; bio = TdApi.FormattedText("Maths, engines and notes.", emptyArray()); groupInCommonCount = 1 ; birthdate = demoBirthday(function.userId); if (function.userId == 1L) businessInfo = TdApi.BusinessInfo().apply { location = TdApi.BusinessLocation(null, "12 St James's Square, London"); openingHours = TdApi.BusinessOpeningHours("Europe/London", arrayOf(TdApi.BusinessOpeningHoursInterval(540, 1080))); nextCloseIn = 3600 }; if (function.userId == 8L) botInfo = TdApi.BotInfo().apply { commands = arrayOf(TdApi.BotCommand("start", "Begin", false), TdApi.BotCommand("help", "What I can do", false)); menuButton = TdApi.BotMenuButton("Open", "https://example.org/app") } }
         is TdApi.GetChatPinnedMessage -> if (function.chatId == 3L) groupPosts(3)[1] else TdApi.Error(404, "Not Found")
         is TdApi.SearchChatMessages -> when (function.filter) {
             is TdApi.SearchMessagesFilterPinned -> TdApi.FoundChatMessages(2, groupPosts(3).toTypedArray(), 0)
+            // What is shared in a chat: a few made-up pictures, voice messages and files.
+            is TdApi.SearchMessagesFilterPhotoAndVideo -> TdApi.FoundChatMessages(4, (1..4).map { media(60L + it, function.chatId, TdApi.MessagePhoto(pic(101, 102, it), null, TdApi.FormattedText("", emptyArray()), false, false, false), ago = it * 60) }.toTypedArray(), 0)
+            is TdApi.SearchMessagesFilterVoiceNote -> TdApi.FoundChatMessages(2, (1..2).map { media(70L + it, function.chatId, TdApi.MessageVoiceNote(TdApi.VoiceNote(7, ByteArray(0), "audio/ogg", null, file(if (it == 1) 211 else 212, 160_044, 2)), TdApi.FormattedText("", emptyArray()), false), ago = it * 60) }.toTypedArray(), 0)
+            is TdApi.SearchMessagesFilterDocument -> TdApi.FoundChatMessages(1, arrayOf(media(81, function.chatId, TdApi.MessageDocument(TdApi.Document("report.pdf", "application/pdf", null, null, file(231, 250_000)), TdApi.FormattedText("", emptyArray())), ago = 120)), 0)
             is TdApi.SearchMessagesFilterUnreadMention -> TdApi.FoundChatMessages(1, arrayOf(text(9, 3, "hey @demo, are you coming?", false, 800)), 0)
             else -> TdApi.FoundChatMessages(0, emptyArray(), 0)
         }
@@ -429,7 +452,7 @@ class TgDemo : TdGateway {
         is TdApi.GetStorageStatisticsFast -> TdApi.StorageStatisticsFast(48_000_000L, 120, 12_000_000L, 0L, 0L)
         // Ideas 35, 36, 49 and 98: the phone book is not matched with anyone, the profile has no more photos, another device is let in, two birthdays are near.
         is TdApi.ImportContacts -> TdApi.ImportedContacts().apply { userIds = LongArray(function.contacts.size); importerCount = IntArray(function.contacts.size) }
-        is TdApi.GetUserProfilePhotos -> TdApi.ChatPhotos(0, emptyArray())
+        is TdApi.GetUserProfilePhotos -> TdApi.ChatPhotos(3, listOf(301, 302, 311).map { i -> TdApi.ChatPhoto().apply { id = i.toLong(); sizes = arrayOf(TdApi.PhotoSize("x", file(i, 90_000), 640, 640, IntArray(0))) } }.toTypedArray())
         is TdApi.ConfirmQrCodeAuthentication -> TdApi.Session().apply { id = 77; applicationName = "Telegram Desktop"; deviceModel = "Demo PC" }
         is TdApi.GetContacts -> TdApi.Users(3, longArrayOf(1, 5, 6))
         // L4: translation, polls, stickers, GIFs, emoji, bots, mini apps, live location, posts to read offline (everything made up; no network).
@@ -486,6 +509,18 @@ class TgDemo : TdGateway {
             TdApi.ChatInviteLink().apply { inviteLink = "https://t.me/+DemoDemo2"; name = "By approval"; createsJoinRequest = true; pendingJoinRequestCount = 2 },
         ))
         else -> TdApi.Ok()
+    }
+
+    private fun webm() = TdApi.Sticker(3, 1, 128, 128, "🔴", TdApi.StickerFormatWebm(), null, null, file(243, 3_000, 2).also { make(243) })
+
+    private fun demoBackground(id: Long, top: Int, bottom: Int) =
+        TdApi.Background(id, false, false, "demo$id", null, TdApi.BackgroundTypeFill(TdApi.BackgroundFillGradient(top, bottom, 0)))
+
+    /** What Telegram says at the start about effects and chat themes. */
+    private fun demoExtras() {
+        queue.trySend(TdApi.UpdateAvailableMessageEffects(longArrayOf(1), LongArray(0)))
+        val settings = TdApi.ThemeSettings().apply { accentColor = 0xFF00A300.toInt(); background = demoBackground(3, 0xFF0F3D0F.toInt(), 0xFF000000.toInt()) }
+        queue.trySend(TdApi.UpdateEmojiChatThemes(arrayOf(TdApi.EmojiChatTheme("🌿", settings, settings))))
     }
 
     override fun close() { queue.trySend(TdApi.UpdateAuthorizationState(TdApi.AuthorizationStateClosed())) }

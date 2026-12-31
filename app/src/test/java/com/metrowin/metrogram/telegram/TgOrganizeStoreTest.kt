@@ -219,6 +219,14 @@ class TgOrganizeStoreTest {
     }
 
     @Test
+    fun theCalendarNeverAsksForTheFilterTdlibRefusesAndTheFirstMessagesAreNotLookedForByDate() = runBlocking {
+        TgFind.entries.forEach { organize.calendar(5, 0, zone, it) }
+        assertTrue(all<TdApi.GetChatMessageCalendar>().none { it.filter is TdApi.SearchMessagesFilterEmpty })
+        val old = oldestOf(5, 30)
+        assertEquals(listOf(1L shl 20, -29L, 30L), listOf(old.fromMessageId, old.offset.toLong(), old.limit.toLong()))
+    }
+
+    @Test
     fun aDayShowsOnlyItsOwnMessagesOldestFirst() = runBlocking {
         chats(chatOf(5, "Ada"))
         val d = LocalDate.of(2026, 3, 2)

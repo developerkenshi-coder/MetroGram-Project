@@ -54,6 +54,8 @@ class TgVoice(val file: File, val seconds: Int)
 interface VoiceRecorder {
     /** How loud the voice is now, 0 to 1. */
     fun level(): Float = 0f
+    /** How long has been said so far, without the time on hold. */
+    fun spokenMs(): Long = 0L
     /** False when it cannot start (an old Android, the microphone busy). */
     fun start(): Boolean
 
@@ -75,7 +77,8 @@ interface VoiceRecorder {
 object TgOut {
     /** What Telegram itself keeps for a photo sent as a photo: more pixels only make the upload slower. */
     const val MAX_SIDE = 1280
-    const val MAX_BYTES = 2000L shl 20
+    /** 4000 MiB with Premium: see [TgPremium]. */
+    @Volatile var MAX_BYTES = 2000L shl 20
 
     /** Telegram takes a video message up to a minute. */
     const val ROUND_MAX = 60
@@ -102,6 +105,8 @@ object TgOut {
     /** What a crash or a kill left in the cache: whatever is older than [maxAge] goes (a newer one may still wait to be sent again). */
     fun sweep(context: Context, now: Long = System.currentTimeMillis(), maxAge: Long = DAY_MS, areas: List<String> = listOf("send", "camera", "open")) {
         areas.forEach { area -> File(context.cacheDir, area).listFiles()?.filter { now - it.lastModified() > maxAge }?.forEach { it.deleteRecursively() } }
+        // The logs and photos of calls lie loose in the cache.
+        context.cacheDir.listFiles()?.filter { it.isFile && it.name.startsWith("call-") && now - it.lastModified() > maxAge }?.forEach { it.delete() }
     }
 
     private fun nameAndSize(context: Context, uri: Uri): Pair<String, Long> {
@@ -174,10 +179,10 @@ object TgOut {
         return TgOutgoing(out, OutKind.Doc, 0, 0, 0)
     }
 
-    /** The place for the camera app to write a round video into ([prepareRound] then takes it). */
+    /** The place the recorder writes a round video into ([prepareRound] then takes it). */
     fun roundTarget(context: Context): File = target(context, "camera", "round.mp4")
 
-    /** The video the camera app made, ready to go as a round video (without its tags and times, see [TgClean]); null when it is empty, too long or cannot be read. The original goes. */
+    /** The recorded video, ready to go as a round video (without its tags and times, see [TgClean]); null when it is empty, too long or cannot be read. The original goes. */
     fun prepareRound(context: Context, shot: File): TgOutgoing? {
         try {
             if (!shot.exists() || shot.length() == 0L || shot.length() > MAX_BYTES) return null
@@ -295,35 +300,55 @@ object TgOut {
 
     const val DOWNLOADS_DIR = "Download/Media MetroGram"
 
-    /** The place of the phone now; [done] gets null when it cannot be found or no permission was given. Only after a tap, never in the background. */
+    /**
+     * The place of the phone now; [done] gets null when it cannot be found or no permission was given. Only after a tap, never in the background.
+     * Every source that is on is asked at once (GPS alone never answers indoors, and refuses an approximate permission); a place of the last two minutes counts at once.
+     */
+    @android.annotation.SuppressLint("MissingPermission")
     fun place(context: Context, done: (Location?) -> Unit) {
         val lm = context.getSystemService(LocationManager::class.java)
-        val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
-        if (provider == null) { done(null); return }
-        try {
-            LocationManagerCompat.getCurrentLocation(lm, provider, null as android.os.CancellationSignal?, androidx.core.content.ContextCompat.getMainExecutor(context), Consumer<Location> { done(it) })
-        } catch (_: SecurityException) { done(null) }
+        val providers = listOf("fused", LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        val last = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+        if (providers.isEmpty() || (last != null && System.currentTimeMillis() - last.time < 120_000)) { done(last); return }
+        val cancel = android.os.CancellationSignal()
+        var waiting = providers.size
+        var told = false
+        fun answer(at: Location?) {
+            waiting--
+            if (told || (at == null && waiting > 0)) return
+            told = true
+            cancel.cancel()
+            done(at ?: last)
+        }
+        // A source with no place answers null: the type must say so, or Kotlin's own check crashes the app.
+        providers.forEach { p ->
+            runCatching { LocationManagerCompat.getCurrentLocation(lm, p, cancel, androidx.core.content.ContextCompat.getMainExecutor(context), Consumer<Location?> { answer(it) }) }.onFailure { answer(null) }
+        }
     }
 }
 
 /** The real microphone: OGG with Opus, which is what Telegram wants for a voice message. The system makes it from Android 10; before that the button is not shown. */
-class MediaVoiceRecorder(private val context: Context) : VoiceRecorder {
+class MediaVoiceRecorder(private val context: Context, private val clean: () -> Boolean = { false }) : VoiceRecorder {
     private var rec: MediaRecorder? = null
+    private var release: () -> Unit = {}
     override fun level(): Float = runCatching { (rec?.maxAmplitude ?: 0) / 32767f }.getOrDefault(0f)
     private var out: File? = null
     private var began = 0L
     private var stillMs = 0L
     private var stillAt = 0L
 
+    override fun spokenMs(): Long = if (rec == null) 0L else spoken()
+
     override val paused: Boolean get() = stillAt != 0L
 
     override fun pause() {
         val r = rec ?: return
-        if (stillAt == 0L && runCatching { r.pause() }.isSuccess) stillAt = System.currentTimeMillis()
+        if (stillAt == 0L && runCatching { r.pause() }.isSuccess) { stillAt = System.currentTimeMillis(); release() }
     }
 
     override fun resume() {
         val r = rec ?: return
+        if (stillAt != 0L) release = TgPlayer.hush(context)
         if (stillAt != 0L && runCatching { r.resume() }.isSuccess) { stillMs += System.currentTimeMillis() - stillAt; stillAt = 0L }
     }
 
@@ -332,11 +357,12 @@ class MediaVoiceRecorder(private val context: Context) : VoiceRecorder {
 
     override fun start(): Boolean {
         if (!voiceSupported()) return false
+        release = TgPlayer.hush(context)
         val file = TgOut.target(context, "send", "voice.ogg")
         @Suppress("DEPRECATION")
         val r = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
         return try {
-            r.setAudioSource(MediaRecorder.AudioSource.MIC)
+            r.setAudioSource(if (clean()) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.MIC)
             r.setOutputFormat(MediaRecorder.OutputFormat.OGG)
             r.setAudioEncoder(MediaRecorder.AudioEncoder.OPUS)
             r.setAudioSamplingRate(48000)
@@ -348,7 +374,7 @@ class MediaVoiceRecorder(private val context: Context) : VoiceRecorder {
             rec = r; out = file; began = System.currentTimeMillis(); stillMs = 0L; stillAt = 0L
             true
         } catch (_: Exception) {
-            runCatching { r.release() }; TgOut.drop(file); false
+            runCatching { r.release() }; TgOut.drop(file); release(); false
         }
     }
 
@@ -356,6 +382,7 @@ class MediaVoiceRecorder(private val context: Context) : VoiceRecorder {
         val r = rec ?: return null
         val file = out ?: return null
         rec = null; out = null
+        release()
         val ms = spoken()
         stillAt = 0L
         val ok = runCatching { r.stop() }.isSuccess
@@ -369,6 +396,7 @@ class MediaVoiceRecorder(private val context: Context) : VoiceRecorder {
         val r = rec ?: return
         val file = out
         rec = null; out = null; stillAt = 0L
+        release()
         runCatching { r.stop() }
         runCatching { r.release() }
         file?.let(TgOut::drop)

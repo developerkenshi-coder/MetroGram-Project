@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_more_stories">Stories</string>
+    <string name="tg_more_post">Post a story</string>
+    <string name="tg_more_stars">Stars</string>
+    <string name="tg_more_gifts">Gifts</string>
+    <string name="tg_more_frequent">Frequent contacts</string>
+    <string name="tg_more_bots">Recent inline bots</string>
+    <string name="tg_more_searches">Clear recent searches</string>
+    <string name="tg_more_payments">Forget saved payment data</string>
+    <string name="tg_more_calls">Clear call history</string>
+    <string name="tg_more_silent">Send without sound by default</string>
+    <string name="tg_more_close_secret">Close the secret chat</string>
+    <string name="tg_more_boost">Boost</string>
+    <string name="tg_more_no_slot">No free boost slot (Telegram Premium needed)</string>
+    <string name="tg_more_read_at">Read %1$s</string>
+    <string name="tg_more_pay">Pay</string>
+    <string name="tg_more_pay_ask">Pay ★ %1$s? Stars are spent right away.</string>
+    <string name="tg_more_done">Done</string>
+    <string name="tg_more_none">Nothing here</string>
+    <string name="tg_more_pick">Choose a photo</string>
+    <string name="tg_more_picked">Photo chosen (change)</string>
+    <string name="tg_more_caption">Caption</string>
+    <string name="tg_more_everyone">Visible to everyone (off: contacts only)</string>
+    <string name="tg_more_publish">Publish</string>
+</resources>

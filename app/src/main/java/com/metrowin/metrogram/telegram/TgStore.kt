@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.runtime.Immutable
 import java.util.TreeMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -19,6 +20,7 @@ enum class TgChatKind { Private, Group, Channel, Bot, Secret }
 enum class TgGalleryKind { All, Photos, Videos }
 
 /** A chat as one line of the list. [typing] is not null while someone writes (the names, empty for a private chat); [draft] is the text left unsent. */
+@Immutable
 data class TgChatRow(
     val id: Long, val title: String, val kind: TgChatKind, val preview: TgPreview, val date: Int, val unread: Int,
     val muted: Boolean, val pinned: Boolean, val draft: String?, val typing: String?, val face: TgFace? = null, val mentions: Int = 0,
@@ -30,6 +32,8 @@ data class TgChatRow(
     val request: Long = 0,
     /** Messages with a reaction not seen yet; the time after which new messages of the chat go (seconds, 0 for none). */
     val reactions: Int = 0, val autoDelete: Int = 0,
+    /** What the one who is [typing] does: 0 types, 1 records, 2 photo, 3 video, 4 file, 5 sticker. */
+    val action: Int = 0,
     /** How far the own last message got; null when the last one is not of this account. */
     val sent: TgSend? = null,
     /** The tiny picture of the last message, when it is a photo or a video. */
@@ -39,19 +43,22 @@ data class TgChatRow(
 )
 
 /** A folder of chats of the account (Telegram keeps them, so they come on every device). */
-data class TgFolder(val id: Int, val name: String, /** The name of the icon Telegram gave it ("Work", "Cat"…), empty when none. */ val icon: String = "")
+data class TgFolder(val id: Int, val name: String, /** The name of the icon Telegram gave it ("Work", "Cat"…), empty when none. */ val icon: String = "", /** The colour of its tag, -1 when it has none. */ val color: Int = -1)
 
 /** The folders in the order the account has them; [mainAt] is the place of the list of all chats among them. */
-data class TgFolders(val items: List<TgFolder> = emptyList(), val mainAt: Int = 0)
+data class TgFolders(val items: List<TgFolder> = emptyList(), val mainAt: Int = 0, /** The chats of the list show the folders they are in. */ val tags: Boolean = false)
 
 /** The photo of a chat or a person: the tiny blurred [mini] first, then the small [file] when it is down. */
-class TgFace(val file: TgFile, val mini: ByteArray?)
+@Immutable
+data class TgFace(val file: TgFile, val mini: ByteArray?, /** The large copy of the same photo, asked for only where it fills a big space. */ val big: TgFile? = null)
 
 enum class TgSend { Sending, Sent, Read, Failed }
 
 /** The message that a message answers: [who] wrote it (null when it is not at hand), and what it said. */
+@Immutable
 data class TgReply(val id: Long, val who: String?, val kind: TgKind, val text: String, /** The picture or video it answers (to show which one). */ val media: TgMedia? = null)
 
+@Immutable
 data class TgBubble(
     val id: Long, val date: Int, val outgoing: Boolean, val sender: String?, val kind: TgKind, val text: String, val spans: List<TgSpan>,
     val reply: TgReply?, val forwardedFrom: String?, val edited: Boolean, val send: TgSend,
@@ -59,11 +66,13 @@ data class TgBubble(
     /** A post of a channel: how many saw it and who signed it; [replies] is the number of answers (comments) in its thread; [mentioned] is an unread mention of this account. */
     val views: Int = 0, val signature: String? = null, val reactions: List<TgReaction> = emptyList(), val replies: Int = 0, val pinned: Boolean = false, val mentioned: Boolean = false,
     /** The user who wrote it (0 when it is not a person); a photo or video hidden behind a spoiler; the time it is set to go (seconds since 1970; -1 when it waits for the other side to be online; 0 for a message already sent). */
-    val senderId: Long = 0, val spoiler: Boolean = false, val scheduled: Int = 0,
+    val senderId: Long = 0, val viaBot: Long = 0, val spoiler: Boolean = false, val scheduled: Int = 0,
     /** The photo of who wrote, in a group. */
     val senderFace: TgFace? = null,
     /** A picture or video to be seen once: it shows no preview and leaves when it has been seen. */
     val oneView: Boolean = false,
+    /** The photo of whom a forwarded message comes from. */
+    val forwardFace: TgFace? = null,
     /** The buttons a bot put under this message (null when none). */
     val markup: TgMarkup? = null,
     /** The caption is shown over the picture or video (the sender chose so). */
@@ -72,6 +81,10 @@ data class TgBubble(
     val fromTarget: TgTarget? = null,
     /** A call written in the chat. */
     val call: TgCallInfo? = null,
+    /** The effect the sender added to the message (0: none). */
+    val effect: Long = 0,
+    /** A notice of somebody coming or going. */
+    val join: Boolean = false,
 )
 
 /** The open conversation: [bubbles] oldest first; [atStart] when the whole history is here; [draft] the text kept for this chat when it was opened. */
@@ -90,10 +103,16 @@ data class TgConv(
     val keyboard: TgMarkup? = null, val botId: Long = 0,
     /** The chat lets the person post as somebody else (a group, a channel); [sendAsChat] is the title of the chat he posts as now (null: as himself). */
     val sendAs: Boolean = false, val sendAsChat: String? = null,
+    /** The person writes here as an anonymous admin of the group. */
+    val anonymous: Boolean = false,
     /** Messages of the chat that have a reaction not seen yet (the heart button). */
     val reactions: Int = 0,
     /** The last message read when the chat opened, or -1 when nothing waited: the list starts at the first message after it. */
     val unreadFrom: Long = -1,
+    /** A message the screen has to bring into view (0: none). */
+    val jumpTo: Long = 0,
+    /** [draft] is what Telegram keeps: false until the phone has it. */
+    val draftKnown: Boolean = true,
 )
 
 /** The message of a group that is answered from the private chat with its writer: the place of the answer is [toChat]. */
@@ -103,7 +122,7 @@ class TgExternal(val toChat: Long, val chatId: Long, val messageId: Long, val wh
 data class TgOutItem(val chatId: Long, val title: String, val id: Long, val kind: TgKind, val text: String, val spans: List<TgSpan>, val date: Int, val failed: Boolean, val why: String?)
 
 /** A line of the suggestions under the box: [shown] to read, [insert] to put in the text. */
-data class TgSuggest(val shown: String, val insert: String)
+data class TgSuggest(val shown: String, val insert: String, val face: TgFace? = null, /** The name, when the line is a person. */ val who: String? = null)
 
 class TgContact(val id: Long, val name: String, val phone: String = "", val face: TgFace? = null, /** When the person was last seen, in seconds (online now: the time of asking; 0: unknown, hidden). */ val seen: Long = 0)
 
@@ -129,16 +148,37 @@ class TgStore(
     val rich: TgRich = TgRich(),
 ) {
     internal val lock = Any()
+    /** See [TgSession]: nothing of this account goes to what the app holds for all. */
+    internal var quiet = false
     internal val chats = HashMap<Long, TdApi.Chat>()
     internal val users = HashMap<Long, TdApi.User>()
     internal val secrets = HashMap<Int, TdApi.SecretChat>()
     internal val askedUsers = HashSet<Long>()
     internal val writing = HashMap<Long, HashMap<Long, Long>>()
+    /** Until when someone is writing in a topic, by [topicKey]. */
+    internal val topicWriting = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    fun topicTyping(chatId: Long, topic: Long): Boolean = (topicWriting[topicKey(chatId, topic)] ?: 0) > now()
     internal val files = HashMap<Int, TdApi.File>()
+    internal val bubbleCache = TgCache<TgBubble>()
+    internal val rowCache = TgCache<TgChatRow>()
+    /** Not null while a bubble or a row is built: the files it looked at (see [latest]). */
+    internal var reading: HashSet<Int>? = null
     internal val faceIds = HashSet<Int>()
+    /** Files that a page shows from an old copy of a message: a change of theirs moves [faceTick] too. */
+    internal val followedIds = HashSet<Int>()
+    fun follow(fileId: Int) { synchronized(lock) { followedIds.add(fileId) } }
+    /** The topic open in [chatId], as TDLib wants it for a search or a count; null for a whole chat. */
+    internal fun topicOf(chatId: Long): TdApi.MessageTopic? = synchronized(lock) { if (openId == chatId) topicOf() else null }
+    /** Goes up when a file of a face or of a photo of a profile starts, ends or moves place: whoever drew an older copy looks again. */
+    internal val faceTick = kotlinx.coroutines.flow.MutableStateFlow(0)
+    internal var publishWaiting = false
     internal val temps = HashMap<Long, java.io.File>()
+    /** Files already brought back once, see [heal]. */
+    internal val healed = HashSet<Int>()
     internal val supergroups = HashMap<Long, TdApi.Supergroup>()
     internal val basicGroups = HashMap<Long, TdApi.BasicGroup>()
+    internal val onlineCounts = HashMap<Long, Int>()
+    internal val doing = HashMap<Long, Int>()
     internal val askedGroups = HashSet<Long>()
     internal var floodUntil = 0L
     internal var meId = 0L
@@ -156,15 +196,25 @@ class TgStore(
     /** The choices of the account about saving pictures and videos to the gallery by themselves (kept by Telegram on the server). Null until it says. */
     @Volatile var autosave: TdApi.AutosaveSettings? = null
 
+    /** True while nothing should come down by itself (data saver, disk almost full). Set by whoever builds the store. */
+    @Volatile var autoBlocked: () -> Boolean = { false }
+
     /** Writes a picture or video to the gallery: the file, its name, whether it is a video. Set by whoever builds the store; null: nothing is written. */
     @Volatile var saveGallery: ((java.io.File, String, Boolean) -> Unit)? = null
     internal val autosaving = HashMap<Int, Boolean>()
     internal val pending = LinkedHashMap<Pair<Long, Long>, TdApi.Message>()
     internal var keyboardMessage: TdApi.Message? = null
     internal val liveExpected = HashMap<Pair<Long, Long>, Long>()
+    /** The last messages that got their own number: chat and temporary number to the final one. */
+    internal val sentAs = object : LinkedHashMap<Pair<Long, Long>, Long>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<Long, Long>, Long>?) = size > 50
+    }
     internal class FileInfo(val chatId: Long, val name: String, val size: Long, val keep: Boolean = true)
     internal val fileInfo = HashMap<Int, FileInfo>()
     internal val queue = TgQueue()
+    /** Files asked for by something other than being on the screen, and the ones only the screen wants (with how many places show them). */
+    internal val asked = HashSet<Int>()
+    internal val onScreen = HashMap<Int, Int>()
     internal val seenDown = HashMap<Int, Long>()
     internal val seenUp = HashMap<Int, Long>()
     internal val pendingUsage = HashMap<Long, LongArray>()
@@ -173,6 +223,8 @@ class TgStore(
     internal val _main = MutableStateFlow<List<TgChatRow>>(emptyList())
     internal val _archive = MutableStateFlow<List<TgChatRow>>(emptyList())
     val main: StateFlow<List<TgChatRow>> = _main.asStateFlow()
+    /** A message that came in while the app is open, for the banner inside it: not kept. */
+    internal val arrivals = kotlinx.coroutines.flow.MutableSharedFlow<TdApi.Message>(extraBufferCapacity = 4, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
     val archive: StateFlow<List<TgChatRow>> = _archive.asStateFlow()
 
     internal val _folders = MutableStateFlow(TgFolders())
@@ -228,6 +280,8 @@ class TgStore(
     internal var openTopic: TgTopic? = null
     /** The last message that was read when the open chat (or topic) came up, when something waited: the list starts after it. Null when nothing waited. */
     internal var openUnread: Long? = null
+    /** A message of the open chat the screen has to show (0: none). */
+    internal var jumpId = 0L
     /** What the topics of each forum hold unread, as the topics say it (the chat of a forum may not carry it), and the forums being asked now. */
     internal val forumUnread = HashMap<Long, Int>()
     /** What the updates of each forum last said (see forumsTouched). */
@@ -244,6 +298,7 @@ class TgStore(
     internal var atStart = false
     internal var loadingOlder = false
     internal var draftOpened = ""
+    internal var draftKnown = false
     internal val viewed = HashSet<Long>()
     internal val viewedReactions = HashSet<Long>()
     internal var lastAction = 0L
@@ -294,6 +349,9 @@ class TgStore(
     /** A chat that is a forum opens on its list of topics. */
     fun isForum(chatId: Long): Boolean = synchronized(lock) { isForum(chats[chatId]) }
 
+    /** A forum opens as its list of topics, unless the person chose to read it as one chat. */
+    fun showsTopics(chatId: Long): Boolean = synchronized(lock) { chats[chatId].let { isForum(it) && it?.viewAsTopics == true } }
+
     /** Has the client told about this chat yet? */
     fun knows(chatId: Long): Boolean = synchronized(lock) { chats.containsKey(chatId) }
 
@@ -307,10 +365,23 @@ class TgStore(
     internal fun userOf(id: Long): TdApi.User? = synchronized(lock) { users[id] }
     internal fun nameOf(id: Long): String = synchronized(lock) { userName(users[id]) }
     internal fun faceOf(u: TdApi.User?): TgFace? = synchronized(lock) { face(u?.profilePhoto) }
+    /** The chats that have stories to show now. */
+    internal val stories = MutableStateFlow<Map<Long, TdApi.ChatActiveStories>>(emptyMap())
+
     internal suspend fun callTd(f: TdApi.Function<*>): TdApi.Object = call(f)
-    internal fun latestFile(f: TdApi.File): TgFile? = synchronized(lock) { latest(f) }
+    /** Sent without waiting; a refusal shows as every other. */
+    internal fun fireTd(f: TdApi.Function<*>) = fire(f)
+    internal fun latestFile(f: TdApi.File): TgFile? = synchronized(lock) { faceIds.add(f.id); latest(f) }
 
     /** The face of a photo of a profile: the size nearest to 320 pixels, followed so that its file comes down. */
+    internal fun faceOfChat(c: TdApi.Chat): TgFace? = synchronized(lock) { face(c.photo) }
+
+    /** A photo of a profile as the viewer wants it: every size, followed like the faces. */
+    internal fun photoOf(p: TdApi.ChatPhoto): TgMedia.Photo = synchronized(lock) {
+        val sizes = p.sizes.orEmpty().sortedBy { it.width }.mapNotNull { s -> faceIds.add(s.photo.id); latest(s.photo)?.let { TgPic(it, s.width, s.height) } }
+        TgMedia.Photo(sizes, p.minithumbnail?.data, p.sizes?.maxOfOrNull { it.width } ?: 0, p.sizes?.maxOfOrNull { it.height } ?: 0)
+    }
+
     internal fun faceOfPhoto(p: TdApi.ChatPhoto?): TgFace? = synchronized(lock) {
         p?.sizes?.minByOrNull { kotlin.math.abs(it.width - 320) }?.photo?.let { f -> faceIds.add(f.id); latest(f)?.let { TgFace(it, p.minithumbnail?.data) } }
     }
@@ -322,7 +393,7 @@ class TgStore(
         rightsOf(c, statusOf(c), c?.let(::kindOf) == TgChatKind.Channel, c?.let(::kindOf) == TgChatKind.Group)
     }
     internal fun knowChat(c: TdApi.Chat) = remember(c)
-    internal fun knowUser(u: TdApi.User) { synchronized(lock) { users[u.id] = u } }
+    internal fun knowUser(u: TdApi.User) { synchronized(lock) { users[u.id] = u; forgetBuilt() } }
     internal fun knowGroups(sg: TdApi.Supergroup?, bg: TdApi.BasicGroup?) { synchronized(lock) { sg?.let { supergroups[it.id] = it }; bg?.let { basicGroups[it.id] = it }; publish() } }
 
     /** The chats [ids] as lines (asked of Telegram when the phone does not know them). */
@@ -341,15 +412,6 @@ class TgStore(
 
     internal fun userNames(ids: LongArray?): String = (ids ?: LongArray(0)).joinToString(", ") { id -> senderName(TdApi.MessageSenderUser(id)).orEmpty() }.ifBlank { "…" }
 
-    /**
-     * The last [limit] messages of [chatId], oldest first, without opening the chat: nothing is marked as read and nothing is said to the other side (idea 70). The chat stays closed here,
-     * so the list is not kept: it is only returned.
-     */
-    suspend fun peek(chatId: Long, limit: Int = 12): List<TgBubble> {
-        val r = call(TdApi.GetChatHistory(chatId, 0, 0, limit, false)) as? TdApi.Messages ?: return emptyList()
-        return bubblesOf(r.messages.orEmpty().filterNotNull().reversed(), chatId)
-    }
-
     // ---- folders, marks, the archive and its rule
 
     // ---- searches
@@ -361,7 +423,7 @@ class TgStore(
         val found = coroutineScope {
             ids.map { id -> async { synchronized(lock) { users[id] } ?: call(TdApi.GetUser(id)) as? TdApi.User } }.awaitAll().filterNotNull()
         }
-        synchronized(lock) { found.forEach { users[it.id] = it } }
+        synchronized(lock) { found.forEach { users[it.id] = it }; forgetBuilt() }
         _contacts.value = synchronized(lock) { found.map { TgContact(it.id, userName(it).ifBlank { it.usernames?.editableUsername.orEmpty() }, it.phoneNumber.orEmpty(), face(it.profilePhoto), seenOf(it.status, now() / 1000)) } }.sortedBy { it.name.lowercase() }
     }
 
@@ -375,10 +437,13 @@ class TgStore(
      * The message comes back as an update, first still sending (a scheduled one only in the list of the scheduled ones).
      */
     fun send(
-        text: String, replyTo: Long = 0, silent: Boolean = false, quote: TgQuote? = null, at: Long = 0, link: TgLinkOpt = TgLinkOpt.Normal, external: TgExternal? = null, whenOnline: Boolean = false,
+        text: String, replyTo: Long = 0, silent: Boolean = false, quote: TgQuote? = null, at: Long = 0, link: TgLinkOpt = TgLinkOpt.Normal, external: TgExternal? = null, whenOnline: Boolean = false, effect: Long = 0,
+        /** Another chat than the open one (0: the open one), for a message that waited or was written from a list. */
+        to: Long = 0,
     ) {
         val t = text.trim().take(MAX_TEXT)
-        val id = synchronized(lock) { openId }
+        val open = synchronized(lock) { openId }
+        val id = if (to != 0L) to else open
         if (t.isEmpty() || id == 0L || TgMarks.parse(t).text.isBlank()) return
         if (at != 0L && !TgWhen.valid(at, now() / 1000)) return
         val when_ = when {
@@ -386,7 +451,7 @@ class TgStore(
             at != 0L -> TdApi.MessageSchedulingStateSendAtDate(at.toInt(), 0)
             else -> null
         }
-        fire(TdApi.SendMessage(id, topic(), replyOf(replyTo, quote, external), options(silent, when_), null, body(t, linkOptions(link))))
+        fire(TdApi.SendMessage(id, if (id == open) topic() else null, replyOf(replyTo, quote, external), options(silent, when_, effect), null, body(t, linkOptions(link))))
     }
 
     /**
@@ -416,10 +481,10 @@ class TgStore(
      * [messageIds] of the open chat to every chat of [to]; with [withoutAuthor] as new messages that do not say where they come from (a copy).
      * Nothing leaves a chat with protected content: the screen does not offer it, and this refuses it as well.
      */
-    fun forward(messageIds: List<Long>, to: List<Long>, withoutAuthor: Boolean, removeCaption: Boolean = false) {
+    fun forward(messageIds: List<Long>, to: List<Long>, withoutAuthor: Boolean, removeCaption: Boolean = false, topics: Map<Long, Long> = emptyMap()) {
         val id: Long
         synchronized(lock) { id = openId; if (id == 0L || protectedOf(chats[id])) return }
-        to.forEach { fire(TdApi.ForwardMessages(it, null, id, messageIds.toLongArray(), null, withoutAuthor || removeCaption, removeCaption)) }
+        to.forEach { fire(TdApi.ForwardMessages(it, topics[it]?.let { t -> TdApi.MessageTopicForum(t.toInt()) }, id, messageIds.toLongArray(), null, withoutAuthor || removeCaption, removeCaption)) }
     }
 
     /**
@@ -523,7 +588,7 @@ class TgStore(
      * Sends [items] (files already in the private cache, see [TgOut]) to the open chat with a [caption] on the first: one message, or an album when there are more.
      * The files are deleted when the send is done, or at once when Telegram refuses it.
      */
-    fun sendMedia(items: List<TgOutgoing>, caption: String, replyTo: Long = 0, to: Long = 0, captionAbove: Boolean = false) {
+    fun sendMedia(items: List<TgOutgoing>, caption: String, replyTo: Long = 0, to: Long = 0, captionAbove: Boolean = false, toTopic: TdApi.MessageTopic? = null) {
         // [to] is a chat that is not the open one (what another app shared, see [sendShared]); the topic and the answer belong to the open chat, so they do not go there.
         val id = if (to != 0L) to else synchronized(lock) { openId }
         if (id == 0L || items.isEmpty()) { items.forEach { TgOut.drop(it.file) }; return }
@@ -534,8 +599,8 @@ class TgStore(
         groups.forEachIndexed { g, group ->
             val contents = group.mapIndexed { i, o -> o.content(caption(if (g == 0 && i == 0) caption else ""), captionAbove) }
             scope.launch {
-                val r = if (contents.size == 1) call(TdApi.SendMessage(id, if (to != 0L) null else topic(), if (to != 0L) null else reply(replyTo), null, null, contents[0]))
-                else call(TdApi.SendMessageAlbum(id, if (to != 0L) null else topic(), if (to != 0L) null else reply(replyTo), null, contents.toTypedArray()))
+                val r = if (contents.size == 1) call(TdApi.SendMessage(id, if (to != 0L) toTopic else topic(), if (to != 0L) null else reply(replyTo), null, null, contents[0]))
+                else call(TdApi.SendMessageAlbum(id, if (to != 0L) toTopic else topic(), if (to != 0L) null else reply(replyTo), null, contents.toTypedArray()))
                 val sent = when (r) { is TdApi.Message -> listOf(r); is TdApi.Messages -> r.messages.orEmpty().filterNotNull(); else -> emptyList() }
                 if (sent.isEmpty()) { fail(r); group.forEach { TgOut.drop(it.file) } }
                 else synchronized(lock) { sent.forEachIndexed { i, m -> group.getOrNull(i)?.let { temps[m.id] = it.file } } }
@@ -547,14 +612,15 @@ class TgStore(
      * Sends what another app shared (idea 47) to [chatId], which need not be the open chat: the text goes as it came (no sign of the box is read in it, so a link with underscores stays a link),
      * as a message of its own; the [items] (files already in the private cache) go after it as media. False when nothing could go (nothing to send, or the connection is not there).
      */
-    suspend fun sendShared(chatId: Long, text: String, items: List<TgOutgoing>): Boolean {
+    suspend fun sendShared(chatId: Long, text: String, items: List<TgOutgoing>, inTopic: Long? = null): Boolean {
+        val where = inTopic?.let { TdApi.MessageTopicForum(it.toInt()) }
         val t = text.take(MAX_TEXT)
         if (waiting() || (t.isBlank() && items.isEmpty())) { items.forEach { TgOut.drop(it.file) }; return false }
         if (t.isNotBlank()) {
-            val r = call(TdApi.SendMessage(chatId, null, null, null, null, TdApi.InputMessageText(TdApi.FormattedText(t, emptyArray()), null, true)))
+            val r = call(TdApi.SendMessage(chatId, where, null, null, null, TdApi.InputMessageText(TdApi.FormattedText(t, emptyArray()), null, true)))
             if (r !is TdApi.Message) { fail(r); items.forEach { TgOut.drop(it.file) }; return false }
         }
-        if (items.isNotEmpty()) sendMedia(items, "", to = chatId)
+        if (items.isNotEmpty()) sendMedia(items, "", to = chatId, toTopic = where)
         return true
     }
 
@@ -568,17 +634,26 @@ class TgStore(
     // ---- reactions
 
     /** The emoji that can be put on [messageId] of the open chat, in the order Telegram gives them (the ones that need Premium are left out). */
+    /** The custom emoji that can be put on [messageId]: only for Premium accounts. */
+    suspend fun customReactions(messageId: Long): List<Long> {
+        val id = synchronized(lock) { openId }
+        if (id == 0L || !TgPremium.on.value) return emptyList()
+        val r = call(TdApi.GetMessageAvailableReactions(id, messageId, 8)) as? TdApi.AvailableReactions ?: return emptyList()
+        return (r.recentReactions.orEmpty().toList() + r.topReactions.orEmpty().toList() + r.popularReactions.orEmpty().toList()).filterNotNull().mapNotNull { (it.type as? TdApi.ReactionTypeCustomEmoji)?.customEmojiId }.distinct().take(8)
+    }
+
     suspend fun availableReactions(messageId: Long): List<String> {
         val id = synchronized(lock) { openId }
         if (id == 0L) return emptyList()
         val r = call(TdApi.GetMessageAvailableReactions(id, messageId, 8)) as? TdApi.AvailableReactions ?: return emptyList()
-        return (r.topReactions.orEmpty().toList() + r.recentReactions.orEmpty().toList() + r.popularReactions.orEmpty().toList()).filterNotNull().filter { !it.needsPremium }.mapNotNull { (it.type as? TdApi.ReactionTypeEmoji)?.emoji }.distinct().take(8)
+        return (r.recentReactions.orEmpty().toList() + r.topReactions.orEmpty().toList() + r.popularReactions.orEmpty().toList()).filterNotNull().filter { !it.needsPremium }.mapNotNull { (it.type as? TdApi.ReactionTypeEmoji)?.emoji }.distinct().take(8)
     }
 
     /** Puts [emoji] on a message, or takes the one of this account away when it is [mine] already. */
     /** The plain emoji that a custom emoji stands for (asked of Telegram once, the first time a reaction with it is seen). */
     internal val customEmojis = HashMap<Long, String>()
     internal val customAsked = HashSet<Long>()
+    internal val richAsked = HashSet<Pair<Long, Long>>()
 
     // ---- sponsored messages (the terms of the API of Telegram: shown in public channels, marked, never hidden or filtered)
 
@@ -592,10 +667,8 @@ class TgStore(
     /** The topics of the forum [chatId] (the first page, newest activity first), with the line of the last message. */
     suspend fun topics(chatId: Long, query: String = ""): List<TgTopicRow> {
         val r = call(TdApi.GetForumTopics(chatId, query, 0, false, false, 0, 0, 0, 100)).also(::fail) as? TdApi.ForumTopics ?: return emptyList()
-        if (query.isEmpty()) synchronized(lock) { countForum(chatId, r.topics.orEmpty().filterNotNull().sumOf { it.unreadCount }) }
-        return r.topics.orEmpty().filterNotNull().map { t ->
-            TgTopicRow(t.info.forumTopicId, t.info.name.orEmpty(), t.unreadCount, t.info.isClosed, t.isPinned, t.lastMessage?.let { previewOf(it.content) }, t.lastMessage?.date ?: 0, t.notificationSettings?.let { n -> !n.useDefaultMuteFor && n.muteFor > 0 } == true, t.info.isGeneral, t.info.isHidden)
-        }
+        if (query.isEmpty()) synchronized(lock) { countTopics(chatId, r.topics.orEmpty().filterNotNull().map { topicRow(it) }) }
+        return r.topics.orEmpty().filterNotNull().map { topicRow(it) }
     }
 
     // ---- messages that wait for their time
@@ -634,11 +707,12 @@ class TgStore(
     fun discardDraft(chatId: Long) { scope.launch { call(TdApi.SetChatDraftMessage(chatId, null, null)) } }
 
     companion object {
-        const val MAX_CAPTION = 1024
+        /** Longer with Premium: see [TgPremium]. */
+        @Volatile var MAX_CAPTION = 1024
         const val PAGE_CHATS = 30
         const val PAGE_MESSAGES = 30
         internal const val MAX_ROUNDS = 12
-        const val MAX_TEXT = 4096
+        @Volatile var MAX_TEXT = 4096
         const val WRITING_MS = 6000L
         const val ACTION_EVERY_MS = 5000L
         const val GALLERY_PAGE = 60

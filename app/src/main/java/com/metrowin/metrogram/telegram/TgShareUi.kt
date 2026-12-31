@@ -52,6 +52,7 @@ internal fun TgSharePage(item: TgShareItem, s: TgSession, onSent: (Long) -> Unit
     val folders by s.store.folders.collectAsState()
     var busy by remember { mutableStateOf(false) }
     var asFile by remember { mutableStateOf(false) }
+    var topics by remember { mutableStateOf(mapOf<Long, Long>()) }
     fun nameOf(id: Long) = rows.firstOrNull { it.id == id }?.title ?: s.store.chatOf(id)?.title ?: id.toString()
     fun send(ids: List<Long>) {
         if (busy) return
@@ -61,7 +62,7 @@ internal fun TgSharePage(item: TgShareItem, s: TgSession, onSent: (Long) -> Unit
             var ok = true
             for (id in ids) {
                 val prepared = withContext(Dispatchers.IO) { item.files.mapNotNull { TgOut.prepare(context, it, asFile) } }
-                ok = s.store.sendShared(id, item.text, prepared) && ok
+                ok = s.store.sendShared(id, item.text, prepared, topics[id]) && ok
             }
             busy = false
             if (ok) { TgShare.clear(); onSent(ids.first()) }
@@ -73,6 +74,7 @@ internal fun TgSharePage(item: TgShareItem, s: TgSession, onSent: (Long) -> Unit
         if (item.files.isNotEmpty()) Toggle(stringResource(R.string.tg_l10_share_asfile), asFile, "tg:share:asfile", Modifier.fillMaxWidth()) { asFile = !asFile }
         if (targets.isNotEmpty() && !adding) {
             PageNote(stringResource(R.string.tg_l10_share_ask, targets.joinToString(", ") { nameOf(it) }), Modifier.testTag("tg:share:ask"))
+            targets.forEach { id -> TopicPick(id, s.store, topics[id]) { topics = topics + (id to it) } }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MetroButton(stringResource(R.string.tg_send), Modifier.weight(1f).testTag("tg:share:ok"), ButtonRole.Primary) { send(targets) }
                 MetroButton(stringResource(android.R.string.cancel), Modifier.weight(1f).testTag("tg:share:no")) { targets = emptyList() }
@@ -85,7 +87,7 @@ internal fun TgSharePage(item: TgShareItem, s: TgSession, onSent: (Long) -> Unit
                 Choice(stringResource(R.string.tg_l24_where_all), tab == 0, "tg:share:tab:0") { tab = 0 }
                 folders.items.forEach { f -> Choice(f.name, tab == f.id, "tg:share:tab:${f.id}") { tab = f.id } }
             }
-            rows.filter { r -> r.id !in targets && (tab == 0 || s.store.chatOf(r.id)?.chatLists.orEmpty().any { it is TdApi.ChatListFolder && it.chatFolderId == tab }) && (query.isBlank() || r.title.contains(query.trim(), ignoreCase = true)) }.take(60).forEach { r ->
+            rows.filter { r -> r.id !in targets && (tab == 0 || s.store.chatOf(r.id)?.chatLists.orEmpty().any { it is TdApi.ChatListFolder && it.chatFolderId == tab }) && (query.isBlank() || r.title.has(query.trim())) }.take(60).forEach { r ->
                 MetroText(r.title.ifBlank { r.id.toString() }, Modifier.fillMaxWidth().padding(vertical = 8.dp).metroPress(onClick = { targets = targets + r.id; adding = false }).testTag("tg:share:chat:${r.id}"), size = 20.sp, weight = FontWeight.Normal, maxLines = 1)
             }
         }

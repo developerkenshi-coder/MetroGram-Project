@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_ac_back">Revenir au compte précédent</string>
+    <string name="tg_ac_back_to">Revenir à %1$s</string>
+</resources>

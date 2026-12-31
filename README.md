@@ -13,20 +13,21 @@ It talks to Telegram through TDLib, the official library, built from source. Fre
 
 | | |
 |---|---|
-| **chats** | Chats, groups, channels, forums, secret chats, folders, scheduled messages, several accounts |
-| **media** | Voice and round video messages, gallery, photo editor, streaming video, transfer queue |
-| **calls** | One-to-one voice and video (not yet tried with a real call) |
+| **chats** | Chats, groups, channels, forums and topics, secret chats, folders, scheduled messages, several accounts |
+| **media** | Voice and round video messages, gallery, photo editor, animated stickers, streaming video, transfer queue |
+| **calls** | Voice and video, one-to-one and group |
+| **bots** | Buttons and keyboards, mini apps, games, payments |
 | **safety** | App lock, fraud and look-alike warnings, link cleaning, privacy screen, all on the phone |
 | **look** | 21 accent colours, dark and light, backgrounds, widget, launcher tile |
 | **no trackers** | No analytics, no Firebase, no Google Play services: only Telegram's servers |
 
 Everything in detail: [features and security](docs/features.md) · [privacy](PRIVACY.md).
 
-**Status:** version 0.2.0, work in progress. The login has not been tried on a real account by the tests, and animated stickers show as emoji.
+**Status:** version 27.1S, being tried by the author and a few testers. The automatic tests use a made-up Telegram, never a real account.
 
 ## Build
 
-You need the Android SDK (platform 36, NDK 27.2.12479018, CMake 3.22.1), JDK 21, `git curl perl make gperf ninja` and the OpenSSL headers of your computer (for the generator of the bindings only).
+You need the Android SDK (platform 37, NDK 27.2.12479018, CMake 3.22.1), JDK 21, `git curl perl make gperf ninja` and the OpenSSL headers of your computer (for the generator of the bindings only).
 
 1. **api_id and api_hash.** Every Telegram app needs its own. Sign in at <https://my.telegram.org>, open "API development tools", make an application, and write the two values in `local.properties` (it is not in git):
 
@@ -77,20 +78,21 @@ Parla con Telegram tramite TDLib, la libreria ufficiale, compilata dai sorgenti.
 
 | | |
 |---|---|
-| **chat** | Chat, gruppi, canali, forum, chat segrete, cartelle, messaggi programmati, più account |
-| **media** | Vocali e video tondi, galleria, editor di foto, video in streaming, coda dei trasferimenti |
-| **chiamate** | Voce e video 1 a 1 (non ancora provate con una chiamata vera) |
+| **chat** | Chat, gruppi, canali, forum e topic, chat segrete, cartelle, messaggi programmati, più account |
+| **media** | Vocali e video tondi, galleria, editor di foto, adesivi animati, video in streaming, coda dei trasferimenti |
+| **chiamate** | Voce e video, a due e di gruppo |
+| **bot** | Pulsanti e tastiere, mini app, giochi, pagamenti |
 | **sicurezza** | Blocco dell'app, avvisi antifrode, pulizia dei link, schermo di riservatezza, tutto sul telefono |
 | **aspetto** | 21 colori d'accento, scuro e chiaro, sfondi, widget, tile del launcher |
 | **niente tracker** | Nessuna analisi, niente Firebase né Google Play services: solo i server di Telegram |
 
 Tutto nel dettaglio: [funzioni e sicurezza](docs/features.md#italiano) · [privacy](PRIVACY.md#italiano).
 
-**Stato:** versione 0.2.0, in lavorazione. I test non hanno provato l'accesso con un account vero; gli adesivi animati si vedono come emoji.
+**Stato:** versione 27.1S, in prova con l'autore e alcuni tester. I test automatici usano un Telegram finto, mai un account vero.
 
 ### Come compilare
 
-Servono Android SDK (piattaforma 36, NDK 27.2.12479018, CMake 3.22.1), JDK 21, `git curl perl make gperf ninja` e gli header OpenSSL del computer (solo per il generatore dei binding).
+Servono Android SDK (piattaforma 37, NDK 27.2.12479018, CMake 3.22.1), JDK 21, `git curl perl make gperf ninja` e gli header OpenSSL del computer (solo per il generatore dei binding).
 
 1. **api_id e api_hash.** Ogni app Telegram ha i suoi. Entra su <https://my.telegram.org>, apri «API development tools», crea un'applicazione e scrivi i due valori in `local.properties` (fuori da git):
 

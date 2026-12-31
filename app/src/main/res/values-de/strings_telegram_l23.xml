@@ -20,8 +20,6 @@
     <string name="tg_l23_att_check">Aufgabenliste</string>
     <string name="tg_l23_dice">Würfel werfen</string>
     <string name="tg_l23_game_play">Spielen</string>
-    <string name="tg_l23_game_scores">Bestenliste</string>
-    <string name="tg_l23_game_none">Noch keine Punkte.</string>
     <string name="tg_l23_date">Datum in der Nachricht</string>
     <string name="tg_l23_date_add">Zum Kalender hinzufügen</string>
 </resources>

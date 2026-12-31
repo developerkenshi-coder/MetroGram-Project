@@ -21,7 +21,7 @@ enum class TgBgKind { Theme, Accent, Solid, Picture, Pattern, Gradient }
 
 /** A background: the kind and, for [TgBgKind.Solid], the index of the colour among [MetroAccents]. Written as text ("t", "a", "s7", "p") so that it can be kept with the chats. */
 data class TgBg(val kind: TgBgKind = TgBgKind.Theme, val color: Int = 0) {
-    fun encode(): String = when (kind) { TgBgKind.Theme -> "t"; TgBgKind.Accent -> "a"; TgBgKind.Solid -> "s$color"; TgBgKind.Picture -> "p"; TgBgKind.Pattern -> "d$color"; TgBgKind.Gradient -> "g$color" }
+    fun encode(): String = when (kind) { TgBgKind.Theme -> "t"; TgBgKind.Accent -> "a"; TgBgKind.Solid -> "s$color"; TgBgKind.Picture -> if (color == 1) "p1" else "p"; TgBgKind.Pattern -> "d$color"; TgBgKind.Gradient -> "g$color" }
 
     /** The tint over the page colour [page], or null when the page is left as it is (the theme, or the picture, which has its own drawing). The tint is faint on purpose: the ink of the theme keeps its contrast. */
     fun tint(page: Color, accent: Color): Color? = when (kind) {
@@ -37,6 +37,7 @@ data class TgBg(val kind: TgBgKind = TgBgKind.Theme, val color: Int = 0) {
         fun decode(text: String?): TgBg = when {
             text == "a" -> TgBg(TgBgKind.Accent)
             text == "p" -> TgBg(TgBgKind.Picture)
+            text == "p1" -> TgBg(TgBgKind.Picture, 1)
             text != null && text.startsWith("d") -> TgBg(TgBgKind.Pattern, (text.drop(1).toIntOrNull() ?: 0).coerceIn(0, 2))
             text != null && text.startsWith("g") -> TgBg(TgBgKind.Gradient, (text.drop(1).toIntOrNull() ?: 0).coerceAtLeast(0))
             text != null && text.startsWith("s") -> text.drop(1).toIntOrNull()?.takeIf { it in MetroAccents.indices }?.let { TgBg(TgBgKind.Solid, it) } ?: TgBg()
@@ -102,7 +103,9 @@ object TgLook {
 
     var textScale by mutableIntStateOf(100)
         private set
-    var corners by mutableStateOf(TgCorners.Square)
+    private var pickedCorners by mutableStateOf<TgCorners?>(null)
+    /** Until one is chosen, each look has its own: square for Windows Phone, round for the others. */
+    val corners: TgCorners get() = pickedCorners ?: if (com.metrowin.metrogram.ui.Look.style == com.metrowin.metrogram.ui.ThemeStyle.Classic) TgCorners.Square else TgCorners.Round
     /** The corners of the pictures of people and chats, in per cent: 50 is a circle, 0 a square tile. */
     var avatar by mutableStateOf(50)
     /** A tighter list of chats: one line of preview and smaller pictures. */
@@ -122,8 +125,22 @@ object TgLook {
         private set
     var wide by mutableStateOf(false)
         private set
-    var tiles by mutableStateOf(false)
+    var tiles by mutableStateOf(true)
         private set
+    var backArrow by mutableStateOf(true)
+        private set
+    /** "Saved messages" stays on top of the other folders too, as on all chats. */
+    var savedEverywhere by mutableStateOf(false)
+        private set
+    /** What the open search box shows before anything is typed: the chats found before and the people written to most. */
+    var recentSearch by mutableStateOf(true)
+        private set
+    var topPeople by mutableStateOf(true)
+        private set
+    fun chooseSavedEverywhere(context: Context, on: Boolean) { savedEverywhere = on; put(context) { putBoolean("savedEverywhere", on) } }
+    fun chooseRecentSearch(context: Context, on: Boolean) { recentSearch = on; put(context) { putBoolean("recentSearch", on) } }
+    fun chooseTopPeople(context: Context, on: Boolean) { topPeople = on; put(context) { putBoolean("topPeople", on) } }
+    fun chooseBackArrow(context: Context, on: Boolean) { backArrow = on; put(context) { putBoolean("backArrow", on) } }
     fun chooseTiles(context: Context, on: Boolean) { tiles = on; put(context) { putBoolean("tiles", on) } }
     /** The colour of the chats that have one of their own. */
     val chatAccents = androidx.compose.runtime.mutableStateMapOf<Long, Int>()
@@ -166,11 +183,16 @@ object TgLook {
         blur = p.getInt("blur", 0).coerceIn(0, 24)
         tail = p.getBoolean("tail", true)
         wide = p.getBoolean("wide", false)
-        tiles = p.getBoolean("tiles", false)
+        tiles = p.getBoolean("tiles", true)
+        savedEverywhere = p.getBoolean("savedEverywhere", false)
+        recentSearch = p.getBoolean("recentSearch", true)
+        topPeople = p.getBoolean("topPeople", true)
+        backArrow = p.getBoolean("backArrow", true)
+        TgWp.all.forEach { it.load(p) }
         chatAccents.clear()
         p.getString("chataccents", null)?.split(',')?.forEach { e -> val (c, i) = e.split(':').takeIf { it.size == 2 } ?: return@forEach; val chat = c.toLongOrNull(); val index = i.toIntOrNull(); if (chat != null && index != null && index in MetroAccents.indices) chatAccents[chat] = index }
         textScale = p.getInt("text", 100).takeIf { it in TEXT_SCALES } ?: 100
-        corners = TgCorners.entries.getOrNull(p.getInt("corners", 0)) ?: TgCorners.Square
+        pickedCorners = TgCorners.entries.getOrNull(p.getInt("corners", -1))
         bigEmoji = p.getBoolean("bigEmoji", true)
         background = TgBg.decode(p.getString("bg", null)).let { if (it.kind == TgBgKind.Picture && !pictureFile(context).exists()) TgBg() else it }
         linksInTab = p.getBoolean("tab", false)
@@ -184,11 +206,16 @@ object TgLook {
 
     private fun put(context: Context, f: android.content.SharedPreferences.Editor.() -> Unit) = prefs(context).edit { f() }
 
+    /** The switches, sizes and shapes as on the first day; the background and the theme are not touched. */
+    fun restore(context: Context) {
+        chooseText(context, 100); chooseAvatar(context, 50); chooseCompact(context, false); chooseWide(context, false); pickedCorners = null; put(context) { remove("corners") }
+        chooseTiles(context, true); chooseBackArrow(context, true); chooseTail(context, true); chooseBigEmoji(context, true)
+    }
     fun chooseText(context: Context, percent: Int) { if (percent in TEXT_SCALES) { textScale = percent; put(context) { putInt("text", percent) } } }
     val AVATARS = listOf(50, 20, 0)
     fun chooseAvatar(context: Context, percent: Int) { if (percent in AVATARS) { avatar = percent; put(context) { putInt("avatar", percent) } } }
     fun chooseCompact(context: Context, on: Boolean) { compact = on; put(context) { putBoolean("compact", on) } }
-    fun chooseCorners(context: Context, c: TgCorners) { corners = c; put(context) { putInt("corners", c.ordinal) } }
+    fun chooseCorners(context: Context, c: TgCorners) { pickedCorners = c; put(context) { putInt("corners", c.ordinal) } }
     fun chooseBigEmoji(context: Context, on: Boolean) { bigEmoji = on; put(context) { putBoolean("bigEmoji", on) } }
     fun chooseBackground(context: Context, bg: TgBg) { background = bg; put(context) { putString("bg", bg.encode()) } }
     fun chooseLinksInTab(context: Context, on: Boolean) { linksInTab = on; put(context) { putBoolean("tab", on) } }
@@ -223,6 +250,18 @@ object TgLook {
         true
     }.getOrDefault(false)
 
+    private fun chatFile(context: Context, chat: Long) = File(context.applicationContext.noBackupFilesDir, "chatbg_$chat.jpg")
+
+    /** The picture of one chat, taken from the file at [path]. */
+    fun saveChatPicture(context: Context, path: String, chat: Long): Boolean = runCatching { File(path).copyTo(chatFile(context, chat), overwrite = true); pictureVersion++; true }.getOrDefault(false)
+
+    fun chatPicture(context: Context, chat: Long): Bitmap? = runCatching {
+        val file = chatFile(context, chat).takeIf { it.exists() } ?: return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, MAX_SIDE) })
+    }.getOrNull()
+
     /** Takes the picture away; the background goes back to the page of the theme if it was the picture. */
     fun removePicture(context: Context) {
         pictureFile(context).delete()
@@ -234,6 +273,7 @@ object TgLook {
     fun wipe(context: Context) {
         prefs(context).edit { clear() }
         pictureFile(context).delete()
+        TgThemes.wipe(context)
         pictureVersion++
         load(context)
     }

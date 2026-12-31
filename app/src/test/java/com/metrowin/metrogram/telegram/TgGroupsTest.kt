@@ -96,6 +96,8 @@ class TgGroupsTest {
         assertEquals(TgTme.Folder("https://t.me/addlist/AbCdEfGh12"), tmeOf("tg://addlist?slug=AbCdEfGh12"))
         assertNull(tmeOf("https://t.me/addlist/x")) // too short
         assertEquals(TgTme.Internal("https://t.me/addstickers/Cats_1"), tmeOf("https://t.me/addstickers/Cats_1"))
+        assertEquals(TgTme.Internal("https://t.me/addtheme/Night_1"), tmeOf("tg://addtheme?slug=Night_1"))
+        assertNull(tmeOf("https://t.me/addtheme/a.b"))
         assertEquals(TgTme.Internal("https://t.me/addemoji/Cats_1"), tmeOf("tg://addemoji?set=Cats_1"))
         assertEquals(TgTme.Internal("https://t.me/+15551234567"), tmeOf("https://t.me/+15551234567"))
         assertEquals(TgTme.Internal("https://t.me/+15551234567"), tmeOf("tg://resolve?phone=15551234567"))

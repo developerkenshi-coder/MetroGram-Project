@@ -1,5 +1,9 @@
 package com.metrowin.metrogram.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -58,6 +62,9 @@ enum class ButtonRole { Normal, Primary, Danger }
 /** True inside a [DialogFrame]: the buttons there are lower case, like the MessageBox of Windows Phone. */
 internal val LocalInDialog = staticCompositionLocalOf { false }
 
+/** True on the long pages of commands: there a button is a row of a list, not an outlined box. */
+val LocalButtonRows = staticCompositionLocalOf { false }
+
 /** Windows Phone buttons are plain outlined rectangles that fill with the accent while touched. A [role] other than [ButtonRole.Normal] fills it with the accent or the red of a danger. */
 @Composable
 fun MetroButton(text: String, modifier: Modifier = Modifier, role: ButtonRole = ButtonRole.Normal, onLongClick: (() -> Unit)? = null, mark: Mark? = null, enabled: Boolean = true, onClick: () -> Unit) {
@@ -69,9 +76,23 @@ fun MetroButton(text: String, modifier: Modifier = Modifier, role: ButtonRole = 
         ButtonRole.Primary -> LocalAccent.current
         ButtonRole.Danger -> Danger
     }
-    val moving = if (LocalInDialog.current) pressable.cascade() else pressable
-    val surface = if (!enabled) moving.border(BUTTON_BORDER, colors.subtle.copy(alpha = 0.5f))
-    else if (fill != null) moving.border(BUTTON_BORDER, fill).background(fill)
+    if (LocalButtonRows.current && !LocalInDialog.current) {
+        val ink = if (pressed) onAccent() else if (!enabled) colors.subtle else when (role) { ButtonRole.Danger -> Danger; ButtonRole.Primary -> LocalAccent.current; else -> colors.foreground }
+        Row(pressable.background(if (pressed) LocalAccent.current else Color.Transparent).heightIn(min = 48.dp).padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            // A row without a sign keeps its words in line with the others.
+            Box(Modifier.size(20.dp)) { if (mark != null) MarkIcon(mark, 20.dp, Modifier, ink) }
+            MetroText(text, size = 18.sp, weight = FontWeight.Normal, color = ink)
+        }
+        return
+    }
+    val old = classic
+    val shape = controlShape(pressed)
+    val moved = if (LocalInDialog.current) pressable.cascade() else pressable
+    val moving = if (old) moved else moved.clip(shape)
+    val surface = if (!enabled) moving.border(BUTTON_BORDER, colors.subtle.copy(alpha = 0.5f), shape)
+    else if (fill != null) moving.border(BUTTON_BORDER, fill, shape).background(fill)
+    // Outside Windows Phone a plain button is a filled surface; the outline is left for high contrast.
+    else if (!old) moving.background(if (pressed) LocalAccent.current else colors.surface).border(BUTTON_BORDER, if (Look.contrast) colors.foreground else colors.foreground.copy(alpha = 0.14f), shape)
     else moving.border(BUTTON_BORDER, colors.foreground).background(if (pressed) LocalAccent.current else Color.Transparent)
     val ink = when {
         !enabled -> colors.subtle
@@ -79,7 +100,7 @@ fun MetroButton(text: String, modifier: Modifier = Modifier, role: ButtonRole = 
         role == ButtonRole.Primary || pressed -> onAccent()
         else -> colors.foreground
     }
-    val label = if (LocalInDialog.current) text.lowercase(currentLocale()) else text
+    val label = if (LocalInDialog.current && old) text.lowercase(currentLocale()) else text
     Box(surface.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
         if (mark != null) MarkIcon(mark, 22.dp, Modifier.align(Alignment.CenterStart), ink)
         MetroText(label, Modifier.padding(horizontal = if (mark != null) 30.dp else 0.dp), size = 17.sp, weight = FontWeight.SemiBold, color = ink, textAlign = TextAlign.Center)
@@ -133,9 +154,13 @@ fun MetroTextField(
     var focused by remember { mutableStateOf(false) }
     val ink = colors.foreground
     val accent = LocalAccent.current
-    val surface = modifier.fillMaxWidth().heightIn(min = 52.dp)
-        .background(if (focused) Color.Transparent else if (colors.dark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.12f))
-        .border(BUTTON_BORDER, if (focused) accent else Color.Transparent)
+    val shape = controlShape(focused, 26.dp)
+    val surface = Modifier.fillMaxWidth().heightIn(min = 52.dp).then(if (classic) Modifier else Modifier.clip(shape))
+        .background(if (!classic) colors.surface else if (focused) Color.Transparent else if (colors.dark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.12f))
+        .border(BUTTON_BORDER, if (focused) accent else if (classic) Color.Transparent else colors.foreground.copy(alpha = if (Look.contrast) 1f else 0.14f), shape)
+    // Windows Phone keeps the name of a field over it: once something is typed the placeholder is gone, so it moves up. Not for search.
+    Column(modifier) {
+    if (classic && value.isNotEmpty() && onSearch == null && action != ImeAction.Search) MetroText(placeholder, size = MetroType.Note, weight = FontWeight.Normal, color = colors.subtle, modifier = Modifier.padding(bottom = 2.dp))
     Row(surface.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) MetroText(placeholder, size = 19.sp, color = ink.copy(alpha = 0.72f))
@@ -145,8 +170,8 @@ fun MetroTextField(
                     value = value,
                     onValueChange = onValueChange,
                     singleLine = singleLine,
-                    textStyle = TextStyle(color = ink, fontSize = 19.sp, fontFamily = MetroFont, fontWeight = FontWeight.Light),
-                    cursorBrush = SolidColor(ink),
+                    textStyle = TextStyle(color = ink, fontSize = 19.sp, fontFamily = MetroFont, fontWeight = LocalStyle.current.weight(FontWeight.Light)),
+                    cursorBrush = SolidColor(if (classic) accent else ink),
                     keyboardOptions = KeyboardOptions(
                         imeAction = if (singleLine) action else ImeAction.Default,
                         capitalization = capital,
@@ -173,6 +198,7 @@ fun MetroTextField(
             }
         }
     }
+    }
 }
 
 /**
@@ -185,9 +211,10 @@ fun MetroTextBox(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit,
     var focused by remember { mutableStateOf(false) }
     val ink = colors.foreground
     val accent = LocalAccent.current
-    val surface = modifier.fillMaxWidth().heightIn(min = 52.dp)
-        .background(if (focused) Color.Transparent else if (colors.dark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.12f))
-        .border(BUTTON_BORDER, if (focused) accent else Color.Transparent)
+    val shape = controlShape(focused, 26.dp)
+    val surface = modifier.fillMaxWidth().heightIn(min = 52.dp).then(if (classic) Modifier else Modifier.clip(shape))
+        .background(if (!classic) colors.surface else if (focused) Color.Transparent else if (colors.dark) Color.White.copy(alpha = 0.18f) else Color.Black.copy(alpha = 0.12f))
+        .border(BUTTON_BORDER, if (focused) accent else if (classic) Color.Transparent else colors.foreground.copy(alpha = if (Look.contrast) 1f else 0.14f), shape)
     Box(surface.padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.CenterStart) {
         if (value.text.isEmpty()) MetroText(placeholder, size = 19.sp, color = ink.copy(alpha = 0.72f))
         CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(accent, accent.copy(alpha = 0.5f))) {
@@ -195,11 +222,29 @@ fun MetroTextBox(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit,
                 value = value,
                 onValueChange = onValueChange,
                 readOnly = readOnly,
-                textStyle = TextStyle(color = ink, fontSize = 19.sp, fontFamily = MetroFont, fontWeight = FontWeight.Light),
-                cursorBrush = SolidColor(ink),
+                textStyle = TextStyle(color = ink, fontSize = 19.sp, fontFamily = MetroFont, fontWeight = LocalStyle.current.weight(FontWeight.Light)),
+                cursorBrush = SolidColor(if (classic) accent else ink),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth().hideKeyboardWhenGone().onFocusChanged { focused = it.isFocused },
             )
         }
+    }
+}
+
+/** The CheckBox of Windows Phone: a square with a large tick, and its words. */
+@Composable
+fun CheckLine(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val ink = if (on) LocalAccent.current else LocalMetroColors.current.foreground
+    Row(modifier.fillMaxWidth().semantics { selected = on }.metroPress(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+        if (classic) MarkIcon(if (on) Mark.BoxOn else Mark.Box, 22.dp, Modifier.padding(end = 8.dp), ink)
+        else {
+            // A round tick as on iOS, or a leaf.
+            val shape = if (LocalStyle.current == ThemeStyle.Glass) androidx.compose.foundation.shape.CircleShape else leaf(10.dp)
+            val accent = LocalAccent.current
+            Box(Modifier.padding(end = 10.dp).size(24.dp).clip(shape).background(if (on) accent else Color.Transparent).border(2.dp, if (on) accent else LocalMetroColors.current.subtle, shape), contentAlignment = Alignment.Center) {
+                if (on) MarkIcon(Mark.Check, 16.dp, color = onAccent())
+            }
+        }
+        MetroText(text, size = MetroType.Body, weight = FontWeight.SemiBold, color = ink)
     }
 }

@@ -65,4 +65,29 @@ interface CallEngine {
     fun releaseView(view: View) {}
     /** The screen of this phone as a source of video, with the permission the person just gave; null when the engine cannot. */
     fun screen(context: Context, permission: android.content.Intent): CallCamera? = null
+    /** The media part of a group call, or of the sharing of the screen in one ([screen] is then its source); null when the engine cannot. */
+    fun group(screen: CallCamera?, logPath: String, events: GroupEvents): GroupSession? = null
+}
+
+/** What the engine of a group call says. It may call from any thread. */
+interface GroupEvents {
+    /** What the server needs to let this phone in: the audio source of this phone and the description of the connection. */
+    fun payload(audioSource: Int, json: String)
+    fun connected(on: Boolean) {}
+    /** How loud each audio source is now; 0 is this phone. */
+    fun levels(sources: IntArray, levels: FloatArray) {}
+}
+
+interface GroupSession {
+    fun payload()
+    fun response(json: String)
+    fun mute(muted: Boolean)
+    fun camera(camera: CallCamera?)
+    fun sources(owners: Map<Int, Long>)
+    fun videos(asks: List<VideoAsk>)
+    /** Where the video of [endpoint] is drawn; null to stop drawing it. */
+    fun video(endpoint: String, view: View?)
+    /** 1.0 is the voice as it arrives. */
+    fun volume(source: Int, volume: Double)
+    fun stop()
 }

@@ -1,5 +1,10 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.onAccent
+import com.metrowin.metrogram.ui.ThemeStyle
+import com.metrowin.metrogram.ui.LocalStyle
+import com.metrowin.metrogram.ui.rowCard
+import com.metrowin.metrogram.ui.classic
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
@@ -68,7 +73,8 @@ import androidx.compose.ui.platform.LocalResources
 internal fun ChatBackdrop(bg: TgBg, modifier: Modifier = Modifier, /** How far the chat has been scrolled, for the picture to move a little behind it. */ scrolled: () -> Float = { 0f }) {
     val colors = LocalMetroColors.current
     val tint = bg.tint(colors.background, LocalAccent.current)
-    if (tint != null) Box(modifier.background(tint).testTag("tg:bg:tint"))
+    if (bg.kind == TgBgKind.Theme && colors.att != null) ThemeBackdrop(colors, modifier)
+    else if (tint != null) Box(modifier.background(tint).testTag("tg:bg:tint"))
     else if (bg.kind == TgBgKind.Gradient) {
         // Two of the colours, one into the other, faint over the page.
         val top = lerp(colors.background, MetroAccents[(bg.color / 100).coerceIn(MetroAccents.indices)], TgBg.SOLID_TINT)
@@ -77,12 +83,28 @@ internal fun ChatBackdrop(bg: TgBg, modifier: Modifier = Modifier, /** How far t
     } else if (bg.kind == TgBgKind.Pattern) Pattern(bg.color, lerp(colors.background, LocalAccent.current, 0.22f), modifier.testTag("tg:bg:pattern"))
     else if (bg.kind == TgBgKind.Picture) {
         val context = LocalContext.current
-        val picture by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, TgLook.pictureVersion) { value = withContext(Dispatchers.IO) { TgLook.picture(context)?.asImageBitmap() } }
+        val own = if (bg.color == 1) LocalTgChatId.current else 0L
+        val picture by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, TgLook.pictureVersion, own) { value = withContext(Dispatchers.IO) { (if (own != 0L) TgLook.chatPicture(context, own) else TgLook.picture(context))?.asImageBitmap() } }
         Box(modifier.testTag("tg:bg:picture")) {
             picture?.let {
                 Image(it, null, Modifier.fillMaxSize().graphicsLayer { scaleX = 1.12f; scaleY = 1.12f; translationY = scrolled().coerceIn(0f, 1f) * size.height * 0.1f - size.height * 0.05f }.blur(TgLook.blur.dp), contentScale = ContentScale.Crop)
             }
             Box(Modifier.fillMaxSize().background(colors.background.copy(alpha = TgLook.veil)))
+        }
+    }
+}
+
+/** The chats of a theme of Telegram: its picture under a veil of the page colour, else its colour or gradient (already checked against the words). */
+@Composable
+private fun ThemeBackdrop(colors: com.metrowin.metrogram.ui.MetroColors, modifier: Modifier) {
+    val att = colors.att ?: return
+    val context = LocalContext.current
+    val picture by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, com.metrowin.metrogram.ui.Look.attName) { value = withContext(Dispatchers.IO) { TgThemes.wallpaper(context)?.asImageBitmap() } }
+    val page = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(att.wallTop ?: att.background, att.wallBottom ?: att.background))
+    Box(modifier.background(page).testTag("tg:bg:att")) {
+        picture?.let {
+            Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(att.background.copy(alpha = VEIL)))
         }
     }
 }
@@ -94,7 +116,9 @@ internal const val VEIL = 0.72f
 @Composable
 internal fun rememberBackground(chat: Long, local: TgLocal): TgBg {
     val data by local.data.collectAsState()
-    return data.chatBg[chat]?.let { TgBg.decode(it) } ?: TgLook.background
+    val topic = LocalTgStore.current?.topicOf(chat) as? org.drinkless.tdlib.TdApi.MessageTopicForum
+    val own = topic?.let { data.topics[topicKey(chat, it.forumTopicId.toLong())]?.bg }?.takeIf { it.isNotEmpty() }
+    return (own ?: data.chatBg[chat])?.let { TgBg.decode(it) } ?: TgLook.background
 }
 
 /** The choice of a background: its kind, the colour for [TgBgKind.Solid], the picture. [onPick] gets what was chosen; [general] adds the choice "like the other chats" (for one chat). */
@@ -180,13 +204,14 @@ internal fun Sample(modifier: Modifier = Modifier) {
     val colors = LocalMetroColors.current
     val accent = LocalAccent.current
     val size = (16 * TgLook.textScale / 100f).sp
+    val att = colors.att
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.widthIn(max = 220.dp).background(colors.surface, com.metrowin.metrogram.ui.BubbleShape(false, TgLook.corners.radius)).padding(horizontal = 12.dp, vertical = 6.dp).padding(bottom = com.metrowin.metrogram.ui.BubbleShape.TAIL)) {
-            MetroText(stringResource(R.string.tg_l7_sample_in), size = size, weight = FontWeight.Normal)
+        Box(Modifier.widthIn(max = 220.dp).background(att?.inBubble ?: colors.surface, com.metrowin.metrogram.ui.BubbleShape(false, TgLook.corners.radius, style = LocalStyle.current)).padding(horizontal = 12.dp, vertical = 6.dp).padding(bottom = com.metrowin.metrogram.ui.BubbleShape.room())) {
+            MetroText(stringResource(R.string.tg_l7_sample_in), size = size, weight = FontWeight.Normal, color = att?.inText ?: colors.foreground)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Box(Modifier.widthIn(max = 220.dp).background(accent, com.metrowin.metrogram.ui.BubbleShape(true, TgLook.corners.radius)).padding(horizontal = 12.dp, vertical = 6.dp).padding(bottom = com.metrowin.metrogram.ui.BubbleShape.TAIL)) {
-                MetroText(stringResource(R.string.tg_l7_sample_out), size = size, weight = FontWeight.Normal, color = com.metrowin.metrogram.ui.onAccent())
+            Box(Modifier.widthIn(max = 220.dp).background(att?.outBubble ?: accent, com.metrowin.metrogram.ui.BubbleShape(true, TgLook.corners.radius, style = LocalStyle.current)).padding(horizontal = 12.dp, vertical = 6.dp).padding(bottom = com.metrowin.metrogram.ui.BubbleShape.room())) {
+                MetroText(stringResource(R.string.tg_l7_sample_out), size = size, weight = FontWeight.Normal, color = att?.outText ?: com.metrowin.metrogram.ui.onAccent())
             }
         }
     }
@@ -205,7 +230,7 @@ internal fun ChatBackgroundDialog(d: OrgDialog.Background, local: TgLocal, onClo
     }
 }
 
-/** A line with a name and the switch of Windows Phone, for a choice that is a yes or a no: the left half turns it off, the right half on. */
+/** A line with a name and the switch of Windows Phone, for a choice that is a yes or a no: a tap anywhere on the line, or on either half of the switch, turns it the other way. */
 @Composable
 internal fun Switch(label: String, on: Boolean, tag: String, onChange: (Boolean) -> Unit) {
     val colors = LocalMetroColors.current
@@ -213,26 +238,50 @@ internal fun Switch(label: String, on: Boolean, tag: String, onChange: (Boolean)
     val at by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, label = "switch")
     val yes = stringResource(R.string.tg_l7_on)
     val no = stringResource(R.string.tg_l7_off)
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().rowCard(first = true, last = true).heightIn(min = 48.dp).metroPress(onClick = { onChange(!on) }, maxTiltDegrees = 3f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         MetroText(label, Modifier.weight(1f), size = 16.sp, weight = FontWeight.Normal)
-        MetroText(if (on) yes else no, size = 14.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 1)
+        if (classic) MetroText(if (on) yes else no, size = 14.sp, weight = FontWeight.Normal, color = colors.subtle, maxLines = 1)
+        val style = LocalStyle.current
+        val onInk = onAccent()
         Box(Modifier.width(72.dp).height(48.dp)) {
             androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                if (style != ThemeStyle.Classic) {
+                    val glass = style == ThemeStyle.Glass
+                    val w = (if (glass) 58.dp else 56.dp).toPx(); val h = 32.dp.toPx()
+                    val left = size.width - w; val top = (size.height - h) / 2
+                    val r = androidx.compose.ui.geometry.CornerRadius(h / 2)
+                    drawRoundRect(androidx.compose.ui.graphics.lerp(colors.subtle.copy(alpha = 0.45f), if (glass) androidx.compose.ui.graphics.Color(0xFF34C759) else accent, at), androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(w, h), r)
+                    // Glass: a wide white pill. Droid: a dot that grows as it turns on, with a tick.
+                    if (glass) {
+                        val knob = 34.dp.toPx(); val pad = 2.dp.toPx()
+                        drawRoundRect(Color.White, androidx.compose.ui.geometry.Offset(left + pad + at * (w - knob - 2 * pad), top + pad), androidx.compose.ui.geometry.Size(knob, h - 2 * pad), r)
+                    } else {
+                        val d = (16 + 10 * at).dp.toPx()
+                        val c = androidx.compose.ui.geometry.Offset(left + h / 2 + at * (w - h), top + h / 2)
+                        drawCircle(if (at > 0.5f) onInk else colors.foreground, d / 2, c)
+                        if (at > 0.5f) drawMark(Mark.Check, c, 14.dp.toPx(), accent)
+                    }
+                    return@Canvas
+                }
                 val h = 24.dp.toPx(); val top = (size.height - h) / 2; val stroke = 2.dp.toPx(); val gap = 3.dp.toPx(); val knob = 12.dp.toPx()
                 drawRect(colors.foreground, androidx.compose.ui.geometry.Offset(stroke / 2, top), androidx.compose.ui.geometry.Size(size.width - stroke, h), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
                 if (at > 0f) drawRect(accent, androidx.compose.ui.geometry.Offset(gap, top + gap), androidx.compose.ui.geometry.Size((size.width - 2 * gap) * at, h - 2 * gap))
                 drawRect(colors.foreground, androidx.compose.ui.geometry.Offset(at * (size.width - knob), top - stroke), androidx.compose.ui.geometry.Size(knob, h + 2 * stroke))
             }
             Row(Modifier.matchParentSize()) {
-                Box(Modifier.weight(1f).fillMaxHeight().metroPress(onClick = { onChange(false) }).semantics { contentDescription = "$label, $no"; selected = !on }.testTag("$tag:off"))
-                Box(Modifier.weight(1f).fillMaxHeight().metroPress(onClick = { onChange(true) }).semantics { contentDescription = "$label, $yes"; selected = on }.testTag("$tag:on"))
+                Box(Modifier.weight(1f).fillMaxHeight().metroPress(onClick = { onChange(!on) }).semantics { contentDescription = "$label, $no"; selected = !on }.testTag("$tag:off"))
+                Box(Modifier.weight(1f).fillMaxHeight().metroPress(onClick = { onChange(!on) }).semantics { contentDescription = "$label, $yes"; selected = on }.testTag("$tag:on"))
             }
         }
     }
 }
 
 @Composable
-internal fun Heading(text: String) = MetroText(text, size = 22.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
+internal fun Heading(text: String) {
+    // A section of Glass is named small and grey, as on iOS; the others in the accent.
+    val glass = LocalStyle.current == ThemeStyle.Glass
+    MetroText(text, size = if (glass) 15.sp else if (classic) 32.sp else 18.sp, weight = if (classic) FontWeight.Light else FontWeight.SemiBold, color = if (glass) LocalMetroColors.current.subtle else LocalAccent.current, modifier = Modifier.padding(start = if (classic) 0.dp else 12.dp, top = 8.dp).semantics { heading() })
+}
 
 /** The page of the look and the gestures: background, text, corners, emoji, links, transitions, gestures, the keys of a keyboard and the disguise of the app. */
 @Composable
@@ -271,10 +320,19 @@ internal fun TgLookPage() {
             Toggle(stringResource(R.string.tg_dense_wide), TgLook.wide, "tg:look:dense:2", Modifier.weight(1f)) { TgLook.chooseCompact(context, false); TgLook.chooseWide(context, true) }
         }
         Switch(stringResource(R.string.tg_tiles), TgLook.tiles, "tg:look:tiles") { TgLook.chooseTiles(context, it) }
+        Switch(stringResource(R.string.tg_look_saved_folders), TgLook.savedEverywhere, "tg:look:savedfolders") { TgLook.chooseSavedEverywhere(context, it) }
+        Switch(stringResource(R.string.tg_look_recent), TgLook.recentSearch, "tg:look:recent") { TgLook.chooseRecentSearch(context, it) }
+        Switch(stringResource(R.string.tg_look_top), TgLook.topPeople, "tg:look:top") { TgLook.chooseTopPeople(context, it) }
+        Switch(stringResource(R.string.tg_u_back_arrow), TgLook.backArrow, "tg:look:back") { TgLook.chooseBackArrow(context, it) }
         Switch(stringResource(R.string.tg_tail), TgLook.tail, "tg:look:tail") { TgLook.chooseTail(context, it) }
         Switch(stringResource(R.string.tg_l7_emoji), TgLook.bigEmoji, "tg:look:emoji") { TgLook.chooseBigEmoji(context, it) }
         PageNote(stringResource(R.string.tg_l7_emoji_note))
         Sample(Modifier.testTag("tg:look:sample"))
+        var reset by remember { mutableStateOf(false) }
+        MetroButton(stringResource(R.string.tg_u_reset), Modifier.fillMaxWidth().testTag("tg:look:reset")) { reset = true }
+        if (reset) ConfirmDialog(stringResource(R.string.tg_u_reset), stringResource(R.string.tg_u_reset_ask), stringResource(R.string.tg_u_reset), "tg:look:reset:ask", { reset = false; TgLook.restore(context) }, { reset = false })
+
+        WpSettings()
 
         Heading(stringResource(R.string.tg_l7_links))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -290,6 +348,12 @@ internal fun TgLookPage() {
             }
         }
         PageNote(stringResource(R.string.tg_l7_motion_note))
+        PageNote(stringResource(R.string.ui_wp_speed))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(Look.FULL to R.string.ui_wp_speed_full, Look.FAST to R.string.ui_wp_speed_fast, Look.MINIMAL to R.string.ui_wp_speed_minimal).forEach { (speed, label) ->
+                Toggle(stringResource(label), Look.speed == speed, "tg:look:speed:$speed", Modifier.weight(1f)) { Look.chooseSpeed(context, speed) }
+            }
+        }
         Switch(stringResource(R.string.tg_l7_fast), Look.fast, "tg:look:fast") { Look.chooseFast(context, it) }
         PageNote(stringResource(R.string.tg_l7_fast_note))
 
@@ -314,10 +378,19 @@ internal fun TgLookPage() {
 
         Heading(stringResource(R.string.tg_l7_dis))
         MetroText(stringResource(R.string.tg_l7_dis_now, stringResource(disguise.label)), Modifier.testTag("tg:look:disnow"), size = 14.sp, weight = FontWeight.Normal, color = LocalMetroColors.current.subtle)
-        TgDisguise.entries.forEach { d ->
+        TgDisguise.entries.filter { it.colour < 0 }.forEach { d ->
             Toggle(stringResource(d.label), disguise == d, "tg:look:dis:${d.name}", Modifier.fillMaxWidth()) { if (d != disguise) asking = d }
         }
         PageNote(stringResource(R.string.tg_l7_dis_note))
+        // The same icon in one of the colours of Windows Phone: the cyan is the original one.
+        val names = androidx.compose.ui.res.stringArrayResource(R.array.ui_wp_accents).toMutableList().also { it[ICON_CYAN] = it[ICON_CYAN] + " · " + stringResource(R.string.tg_wp2_icon_cyan) }
+        com.metrowin.metrogram.ui.ListPicker(
+            stringResource(R.string.tg_wp2_icon), names, if (disguise.colour >= 0) disguise.colour else ICON_CYAN, "tg:look:icon", swatch = { com.metrowin.metrogram.ui.MetroAccents[it] },
+        ) { i ->
+            TgDisguises.apply(context, TgDisguise.entries.firstOrNull { it.colour == i } ?: TgDisguise.Plain)
+            disguise = TgDisguises.current(TgDisguises.states(context))
+        }
+        PageNote(stringResource(R.string.tg_wp2_icon_note))
     }
     asking?.let { d ->
         DialogFrame({ asking = null }, title = stringResource(R.string.tg_l7_dis_ask_title)) {
@@ -369,8 +442,9 @@ internal fun Pattern(kind: Int, color: Color, modifier: Modifier = Modifier) {
 
 /** The page of one chat in its own colour, when it was given one. */
 @Composable
-internal fun ChatAccent(chat: Long, content: @Composable () -> Unit) {
-    val own = TgLook.chatAccents[chat]
+internal fun ChatAccent(chat: Long, auto: Boolean = false, content: @Composable () -> Unit) {
+    // [auto]: a colour of its own from the chat, so that groups that look alike are told apart.
+    val own = TgLook.chatAccents[chat] ?: if (auto) Math.floorMod(chat.hashCode(), MetroAccents.size) else null
     if (own == null) content() else androidx.compose.runtime.CompositionLocalProvider(LocalAccent provides MetroAccents[own], content = content)
 }
 
@@ -393,3 +467,6 @@ internal fun ChatAccentChooser(chat: Long) {
         }
     }
 }
+
+/** The place of the cyan among the 21 accents: the colour of the icon the app comes with. */
+private const val ICON_CYAN = 4

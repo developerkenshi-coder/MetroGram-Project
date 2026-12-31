@@ -1,5 +1,7 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.graphics.drawscope.rotate
 import com.metrowin.metrogram.ui.drawMark
 import com.metrowin.metrogram.ui.onAccent
 import androidx.compose.ui.layout.positionInParent
@@ -133,14 +135,21 @@ internal fun ChatFilters(folders: TgFolders, labels: List<TgLabel>, view: TgView
     }
 }
 
+/**
+ * The folders after [id] (0: the list of all chats) moved one place by [d]: their ids and the place of all chats among them; null when it cannot move.
+ * Only Premium accounts may move the list of all chats; for the others it keeps its place.
+ */
+internal fun movedFolders(ids: List<Int>, mainAt: Int, id: Int, d: Int, premium: Boolean): Pair<List<Int>, Int>? {
+    val all = if (premium) ids.toMutableList().also { it.add(mainAt.coerceIn(0, it.size), 0) } else ids.toMutableList()
+    val i = all.indexOf(id)
+    if (i < 0 || i + d !in all.indices) return null
+    all.add(i + d, all.removeAt(i))
+    return if (premium) all.filter { it != 0 } to all.indexOf(0) else all to mainAt
+}
+
 /** Moves the folder [id] (0: the list of all chats) one place by [d] among the folders of the account. */
 internal fun moveFolder(store: TgStore, folders: TgFolders, id: Int, d: Int) {
-    // The list of all chats keeps its place: Telegram lets only Premium accounts move it, and a folder that crossed it was refused.
-    val ids = folders.items.map { it.id }
-    val i = ids.indexOf(id)
-    if (i < 0 || i + d !in ids.indices) return
-    val next = ids.toMutableList().also { val x = it.removeAt(i); it.add(i + d, x) }
-    store.reorderFolders(next, folders.mainAt)
+    movedFolders(folders.items.map { it.id }, folders.mainAt, id, d, TgPremium.on.value)?.let { (ids, at) -> store.reorderFolders(ids, at) }
 }
 
 /** What a long touch on a folder of the list offers: move it one place, make it the one shown when the person comes back. */
@@ -153,9 +162,10 @@ internal fun FolderMenu(id: Int, store: TgStore, folders: TgFolders, favorite: I
             if (folders.items.size > 1) MetroButton(stringResource(R.string.tg_reorder), Modifier.fillMaxWidth().testTag("tg:folmenu:order")) { ordering = true }
             if (ordering) ReorderDialog(folders.items.map { it.id to it.name }, { store.reorderFolders(it, folders.mainAt) }, { ordering = false; onClose() })
             MetroButton(stringResource(R.string.tg_l11_read_all), Modifier.fillMaxWidth().testTag("tg:folmenu:read")) { onRead(); onClose() }
-            val at = folders.items.indexOfFirst { it.id == id }
-            if (at > 0) MetroButton(stringResource(R.string.tg_fol_left), Modifier.fillMaxWidth().testTag("tg:folmenu:left")) { moveFolder(store, folders, id, -1); onClose() }
-            if (at in 0 until folders.items.lastIndex) MetroButton(stringResource(R.string.tg_fol_right), Modifier.fillMaxWidth().testTag("tg:folmenu:right")) { moveFolder(store, folders, id, 1); onClose() }
+            val premium = isPremium()
+            fun can(d: Int) = movedFolders(folders.items.map { it.id }, folders.mainAt, id, d, premium) != null
+            if (can(-1)) MetroButton(stringResource(R.string.tg_fol_left), Modifier.fillMaxWidth().testTag("tg:folmenu:left")) { moveFolder(store, folders, id, -1); onClose() }
+            if (can(1)) MetroButton(stringResource(R.string.tg_fol_right), Modifier.fillMaxWidth().testTag("tg:folmenu:right")) { moveFolder(store, folders, id, 1); onClose() }
             // Change it, share it by a link, take it away: the folder editor opens on that step.
             if (id != 0 && onEdit != null) {
                 MetroButton(stringResource(R.string.tg_l20_edit), Modifier.fillMaxWidth().testTag("tg:folmenu:edit")) { onClose(); onEdit(id, 0) }
@@ -189,11 +199,11 @@ internal sealed interface OrgDialog {
 @Composable
 internal fun OrgButtons(id: Long, title: String, onPick: (OrgDialog) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        MetroButton(stringResource(R.string.tg_o_note), Modifier.fillMaxWidth().testTag("tg:org:note")) { onPick(OrgDialog.Note(id, title)) }
-        MetroButton(stringResource(R.string.tg_o_labels_pick), Modifier.fillMaxWidth().testTag("tg:org:labels")) { onPick(OrgDialog.Labels(id, title)) }
-        MetroButton(stringResource(R.string.tg_o_exc), Modifier.fillMaxWidth().testTag("tg:org:exc")) { onPick(OrgDialog.Exceptions(id, title)) }
-        MetroButton(stringResource(R.string.tg_o_later_add), Modifier.fillMaxWidth().testTag("tg:org:later")) { onPick(OrgDialog.Later(id, title)) }
-        MetroButton(stringResource(R.string.tg_l7_bg_chat), Modifier.fillMaxWidth().testTag("tg:org:bg")) { onPick(OrgDialog.Background(id, title)) }
+        MetroButton(stringResource(R.string.tg_o_note), Modifier.fillMaxWidth().testTag("tg:org:note"), mark = com.metrowin.metrogram.ui.Mark.Text) { onPick(OrgDialog.Note(id, title)) }
+        MetroButton(stringResource(R.string.tg_o_labels_pick), Modifier.fillMaxWidth().testTag("tg:org:labels"), mark = com.metrowin.metrogram.ui.Mark.Tag) { onPick(OrgDialog.Labels(id, title)) }
+        MetroButton(stringResource(R.string.tg_o_exc), Modifier.fillMaxWidth().testTag("tg:org:exc"), mark = com.metrowin.metrogram.ui.Mark.Bell) { onPick(OrgDialog.Exceptions(id, title)) }
+        MetroButton(stringResource(R.string.tg_o_later_add), Modifier.fillMaxWidth().testTag("tg:org:later"), mark = com.metrowin.metrogram.ui.Mark.Clock) { onPick(OrgDialog.Later(id, title)) }
+        MetroButton(stringResource(R.string.tg_l7_bg_chat), Modifier.fillMaxWidth().testTag("tg:org:bg"), mark = com.metrowin.metrogram.ui.Mark.Photo) { onPick(OrgDialog.Background(id, title)) }
     }
 }
 
@@ -348,7 +358,8 @@ private fun ExceptionsDialog(d: OrgDialog.Exceptions, local: TgLocal, onClose: (
 
 /** What a long touch on a line of the list offers: read or unread, pin, silence, archive, and what is kept on this phone only. */
 @Composable
-internal fun ChatActions(row: TgChatRow, inArchive: Boolean, store: TgStore, onOrg: (OrgDialog) -> Unit, onClose: () -> Unit, onPeek: (() -> Unit)? = null, onDelete: ((Long) -> Unit)? = null) {
+internal fun ChatActions(row: TgChatRow, inArchive: Boolean, store: TgStore, onOrg: (OrgDialog) -> Unit, onClose: () -> Unit, onDelete: ((Long) -> Unit)? = null, onSelect: (() -> Unit)? = null) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var muting by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     val group = row.kind == TgChatKind.Group || row.kind == TgChatKind.Channel
@@ -363,10 +374,17 @@ internal fun ChatActions(row: TgChatRow, inArchive: Boolean, store: TgStore, onO
             val pinnedRows = (if (inArchive) store.archive else store.main).collectAsState().value.filter { it.pinned }
             if (row.pinned && pinnedRows.size > 1) MetroButton(stringResource(R.string.tg_reorder), Modifier.fillMaxWidth().testTag("tg:chatact:order")) { ordering = true }
             if (ordering) ReorderDialog(pinnedRows.map { it.id to it.title }, { store.orderPinned(it, inArchive) }, { ordering = false; onClose() })
-            if (onPeek != null) MetroButton(stringResource(R.string.tg_l8_peek), Modifier.fillMaxWidth().testTag("tg:chatact:peek")) { onClose(); onPeek() }
+            if (onSelect != null) MetroButton(stringResource(R.string.tg_u_select), Modifier.fillMaxWidth().testTag("tg:chatact:select")) { onClose(); onSelect() }
+            // An answer, or a voice message, without opening the chat first.
+            if (!row.saved && row.kind != TgChatKind.Channel) {
+                var quick by remember { mutableStateOf("") }
+                MetroTextField(quick, { quick = it.take(TgStore.MAX_TEXT) }, stringResource(R.string.tg_cp_quick), Modifier.testTag("tg:chatact:quick"))
+                if (quick.isNotBlank()) MetroButton(stringResource(R.string.tg_send), Modifier.fillMaxWidth().testTag("tg:chatact:send"), ButtonRole.Primary) { store.send(quick, to = row.id); onClose() }
+                if (voiceSupported()) MetroButton(stringResource(R.string.tg_cp_voice_msg), Modifier.fillMaxWidth().testTag("tg:chatact:voice")) { onClose(); com.metrowin.metrogram.notify.TgOpen.voice.value = row.id; com.metrowin.metrogram.notify.TgOpen.go(row.id, 0) }
+            }
             MetroButton(stringResource(if (unread) R.string.tg_o_mark_read else R.string.tg_o_mark_unread), Modifier.fillMaxWidth().testTag("tg:chatact:read")) { onClose(); if (unread) store.markRead(row.id) else store.markUnread(row.id) }
             MetroButton(stringResource(if (row.pinned) R.string.tg_o_unpin_chat else R.string.tg_o_pin_chat), Modifier.fillMaxWidth().testTag("tg:chatact:pin")) { onClose(); store.pinChat(row.id, !row.pinned, inArchive) }
-            MetroButton(stringResource(if (inArchive) R.string.tg_o_unarchive else R.string.tg_o_archive), Modifier.fillMaxWidth().testTag("tg:chatact:archive")) { onClose(); store.archive(row.id, !inArchive) }
+            MetroButton(stringResource(if (inArchive) R.string.tg_o_unarchive else R.string.tg_o_archive), Modifier.fillMaxWidth().testTag("tg:chatact:archive")) { onClose(); store.archive(row.id, !inArchive); com.metrowin.metrogram.ui.MetroToast.undo(context, R.string.tg_u_archived, R.string.tg_u_undo) { store.archive(row.id, inArchive) } }
             if (row.muted) MetroButton(stringResource(R.string.tg_g_mute_off), Modifier.fillMaxWidth().testTag("tg:chatact:unmute")) { onClose(); store.mute(row.id, 0) }
             else if (!muting) MetroButton(stringResource(R.string.tg_o_mute), Modifier.fillMaxWidth().testTag("tg:chatact:mute")) { muting = true }
             else TgMute.choices.chunked(3).forEach { r ->
@@ -388,7 +406,8 @@ internal fun ChatActions(row: TgChatRow, inArchive: Boolean, store: TgStore, onO
  * is not taken until it goes the way of a side that has an action.
  */
 @Composable
-internal fun Modifier.swipeRow(left: Boolean, right: Boolean, onLeft: () -> Unit, onRight: () -> Unit, leftMark: Mark? = null, rightMark: Mark? = null): Modifier {
+internal fun Modifier.swipeRow(left: Boolean, right: Boolean, onLeft: () -> Unit, onRight: () -> Unit, leftMark: Mark? = null, rightMark: Mark? = null, leftWord: String? = null, rightWord: String? = null): Modifier {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     if (!left && !right) return this
     val limit = with(LocalDensity.current) { LIMIT.dp.toPx() }
     var dx by remember { mutableFloatStateOf(0f) }
@@ -414,13 +433,32 @@ internal fun Modifier.swipeRow(left: Boolean, right: Boolean, onLeft: () -> Unit
         }
     }.drawBehind {
         // The room the line leaves fills with the accent: deeper once letting go does it.
-        if (dx != 0f) drawRect(band.copy(alpha = if (kotlin.math.abs(dx) >= limit) 1f else 0.45f), androidx.compose.ui.geometry.Offset(if (dx < 0) size.width + dx else 0f, 0f), androidx.compose.ui.geometry.Size(kotlin.math.abs(dx), size.height))
+        if (dx != 0f) drawRect(swipeColour(if (dx < 0) leftMark else rightMark, band).copy(alpha = if (kotlin.math.abs(dx) >= limit) 1f else 0.45f), androidx.compose.ui.geometry.Offset(if (dx < 0) size.width + dx else 0f, 0f), androidx.compose.ui.geometry.Size(kotlin.math.abs(dx), size.height))
         val sign = if (dx < 0) leftMark else rightMark
-        if (sign != null && kotlin.math.abs(dx) > 32.dp.toPx()) drawMark(sign, androidx.compose.ui.geometry.Offset(if (dx < 0) size.width + dx / 2 else dx / 2, size.height / 2), 24.dp.toPx(), androidx.compose.ui.graphics.Color.White)
+        if (sign != null && kotlin.math.abs(dx) > 32.dp.toPx()) {
+            val at = androidx.compose.ui.geometry.Offset(if (dx < 0) size.width + dx / 2 else dx / 2, size.height / 2)
+            // The arrow of an answer turns into place as the line is pulled.
+            val turn = if (sign == Mark.Reply) -90f * (1f - kotlin.math.abs(dx) / limit).coerceIn(0f, 1f) else 0f
+            val word = if (dx < 0) leftWord else rightWord
+            val said = word?.takeIf { kotlin.math.abs(dx) >= 56.dp.toPx() && size.height >= 56.dp.toPx() }?.let { measurer.measure(it, androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White, fontSize = 11.sp)) }
+            val lift = if (said != null) androidx.compose.ui.geometry.Offset(0f, 8.dp.toPx()) else androidx.compose.ui.geometry.Offset.Zero
+            rotate(turn, at - lift) { drawMark(sign, at - lift, 24.dp.toPx(), androidx.compose.ui.graphics.Color.White) }
+            said?.let { drawText(it, topLeft = androidx.compose.ui.geometry.Offset(at.x - it.size.width / 2f, at.y + 6.dp.toPx())) }
+        }
     }.offset { IntOffset(dx.roundToInt(), 0) }
 }
 
 private const val LIMIT = 72
+
+/** Each thing a swipe does has its own colour (of the palette of Windows Phone), so that it is known before letting go. */
+private fun swipeColour(mark: Mark?, accent: androidx.compose.ui.graphics.Color) = when (mark) {
+    Mark.Archive -> com.metrowin.metrogram.ui.MetroAccents[16]
+    Mark.Moon -> com.metrowin.metrogram.ui.MetroAccents[18]
+    Mark.Pin -> com.metrowin.metrogram.ui.MetroAccents[12]
+    Mark.Check -> com.metrowin.metrogram.ui.MetroAccents[2]
+    Mark.Trash -> com.metrowin.metrogram.ui.Danger
+    else -> accent
+}
 
 /** The choices of the list of chats: what a swipe does, the rule of the archive, and the doors to the folders, the labels and the things to read later. */
 @Composable
@@ -526,14 +564,21 @@ internal fun TgLaterPage(s: TgSession, onOpen: (Long) -> Unit) {
             val due = l.at * 1000 <= System.currentTimeMillis()
             Column(Modifier.fillMaxWidth().testTag("tg:later:row"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 MetroText(l.title.ifBlank { stringResource(R.string.app_name) }, size = 20.sp, weight = FontWeight.SemiBold, color = LocalAccent.current, maxLines = 1)
+                if (l.messageId >= 0) MetroText(stringResource(if (msg?.outgoing == true) R.string.tg_o_wait_them else R.string.tg_o_wait_me), size = 12.sp, weight = FontWeight.SemiBold, maxLines = 1)
                 msg?.let { MetroText(lineOf(it.kind, it.text), Modifier.testTag("tg:later:text"), size = 16.sp, weight = FontWeight.Normal, maxLines = 3) }
                 MetroText(
                     (if (due) stringResource(R.string.tg_o_later_due) + " · " else "") + DateUtils.formatDateTime(context, l.at * 1000, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL),
                     Modifier.testTag("tg:later:when"), size = 12.sp, weight = FontWeight.SemiBold, color = if (due) LocalAccent.current else LocalMetroColors.current.subtle, maxLines = 1,
                 )
+                fun opened() { onOpen(l.chatId); if (l.messageId > 0) s.store.jumpWhenOpen(l.chatId, l.messageId) }
+                fun later(seconds: Long) { TgReminders.schedule(context, s.store.local.readLater(l.chatId, l.messageId, System.currentTimeMillis() / 1000 + seconds, l.title)) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MetroButton(stringResource(R.string.tg_o_later_open), Modifier.weight(1f).testTag("tg:later:open"), ButtonRole.Primary) { onOpen(l.chatId) }
+                    MetroButton(stringResource(R.string.tg_o_later_open), Modifier.weight(1f).testTag("tg:later:open"), ButtonRole.Primary) { opened() }
                     MetroButton(stringResource(R.string.tg_o_later_done), Modifier.weight(1f).testTag("tg:later:done")) { TgReminders.cancel(context, l.id); s.store.local.doneLater(l.id) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MetroButton(stringResource(R.string.tg_o_later_hour), Modifier.weight(1f).testTag("tg:later:hour")) { later(3_600) }
+                    MetroButton(stringResource(R.string.tg_o_later_tomorrow), Modifier.weight(1f).testTag("tg:later:tomorrow")) { later(86_400) }
                 }
             }
         }

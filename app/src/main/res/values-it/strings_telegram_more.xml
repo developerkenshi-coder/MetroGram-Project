@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_x_desk">Scrivania</string>
+    <string name="tg_x_waiting">In attesa di me</string>
+    <string name="tg_x_nothing">Niente qui.</string>
+    <string name="tg_x_remove">Togli</string>
+    <string name="tg_x_pins">Sulla scrivania</string>
+    <string name="tg_x_debts">Prestiti e restituzioni</string>
+    <string name="tg_x_owes_me">mi deve %1$s</string>
+    <string name="tg_x_i_owe">devo %1$s</string>
+    <string name="tg_x_settled">Saldato</string>
+    <string name="tg_x_past">L’elenco nei giorni passati</string>
+    <string name="tg_x_past_note">Le prime 30 chat, salvate una volta al giorno su questo telefono, solo nei giorni in cui hai aperto l’app.</string>
+    <string name="tg_x_insight">Rivedi questa chat</string>
+    <string name="tg_x_loading">Lettura dei messaggi…</string>
+    <string name="tg_x_insight_note">Calcolato sul telefono sugli ultimi %1$d messaggi.</string>
+    <string name="tg_x_unanswered">Domande senza risposta diretta</string>
+    <string name="tg_x_since">Dal tuo ultimo messaggio: link, file, domande</string>
+    <string name="tg_x_versions">Versioni dei file</string>
+    <string name="tg_x_private">Cosa hai mandato: posizioni, contatti, numeri</string>
+    <string name="tg_x_delete_all">Cancellare per tutti?</string>
+    <string name="tg_x_delete_all_ask">Il messaggio viene cancellato per tutti. Non si può annullare, e può già essere stato letto o copiato.</string>
+    <string name="tg_x_not_deleted">Telegram non permette di cancellarlo per tutti: non è cambiato nulla.</string>
+    <string name="tg_x_pin">Scrivania, filo o debito</string>
+    <string name="tg_x_board">Nome del filo (vuoto: scrivania)</string>
+    <string name="tg_x_amount">Importo (facoltativo)</string>
+    <string name="tg_x_amount_note">Con un importo è un debito: positivo se devono a te, negativo se devi tu. Nessun pagamento.</string>
+    <string name="tg_x_save">Salva</string>
+    <string name="tg_x_zone">La sua ora</string>
+    <string name="tg_x_off">no</string>
+    <string name="tg_x_budget">Minuti al giorno</string>
+    <string name="tg_x_minutes">%1$d min</string>
+    <string name="tg_x_budget_over">Il tempo di oggi per questa chat è finito.</string>
+    <string name="tg_x_walkie_end">Il walkie-talkie si spegne</string>
+    <string name="tg_x_night">Da lui è notte (%1$s).</string>
+    <string name="tg_x_schedule">Programma</string>
+    <string name="tg_x_promise">Sembra una promessa.</string>
+    <string name="tg_x_remind">Ricordamelo</string>
+    <string name="tg_x_times">%1$d orari proposti.</string>
+    <string name="tg_x_poll">Crea sondaggio</string>
+    <string name="tg_x_sure">Inviare?</string>
+    <string name="tg_x_no_attach">Nomini un allegato, ma non c’è.</string>
+    <string name="tg_x_wrong_lang">Non è la lingua di questa chat. Chat giusta?</string>
+    <string name="tg_x_send_anyway">Invia comunque</string>
+    <string name="tg_x_no_reply">Non serve rispondere</string>
+</resources>

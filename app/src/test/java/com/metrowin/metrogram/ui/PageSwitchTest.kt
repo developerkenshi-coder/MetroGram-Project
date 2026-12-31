@@ -77,15 +77,15 @@ class PageSwitchTest {
 
     @Test
     fun fromOnePageToAnotherTheOldOneTurnsAwayAndTheNewOneComesIn() {
-        // The old page is still on the screen while it turns away (more than 300 ms in a turnstile).
+        // The old page is still on the screen while it turns away (about 150 ms in a turnstile).
         val turnstile = swapTime(Look.TURNSTILE, "b")
-        assertTrue("turnstile $turnstile ms", turnstile in 300..800)
+        assertTrue("turnstile $turnstile ms", turnstile in 150..400)
     }
 
     @Test
     fun theFlipTakesAsLongAsTheTurnstile() {
         val flip = swapTime(Look.FLIP, "c")
-        assertTrue("flip $flip ms", flip in 300..800)
+        assertTrue("flip $flip ms", flip in 150..400)
     }
 
     @Test

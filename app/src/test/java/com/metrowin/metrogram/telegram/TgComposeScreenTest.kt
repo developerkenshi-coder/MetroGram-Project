@@ -88,10 +88,10 @@ class TgComposeScreenTest {
 
     private fun push(o: TdApi.Object) { rule.runOnIdle { td.push(o) }; rule.waitForIdle() }
     private fun chat(c: TdApi.Chat) { chatsById[c.id] = c; push(TdApi.UpdateNewChat(c)) }
-    private fun click(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
+    private fun click(tag: String) { rule.openMore(tag);  rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
     private fun typeInBox(text: String) { rule.onAllNodes(hasSetTextAction())[0].performTextReplacement(text); rule.waitForIdle() }
     private fun open(title: String) { rule.onNodeWithText(title).performClick(); rule.waitForIdle() }
-    private fun exists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    private fun exists(tag: String) = rule.openMore(tag).run { rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     private fun tools() { click("tg:panelbtn"); click("tg:panel:t3") }
     private inline fun <reified T : TdApi.Function<*>> last(): T? = td.last<T>()
     private fun boxText(): String = rule.onAllNodes(hasSetTextAction())[0].fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()

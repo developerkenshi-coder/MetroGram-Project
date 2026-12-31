@@ -1,6 +1,15 @@
 package com.metrowin.metrogram.call
 
+import com.metrowin.metrogram.ui.classic
+import com.metrowin.metrogram.ui.controlShape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.view.View
 import com.metrowin.metrogram.telegram.RiskCard
@@ -58,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.metrowin.metrogram.R
 import com.metrowin.metrogram.telegram.TgAvatar
+import com.metrowin.metrogram.ui.LocalReduceMotion
 import com.metrowin.metrogram.ui.ButtonRole
 import com.metrowin.metrogram.ui.Danger
 import com.metrowin.metrogram.ui.LocalAccent
@@ -77,7 +87,7 @@ class CallActions(
     val answer: () -> Unit, val hangUp: () -> Unit, val mic: () -> Unit, val camera: () -> Unit, val flip: () -> Unit, val route: () -> Unit,
     val rate: (Int, List<TdApi.CallProblem>, String) -> Unit, val close: () -> Unit,
     val routes: () -> List<AudioRoute> = { emptyList() }, val pick: (AudioRoute) -> Unit = {},
-    val show: () -> Unit = {}, val hideIp: () -> Unit = {}, val screen: () -> Unit = {}, val note: (String) -> Unit = {}, val message: (String) -> Unit = {},
+    val show: () -> Unit = {}, val hideIp: () -> Unit = {}, val screen: () -> Unit = {}, val note: (String) -> Unit = {}, val noteAfter: (String) -> Unit = {}, val message: (String) -> Unit = {},
     /** Offered when the other side was busy. */
     val retry: () -> Unit = {},
 )
@@ -122,7 +132,7 @@ private fun statusText(call: CallUi, now: Long): String = when (call.phase) {
 
 /** A round button of the call: the ring of the application bar, filled when [on]. */
 @Composable
-private fun RoundButton(mark: Mark, label: String, tag: String, on: Boolean? = null, fill: Color? = null, onClick: () -> Unit) {
+internal fun RoundButton(mark: Mark, label: String, tag: String, on: Boolean? = null, fill: Color? = null, onClick: () -> Unit) {
     val colors = LocalMetroColors.current
     val back = fill ?: if (on == true) LocalAccent.current else Color.Transparent
     val ink = if (fill != null) Color.White else if (on == true) onAccent() else colors.foreground
@@ -134,7 +144,8 @@ private fun RoundButton(mark: Mark, label: String, tag: String, on: Boolean? = n
         },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(72.dp, 64.dp).background(back).border(2.25.dp, fill ?: colors.foreground), contentAlignment = Alignment.Center) {
+        val shape = controlShape(radius = 32.dp)
+        Box(Modifier.size(72.dp, 64.dp).background(back, shape).border(2.25.dp, fill ?: colors.foreground.copy(alpha = if (classic) 1f else 0.2f), shape), contentAlignment = Alignment.Center) {
             MarkIcon(mark, 28.dp, color = ink)
         }
         MetroText(label, size = 12.sp, weight = FontWeight.Light, color = colors.subtle, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.width(76.dp).padding(top = 4.dp))
@@ -201,7 +212,7 @@ fun CallScreen(call: CallUi, hidden: Boolean, route: AudioRoute, now: () -> Long
                 if (!live && call.outgoing && call.end == CallEnd.Busy) MetroButton(stringResource(R.string.tg_call_retry), Modifier.testTag("call:retry"), ButtonRole.Primary, onClick = actions.retry)
                 if (!live && call.rate) Rating(actions)
                 else if (full && live && !hidden) {
-                    if (!showRemote) TgAvatar(name, 140.dp, face = call.person?.face)
+                    if (!showRemote) Ringing(call.phase == CallPhase.Incoming) { TgAvatar(name, 140.dp, face = call.person?.face) }
                     if (call.info.reason.isNotBlank()) Notice(stringResource(R.string.tg_call_reason_is, call.info.reason), "call:reason")
                     if (call.info.secret.isNotBlank()) Notice(stringResource(R.string.tg_call_secret_ask, call.info.secret), "call:secret")
                     call.info.risk?.takeIf { call.phase != CallPhase.Active }?.let { RiskCard(it) }
@@ -241,8 +252,10 @@ fun CallScreen(call: CallUi, hidden: Boolean, route: AudioRoute, now: () -> Long
                     val text = stringResource(q)
                     MetroButton(text, Modifier.fillMaxWidth().testTag("call:quick")) { actions.message(text); writing = null }
                 }
+                var also by remember { mutableStateOf(false) }
+                if (writing == true) com.metrowin.metrogram.ui.MetroButton(stringResource(R.string.tg_cp_note_after), Modifier.testTag("call:note:after"), if (also) ButtonRole.Primary else ButtonRole.Normal) { also = !also }
                 Writing(if (writing == true) R.string.tg_call_note_hint else R.string.tg_call_reply_hint, if (writing == true) R.string.tg_call_note_save else R.string.tg_call_send, { writing = null }) { text ->
-                    if (writing == true) actions.note(text) else actions.message(text)
+                    if (writing == true) { actions.note(text); if (also) actions.noteAfter(text) } else actions.message(text)
                     writing = null
                 }
             } else when (call.phase) {
@@ -273,6 +286,20 @@ fun CallScreen(call: CallUi, hidden: Boolean, route: AudioRoute, now: () -> Long
             }
         }
     }
+}
+
+/** Waves going out of the face while a call rings in; still when the person asked for less motion. */
+@Composable
+private fun Ringing(on: Boolean, content: @Composable () -> Unit) {
+    if (!on || LocalReduceMotion.current) return content()
+    val t by rememberInfiniteTransition(label = "ring").animateFloat(0f, 1f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "ring")
+    val accent = LocalAccent.current
+    Box(Modifier.padding(36.dp).drawBehind {
+        repeat(3) { i ->
+            val p = (t + i / 3f) % 1f
+            drawCircle(accent.copy(alpha = 1f - p), size.minDimension / 2 * (1f + 0.5f * p), style = Stroke(3.dp.toPx()))
+        }
+    }.testTag("call:ringing")) { content() }
 }
 
 @Composable

@@ -48,6 +48,41 @@ class TgCallsEngine private constructor() : CallEngine {
         (view as? SurfaceViewRenderer)?.release()
     }
 
+    override fun group(screen: CallCamera?, logPath: String, events: GroupEvents): GroupSession? {
+        egl
+        val group = Group(events)
+        group.ptr = NativeCall.groupCreate(screen != null, (screen as? Camera)?.ptr ?: 0L, logPath, group)
+        return group.takeIf { it.ptr != 0L }
+    }
+
+    private class Group(private val events: GroupEvents) : GroupSession, NativeCall.GroupListener {
+        @Volatile var ptr = 0L
+
+        private inline fun alive(use: (Long) -> Unit) = synchronized(this) { if (ptr != 0L) use(ptr) }
+
+        override fun payload() = alive { NativeCall.groupPayload(it) }
+        override fun response(json: String) = alive { NativeCall.groupResponse(it, json) }
+        override fun mute(muted: Boolean) = alive { NativeCall.groupMute(it, muted) }
+        override fun camera(camera: CallCamera?) = alive { NativeCall.groupCapture(it, (camera as? Camera)?.ptr ?: 0L) }
+        override fun sources(owners: Map<Int, Long>) = alive { NativeCall.groupSources(it, owners.keys.toIntArray(), owners.values.toLongArray()) }
+        override fun videos(asks: List<VideoAsk>) = alive { ptr ->
+            NativeCall.groupVideos(
+                ptr, asks.map { it.endpoint }.toTypedArray(), asks.map { it.audio }.toIntArray(), asks.map { it.person }.toLongArray(),
+                asks.map { it.groups }.toTypedArray(), asks.map { it.quality }.toIntArray(),
+            )
+        }
+        override fun video(endpoint: String, view: View?) = alive { NativeCall.groupSink(it, endpoint, view) }
+        override fun volume(source: Int, volume: Double) = alive { NativeCall.groupVolume(it, source, volume) }
+        override fun stop() = alive {
+            ptr = 0L
+            NativeCall.groupStop(it)
+        }
+
+        override fun onPayload(source: Int, json: String) = events.payload(source, json)
+        override fun onConnected(on: Boolean) = events.connected(on)
+        override fun onLevels(sources: IntArray, levels: FloatArray) = events.levels(sources, levels)
+    }
+
     private class Session(private val events: CallEvents) : CallSession, NativeCall.Listener {
         @Volatile var ptr = 0L
         @Volatile private var done: ((String) -> Unit)? = null

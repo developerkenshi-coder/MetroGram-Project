@@ -7,7 +7,9 @@ import org.drinkless.tdlib.TdApi
 
 internal suspend fun TgStore.loadPinned() {
     val id = synchronized(lock) { openId }
-    val m = call(TdApi.GetChatPinnedMessage(id)) as? TdApi.Message
+    val topic = topicOf(id)
+    val m = if (topic == null) call(TdApi.GetChatPinnedMessage(id)) as? TdApi.Message
+        else (call(TdApi.SearchChatMessages(id, topic, "", null, 0, 0, 1, TdApi.SearchMessagesFilterPinned())) as? TdApi.FoundChatMessages)?.messages?.firstOrNull()
     synchronized(lock) { if (openId == id) { pinnedMessage = m; publishConv() } }
 }
 
@@ -15,7 +17,7 @@ internal suspend fun TgStore.loadPinned() {
 suspend fun TgStore.pinnedList(): List<TgBubble> {
     val id = synchronized(lock) { openId }
     if (id == 0L) return emptyList()
-    val r = call(TdApi.SearchChatMessages(id, null, "", null, 0, 0, 50, TdApi.SearchMessagesFilterPinned())) as? TdApi.FoundChatMessages ?: return emptyList()
+    val r = call(TdApi.SearchChatMessages(id, topicOf(id), "", null, 0, 0, 50, TdApi.SearchMessagesFilterPinned())) as? TdApi.FoundChatMessages ?: return emptyList()
     return TgPins.order(bubblesOf(r.messages.orEmpty().filterNotNull(), id), local.data.value.pinOrder[id].orEmpty())
 }
 
@@ -40,6 +42,15 @@ fun TgStore.unpinAll() {
     synchronized(lock) { id = openId; if (id == 0L || !rightsIn(id).canPin) return }
     fire(TdApi.UnpinAllChatMessages(id))
     local.setPinOrder(id, emptyList())
+}
+
+/** Telegram may send a long rich message in part: the whole is asked for once. */
+internal fun TgStore.wantRich(chatId: Long, messageId: Long) {
+    if (!richAsked.add(chatId to messageId)) return
+    scope.launch {
+        val whole = call(TdApi.GetFullRichMessage(chatId, messageId)) as? TdApi.RichMessage ?: return@launch
+        synchronized(lock) { msgs[messageId]?.takeIf { it.chatId == chatId }?.content = TdApi.MessageRichMessage(whole); publishConv() }
+    }
 }
 
 internal fun TgStore.wantCustom(id: Long) {
@@ -101,7 +112,7 @@ suspend fun TgStore.thread(chatId: Long, messageId: Long): Pair<Long, TgTopic.Th
 suspend fun TgStore.unreadMentions(): List<TgBubble> {
     val id = synchronized(lock) { openId }
     if (id == 0L) return emptyList()
-    val r = call(TdApi.SearchChatMessages(id, null, "", null, 0, 0, 50, TdApi.SearchMessagesFilterUnreadMention())) as? TdApi.FoundChatMessages ?: return emptyList()
+    val r = call(TdApi.SearchChatMessages(id, topicOf(id), "", null, 0, 0, 50, TdApi.SearchMessagesFilterUnreadMention())) as? TdApi.FoundChatMessages ?: return emptyList()
     return bubblesOf(r.messages.orEmpty().filterNotNull(), id)
 }
 
@@ -114,7 +125,7 @@ suspend fun TgStore.scheduled(): List<TgBubble> {
     val id = synchronized(lock) { openId }
     if (id == 0L) return emptyList()
     val r = call(TdApi.GetChatScheduledMessages(id)).also(::fail) as? TdApi.Messages ?: return emptyList()
-    return bubblesOf(r.messages.orEmpty().filterNotNull(), id).sortedBy { if (it.scheduled > 0) it.scheduled else Int.MAX_VALUE }
+    return bubblesOf(r.messages.orEmpty().filterNotNull().filter(::inTopic), id).sortedBy { if (it.scheduled > 0) it.scheduled else Int.MAX_VALUE }
 }
 
 /** A new time for a message that waits (the same limits as for a new one); false when the time is not allowed or Telegram refused. */

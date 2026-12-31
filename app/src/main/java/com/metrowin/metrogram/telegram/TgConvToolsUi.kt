@@ -78,6 +78,8 @@ internal fun ReactorsDialog(chatId: Long, b: TgBubble, s: TgSession, canReport: 
                 b.reactions.forEach { r -> Chip("${r.emoji} ${r.count}", only == r.emoji, "tg:rx:chip") { only = r.emoji } }
             }
             val l = list
+            val going = l.orEmpty().filter { it.emoji in setOf("👍", "❤", "🔥", "👌", "🎉") }.map { it.name }.distinct()
+            if (going.isNotEmpty()) PageNote(stringResource(R.string.tg_gk_participants, going.size), Modifier.testTag("tg:rx:participants"))
             if (l != null && l.isEmpty()) PageNote(stringResource(R.string.tg_l11_nobody), Modifier.testTag("tg:rx:none"))
             Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()).testTag("tg:rx:list"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 l.orEmpty().forEach { r ->
@@ -135,6 +137,10 @@ internal fun PhoneDialog(number: String, s: TgSession, onOpenChat: (Long) -> Uni
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MetroButton(stringResource(R.string.tg_l11_call), Modifier.fillMaxWidth().testTag("tg:phone:call"), ButtonRole.Primary) { onClose(); dial(context, number) }
             MetroButton(stringResource(R.string.tg_copy), Modifier.fillMaxWidth().testTag("tg:phone:copy")) { onClose(); TgClip.copy(context, number) }
+            MetroButton(stringResource(R.string.tg_cp_save_contact), Modifier.fillMaxWidth().testTag("tg:phone:save")) {
+                onClose()
+                runCatching { context.startActivity(Intent(Intent.ACTION_INSERT, android.provider.ContactsContract.Contacts.CONTENT_URI).putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, number).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
             MetroButton(stringResource(R.string.tg_l11_phone_tg), Modifier.fillMaxWidth().testTag("tg:phone:tg")) {
                 scope.launch {
                     val chat = s.conv.chatOfPhone(number)

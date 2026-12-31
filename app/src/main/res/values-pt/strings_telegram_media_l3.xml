@@ -7,7 +7,7 @@
     <string name="tg_m_gallery">Toda a mídia</string>
     <string name="tg_m_space">Espaço por conversa</string>
     <string name="tg_m_data">Dados por conversa</string>
-    <string name="tg_m_rules_note">Para cada rede, tipo de conversa e tipo de mídia, o maior arquivo que baixa sem um toque. Toque num tamanho para mudá-lo. «auto» mantém a escolha antiga das configurações.</string>
+    <string name="tg_m_rules_note">Cada quadro mostra o maior arquivo que baixa sem um toque. Toque para mudar, segure para desligar. Uma escolha acima redefine todos os quadros.</string>
     <string name="tg_m_net_wifi">Wi-Fi</string>
     <string name="tg_m_net_mobile">Dados móveis</string>
     <string name="tg_m_net_roaming">Roaming</string>
@@ -20,7 +20,6 @@
     <string name="tg_m_cls_file">Arquivos</string>
     <string name="tg_m_off">não</string>
     <string name="tg_m_on">sim</string>
-    <string name="tg_m_auto">auto</string>
     <string name="tg_m_reset">Voltar ao auto</string>
     <string name="tg_m_smart">Download inteligente</string>
     <string name="tg_m_smart_note">Nas conversas favoritas, vídeos e arquivos de até 200 MB esperam e só baixam com Wi-Fi e o telefone carregando. Funciona com o app aberto.</string>
@@ -43,7 +42,6 @@
     <string name="tg_m_gal_all">tudo</string>
     <string name="tg_m_gal_photos">fotos</string>
     <string name="tg_m_gal_videos">vídeos</string>
-    <string name="tg_m_gal_more">Mais</string>
     <string name="tg_m_gal_none">Ainda não há fotos nem vídeos.</string>
     <string name="tg_m_gal_failed">O Telegram não respondeu. Tente de novo.</string>
     <string name="tg_m_sp_total">%1$s em arquivos</string>

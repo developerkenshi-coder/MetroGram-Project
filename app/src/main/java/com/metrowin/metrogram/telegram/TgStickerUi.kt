@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import com.metrowin.metrogram.ui.rememberDeparture
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -82,6 +83,6 @@ internal fun TrendingSetsDialog(s: TgSession, onClose: () -> Unit) {
 internal fun StickerSuggest(content: TgContent, emoji: String, chatId: Long, onSticker: (TgSticker) -> Unit) {
     val list by produceState(emptyList<TgSticker>(), emoji, chatId) { value = emptyList(); delay(250); value = content.suggested(emoji, chatId) }
     if (list.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp).testTag("tg:suggest"), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        list.forEach { st -> TgThumb(st.thumb ?: st.file, 56.dp, st.emoji.ifEmpty { "🙂" }, Modifier.metroPress(onClick = { onSticker(st) }).testTag("tg:suggest:item")) }
+        list.forEach { st -> val from = rememberDeparture(); TgThumb(st.thumb ?: st.file, 56.dp, st.emoji.ifEmpty { "🙂" }, from.mark.metroPress(onClick = { from.go("sent"); onSticker(st) }).testTag("tg:suggest:item")) }
     }
 }

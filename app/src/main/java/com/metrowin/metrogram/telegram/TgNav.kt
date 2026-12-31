@@ -7,7 +7,8 @@ package com.metrowin.metrogram.telegram
 sealed interface TgRoute {
     /** A conversation, or one topic of a forum, or the thread of the answers to a message. */
     data class Chat(val id: Long, val topic: TgTopic? = null) : TgRoute
-    data class Info(val id: Long) : TgRoute
+    /** [topic]: the forum topic the page was opened from (0 none): what is shared shows that topic only. */
+    data class Info(val id: Long, val topic: Long = 0) : TgRoute
     data class Members(val id: Long) : TgRoute
     data class Topics(val id: Long) : TgRoute
 
@@ -71,7 +72,13 @@ sealed interface TgRoute {
     data class Export(val id: Long) : TgRoute
     data object SearchAll : TgRoute
     data object Activity : TgRoute
+
+    /** The channels together, and the saved posts. */
+    data object ChannelFeed : TgRoute
+    data object Kept : TgRoute
     data object Diag : TgRoute
+    /** What the app keeps on this phone, with its size and a button to delete each kind. */
+    data object MyData : TgRoute
     data object Integrations : TgRoute
 
     /** What another app shared with the app: the page that asks to which chat it goes. */
@@ -92,9 +99,13 @@ sealed interface TgRoute {
     /** Public and idle chats of this account (L17). */
     data object GroupsMine : TgRoute
 
+    /** The desk (waiting, pins, threads, debts, past days) and the look back at one chat. */
+    data object Desk : TgRoute
+    data class Insight(val id: Long) : TgRoute
+
     fun encode(): String = when (this) {
         is Chat -> "c:$id:" + when (topic) { null -> "n:0"; is TgTopic.Thread -> "t:${topic.id}"; is TgTopic.Forum -> "f:${topic.id}" }
-        is Info -> "i:$id"
+        is Info -> "i:$id:$topic"
         is Members -> "m:$id"
         is Topics -> "o:$id"
         New -> "n"
@@ -134,7 +145,10 @@ sealed interface TgRoute {
         is Export -> "xp:$id"
         SearchAll -> "sal"
         Activity -> "act"
+        ChannelFeed -> "fed"
+        Kept -> "kpt"
         Diag -> "dia"
+        MyData -> "myd"
         Integrations -> "int"
         Share -> "shr"
         is Timeline -> "tl:$id:$day"
@@ -144,6 +158,8 @@ sealed interface TgRoute {
         is Stats -> "st:$id"
         is GroupEdit -> "ge:$id"
         GroupsMine -> "gm"
+        Desk -> "dsk"
+        is Insight -> "ins:$id"
     }
 
     companion object {
@@ -152,7 +168,7 @@ sealed interface TgRoute {
             val id = p.getOrNull(1)?.toLongOrNull()
             return when (p.firstOrNull()) {
                 "c" -> if (id == null) null else Chat(id, p.getOrNull(3)?.toLongOrNull()?.let { t -> when (p.getOrNull(2)) { "t" -> TgTopic.Thread(t); "f" -> TgTopic.Forum(t); else -> null } })
-                "i" -> id?.let(::Info)
+                "i" -> id?.let { Info(it, p.getOrNull(2)?.toLongOrNull() ?: 0) }
                 "m" -> id?.let(::Members)
                 "o" -> id?.let(::Topics)
                 "n" -> New
@@ -188,12 +204,17 @@ sealed interface TgRoute {
                 "gua" -> Guard
                 "mrq" -> MsgRequests
                 "gm" -> GroupsMine
+                "dsk" -> Desk
+                "ins" -> id?.let(::Insight)
                 "tls" -> Tools
                 "bak" -> Backup
                 "xp" -> id?.let(::Export)
                 "sal" -> SearchAll
                 "act" -> Activity
+                "fed" -> ChannelFeed
+                "kpt" -> Kept
                 "dia" -> Diag
+                "myd" -> MyData
                 "int" -> Integrations
                 "shr" -> Share
                 "tl" -> id?.let { Timeline(it, p.getOrNull(2)?.toLongOrNull() ?: 0) }

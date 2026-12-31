@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_wp2_title">Windows Phone extras</string>
+    <string name="tg_wp2_steps">Bubbles of a few fixed widths</string>
+    <string name="tg_wp2_time_under">Time under the bubble</string>
+    <string name="tg_wp2_soft_in">Others\' messages in a faint accent</string>
+    <string name="tg_wp2_panorama">Panorama behind the home pages</string>
+    <string name="tg_wp2_wall">One picture behind the tiles</string>
+    <string name="tg_wp2_small">Small</string>
+    <string name="tg_wp2_medium">Medium</string>
+    <string name="tg_wp2_wide">Wide</string>
+    <string name="tg_wp2_resize">Change the size of the tile</string>
+    <string name="tg_wp2_done">Done</string>
+    <string name="tg_wp2_group">Name of the group</string>
+    <string name="tg_wp2_folder">Show as a folder</string>
+    <string name="tg_wp2_all_chats">To the list of chats</string>
+    <string name="tg_wp2_months">Go to a month</string>
+    <string name="tg_wp2_overview">All the pages of the settings</string>
+    <string name="tg_wp2_perm_title">Before asking</string>
+    <string name="tg_wp2_perm_mic">Android will now ask for the microphone. It is used only while you record.</string>
+    <string name="tg_wp2_perm_place">Android will now ask for your place. It is read only to send it in this chat.</string>
+    <string name="tg_wp2_perm_go">Continue</string>
+    <string name="tg_wp2_icon">Colour of the app icon</string>
+    <string name="tg_wp2_icon_cyan">Original</string>
+    <string name="tg_wp2_icon_note">The home screen may take a moment, and a shortcut to the old icon may go.</string>
+    <string name="tg_wp2_em_recent">recent</string>
+    <string name="tg_wp2_em_smile">smileys</string>
+    <string name="tg_wp2_em_hand">hands</string>
+    <string name="tg_wp2_em_heart">hearts</string>
+    <string name="tg_wp2_em_nature">nature</string>
+    <string name="tg_wp2_em_food">food</string>
+    <string name="tg_wp2_em_travel">travel</string>
+    <string name="tg_wp2_em_things">objects</string>
+    <string name="tg_wp2_em_flag">flags</string>
+    <string name="tg_wp2_minimize">Small window over the chat</string>
+    <string name="tg_wp2_perm_cam">Android will now ask for the camera, to take the picture or the video you send.</string>
+</resources>

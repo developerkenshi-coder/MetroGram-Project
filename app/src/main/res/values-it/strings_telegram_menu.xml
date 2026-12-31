@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_act_more">altro</string>
+    <string name="tg_g_voice">vocali</string>
+    <string name="tg_g_quickreply">Rispondi</string>
+    <string name="tg_g_silence">Silenzia</string>
+    <string name="tg_g_unsilence">Riattiva</string>
+    <string name="tg_g_find">Cerca</string>
+</resources>

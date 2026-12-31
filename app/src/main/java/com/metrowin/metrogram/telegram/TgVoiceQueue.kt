@@ -6,6 +6,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /** A voice message that is on this phone, waiting in the queue: the file, and where it comes from (to tell Telegram it was heard). */
 class VqItem(val fileId: Int, val path: String, val chatId: Long, val messageId: Long, val seconds: Int)
@@ -112,6 +113,40 @@ object TgQueuePlayer : VqPlayer {
     override fun pause() { item?.let { if (TgPlayer.state.value.playing) TgPlayer.toggle(it.fileId, it.path) } }
     override fun resume() { item?.let { if (!TgPlayer.state.value.playing) TgPlayer.toggle(it.fileId, it.path) } }
     override fun stop() { item = null; TgPlayer.stop() }
+}
+
+/** The voice messages that follow [start] in [bubbles] (oldest first) from the same person, up to the first one of somebody else. */
+fun voicesAfter(bubbles: List<TgBubble>, start: TgBubble): List<TgBubble> =
+    bubbles.dropWhile { it.id != start.id }.drop(1).filter { it.media is TgMedia.Voice && !it.oneView }.takeWhile { it.outgoing == start.outgoing && it.senderId == start.senderId }
+
+private var voiceRun: kotlinx.coroutines.Job? = null
+private val voiceScope = kotlinx.coroutines.MainScope()
+
+/**
+ * Plays [start] and then, one after the other, the voice messages of the same person after it; those not on the phone are fetched as the queue goes on.
+ * Alone it is played by the player itself, with no queue and no service.
+ */
+fun playVoices(context: Context, store: TgStore?, bubbles: List<TgBubble>, chatId: Long, start: TgBubble) {
+    val first = start.media as? TgMedia.Voice ?: return
+    val path = first.file.path ?: return
+    voiceRun?.cancel()
+    val next = if (store == null || start.oneView) emptyList() else voicesAfter(bubbles, start)
+    val queue = TgVoiceQueue.of(context)
+    if (next.isEmpty()) {
+        queue.stop()
+        TgPlayer.toggle(first.file.id, path)
+        if (!start.outgoing && !first.listened && start.id > 0) store?.heard(chatId, start.id)
+        return
+    }
+    queue.playFrom(listOf(VqItem(first.file.id, path, chatId, start.id, first.duration)))
+    voiceRun = voiceScope.launch {
+        for (b in next) {
+            val v = b.media as TgMedia.Voice
+            val p = v.file.path?.takeIf { v.file.done } ?: store?.fetchWhole(v.file.id) ?: break
+            if (queue.state.value.items.none { it.fileId == first.file.id }) break
+            queue.add(VqItem(v.file.id, p, chatId, b.id, v.duration))
+        }
+    }
 }
 
 /** The voice messages of [bubbles] that someone else sent, are on this phone and were not heard, from [startId] on (the order of the chat, oldest first). */

@@ -84,14 +84,14 @@ class TgGroupsScreenTest {
         supers[id] = g
         push(TdApi.UpdateSupergroup(g))
     }
-    private fun click(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
-    private fun exists(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-    private fun soon(tag: String) { rule.waitUntil(3000) { exists(tag) }; rule.waitForIdle() }
+    private fun click(tag: String) { rule.openMore(tag);  rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
+    private fun exists(tag: String) = rule.openMore(tag).run { rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun soon(tag: String) { rule.openMore(tag);  rule.waitUntil(3000) { exists(tag) }; rule.waitForIdle() }
     private fun typeInBox(text: String, index: Int = 0) { rule.onAllNodes(hasSetTextAction())[index].performTextReplacement(text); rule.waitForIdle() }
     private fun open(title: String) { rule.onNodeWithText(title).performClick(); rule.waitForIdle() }
     private inline fun <reified T : TdApi.Function<*>> all() = td.sent.filterIsInstance<T>()
     private fun admin(post: Boolean = true) = TdApi.ChatMemberStatusAdministrator(true, TdApi.ChatAdministratorRights().apply { canPostMessages = post; canPinMessages = true; canDeleteMessages = true; canRestrictMembers = true; canInviteUsers = true; canPromoteMembers = true })
-    private fun group(id: Long, title: String = "Hikers", channel: Boolean = false) = chatOf(id, title, type = TdApi.ChatTypeSupergroup(id, channel), last = textMsg(1, id, "hello all"))
+    private fun group(id: Long, title: String = "Hikers", channel: Boolean = false) = chatOf(id, title, type = TdApi.ChatTypeSupergroup(id, channel), last = textMsg(1, id, "hello all")).apply { viewAsTopics = true }
 
     private fun supergroupAnswers(description: String = "Sundays", username: String = "hikers_club") {
         val prev = extra
@@ -105,6 +105,18 @@ class TgGroupsScreenTest {
     }
 
     // ---- information
+
+    @Test
+    fun theInfoPageBringsTheBigPhotoAndNotOnlyItsBlurredPreview() {
+        supergroupAnswers()
+        start()
+        chat(group(5).apply { photo = TdApi.ChatPhotoInfo().apply { small = tdFile(71); big = tdFile(72) } })
+        status(5, TdApi.ChatMemberStatusMember(0))
+        open("Hikers")
+        click("tg:titlebar")
+        soon("tg:info:photo")
+        rule.waitUntil(3000) { all<TdApi.DownloadFile>().any { it.fileId == 72 } }
+    }
 
     @Test
     fun aTapOnTheTitleOpensTheInfoOfAGroupWithNameDescriptionLinkAndMembers() {
@@ -165,7 +177,7 @@ class TgGroupsScreenTest {
         supergroupAnswers()
         start(); chat(group(5)); status(5, TdApi.ChatMemberStatusMember(0))
         open("Hikers"); click("tg:titlebar")
-        click("tg:mute:3600")
+        click("tg:info:quickmute"); click("tg:mute:3600")
         assertEquals(3600, all<TdApi.SetChatNotificationSettings>().single().notificationSettings.muteFor)
     }
 
@@ -574,7 +586,7 @@ class TgGroupsScreenTest {
     @Test
     fun anAddressThatIsNotAChatLinkIsNeverKept() {
         TgIncoming.offer("https://evil.example/https://t.me/durov")
-        TgIncoming.offer("https://t.me/addtheme/x")
+        TgIncoming.offer("https://t.me/setlanguage/x")
         assertNull(TgIncoming.link.value)
     }
 
@@ -664,11 +676,11 @@ class TgGroupsScreenTest {
     @Test
     fun aSubscriberOfAChannelCannotWriteButAnAdminCan() {
         channelWithAd()
-        assertTrue(exists("tg:readonly"))
+        assertTrue(exists("tg:channelmute"))
         assertFalse(exists("tg:field"))
         status(5, admin(), channel = true)
         assertTrue(exists("tg:field"))
-        assertFalse(exists("tg:readonly"))
+        assertFalse(exists("tg:channelmute"))
     }
 
     @Test
@@ -850,7 +862,7 @@ class TgGroupsScreenTest {
         start(); chat(group(5, "Mallory-group")); status(5, admin())
         open("Mallory-group")
         click("tg:titlebar")
-        click("tg:mute:3600")
+        click("tg:info:quickmute"); click("tg:mute:3600")
         click("tg:info:clear"); click("tg:ask:no")
         val log = ShadowLog.getLogs().joinToString("\n") { "${it.tag} ${it.msg} ${it.throwable?.message}" }
         listOf("zebra-secret-words", "Mallory-group", "secret-description", "secret_username").forEach { assertFalse("$it in the log", log.contains(it)) }

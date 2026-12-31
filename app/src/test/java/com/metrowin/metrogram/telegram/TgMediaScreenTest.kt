@@ -1,5 +1,6 @@
 package com.metrowin.metrogram.telegram
 
+import androidx.compose.ui.semantics.getOrNull
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -7,7 +8,6 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.center
@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import com.metrowin.metrogram.R
 import com.metrowin.metrogram.security.TgKey
@@ -65,6 +66,8 @@ class TgMediaScreenTest {
     private fun str(id: Int, vararg a: Any) = context.getString(id, *a)
 
     class FakeMic(var ok: Boolean = true) : VoiceRecorder {
+        var ms = 0L
+        override fun spokenMs() = ms
         var started = 0
         var cancelled = 0
         var stopped = 0
@@ -96,12 +99,12 @@ class TgMediaScreenTest {
     }
 
     // The bubble is one touch target: what is in it is looked for in the tree that is not merged.
-    private fun node(t: String) = rule.onNodeWithTag(t, useUnmergedTree = true)
-    private fun all(t: String) = rule.onAllNodesWithTag(t, useUnmergedTree = true)
+    private fun node(t: String) = rule.openMore(t).run { rule.onNodeWithTag(t, useUnmergedTree = true) }
+    private fun all(t: String) = rule.openMore(t).run { rule.onAllNodesWithTag(t, useUnmergedTree = true) }
     private fun text(t: String, substring: Boolean = false) = rule.onAllNodesWithText(t, substring = substring, useUnmergedTree = true).onFirst()
 
     private fun push(o: TdApi.Object) { rule.runOnIdle { td.push(o) }; rule.waitForIdle() }
-    private fun click(tag: String) { node(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
+    private fun click(tag: String) { rule.openMore(tag);  node(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
     private inline fun <reified T : TdApi.Function<*>> last(): T? = td.last<T>()
     private inline fun <reified T : TdApi.Function<*>> count() = td.sent.filterIsInstance<T>().size
 
@@ -226,6 +229,8 @@ class TgMediaScreenTest {
         all("tg:bubble").assertCountEquals(1)
         all("tg:media").assertCountEquals(2)
         node("tg:album").assertIsDisplayed()
+        all("tg:media")[0].assertIsDisplayed()
+        all("tg:media")[1].assertIsDisplayed()
         text("pair").assertIsDisplayed()
     }
 
@@ -239,6 +244,16 @@ class TgMediaScreenTest {
         assertEquals(31, last<TdApi.DownloadFile>()?.fileId)
         assertEquals(32, last<TdApi.DownloadFile>()?.priority)
         node("tg:viewer").assertIsDisplayed()
+    }
+
+    @Test fun aLongSwipeUpClosesAVideo() {
+        history = listOf(media(7, 5, videoContent(tdFile(31, 5_000_000), tdFile(32), 65)))
+        start()
+        node("tg:media").performClick()
+        rule.waitForIdle()
+        node("tg:viewer:clip").performTouchInput { swipeUp(startY = centerY + 150f, endY = top + 20f) }
+        rule.waitForIdle()
+        all("tg:viewer").assertCountEquals(0)
     }
 
     @Test fun aVideoThatDoesNotSayItStreamsOpensAtOnceToo() {
@@ -355,7 +370,7 @@ class TgMediaScreenTest {
 
     // ---- stickers, places, contacts, polls, links
 
-    @Test fun aStaticStickerIsDrawnAndAMovingOneIsItsEmojiWithAnHonestLine() {
+    @Test fun aStaticStickerIsDrawnAndAMovingOneIsItsEmojiUntilItsFileIsDown() {
         val webp = TdApi.MessageSticker(TdApi.Sticker(1, 1, 512, 512, "😀", TdApi.StickerFormatWebp(), null, null, tdFile(81, 3000, picture("s.jpg").path, done = true)), false)
         val webm = TdApi.MessageSticker(TdApi.Sticker(2, 1, 512, 512, "🎉", TdApi.StickerFormatWebm(), null, null, tdFile(82, 3000)), false)
         history = listOf(media(8, 5, webm), media(7, 5, webp))
@@ -363,7 +378,6 @@ class TgMediaScreenTest {
         node("tg:sticker").assertIsDisplayed()
         node("tg:sticker:animated").assertIsDisplayed()
         text("🎉").assertIsDisplayed()
-        text(str(R.string.tg_sticker_animated)).assertIsDisplayed()
     }
 
     @Test fun aTgsStickerThatIsDownPlaysAndOneThatIsNotShowsItsEmojiWithoutTheNoPlayerLine() {
@@ -469,6 +483,13 @@ class TgMediaScreenTest {
         rule.waitForIdle()
         node("tg:mic").performTouchInput { up() }
         rule.waitForIdle()
+    }
+
+    @Test fun lockingDoesNotStartTheCountAgain() {
+        mic.ms = 3_300
+        lockRecording()
+        node("tg:rec:locked").assertIsDisplayed()
+        text("● 0:03").assertIsDisplayed()
     }
 
     @Test fun slidingUpKeepsTheRecordingOpenWithPauseStopAndCancel() {

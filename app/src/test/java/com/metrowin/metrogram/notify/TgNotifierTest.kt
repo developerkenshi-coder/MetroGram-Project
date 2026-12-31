@@ -190,7 +190,7 @@ class TgNotifierTest {
         chat(chatOf(1, "Ada"))
         group(11, 1, notification(1, message(10, 1, "hello")))
         val n = shown().single().notification
-        assertEquals(listOf(context.getString(R.string.tg_n_reply), context.getString(R.string.tg_n_read)), n.actions.map { it.title.toString() })
+        assertEquals(listOf(context.getString(R.string.tg_n_reply), context.getString(R.string.tg_n_read), context.getString(R.string.tg_g_silence)), n.actions.map { it.title.toString() })
         assertNotNull(n.actions[0].remoteInputs.single())
         assertFalse("no answers suggested by another service", n.actions[0].allowGeneratedReplies)
         assertTrue(n.actions[0].isAuthenticationRequired)
@@ -203,7 +203,7 @@ class TgNotifierTest {
     fun aChannelYouCannotPostInOffersNoAnswer() {
         chat(chatOf(5, "News", type = TdApi.ChatTypeSupergroup(5, true)))
         group(15, 5, notification(1, message(10, 5, "post")))
-        assertEquals(listOf(context.getString(R.string.tg_n_read)), shown().single().notification.actions.map { it.title.toString() })
+        assertEquals(listOf(context.getString(R.string.tg_n_read), context.getString(R.string.tg_g_silence)), shown().single().notification.actions.map { it.title.toString() })
     }
 
     @Test
@@ -356,14 +356,14 @@ class TgNotifierTest {
             group(11, 1, notification(1, message(10, 1, "my secret plan")))
             val n = shown().single().notification
             assertFalse(allText(n), allText(n).contains("secret plan"))
-            assertEquals(listOf(context.getString(R.string.tg_n_read)), n.actions.map { it.title.toString() })
+            assertEquals(listOf(context.getString(R.string.tg_n_read), context.getString(R.string.tg_g_silence)), n.actions.map { it.title.toString() })
 
             SecurityPrefs.setNotifyContent(context, true)
             SecurityPrefs.setQuickReply(context, true)
             group(11, 1, notification(2, message(11, 1, "second words")))
             val after = shown().single().notification
             assertTrue(lines(after).contains("second words"))
-            assertEquals(listOf(context.getString(R.string.tg_n_reply), context.getString(R.string.tg_n_read)), after.actions.map { it.title.toString() })
+            assertEquals(listOf(context.getString(R.string.tg_n_reply), context.getString(R.string.tg_n_read), context.getString(R.string.tg_g_silence)), after.actions.map { it.title.toString() })
         } finally {
             AppLock.reset(null)
         }
@@ -373,7 +373,7 @@ class TgNotifierTest {
     fun aSecretChatNeverOffersAQuickAnswer() {
         chat(chatOf(1, "Ada", type = TdApi.ChatTypeSecret(7, 1)))
         group(11, 1, notification(1, message(10, 1, "x"), secret = true), type = TdApi.NotificationGroupTypeSecretChat())
-        assertEquals(listOf(context.getString(R.string.tg_n_read)), shown().single().notification.actions.map { it.title.toString() })
+        assertEquals(listOf(context.getString(R.string.tg_n_read), context.getString(R.string.tg_g_silence)), shown().single().notification.actions.map { it.title.toString() })
     }
 
     // ---- the exceptions of one chat

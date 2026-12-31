@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_x_desk">Bureau</string>
+    <string name="tg_x_waiting">En attente de moi</string>
+    <string name="tg_x_nothing">Rien ici.</string>
+    <string name="tg_x_remove">Retirer</string>
+    <string name="tg_x_pins">Épinglés</string>
+    <string name="tg_x_debts">Prêts et retours</string>
+    <string name="tg_x_owes_me">me doit %1$s</string>
+    <string name="tg_x_i_owe">je dois %1$s</string>
+    <string name="tg_x_settled">Réglé</string>
+    <string name="tg_x_past">La liste des jours passés</string>
+    <string name="tg_x_past_note">Les 30 premières discussions, gardées une fois par jour sur ce téléphone, seulement les jours d’ouverture de l’application.</string>
+    <string name="tg_x_insight">Revoir cette discussion</string>
+    <string name="tg_x_loading">Lecture des messages…</string>
+    <string name="tg_x_insight_note">Calculé sur le téléphone avec les %1$d derniers messages.</string>
+    <string name="tg_x_unanswered">Questions sans réponse directe</string>
+    <string name="tg_x_since">Depuis votre dernier message : liens, fichiers, questions</string>
+    <string name="tg_x_versions">Versions de fichiers</string>
+    <string name="tg_x_private">Ce que vous avez envoyé : positions, contacts, numéros</string>
+    <string name="tg_x_delete_all">Supprimer pour tous ?</string>
+    <string name="tg_x_delete_all_ask">Le message est supprimé pour tous. Irréversible, et il a peut-être déjà été lu ou copié.</string>
+    <string name="tg_x_not_deleted">Telegram ne permet pas de le supprimer pour tous : rien n’a changé.</string>
+    <string name="tg_x_pin">Bureau, fil ou dette</string>
+    <string name="tg_x_board">Nom du fil (vide : bureau)</string>
+    <string name="tg_x_amount">Montant (facultatif)</string>
+    <string name="tg_x_amount_note">Avec un montant c’est une dette : positif si on vous doit, négatif si vous devez. Aucun paiement.</string>
+    <string name="tg_x_save">Enregistrer</string>
+    <string name="tg_x_zone">Son heure</string>
+    <string name="tg_x_off">non</string>
+    <string name="tg_x_budget">Minutes par jour</string>
+    <string name="tg_x_minutes">%1$d min</string>
+    <string name="tg_x_budget_over">Le temps du jour pour cette discussion est écoulé.</string>
+    <string name="tg_x_walkie_end">Le talkie-walkie s’arrête</string>
+    <string name="tg_x_night">C’est la nuit là-bas (%1$s).</string>
+    <string name="tg_x_schedule">Programmer</string>
+    <string name="tg_x_promise">On dirait une promesse.</string>
+    <string name="tg_x_remind">Me le rappeler</string>
+    <string name="tg_x_times">%1$d horaires proposés.</string>
+    <string name="tg_x_poll">Créer un sondage</string>
+    <string name="tg_x_sure">Envoyer ?</string>
+    <string name="tg_x_no_attach">Vous parlez d’une pièce jointe, mais il n’y en a pas.</string>
+    <string name="tg_x_wrong_lang">Ce n’est pas la langue de cette discussion. Bonne discussion ?</string>
+    <string name="tg_x_send_anyway">Envoyer quand même</string>
+    <string name="tg_x_no_reply">Pas besoin de répondre</string>
+</resources>

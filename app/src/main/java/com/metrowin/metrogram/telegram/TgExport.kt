@@ -23,7 +23,7 @@ data class TgExported(val lines: List<TgExportLine>, val truncated: Boolean, val
  */
 class TgExport(private val store: TgStore) {
     /** Reads the last [max] messages of [chatId] (newest first from Telegram, returned oldest first); [progress] hears how many have been read. */
-    suspend fun read(chatId: Long, me: String, max: Int = MAX_MESSAGES, progress: (Int) -> Unit = {}): TgExported {
+    suspend fun read(chatId: Long, me: String, max: Int = MAX_MESSAGES, progress: (Int) -> Unit = {}, since: Int = 0): TgExported {
         val chat = store.chatOf(chatId)
         if (chat == null || chat.hasProtectedContent || chat.type is TdApi.ChatTypeSecret) return TgExported(emptyList(), false, true)
         val title = chat.title.orEmpty()
@@ -32,13 +32,19 @@ class TgExport(private val store: TgStore) {
         var from = 0L
         // A page that starts at the id where the last one ended gives that message again, so only the ones not seen count; no new one is the start of the chat.
         while (out.size <= max) {
-            val page = (store.callTd(TdApi.GetChatHistory(chatId, from, 0, PAGE, false)) as? TdApi.Messages)?.messages.orEmpty().filterNotNull().filter { seen.add(it.id) }
+            // With a topic of this forum open, only its messages are written.
+            val topic = store.topicOf(chatId)
+            val found = if (topic == null) (store.callTd(TdApi.GetChatHistory(chatId, from, 0, PAGE, false)) as? TdApi.Messages)?.messages
+                else (store.callTd(TdApi.SearchChatMessages(chatId, topic, "", null, from, 0, PAGE, TdApi.SearchMessagesFilterEmpty())) as? TdApi.FoundChatMessages)?.messages
+            val page = found.orEmpty().filterNotNull().filter { seen.add(it.id) }
             if (page.isEmpty()) break
             from = page.minOf { it.id }
-            store.bubblesOf(page, chatId).forEach { b ->
+            store.bubblesOf(page.filter { it.date >= since }, chatId).forEach { b ->
                 out += TgExportLine(b.id, b.date, b.sender ?: if (b.outgoing) me else title, b.senderId, b.outgoing, b.kind, b.text, b.edited, b.reply?.id ?: 0)
             }
             progress(minOf(out.size, max))
+            // Newest first: a message older than the first day asked for means the rest is older too.
+            if (page.any { it.date < since }) break
         }
         val sorted = out.sortedBy { it.id }
         return TgExported(if (sorted.size > max) sorted.takeLast(max) else sorted, sorted.size > max, false)

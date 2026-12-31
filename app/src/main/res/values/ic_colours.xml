@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_colour_0">#A4C400</color>
+    <color name="ic_colour_1">#60A917</color>
+    <color name="ic_colour_2">#008A00</color>
+    <color name="ic_colour_3">#00ABA9</color>
+    <color name="ic_colour_5">#0050EF</color>
+    <color name="ic_colour_6">#6A00FF</color>
+    <color name="ic_colour_7">#AA00FF</color>
+    <color name="ic_colour_8">#F472D0</color>
+    <color name="ic_colour_9">#D80073</color>
+    <color name="ic_colour_10">#A20025</color>
+    <color name="ic_colour_11">#E51400</color>
+    <color name="ic_colour_12">#FA6800</color>
+    <color name="ic_colour_13">#F0A30A</color>
+    <color name="ic_colour_14">#D8C100</color>
+    <color name="ic_colour_15">#825A2C</color>
+    <color name="ic_colour_16">#6D8764</color>
+    <color name="ic_colour_17">#647687</color>
+    <color name="ic_colour_18">#76608A</color>
+    <color name="ic_colour_19">#7A3B3F</color>
+    <color name="ic_colour_20">#87794E</color>
+</resources>

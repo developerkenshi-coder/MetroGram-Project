@@ -7,7 +7,7 @@
     <string name="tg_m_gallery">All media</string>
     <string name="tg_m_space">Space by chat</string>
     <string name="tg_m_data">Data by chat</string>
-    <string name="tg_m_rules_note">For each network, kind of chat and kind of media, the biggest file that comes down without a tap. Touch a size to change it. “auto” keeps the old choice of the settings.</string>
+    <string name="tg_m_rules_note">A box shows the biggest file that comes down without a tap. Touch it to change it, hold it to turn it off. A choice above sets all the boxes again.</string>
     <string name="tg_m_net_wifi">Wi-Fi</string>
     <string name="tg_m_net_mobile">Mobile data</string>
     <string name="tg_m_net_roaming">Roaming</string>
@@ -20,7 +20,6 @@
     <string name="tg_m_cls_file">Files</string>
     <string name="tg_m_off">off</string>
     <string name="tg_m_on">on</string>
-    <string name="tg_m_auto">auto</string>
     <string name="tg_m_reset">Back to auto</string>
     <string name="tg_m_smart">Smart download</string>
     <string name="tg_m_smart_note">In favorite chats, videos and files up to 200 MB wait and come down only on Wi-Fi with the phone charging. It works while the app is open.</string>
@@ -43,7 +42,6 @@
     <string name="tg_m_gal_all">all</string>
     <string name="tg_m_gal_photos">photos</string>
     <string name="tg_m_gal_videos">videos</string>
-    <string name="tg_m_gal_more">More</string>
     <string name="tg_m_gal_none">No pictures or videos yet.</string>
     <string name="tg_m_gal_failed">Telegram did not answer. Try again.</string>
     <string name="tg_m_sp_total">%1$s in files</string>

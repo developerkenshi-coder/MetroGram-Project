@@ -5,7 +5,7 @@ import org.drinkless.tdlib.TdApi
 
 // ---- bots: the buttons of a message
 
-enum class TgBtnKind { Callback, Url, WebApp, Login, Text, Ask, Other }
+enum class TgBtnKind { Callback, Url, WebApp, Login, Text, Ask, Copy, Buy, Game, SwitchHere, SwitchPick, Other }
 
 /** One button of a bot: [payload] is the data of a callback button (hex) or the address of a link or mini app. A kind this app cannot do ([Other]) is shown but does nothing. */
 data class TgButton(val text: String, val kind: TgBtnKind, val payload: String = "", /** For [TgBtnKind.Ask]: what the bot asks to be shared. */ val ask: TgAsk? = null)
@@ -33,6 +33,7 @@ private fun keyButton(b: TdApi.KeyboardButton): TgButton {
         is TdApi.KeyboardButtonTypeText -> TgButton(text, TgBtnKind.Text)
         is TdApi.KeyboardButtonTypeRequestUsers -> TgButton(text, TgBtnKind.Ask, ask = TgAsk(t.id, false, t.maxQuantity.coerceAtLeast(1), if (t.restrictUserIsBot) t.userIsBot else null))
         is TdApi.KeyboardButtonTypeRequestChat -> TgButton(text, TgBtnKind.Ask, ask = TgAsk(t.id, true, 1, null, t.chatIsChannel, t.chatIsCreated))
+        is TdApi.KeyboardButtonTypeWebApp -> TgButton(text, TgBtnKind.WebApp, t.url.orEmpty())
         else -> TgButton(text, TgBtnKind.Other)
     }
 }
@@ -40,9 +41,13 @@ private fun keyButton(b: TdApi.KeyboardButton): TgButton {
 private fun inlineButton(b: TdApi.InlineKeyboardButton): TgButton {
     val text = b.text.orEmpty()
     return when (val t = b.type) {
+        is TdApi.InlineKeyboardButtonTypeBuy -> TgButton(text, TgBtnKind.Buy)
+        is TdApi.InlineKeyboardButtonTypeCopyText -> TgButton(text, TgBtnKind.Copy, t.text.orEmpty())
         is TdApi.InlineKeyboardButtonTypeCallback -> TgButton(text, TgBtnKind.Callback, hex(t.data ?: ByteArray(0)))
         is TdApi.InlineKeyboardButtonTypeUrl -> TgButton(text, TgBtnKind.Url, t.url.orEmpty())
         is TdApi.InlineKeyboardButtonTypeWebApp -> TgButton(text, TgBtnKind.WebApp, t.url.orEmpty())
+        is TdApi.InlineKeyboardButtonTypeCallbackGame -> TgButton(text, TgBtnKind.Game)
+        is TdApi.InlineKeyboardButtonTypeSwitchInline -> TgButton(text, if (t.targetChat is TdApi.TargetChatCurrent) TgBtnKind.SwitchHere else TgBtnKind.SwitchPick, t.query.orEmpty())
         is TdApi.InlineKeyboardButtonTypeLoginUrl -> TgButton(text, TgBtnKind.Login, t.id.toString())
         else -> TgButton(text, TgBtnKind.Other)
     }
@@ -142,7 +147,7 @@ object TgPolls {
 
 // ---- stickers and GIFs
 
-class TgSticker(val id: Int, val setId: Long, val emoji: String, val file: TgFile, val thumb: TgFile?, val animated: Boolean, val w: Int, val h: Int, val tgs: Boolean = false)
+class TgSticker(val id: Int, val setId: Long, val emoji: String, val file: TgFile, val thumb: TgFile?, val animated: Boolean, val w: Int, val h: Int, val tgs: Boolean = false, /** The id to write it in a text, for a custom emoji. */ val customId: Long = 0)
 
 data class TgStickerSet(val id: Long, val title: String, val count: Int, val installed: Boolean, val cover: TgSticker?, val official: Boolean, /** The short name of the set, the one in its link. */ val name: String = "")
 
@@ -180,10 +185,15 @@ class TgContent(private val store: TgStore, val rich: TgRich = store.rich, priva
     suspend fun gameUrl(messageId: Long, short: String): String? =
         (call(TdApi.GetCallbackQueryAnswer(store.openChatId(), messageId, TdApi.CallbackQueryPayloadGame(short))).also(store::failed) as? TdApi.CallbackQueryAnswer)?.url?.takeIf { it.startsWith("https://") }
 
-    /** The best scores of a game, as lines "1. Ada: 120". */
-    suspend fun gameScores(messageId: Long): List<String> {
-        val r = call(TdApi.GetGameHighScores(store.openChatId(), messageId, store.meId())).also(store::failed) as? TdApi.GameHighScores ?: return emptyList()
-        return r.scores.orEmpty().filterNotNull().map { "${it.position}. ${store.nameOf(it.userId).ifBlank { "?" }}: ${it.score}" }
+    /** The mini app of a button of the keyboard: it opens without the person being named, and may send one answer back ([sendWebAppData]). */
+    suspend fun keyboardApp(botUserId: Long, url: String): String? =
+        (call(TdApi.GetWebAppUrl(botUserId, url, TdApi.WebAppOpenParameters(null, "MetroGram", TdApi.WebAppOpenModeFullSize()))).also(store::failed) as? TdApi.HttpUrl)?.url
+
+    suspend fun sendWebAppData(botUserId: Long, button: String, data: String) { store.failed(call(TdApi.SendWebAppData(botUserId, button, data))) }
+
+    /** Sends the game of a message on to [to] with the score of this account, as "share" in the game asks. */
+    suspend fun shareGame(messageId: Long, to: Long) {
+        store.failed(call(TdApi.SendMessage(to, null, null, null, null, TdApi.InputMessageForwarded(store.openChatId(), messageId, true, false, 0, null))))
     }
 
     // ---- lists of tasks
@@ -249,8 +259,19 @@ class TgContent(private val store: TgStore, val rich: TgRich = store.rich, priva
     // ---- stickers
 
     private fun sticker(s: TdApi.Sticker?): TgSticker? = s?.let { x ->
-        store.fileOfTd(x.sticker)?.let { f -> TgSticker(x.sticker.id, x.setId, x.emoji.orEmpty(), f, store.fileOfTd(x.thumbnail?.file), x.format !is TdApi.StickerFormatWebp, x.width, x.height, x.format is TdApi.StickerFormatTgs) }
+        store.fileOfTd(x.sticker)?.let { f -> TgSticker(x.sticker.id, x.setId, x.emoji.orEmpty(), f, store.fileOfTd(x.thumbnail?.file), x.format !is TdApi.StickerFormatWebp, x.width, x.height, x.format is TdApi.StickerFormatTgs, (x.fullType as? TdApi.StickerFullTypeCustomEmoji)?.customEmojiId ?: 0) }
     }
+
+    private val custom = java.util.concurrent.ConcurrentHashMap<Long, TgSticker>()
+
+    /** The picture of one custom emoji, asked once. */
+    suspend fun customEmoji(id: Long): TgSticker? = custom[id] ?: stickers(call(TdApi.GetCustomEmojiStickers(longArrayOf(id)))).firstOrNull()?.also { custom[id] = it }
+
+    /** The effect of a touch on an animated emoji of a message, or null when it has none. */
+    suspend fun clickEmoji(chatId: Long, messageId: Long): TgSticker? = sticker(call(TdApi.ClickAnimatedEmojiMessage(chatId, messageId)) as? TdApi.Sticker)
+
+    /** The stickers Telegram offers to say hello in an empty chat. */
+    suspend fun greetingStickers(): List<TgSticker> = stickers(call(TdApi.GetGreetingStickers())).take(5)
 
     private fun stickers(r: TdApi.Object?): List<TgSticker> = (r as? TdApi.Stickers)?.stickers.orEmpty().mapNotNull(::sticker)
 
@@ -258,6 +279,7 @@ class TgContent(private val store: TgStore, val rich: TgRich = store.rich, priva
 
     private fun sets(r: TdApi.Object?): List<TgStickerSet> = (r as? TdApi.StickerSets)?.sets.orEmpty().mapNotNull { s -> s?.let(::info) }
 
+    suspend fun emojiSets(): List<TgStickerSet> = sets(call(TdApi.GetInstalledStickerSets(TdApi.StickerTypeCustomEmoji())).also(store::failed))
     suspend fun installedSets(): List<TgStickerSet> = sets(call(TdApi.GetInstalledStickerSets(TdApi.StickerTypeRegular())).also(store::failed))
 
     /** The sets whose name holds [query]: the ones of the person first, then the public ones (asked of Telegram). */
@@ -380,15 +402,19 @@ class TgContent(private val store: TgStore, val rich: TgRich = store.rich, priva
         return true
     }
 
+    /** Shares running, with those just sent that still wait for their own number. */
+    fun liveCount(): Int = liveNow().size + store.livePending(now() / 1000)
+
     /** A new place for every share that is running; one that ended or that Telegram refuses (the message is gone) is dropped. Returns how many go on. */
     suspend fun updateLive(lat: Double, lon: Double, accuracy: Double, heading: Int = 0): Int {
         val t = now() / 1000
         rich.data.value.live.filter { it.until <= t }.forEach { rich.endLive(it.chatId, it.messageId) }
         liveNow().forEach { s ->
-            val r = call(TdApi.EditMessageLiveLocation(s.chatId, s.messageId, null, TdApi.LiveLocation(TdApi.Location(lat, lon, accuracy), Int.MAX_VALUE, heading.coerceIn(0, 360), 0)))
-            if (r is TdApi.Error) rich.endLive(s.chatId, s.messageId)
+            val r = call(TdApi.EditMessageLiveLocation(s.chatId, s.messageId, null, TdApi.LiveLocation(TdApi.Location(lat, lon, accuracy), 0, heading.coerceIn(0, 360), 0)))
+            // 0 keeps the chosen length. The same place again, no network or a flood wait are not the end of a share: only a refusal of the message is.
+            if (r is TdApi.Error && r.code == 400 && "NOT_MODIFIED" !in r.message.orEmpty()) rich.endLive(s.chatId, s.messageId)
         }
-        return liveNow().size
+        return liveCount()
     }
 
     /** Ends one share (the message stays, with the last place). */

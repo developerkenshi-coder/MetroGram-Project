@@ -62,6 +62,7 @@
     <string name="tg_l10_act_chats">Discussions les plus actives</string>
     <string name="tg_l10_act_hours">Heures de la journée</string>
     <string name="tg_l10_act_peak">Heure de pointe : %s</string>
+    <string name="tg_l10_act_no_archive">Ignorer les discussions archivées</string>
     <string name="tg_l10_act_erase">Effacer les statistiques</string>
     <string name="tg_l10_diag_title">Diagnostic</string>
     <string name="tg_l10_diag_intro">Ce que fait la connexion et ce qui attend. Utile quand quelque chose ne va pas, et pour les rapports de bug.</string>
@@ -74,6 +75,7 @@
     <string name="tg_l10_diag_outbox">Boîte d’envoi : %1$d (échecs %2$d)</string>
     <string name="tg_l10_diag_downloads">Téléchargements : %1$d en cours, %2$d en attente, %3$d en pause, %4$d échoués</string>
     <string name="tg_l10_diag_drafts">Brouillons : %d</string>
+    <string name="tg_l10_diag_net">Journal de connexion (UTC)</string>
     <string name="tg_l10_diag_log">Derniers événements</string>
     <string name="tg_l10_diag_log_empty">Rien pour l’instant.</string>
     <string name="tg_l10_diag_note">Le rapport contient les chiffres ci-dessus et le journal : noms d’états, d’appels et motif court d’une erreur. Aucun message, nom, numéro de téléphone, lien ni adresse. Il n’est enregistré nulle part et ne va que là où tu l’envoies.</string>
@@ -112,4 +114,8 @@
     <string name="tg_l10_widget_head_more">Discussions non lues (+%1$d de plus)</string>
     <string name="tg_l10_qs_label">Messages enregistrés</string>
     <string name="tg_l10_qs_note">Réglages rapides : modifie le panneau et ajoute « Messages enregistrés » pour ouvrir cette discussion d’un geste. La tuile a un titre fixe et n’affiche aucun contenu.</string>
+    <string name="tg_style_title">Style</string>
+    <string name="tg_style_classic">Classique</string>
+    <string name="tg_style_glass">Modern Glass</string>
+    <string name="tg_style_droid">Modern Droid</string>
 </resources>

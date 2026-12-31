@@ -86,9 +86,9 @@ class TgGuardScreenTest {
 
     private fun push(o: TdApi.Object) { rule.runOnIdle { td.push(o) }; rule.waitForIdle() }
     private fun chat(c: TdApi.Chat) { chatsById[c.id] = c; push(TdApi.UpdateNewChat(c)) }
-    private fun click(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
+    private fun click(tag: String) { rule.openMore(tag);  rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
     private fun clickScroll(tag: String) { rule.onNodeWithTag(tag).performScrollTo().performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
-    private fun exists(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    private fun exists(tag: String) = rule.openMore(tag).run { rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     private fun hidden(id: Int = R.string.tg_l8_priv_hidden) = rule.onAllNodesWithContentDescription(str(id), useUnmergedTree = true).fetchSemanticsNodes().size
     private fun count(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size
     private fun tab(id: Int) { rule.onNodeWithText(str(id), ignoreCase = true).performClick(); rule.waitForIdle() }
@@ -415,44 +415,6 @@ class TgGuardScreenTest {
         assertEquals(1, count("tg:req:row"))
     }
 
-    // ---- the preview of a chat
-
-    @Test
-    fun aLongPressOffersAPreviewThatReadsTheLastMessagesAndMarksNothingRead() {
-        history = listOf(textMsg(3, 1, "third"), textMsg(2, 1, "second"))
-        start(); chat(chatOf(1, "Ada", unread = 2, last = textMsg(3, 1, "third")))
-        rule.onNodeWithTag("tg:chat").performSemanticsAction(SemanticsActions.OnLongClick); rule.waitForIdle()
-        click("tg:chatact:peek")
-        rule.waitUntil(3000) { count("tg:peek:line") == 2 }
-        // The person is told it is not hidden: Telegram's own status is not changed by this and the app says so.
-        assertTrue(exists("tg:peek:note"))
-        assertTrue(all<TdApi.OpenChat>().isEmpty() && all<TdApi.ViewMessages>().isEmpty())
-        click("tg:peek:close")
-        assertFalse(exists("tg:peek"))
-    }
-
-    @Test
-    fun thePreviewOfARequestCanOpenTheChatAfterwards() {
-        TgSafe.chooseRequests(context, true)
-        history = listOf(textMsg(1, 20, "hello"))
-        start(); stranger()
-        click("tg:reqrow"); click("tg:req:peek")
-        rule.waitUntil(3000) { exists("tg:peek:line") }
-        assertTrue(all<TdApi.OpenChat>().isEmpty())
-        click("tg:peek:open")
-        rule.waitUntil(3000) { all<TdApi.OpenChat>().isNotEmpty() }
-    }
-
-    @Test
-    fun withThePrivacyScreenOnThePreviewLinesAreCoveredToo() {
-        TgSafe.choosePrivacy(context, true)
-        history = listOf(textMsg(1, 1, "words"))
-        start(); chat(chatOf(1, "Ada"))
-        rule.onNodeWithTag("tg:chat").performSemanticsAction(SemanticsActions.OnLongClick); rule.waitForIdle()
-        click("tg:chatact:peek")
-        rule.waitUntil(3000) { hidden() > 0 }
-    }
-
     // ---- the card of risk
 
     @Test
@@ -464,7 +426,7 @@ class TgGuardScreenTest {
         rule.waitUntil(3000) { exists("tg:risk") }
         rule.onNodeWithText(str(R.string.tg_l8_risk_high)).assertExists()
         assertTrue(count("tg:risk:fact") >= 3)
-        assertTrue(all<TdApi.GetChatMessageByDate>().isNotEmpty())
+        assertTrue(all<TdApi.GetChatHistory>().any { it.fromMessageId == 1L shl 20 })
     }
 
     @Test

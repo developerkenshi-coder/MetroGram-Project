@@ -134,7 +134,7 @@ internal fun TgStore.row(c: TdApi.Chat, list: TdApi.ChatList): TgChatRow {
     return TgChatRow(
         c.id, c.title.orEmpty(), kindOf(c), previewMsg(c.lastMessage), c.lastMessage?.date ?: 0, (if (isForum(c)) maxOf(c.unreadCount, forumUnread[c.id] ?: 0) else c.unreadCount),
         n != null && !n.useDefaultMuteFor && n.muteFor > 0, position(c, list)?.isPinned == true, draft, writingNames(c.id), face(c.photo), c.unreadMentionCount, isSaved(c), c.isMarkedAsUnread,
-        requestOf(c), c.unreadReactionCount, c.messageAutoDeleteTime,
+        requestOf(c), c.unreadReactionCount, c.messageAutoDeleteTime, doing[c.id] ?: 0,
         c.lastMessage?.takeIf { it.isOutgoing && !isSaved(c) }?.let { m ->
             when {
                 m.sendingState is TdApi.MessageSendingStateFailed -> TgSend.Failed
@@ -149,7 +149,7 @@ internal fun TgStore.row(c: TdApi.Chat, list: TdApi.ChatList): TgChatRow {
             is TdApi.MessageVideo -> content.video?.minithumbnail?.data?.takeUnless { content.hasSpoiler || content.isSecret }
             else -> null
         },
-        (c.type as? TdApi.ChatTypePrivate)?.userId?.let { id -> id != meId && (users[id]?.status as? TdApi.UserStatusOnline)?.let { it.expires > System.currentTimeMillis() / 1000 } == true } == true,
+        onlineNow(c),
     )
 }
 
@@ -166,22 +166,78 @@ internal fun TgStore.requestOf(c: TdApi.Chat): Long {
 /** The person let this stranger be: the chat leaves the box of requests and goes back in the list, for good. */
 fun TgStore.acceptRequest(userId: Long) { local.accept(userId); synchronized(lock) { publish() } }
 
-internal fun TgStore.latest(f: TdApi.File?): TgFile? = f?.let { fileOf(files[it.id] ?: it) }
+internal fun TgStore.latest(f: TdApi.File?): TgFile? = f?.let { reading?.add(it.id); fileOf(files[it.id] ?: it) }
 
-internal fun TgStore.face(p: TdApi.ChatPhotoInfo?): TgFace? = p?.small?.let { s -> faceIds.add(s.id); latest(s)?.let { TgFace(it, p.minithumbnail?.data) } }
+/** Something that names or pictures come from changed: nothing built before is good. */
+internal fun TgStore.forgetBuilt() { bubbleCache.clear(); rowCache.clear() }
 
-internal fun TgStore.face(p: TdApi.ProfilePhoto?): TgFace? = p?.small?.let { s -> faceIds.add(s.id); latest(s)?.let { TgFace(it, p.minithumbnail?.data) } }
+/** A file changed: what drew it is built again. */
+internal fun TgStore.forgetFile(id: Int) { bubbleCache.dropFile(id); rowCache.dropFile(id) }
+
+internal fun TgStore.face(p: TdApi.ChatPhotoInfo?): TgFace? = p?.small?.let { s -> faceIds.add(s.id); latest(s)?.let { TgFace(it, p.minithumbnail?.data, p.big?.let { b -> faceIds.add(b.id); latest(b) }) } }
+
+internal fun TgStore.face(p: TdApi.ProfilePhoto?): TgFace? = p?.small?.let { s -> faceIds.add(s.id); latest(s)?.let { TgFace(it, p.minithumbnail?.data, p.big?.let { b -> faceIds.add(b.id); latest(b) }) } }
 
 internal fun TgStore.rows(list: TdApi.ChatList): List<TgChatRow> =
-    chats.values.mapNotNull { c -> position(c, list)?.let { c to it.order } }.sortedWith(compareByDescending<Pair<TdApi.Chat, Long>> { it.second }.thenByDescending { it.first.id }).map { row(it.first, list) }
+    chats.values.mapNotNull { c -> position(c, list)?.let { c to it.order } }.sortedWith(compareByDescending<Pair<TdApi.Chat, Long>> { it.second }.thenByDescending { it.first.id }).map { cachedRow(it.first, list) }
 
-internal fun TgStore.publish() {
+/** [row] from the cache; what differs between lists and what goes with time is looked at again. */
+internal fun TgStore.cachedRow(c: TdApi.Chat, list: TdApi.ChatList): TgChatRow {
+    val hit = rowCache.get(c.id, c, null)
+    if (hit == null) {
+        val read = HashSet<Int>().also { reading = it }
+        val built = try { row(c, list) } finally { reading = null }
+        rowCache.put(c.id, TgCache.Entry(built, c, null, read, 0))
+        return built
+    }
+    val pinned = position(c, list)?.isPinned == true
+    val typing = writingNames(c.id)
+    val online = onlineNow(c)
+    val action = doing[c.id] ?: 0
+    return if (hit.pinned == pinned && hit.typing == typing && hit.online == online && hit.action == action) hit else hit.copy(pinned = pinned, typing = typing, online = online, action = action)
+}
+
+private fun TgStore.onlineNow(c: TdApi.Chat): Boolean =
+    (c.type as? TdApi.ChatTypePrivate)?.userId?.let { id -> id != meId && (users[id]?.status as? TdApi.UserStatusOnline)?.let { it.expires > System.currentTimeMillis() / 1000 } == true } == true
+
+/** Builds the lists and the open chat again. [dirty] is the one chat that changed ([NONE]: no chat); [ALL] when something that rows or bubbles share may have. */
+internal fun TgStore.publish(dirty: Long = ALL) {
+    if (dirty == ALL) forgetBuilt() else rowCache.drop(dirty)
     _main.value = rows(TdApi.ChatListMain())
     _archive.value = rows(TdApi.ChatListArchive())
     _drafts.value = (_main.value + _archive.value).filter { it.draft != null }
     _folder.value = if (folderOpen != 0) rows(TdApi.ChatListFolder(folderOpen)) else emptyList()
-    publishConv()
+    publishConv(NONE)
 }
+
+/** How long photos that arrive close together wait for one another. */
+private const val PUBLISH_WAIT_MS = 64L
+
+/** One [publish] for all that asks for it within [PUBLISH_WAIT_MS]: it builds every list again. Called with the lock held. */
+internal fun TgStore.publishSoon() {
+    if (publishWaiting) return
+    publishWaiting = true
+    scope.launch { delay(PUBLISH_WAIT_MS); synchronized(lock) { publishWaiting = false; publish(NONE) } }
+}
+
+/** The pictures, voice messages and files of a list of what was shared: the list is not rebuilt, so their arrival is told like the one of a face. */
+internal fun TgStore.follow(bubbles: List<TgBubble>) = synchronized(lock) {
+    bubbles.forEach { b ->
+        when (val m = b.media) {
+            is TgMedia.Photo -> m.shown()?.file
+            is TgMedia.Clip -> m.thumb?.file
+            is TgMedia.Voice -> m.file
+            is TgMedia.Doc -> m.file
+            else -> null
+        }?.let { faceIds.add(it.id) }
+    }
+}
+
+/** A photo of a chat changes what is on screen when its download starts or ends, not at each step of it. */
+internal fun TgStore.faceMoved() { faceTick.value++; publishSoon() }
+
+private fun faceChanged(was: TdApi.File?, now: TdApi.File) =
+    was == null || was.local?.isDownloadingActive != now.local?.isDownloadingActive || was.local?.isDownloadingCompleted != now.local?.isDownloadingCompleted || was.local?.path != now.local?.path
 
 /** A chat found by a search or made by a tap on a contact: kept like the ones of the list. */
 internal fun TgStore.remember(c: TdApi.Chat) {
@@ -191,6 +247,8 @@ internal fun TgStore.remember(c: TdApi.Chat) {
 }
 
 fun TgStore.onUpdate(u: TdApi.Object) {
+    if (!quiet && u is TdApi.UpdateOption) TgPremium.option(u)
+    if (!quiet && u is TdApi.UpdateTextCompositionStyles) TgPremium.styles(u)
     synchronized(lock) {
         apply(u)
         forumsTouched(u).forEach(::refreshForum)
@@ -206,6 +264,8 @@ private fun TgStore.forumsTouched(u: TdApi.Object): List<Long> {
     return when (u) {
         is TdApi.UpdateChatReadInbox -> listOf(u.chatId).filter { news("read:$it", "${u.lastReadInboxMessageId} ${u.unreadCount}") }
         is TdApi.UpdateChatLastMessage -> listOf(u.chatId).filter { news("last:$it", u.lastMessage?.id) }
+        // Every message that comes counts: the last message of the chat does not always change for one of a topic.
+        is TdApi.UpdateNewMessage -> listOf(u.message.chatId).filter { !u.message.isOutgoing && u.message.schedulingState == null && news("new:$it", u.message.id) }
         is TdApi.UpdateForumTopic -> listOf(u.chatId).filter { news("topic:$it:${u.forumTopicId}", "${u.lastReadInboxMessageId} ${u.unreadMentionCount} ${u.unreadReactionCount} ${u.isPinned}") }
         is TdApi.UpdateForumTopicInfo -> listOf(u.info.chatId).filter { news("info:$it:${u.info.forumTopicId}", "${u.info.name} ${u.info.isClosed} ${u.info.isHidden}") }
         is TdApi.UpdateNewChat -> listOf(u.chat.id).filter { it !in forumUnread }
@@ -230,7 +290,7 @@ internal fun TgStore.refreshForum(chatId: Long) {
         do {
             val r = call(TdApi.GetForumTopics(chatId, "", 0, false, false, 0, 0, 0, 100)) as? TdApi.ForumTopics
             val again = synchronized(lock) {
-                if (r != null) { countForum(chatId, r.topics.orEmpty().filterNotNull().sumOf { it.unreadCount }); _topicsTick.value++ }
+                if (r != null) { countTopics(chatId, r.topics.orEmpty().filterNotNull().map { topicRow(it) }); _topicsTick.value++ }
                 forumAgain.remove(chatId).also { if (!it) forumBusy.remove(chatId) }
             }
             if (again) delay(FORUM_PAUSE_MS)
@@ -238,53 +298,58 @@ internal fun TgStore.refreshForum(chatId: Long) {
     }
 }
 
-private const val FORUM_PAUSE_MS = 10_000L
+private const val FORUM_PAUSE_MS = 3_000L
 
 internal fun TgStore.apply(u: TdApi.Object) {
     fun chat(id: Long) = chats[id]
     when (u) {
-        is TdApi.UpdateNewChat -> { chats[u.chat.id] = u.chat; (u.chat.type as? TdApi.ChatTypePrivate)?.let { ensureUser(it.userId) }; publish(); ruleFor(u.chat) }
+        is TdApi.UpdateNewChat -> { chats[u.chat.id] = u.chat; if (u.chat.id == openId) draftFrom(u.chat); (u.chat.type as? TdApi.ChatTypePrivate)?.let { ensureUser(it.userId) }; publish(); ruleFor(u.chat) }
         is TdApi.UpdateChatTitle -> chat(u.chatId)?.let { it.title = u.title; publish() }
-        is TdApi.UpdateChatLastMessage -> chat(u.chatId)?.let { it.lastMessage = u.lastMessage; it.positions = u.positions; publish() }
+        is TdApi.UpdateChatActiveStories -> u.activeStories.let { a -> stories.value = if (a.stories.isEmpty()) stories.value - a.chatId else stories.value + (a.chatId to a) }
+        is TdApi.UpdateChatPhoto -> chat(u.chatId)?.let { it.photo = u.photo; publish() }
+        is TdApi.UpdateChatLastMessage -> chat(u.chatId)?.let { it.lastMessage = u.lastMessage; it.positions = u.positions; publish(u.chatId) }
         is TdApi.UpdateChatPosition -> chat(u.chatId)?.let { c ->
             c.positions = c.positions.orEmpty().filter { !sameList(it.list, u.position.list) }.let { if (u.position.order != 0L) it + u.position else it }.toTypedArray()
-            publish()
+            publish(u.chatId)
         }
-        is TdApi.UpdateChatReadInbox -> chat(u.chatId)?.let { it.lastReadInboxMessageId = u.lastReadInboxMessageId; it.unreadCount = u.unreadCount; publish() }
-        is TdApi.UpdateChatReadOutbox -> chat(u.chatId)?.let { it.lastReadOutboxMessageId = u.lastReadOutboxMessageId; publish() }
-        is TdApi.UpdateChatActionBar -> chat(u.chatId)?.let { it.actionBar = u.actionBar; publish() }
-        is TdApi.UpdateChatNotificationSettings -> chat(u.chatId)?.let { it.notificationSettings = u.notificationSettings; publish(); ruleFor(it) }
-        is TdApi.UpdateChatIsMarkedAsUnread -> chat(u.chatId)?.let { it.isMarkedAsUnread = u.isMarkedAsUnread; publish() }
+        is TdApi.UpdateChatReadInbox -> chat(u.chatId)?.let { it.lastReadInboxMessageId = u.lastReadInboxMessageId; it.unreadCount = u.unreadCount; publish(u.chatId) }
+        is TdApi.UpdateChatReadOutbox -> chat(u.chatId)?.let { it.lastReadOutboxMessageId = u.lastReadOutboxMessageId; publish(u.chatId) }
+        is TdApi.UpdateChatViewAsTopics -> chat(u.chatId)?.let { it.viewAsTopics = u.viewAsTopics; publish() }
+        is TdApi.UpdateChatActionBar -> chat(u.chatId)?.let { it.actionBar = u.actionBar; publish(u.chatId) }
+        is TdApi.UpdateChatNotificationSettings -> chat(u.chatId)?.let { it.notificationSettings = u.notificationSettings; publish(u.chatId); ruleFor(it) }
+        is TdApi.UpdateChatIsMarkedAsUnread -> chat(u.chatId)?.let { it.isMarkedAsUnread = u.isMarkedAsUnread; publish(u.chatId) }
         is TdApi.UpdateUnreadChatCount -> when (val l = u.chatList) {
             is TdApi.ChatListMain -> _folderUnread.value = _folderUnread.value + (0 to (u.unreadUnmutedCount + u.markedAsUnreadUnmutedCount))
             is TdApi.ChatListFolder -> _folderUnread.value = _folderUnread.value + (l.chatFolderId to (u.unreadUnmutedCount + u.markedAsUnreadUnmutedCount))
             else -> Unit
         }
         is TdApi.UpdateChatFolders -> {
-            _folders.value = TgFolders(u.chatFolders.orEmpty().map { TgFolder(it.id, it.name?.text?.text.orEmpty(), it.icon?.name.orEmpty()) }, u.mainChatListPosition)
+            _folders.value = TgFolders(u.chatFolders.orEmpty().map { TgFolder(it.id, it.name?.text?.text.orEmpty(), it.icon?.name.orEmpty(), it.colorId) }, u.mainChatListPosition, u.areTagsEnabled)
             if (folderOpen != 0 && _folders.value.items.none { it.id == folderOpen }) { folderOpen = 0; publish() }
         }
-        is TdApi.UpdateChatDraftMessage -> chat(u.chatId)?.let { it.draftMessage = u.draftMessage; if (u.positions != null) it.positions = u.positions; publish() }
+        is TdApi.UpdateChatDraftMessage -> chat(u.chatId)?.let { it.draftMessage = u.draftMessage; if (u.positions != null) it.positions = u.positions; publish(u.chatId) }
         is TdApi.UpdateUser -> { users[u.user.id] = u.user; publish(); if (local.data.value.archiveRule && !u.user.isContact) chats.values.filter { (it.type as? TdApi.ChatTypePrivate)?.userId == u.user.id }.forEach(::ruleFor) }
         // Only the person of a chat on screen matters (the id of a private chat is the id of the person).
-        is TdApi.UpdateUserStatus -> { users[u.userId]?.let { it.status = u.status; if (u.userId in chats) publish() } }
+        is TdApi.UpdateChatOnlineMemberCount -> { onlineCounts[u.chatId] = u.onlineMemberCount }
+        is TdApi.UpdateUserStatus -> { users[u.userId]?.let { it.status = u.status; if (u.userId in chats) publish(u.userId) } }
         is TdApi.UpdateSupergroup -> { supergroups[u.supergroup.id] = u.supergroup; publish() }
         is TdApi.UpdateBasicGroup -> { basicGroups[u.basicGroup.id] = u.basicGroup; publish() }
         is TdApi.UpdateChatPermissions -> chat(u.chatId)?.let { it.permissions = u.permissions; publish() }
         is TdApi.UpdateSecretChat -> { secrets[u.secretChat.id] = u.secretChat; publish() }
-        is TdApi.UpdateChatMessageAutoDeleteTime -> chat(u.chatId)?.let { it.messageAutoDeleteTime = u.messageAutoDeleteTime; publish() }
+        is TdApi.UpdateChatMessageAutoDeleteTime -> chat(u.chatId)?.let { it.messageAutoDeleteTime = u.messageAutoDeleteTime; publish(u.chatId) }
         is TdApi.UpdateChatMessageSender -> chat(u.chatId)?.let { it.messageSenderId = u.messageSenderId; publish() }
         is TdApi.UpdateChatHasProtectedContent -> chat(u.chatId)?.let { it.hasProtectedContent = u.hasProtectedContent; publish() }
-        is TdApi.UpdateChatUnreadMentionCount -> chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount; publish() }
-        is TdApi.UpdateMessageMentionRead -> { chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount }; if (u.chatId == openId) msgs[u.messageId]?.containsUnreadMention = false; publish() }
+        is TdApi.UpdateChatUnreadMentionCount -> chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount; publish(u.chatId) }
+        is TdApi.UpdateMessageMentionRead -> { chat(u.chatId)?.let { it.unreadMentionCount = u.unreadMentionCount }; if (u.chatId == openId) msgs[u.messageId]?.containsUnreadMention = false; bubbleCache.drop(u.messageId); publish(u.chatId) }
         is TdApi.UpdateMessageUnreadReactions -> {
             chat(u.chatId)?.let { it.unreadReactionCount = u.unreadReactionCount }
             if (u.chatId == openId) msgs[u.messageId]?.let { it.unreadReactions = u.unreadReactions }
             // A reaction that comes after the message was seen has to be seen again.
             viewedReactions.remove(u.messageId)
-            publish()
+            bubbleCache.drop(u.messageId)
+            publish(u.chatId)
         }
-        is TdApi.UpdateChatUnreadReactionCount -> chat(u.chatId)?.let { it.unreadReactionCount = u.unreadReactionCount; publish() }
+        is TdApi.UpdateChatUnreadReactionCount -> chat(u.chatId)?.let { it.unreadReactionCount = u.unreadReactionCount; publish(u.chatId) }
         is TdApi.UpdateReactionNotificationSettings -> reactionNotes = u.notificationSettings
         is TdApi.UpdateSuggestedActions -> _suggested.value = (_suggested.value.filter { a -> u.removedActions.orEmpty().none { r -> r.javaClass == a.javaClass && (r as? TdApi.SuggestedActionCustom)?.name == (a as? TdApi.SuggestedActionCustom)?.name } } + u.addedActions.orEmpty()).filter(::suggestible)
         is TdApi.UpdateAutosaveSettings -> autosave?.let { a -> when (val sc = u.scope) {
@@ -302,45 +367,64 @@ internal fun TgStore.apply(u: TdApi.Object) {
         }
         is TdApi.UpdateChatHasScheduledMessages -> chat(u.chatId)?.let { it.hasScheduledMessages = u.hasScheduledMessages; publishConv() }
         is TdApi.UpdateChatAvailableReactions -> chat(u.chatId)?.let { it.availableReactions = u.availableReactions }
-        is TdApi.UpdateMessageInteractionInfo -> if (u.chatId == openId) msgs[u.messageId]?.let { it.interactionInfo = u.interactionInfo; publishConv() }
-        is TdApi.UpdateMessageIsPinned -> if (u.chatId == openId) { msgs[u.messageId]?.isPinned = u.isPinned; scope.launch { loadPinned() }; publishConv() }
-        is TdApi.UpdateFile -> { files[u.file.id] = u.file; maybeKeep(u.file); countFile(u.file); fileDone(u.file); if (u.file.id in galleryFiles) _galleryTick.value++; if (u.file.id in faceIds) publish() else if (openId != 0L && progressWorthDrawing(u.file)) publishConv() }
-        is TdApi.UpdatePoll -> msgs.values.firstOrNull { (it.content as? TdApi.MessagePoll)?.poll?.id == u.poll.id }?.let { (it.content as TdApi.MessagePoll).poll = u.poll; publishConv() }
+        is TdApi.UpdateMessageInteractionInfo -> if (u.chatId == openId) msgs[u.messageId]?.let { it.interactionInfo = u.interactionInfo; publishConv(u.messageId) }
+        is TdApi.UpdateMessageIsPinned -> if (u.chatId == openId) { msgs[u.messageId]?.isPinned = u.isPinned; scope.launch { loadPinned() }; publishConv(u.messageId) }
+        is TdApi.UpdateFile -> { val was = files.put(u.file.id, u.file); forgetFile(u.file.id); maybeKeep(u.file); countFile(u.file); fileDone(u.file); if (u.file.id in galleryFiles) _galleryTick.value++; if (u.file.id in faceIds) { if (faceChanged(was, u.file)) faceMoved() } else if (openId != 0L && progressWorthDrawing(u.file)) publishConv(NONE); if (u.file.id in followedIds && faceChanged(was, u.file)) faceTick.value++ }
+        is TdApi.UpdatePoll -> msgs.values.firstOrNull { (it.content as? TdApi.MessagePoll)?.poll?.id == u.poll.id }?.let { (it.content as TdApi.MessagePoll).poll = u.poll; publishConv(it.id) }
         is TdApi.UpdateChatAction -> {
+            (u.topicId as? TdApi.MessageTopicForum)?.let {
+                val key = topicKey(u.chatId, it.forumTopicId.toLong())
+                if (u.action is TdApi.ChatActionCancel) topicWriting.remove(key) else {
+                    topicWriting[key] = now() + TgStore.WRITING_MS
+                    scope.launch { delay(TgStore.WRITING_MS + 100); _topicsTick.value++ }
+                }
+                _topicsTick.value++
+            }
             val who = when (val s = u.senderId) { is TdApi.MessageSenderUser -> s.userId; is TdApi.MessageSenderChat -> s.chatId; else -> 0L }
             val m = writing.getOrPut(u.chatId) { HashMap() }
             if (u.action is TdApi.ChatActionCancel) m.remove(who) else {
                 ensureUser(who)
                 m[who] = now() + TgStore.WRITING_MS
-                scope.launch { delay(TgStore.WRITING_MS + 100); synchronized(lock) { publish() } }
+                doing[u.chatId] = when (u.action) {
+                    is TdApi.ChatActionRecordingVoiceNote, is TdApi.ChatActionUploadingVoiceNote, is TdApi.ChatActionRecordingVideoNote -> 1
+                    is TdApi.ChatActionUploadingPhoto -> 2
+                    is TdApi.ChatActionRecordingVideo, is TdApi.ChatActionUploadingVideo, is TdApi.ChatActionUploadingVideoNote -> 3
+                    is TdApi.ChatActionUploadingDocument -> 4
+                    is TdApi.ChatActionChoosingSticker -> 5
+                    else -> 0
+                }
+                scope.launch { delay(TgStore.WRITING_MS + 100); synchronized(lock) { publish(u.chatId) } }
             }
-            publish()
+            publish(u.chatId)
         }
         // A message that waits for its time is not part of the history: it is in the list of the scheduled ones.
         is TdApi.UpdateNewMessage -> {
             track(u.message)
-            if (u.message.chatId == openId && inTopic(u.message) && u.message.schedulingState == null) { msgs[u.message.id] = u.message; autoFetch(u.message); publishConv() }
+            if (u.message.schedulingState == null) settleLater(u.message)
+            if (!u.message.isOutgoing && u.message.schedulingState == null) arrivals.tryEmit(u.message)
+            if (u.message.chatId == openId && inTopic(u.message) && u.message.schedulingState == null) { msgs[u.message.id] = u.message; autoFetch(u.message); publishConv(u.message.id) }
             // A chat that is not open gets its files by the rules of the person too (as the real Telegram does), not only when it is opened.
             else if (u.message.chatId != openId && u.message.schedulingState == null) autoFetch(u.message)
         }
-        is TdApi.UpdateMessageContentOpened -> if (u.chatId == openId) msgs[u.messageId]?.let { (it.content as? TdApi.MessageVoiceNote)?.isListened = true; publishConv() }
-        is TdApi.UpdateMessageContent -> if (u.chatId == openId) msgs[u.messageId]?.let { it.content = u.newContent; publishConv() }
-        is TdApi.UpdateMessageEdited -> if (u.chatId == openId) msgs[u.messageId]?.let { it.editDate = u.editDate; it.replyMarkup = u.replyMarkup; publishConv() }
+        is TdApi.UpdateMessageContentOpened -> if (u.chatId == openId) msgs[u.messageId]?.let { (it.content as? TdApi.MessageVoiceNote)?.isListened = true; publishConv(u.messageId) }
+        is TdApi.UpdateMessageContent -> if (u.chatId == openId) msgs[u.messageId]?.let { it.content = u.newContent; publishConv(u.messageId) }
+        is TdApi.UpdateMessageEdited -> if (u.chatId == openId) msgs[u.messageId]?.let { it.editDate = u.editDate; it.replyMarkup = u.replyMarkup; publishConv(u.messageId) }
         is TdApi.UpdateDeleteMessages -> {
             if (u.isPermanent && u.messageIds.count { pending.remove(u.chatId to it) != null } > 0) publishOutbox()
-            if (u.chatId == openId && u.isPermanent) { u.messageIds.forEach { msgs.remove(it) }; publishConv() }
+            if (u.chatId == openId && u.isPermanent) { u.messageIds.forEach { msgs.remove(it); bubbleCache.drop(it) }; publishConv(NONE) }
         }
         is TdApi.UpdateMessageSendSucceeded -> {
-            dropTemp(u.oldMessageId)
+            dropSent(u.oldMessageId, u.message.content)
+            sentAs[u.message.chatId to u.oldMessageId] = u.message.id
             liveExpected.remove(u.message.chatId to u.oldMessageId)?.let { until -> rich.startLive(TgLiveShare(u.message.chatId, u.message.id, until, chats[u.message.chatId]?.title.orEmpty())) }
             if (pending.remove(u.message.chatId to u.oldMessageId) != null) publishOutbox()
-            if (u.message.chatId == openId) { msgs.remove(u.oldMessageId); msgs[u.message.id] = u.message; publishConv() }
+            if (u.message.chatId == openId) { msgs.remove(u.oldMessageId); bubbleCache.drop(u.oldMessageId); msgs[u.message.id] = u.message; publishConv(u.message.id) }
         }
         is TdApi.UpdateMessageSendFailed -> {
             if (u.message.sendingState !is TdApi.MessageSendingStateFailed) u.message.sendingState = TdApi.MessageSendingStateFailed(u.error, false, false, false, false, 0, 0.0)
             pending.remove(u.message.chatId to u.oldMessageId)
             track(u.message)
-            if (u.message.chatId == openId) { msgs.remove(u.oldMessageId); msgs[u.message.id] = u.message; publishConv() }
+            if (u.message.chatId == openId) { msgs.remove(u.oldMessageId); bubbleCache.drop(u.oldMessageId); msgs[u.message.id] = u.message; publishConv(u.message.id) }
         }
     }
 }

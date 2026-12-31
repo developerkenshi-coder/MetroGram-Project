@@ -17,14 +17,14 @@ internal fun TgStore.mention(u: TdApi.User): TgSuggest {
     val name = userName(u).ifBlank { u.usernames?.editableUsername.orEmpty() }
     val handle = u.usernames?.editableUsername?.takeIf { it.isNotBlank() }
     // A person with no public name is named by a link that Telegram knows how to turn into a mention.
-    return if (handle != null) TgSuggest("$name  @$handle", "@$handle") else TgSuggest(name, "[" + name.replace("[", "(").replace("]", ")") + "](tg://user?id=${u.id})")
+    return if (handle != null) TgSuggest("$name  @$handle", "@$handle", faceOf(u), name) else TgSuggest(name, "[" + name.replace("[", "(").replace("]", ")") + "](tg://user?id=${u.id})", faceOf(u), name)
 }
 
 internal suspend fun TgStore.mentions(q: String): List<TgSuggest> {
     val id = synchronized(lock) { openId }
     val c = synchronized(lock) { chats[id] } ?: return emptyList()
     val users: List<TdApi.User> = when (val type = c.type) {
-        is TdApi.ChatTypePrivate -> listOfNotNull(synchronized(lock) { this.users[type.userId] }).filter { u -> q.isEmpty() || userName(u).contains(q, true) || u.usernames?.editableUsername.orEmpty().startsWith(q, true) }
+        is TdApi.ChatTypePrivate -> listOfNotNull(synchronized(lock) { this.users[type.userId] }).filter { u -> q.isEmpty() || userName(u).has(q) || u.usernames?.editableUsername.orEmpty().startsWith(q, true) }
         is TdApi.ChatTypeSupergroup, is TdApi.ChatTypeBasicGroup -> {
             val found = (call(TdApi.SearchChatMembers(id, q, 8, null)) as? TdApi.ChatMembers)?.members.orEmpty().filterNotNull()
             found.mapNotNull { m -> (m.memberId as? TdApi.MessageSenderUser)?.userId }.mapNotNull { uid -> synchronized(lock) { this.users[uid] } ?: call(TdApi.GetUser(uid)) as? TdApi.User }

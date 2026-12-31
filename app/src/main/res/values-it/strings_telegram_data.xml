@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tg_d_cap_off">Limite cache: nessuno</string>
+    <string name="tg_d_cap">Limite cache: %1$d GB</string>
+    <string name="tg_d_low_disk">Telefono quasi pieno: %1$s liberi.</string>
+    <string name="tg_d_k_photos">Foto</string>
+    <string name="tg_d_k_videos">Video</string>
+    <string name="tg_d_k_audio">Audio e vocali</string>
+    <string name="tg_d_k_files">File</string>
+    <string name="tg_d_k_other">Adesivi e altro</string>
+    <string name="tg_d_confirm_export">Conferma che sei tu</string>
+    <string name="tg_d_export_named">Nome della chat nel nome del file</string>
+    <string name="tg_d_notehits">Nelle tue note</string>
+    <string name="tg_d_csv">Esporta in CSV</string>
+    <string name="tg_d_mine">I tuoi dati</string>
+    <string name="tg_d_mine_note">Restano solo su questo telefono. Messaggi e file sono di Telegram: vedi Spazio.</string>
+    <string name="tg_d_notes_labels">Note, etichette e promemoria</string>
+    <string name="tg_d_media">Regole di download e contatore dati</string>
+    <string name="tg_d_rich">Traduzione, lettura e offline</string>
+    <string name="tg_d_templates">Risposte rapide</string>
+    <string name="tg_d_temp">File temporanei</string>
+    <string name="tg_d_crash">Traccia dell\'ultimo crash</string>
+    <string name="tg_d_delete">Elimina</string>
+    <string name="tg_d_delete_text">Viene eliminato da questo telefono, senza possibilità di annullare.</string>
+    <string name="tg_d_again">Metti da parte il database e accedi di nuovo</string>
+    <string name="tg_d_again_text">Il vecchio database resta sul telefono, non viene cancellato. I messaggi tornano da Telegram; le chat segrete no.</string>
+    <string name="tg_d_pass_weak">Frase debole</string>
+    <string name="tg_d_pass_fair">Frase discreta</string>
+    <string name="tg_d_pass_strong">Frase robusta</string>
+    <string name="tg_d_bak_last">Ultimo backup: %1$s.</string>
+    <string name="tg_d_bak_old">È vecchio: fanne uno nuovo.</string>
+    <string name="tg_d_bak_preview">Backup del %1$s. Note: %2$d (ora %3$d). Etichette: %4$d (ora %5$d). Risposte rapide: %6$d, aggiunte alle tue. Le scelte attuali vengono sostituite.</string>
+</resources>
