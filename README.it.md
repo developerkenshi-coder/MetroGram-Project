@@ -11,7 +11,6 @@
   <a href="https://github.com/developerkenshi-coder/MetroGram-Project/releases"><img alt="download totali" src="https://img.shields.io/github/downloads/developerkenshi-coder/MetroGram-Project/total?label=download%20totali&color=1ba1e2"></a>
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-1ba1e2">
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/licenza-GPL--3.0-1ba1e2"></a>
-  <a href="https://github.com/developerkenshi-coder/MetroGram-Project/actions/workflows/ci.yml"><img alt="test" src="https://github.com/developerkenshi-coder/MetroGram-Project/actions/workflows/ci.yml/badge.svg"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Italiano</b></p>
@@ -52,6 +51,15 @@ Prendi il file dall'[ultima release](https://github.com/developerkenshi-coder/Me
 2. Aprilo. Quando Android lo chiede, permetti al browser o al gestore di file di installare app sconosciute.
 3. Apri MetroGram e inserisci le tue chiavi Telegram, `api_id` e `api_hash`. Sono gratuite: l'app ti porta su [my.telegram.org](https://my.telegram.org) e dice cosa fare. Nessuna release contiene le chiavi dell'autore.
 4. Accedi con il numero di telefono o con il codice QR.
+
+> [!WARNING]
+> **Google Play Protect può bloccare l'installazione.** Google limita le app che non arrivano dal suo store: blocca da solo quelle che chiedono certi permessi, come l'accesso alle notifiche, che MetroGram usa solo per una modalità di notifica facoltativa. È una regola su da dove arriva l'app e cosa può chiedere, non un giudizio sul suo codice, che è tutto qui.
+>
+> Se ti blocca, spegni Play Protect per il tempo dell'installazione:
+> 1. Play Store > la tua foto > **Play Protect** > l'ingranaggio.
+> 2. Spegni **Scansiona app con Play Protect**.
+> 3. Installa MetroGram, solo dal link qui sopra.
+> 4. **Riaccendilo subito dopo**: ti protegge dalle altre app.
 
 Una nuova versione si installa sopra la vecchia e mantiene il tuo account: cercala nell'app, in fondo alle impostazioni.
 

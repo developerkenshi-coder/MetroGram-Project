@@ -54,7 +54,7 @@ What is new in each version of MetroGram, the newest first.
 - In mini apps, camera, location and file upload are blocked for security
 
 ### Installation
-Android 8.0 or newer. If in doubt, download `MetroGram-27.1S.apk`; the other files are smaller, one for each kind of processor. At the first start you type your own Telegram keys (`api_id` and `api_hash`, free from my.telegram.org): the app guides you. Languages: English, Italian, German, Spanish, French, Portuguese.
+Android 8.0 or newer. If in doubt, download `MetroGram-27.1S.apk`; the other files are smaller, one for each kind of processor. If Google Play Protect blocks the installation, switch it off in the Play Store for the time it takes and turn it on again right after: the steps are in the README. At the first start you type your own Telegram keys (`api_id` and `api_hash`, free from my.telegram.org): the app guides you. Languages: English, Italian, German, Spanish, French, Portuguese.
 
 MetroGram uses the Telegram API but is not made or endorsed by Telegram.
 
@@ -111,7 +111,7 @@ MetroGram uses the Telegram API but is not made or endorsed by Telegram.
 - Nelle mini app, fotocamera, posizione e caricamento di file sono bloccati per sicurezza
 
 ### Installazione
-Android 8.0 o successivo. Nel dubbio scarica `MetroGram-27.1S.apk`; gli altri file sono più piccoli, uno per tipo di processore. Al primo avvio inserisci le tue chiavi Telegram (`api_id` e `api_hash`, gratuite su my.telegram.org): l'app ti guida. Lingue: italiano, inglese, tedesco, spagnolo, francese, portoghese.
+Android 8.0 o successivo. Nel dubbio scarica `MetroGram-27.1S.apk`; gli altri file sono più piccoli, uno per tipo di processore. Se Google Play Protect blocca l'installazione, spegnilo nel Play Store per il tempo che serve e riaccendilo subito dopo: i passaggi sono nel README. Al primo avvio inserisci le tue chiavi Telegram (`api_id` e `api_hash`, gratuite su my.telegram.org): l'app ti guida. Lingue: italiano, inglese, tedesco, spagnolo, francese, portoghese.
 
 MetroGram usa le API di Telegram ma non è fatto né approvato da Telegram.
 

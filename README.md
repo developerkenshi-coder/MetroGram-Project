@@ -11,7 +11,6 @@
   <a href="https://github.com/developerkenshi-coder/MetroGram-Project/releases"><img alt="total downloads" src="https://img.shields.io/github/downloads/developerkenshi-coder/MetroGram-Project/total?label=total%20downloads&color=1ba1e2"></a>
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-1ba1e2">
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-1ba1e2"></a>
-  <a href="https://github.com/developerkenshi-coder/MetroGram-Project/actions/workflows/ci.yml"><img alt="tests" src="https://github.com/developerkenshi-coder/MetroGram-Project/actions/workflows/ci.yml/badge.svg"></a>
 </p>
 
 <p align="center"><b>English</b> · <a href="README.it.md">Italiano</a></p>
@@ -52,6 +51,15 @@ Take the file from the [latest release](https://github.com/developerkenshi-coder
 2. Open it. When Android asks, allow your browser or file manager to install unknown apps.
 3. Open MetroGram and type your own Telegram keys, `api_id` and `api_hash`. They are free: the app takes you to [my.telegram.org](https://my.telegram.org) and says what to do. No release holds the keys of the author.
 4. Sign in with your phone number or with the QR code.
+
+> [!WARNING]
+> **Google Play Protect may block the installation.** Google restricts apps that do not come from its store: it blocks on its own those that ask for certain permissions, such as the access to notifications, which MetroGram uses only for an optional notification mode. It is a rule about where the app comes from and what it can ask, not a finding about its code, which is all here.
+>
+> If you are blocked, switch Play Protect off for the time of the installation:
+> 1. Play Store > your picture > **Play Protect** > the gear.
+> 2. Turn off **Scan apps with Play Protect**.
+> 3. Install MetroGram, from the link above only.
+> 4. **Turn it on again right after**: it protects you from the other apps.
 
 A new version installs over the old one and keeps your account: look for it in the app, at the bottom of the settings.
 
