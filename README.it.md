@@ -55,9 +55,11 @@ Prendi il file dall'[ultima release](https://github.com/developerkenshi-coder/Me
 > [!WARNING]
 > **Google Play Protect può bloccare l'installazione.** Google limita le app che non arrivano dal suo store: blocca da solo quelle che chiedono certi permessi, come l'accesso alle notifiche, che MetroGram usa solo per una modalità di notifica facoltativa. È una regola su da dove arriva l'app e cosa può chiedere, non un giudizio sul suo codice, che è tutto qui.
 >
-> Se ti blocca, spegni Play Protect per il tempo dell'installazione:
-> 1. Play Store > la tua foto > **Play Protect** > l'ingranaggio.
-> 2. Spegni **Scansiona app con Play Protect**.
+> Se ti consiglia di analizzare l'app, accetta l'analisi, oppure apri i dettagli e scegli di installare senza analisi: non serve spegnere nulla.
+>
+> Se non ti lascia andare avanti, spegni Play Protect per il tempo dell'installazione:
+> 1. Play Store > la tua foto > **Play Protect** > **Impostazioni**.
+> 2. Spegni **Analizza le app con Play Protect**.
 > 3. Installa MetroGram, solo dal link qui sopra.
 > 4. **Riaccendilo subito dopo**: ti protegge dalle altre app.
 

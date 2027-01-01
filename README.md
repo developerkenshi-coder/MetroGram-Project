@@ -55,7 +55,9 @@ Take the file from the [latest release](https://github.com/developerkenshi-coder
 > [!WARNING]
 > **Google Play Protect may block the installation.** Google restricts apps that do not come from its store: it blocks on its own those that ask for certain permissions, such as the access to notifications, which MetroGram uses only for an optional notification mode. It is a rule about where the app comes from and what it can ask, not a finding about its code, which is all here.
 >
-> If you are blocked, switch Play Protect off for the time of the installation:
+> If it says **App scan recommended**, tap **Scan app**, or **More details** and then **Install without scanning**: nothing to switch off.
+>
+> If it leaves you no way on, switch Play Protect off for the time of the installation:
 > 1. Play Store > your picture > **Play Protect** > the gear.
 > 2. Turn off **Scan apps with Play Protect**.
 > 3. Install MetroGram, from the link above only.

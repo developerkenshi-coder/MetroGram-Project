@@ -58,7 +58,7 @@ Prima del tag, il workflow `secrets` (Actions → secrets → Run workflow) cont
 
 Il workflow: lavoro `test` (`testDebugUnitTest lintDebug`, senza segreti) → lavoro `release` (scrive i file dei segreti solo nel runner, lancia `scripts/release.sh`, controlla che il tag e la versione dell'APK coincidano, crea la release con APK, `.sha256` e, come note, la sezione di quella versione in `CHANGELOG.md`, poi cancella i file delle chiavi). Permessi: `contents: read` per i test, `contents: write` solo per la release. TDLib si compila solo se la cache (chiave = hash di `scripts/tdlib/build.sh`, che contiene le versioni fissate) è vuota: la prima volta è lungo (decine di minuti).
 
-**Non è provato su GitHub**: è stato controllato come YAML e con gli stessi passi fatti a mano (`scripts/release.sh`). Alla prima release, guardare il log; un errore comune sarebbe un pacchetto mancante nella compilazione di TDLib sul runner.
+Provato su GitHub con la 27.1S (1 gennaio 2027).
 
 ## 4. Versione e tag
 

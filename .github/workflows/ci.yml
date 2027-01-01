@@ -1,5 +1,4 @@
 # Tests and lint on every push to main and every pull request (the same steps as the "test" job of release.yml).
-# Not proven on GitHub yet: it was only checked as YAML.
 name: ci
 
 on:

@@ -2,7 +2,6 @@
 # Secrets of the repository (Settings > Secrets and variables > Actions), see docs/rilascio.md:
 #   KEYSTORE_BASE64 (the keystore, base64), KEYSTORE_PASSWORD (store and key; the alias is "metrogram"). The workflow "secrets" checks them.
 # No Telegram keys: the APK is public and whoever has it could take them out. Each person types their own in the app.
-# Not proven on GitHub yet: it was only checked as YAML and by running the same steps (scripts/release.sh) by hand.
 name: release
 
 on:
