@@ -30,3 +30,8 @@ fun codeState(type: TdApi.AuthenticationCodeType = TdApi.AuthenticationCodeTypeS
 
 fun passwordState(hint: String = "pet") = TdApi.AuthorizationStateWaitPassword(hint, false, false, "")
 fun err(code: Int, message: String) = TdApi.Error(code, message)
+
+/** The provider keeps its folders in a static map, shared by all the tests of a process; each test has a cache folder of its own. To call before a test that hands out a file. */
+fun forgetProviders() {
+    (androidx.core.content.FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>).clear()
+}

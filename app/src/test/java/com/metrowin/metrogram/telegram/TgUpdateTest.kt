@@ -43,7 +43,7 @@ class TgUpdateTest {
     private val files = "https://github.com/developerkenshi-coder/MetroGram-Project/releases/download"
     private val asked = mutableListOf<String>()
 
-    @Before fun clean() { File(context.cacheDir, "open").deleteRecursively() }
+    @Before fun clean() { forgetProviders(); File(context.cacheDir, "open").deleteRecursively() }
 
     private fun file(version: String, abi: String = "", digest: String = "sha256:$sha", url: String = "$files/v$version/MetroGram-$version$abi.apk", size: Int = apk.size) =
         """{"name":"MetroGram-$version$abi.apk","size":$size,"digest":"$digest","browser_download_url":"$url"}"""

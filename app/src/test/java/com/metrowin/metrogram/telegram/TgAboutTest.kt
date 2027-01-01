@@ -29,6 +29,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +45,7 @@ class TgAboutTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val session = TgSession(scope, TgParams(1, "hash", "/db", "/files", "en", "P", "1", "1"), TgKey(ByteArray(32), fresh = false), {}, { FakeTd { null } })
+    @Before fun begin() = forgetProviders()
     @After fun end() = scope.cancel()
 
     private fun click(tag: String) { rule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
@@ -67,8 +69,7 @@ class TgAboutTest {
     @Test
     fun theLogHasTheDiagnosticsAndTheLastCrash() {
         File(context.noBackupFilesDir, TgCrash.FILE).writeText("MetroGram 1, thread main\njava.lang.IllegalStateException\nat a.B.c:1")
-        // The address is not checked: FileProvider remembers the folder of the first test of the run, and each test has its own.
-        TgBugReport.writeLog(context, "connection: Ready")
+        assertEquals("${context.packageName}.files", TgBugReport.writeLog(context, "connection: Ready")!!.authority)
         val text = File(context.cacheDir, "open").walk().single { it.name == TgBugReport.LOG_NAME }.readText()
         assertTrue(text.startsWith("MetroGram ${BuildConfig.VERSION_NAME}"))
         assertTrue("--- diagnostics ---\nconnection: Ready" in text)

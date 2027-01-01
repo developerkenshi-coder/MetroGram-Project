@@ -58,6 +58,7 @@ class TgGuardScreenTest {
     private val local = TgLocal()
 
     @Before fun begin() {
+        forgetProviders()
         TgLocalBook.reset { local }
         TgBook.reset { TgTemplateStore(File.createTempFile("tpl", ".dat").also { it.delete() }, FakeCrypt()) }
         context.getSharedPreferences(TgSafe.PREFS, 0).edit().clear().commit(); TgSafe.load(context)

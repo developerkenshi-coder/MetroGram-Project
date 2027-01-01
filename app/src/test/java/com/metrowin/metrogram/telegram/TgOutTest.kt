@@ -26,10 +26,7 @@ import org.robolectric.annotation.GraphicsMode
 class TgOutTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
-    // The provider keeps its folders in a static map; each test has a cache folder of its own.
-    @Before fun forgetProviders() {
-        (androidx.core.content.FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>).clear()
-    }
+    @Before fun begin() = forgetProviders()
 
     /** A real JPEG with a position (Milan) and an orientation in its EXIF. */
     private fun jpeg(w: Int, h: Int, orientation: Int = ExifInterface.ORIENTATION_NORMAL, name: String = "pic.jpg"): File {
