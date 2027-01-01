@@ -25,7 +25,7 @@ Per aggiornare: cambia le variabili in cima a `build.sh` (e `1.8.71` in `TdlibVe
 scripts/tdlib/build.sh
 ```
 
-Serve: NDK e CMake nell'SDK (`ANDROID_HOME`, default `~/Library/Android/sdk`), `git curl perl make gperf`, e gli header OpenSSL del computer (`HOST_OPENSSL`, default `/opt/homebrew/opt/openssl@3`): servono solo al generatore dei binding, non finiscono nell'app. `php` non serve: senza, `TdApi.java` esce senza javadoc né `@Nullable`/`@IntDef` (solo documentazione).
+Serve: NDK e CMake nell'SDK (`ANDROID_HOME`, default `~/Library/Android/sdk`), `git curl perl make gperf`, e gli header OpenSSL del computer (`HOST_OPENSSL`, default `/opt/homebrew/opt/openssl@3`): servono solo al generatore dei binding, non finiscono nell'app. `php` non serve e lo script lo ignora anche se c'è: `TdApi.java` esce sempre senza javadoc né `@Nullable`/`@IntDef`, così il codice Kotlin compila allo stesso modo su ogni computer.
 
 Sorgenti scaricati e passaggi finiti stanno in `~/.cache/metrowin-tdlib` (`TDLIB_CACHE` per cambiarlo), condivisi tra worktree: un secondo lancio copia soltanto. Per ricompilare un passo, cancella la sua cartella lì. Tempo: decine di minuti la prima volta (`JOBS=4`).
 

@@ -65,8 +65,8 @@ done
 GEN=$TD/example/android
 if [ ! -f "$GEN/org/drinkless/tdlib/TdApi.java" ]; then
   mkdir -p "$TD/build-host" && cd "$TD/build-host"
-  # no php: TdApi.java comes without javadoc, @Nullable and @IntDef (documentation only)
-  cmake -GNinja -DCMAKE_BUILD_TYPE=Release -DTD_GENERATE_SOURCE_FILES=ON -DOPENSSL_ROOT_DIR="$HOST_OPENSSL" "$GEN"
+  # php off even where it is installed (the GitHub runners): with it TdApi.java gets javadoc, @IntDef and @Nullable, and Kotlin then refuses code that compiles without them
+  cmake -GNinja -DPHP_EXECUTABLE:BOOL=OFF -DCMAKE_BUILD_TYPE=Release -DTD_GENERATE_SOURCE_FILES=ON -DOPENSSL_ROOT_DIR="$HOST_OPENSSL" "$GEN"
   cmake --build . -j "$JOBS"
   cmake --build . --target tl_generate_java
 fi
