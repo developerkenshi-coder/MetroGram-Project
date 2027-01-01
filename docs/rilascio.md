@@ -65,6 +65,7 @@ Il workflow: lavoro `test` (`testDebugUnitTest lintDebug`, senza segreti) → la
 - `versionName` e `versionCode` sono in `app/build.gradle.kts`. A ogni release: `versionCode` +1 (sempre crescente, o Android rifiuta l'aggiornamento) e `versionName` nuovo (`0.1.0`, `0.2.0`…).
 - Il tag è `v` + `versionName`: versione `0.2.0` → tag `v0.2.0`. Il workflow fallisce se non coincidono.
 - `CHANGELOG.md` deve avere una sezione con il titolo `## ` + `versionName` (i titoli dentro la sezione sono `###`): il workflow la pubblica come note della release e si ferma subito se manca.
+- L'app cerca lì i suoi aggiornamenti (`TgUpdate.kt`): confronta i numeri del tag, mostra le note (inglese; il testo italiano è quello dentro `<details>`) e scarica `MetroGram-<versione>-<abi>.apk` o, se manca, `MetroGram-<versione>.apk`. Non cambiare questi nomi: le app già installate non troverebbero più l'aggiornamento. Bozze e pre-release sono ignorate.
 
 ```bash
 git tag v0.2.0

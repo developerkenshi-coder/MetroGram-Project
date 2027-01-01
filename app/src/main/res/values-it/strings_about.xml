@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The bug ticket, the projects of the author and the tip (TgAboutUi). -->
+<!-- The bug ticket, the projects of the author and the tip (TgAboutUi), and the update of the app (TgUpdate). -->
 <resources>
     <string name="sec_bug">Segnalazione bug</string>
     <string name="bug_invite_title">Raccontaci cosa è andato storto</string>
@@ -36,4 +36,14 @@
     <string name="kofi_text">Grazie di usare MetroGram! Userò Ko-fi per dare aggiornamenti sull\'andamento dello sviluppo delle nuove funzioni: cosa arriva, cosa si sta provando e cosa è ancora lontano. Seguirmi non costa nulla.</string>
     <string name="kofi_open">Apri la mia pagina Ko-fi</string>
     <string name="kofi_close">Non ora</string>
+    <string name="upd_check">Cerca aggiornamenti</string>
+    <string name="upd_checking">Controllo su GitHub…</string>
+    <string name="upd_latest">Questa è l\'ultima versione.</string>
+    <string name="upd_loading">Scarico… %1$d%%</string>
+    <string name="upd_failed">Non ha funzionato: manca la connessione, GitHub non ha risposto o il file non è quello della release.</string>
+    <string name="upd_title">Cosa cambia nella %1$s</string>
+    <string name="upd_install">Scarica e installa (%1$s)</string>
+    <string name="upd_open">Installa</string>
+    <string name="upd_hint">Il file arriva solo dalle release di MetroGram su GitHub ed è controllato prima di aprirlo. Android chiede di confermare; account e chat restano.</string>
+    <string name="kw_update">aggiornamento aggiorna versione novità changelog release github</string>
 </resources>

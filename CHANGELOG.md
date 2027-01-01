@@ -42,6 +42,7 @@ What is new in each version of MetroGram, the newest first.
 - Quiet hours, chats that always get through, morning summary
 
 ### Help and project
+- Updates from the app: at the bottom of the settings it looks for a new version on GitHub, shows what changes and installs it
 - Bug report from the app: it prepares a mail with the log, you send it
 - The author's other projects and the Ko-fi page
 
@@ -98,6 +99,7 @@ MetroGram uses the Telegram API but is not made or endorsed by Telegram.
 - Ore di silenzio, chat che passano sempre, riassunto del mattino
 
 ### Aiuto e progetto
+- Aggiornamenti dall'app: in fondo alle impostazioni cerca una nuova versione su GitHub, mostra cosa cambia e la installa
 - Segnalazione bug dall'app: prepara una mail con il log, la invii tu
 - Altri progetti dell'autore e pagina Ko-fi
 

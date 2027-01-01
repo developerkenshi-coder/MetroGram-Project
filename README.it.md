@@ -53,7 +53,7 @@ Prendi il file dall'[ultima release](https://github.com/developerkenshi-coder/Me
 3. Apri MetroGram e inserisci le tue chiavi Telegram, `api_id` e `api_hash`. Sono gratuite: l'app ti porta su [my.telegram.org](https://my.telegram.org) e dice cosa fare. Nessuna release contiene le chiavi dell'autore.
 4. Accedi con il numero di telefono o con il codice QR.
 
-Una nuova versione si installa sopra la vecchia e mantiene il tuo account.
+Una nuova versione si installa sopra la vecchia e mantiene il tuo account: cercala nell'app, in fondo alle impostazioni.
 
 <details>
 <summary><b>controlla il download</b></summary>

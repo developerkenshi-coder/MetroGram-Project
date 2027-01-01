@@ -13,7 +13,7 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Notifications (Android 13 and later: asked once, after an explanation, never again by the app). No Google service: nothing here needs Firebase or Play. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- To hand an .apk received in a chat to the installer of the phone (the person taps the file; Android then asks once to allow this app as a source). Nothing is installed by the app itself. -->
+    <!-- To hand an .apk received in a chat, or the update of this app from its GitHub releases, to the installer of the phone (the person taps the file or the button; Android then asks once to allow this app as a source). Nothing is installed by the app itself. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Foreground services (calls, voice messages, live location), each with its own type below. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

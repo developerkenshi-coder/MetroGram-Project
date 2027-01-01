@@ -39,7 +39,7 @@
     <string name="tg_new_open">Chat öffnen</string>
     <string name="tg_not_found">Niemand hat diesen Namen.</string>
     <string name="tg_contacts_empty">Keine Kontakte.</string>
-    <string name="tg_api_note">Diese App stammt nicht von Telegram. Sie nutzt die Telegram-API mit dem Schlüssel ihres Entwicklers, und deine Nachrichten gehen nur an die Server von Telegram.</string>
+    <string name="tg_api_note">Diese App stammt nicht von Telegram. Sie nutzt die Telegram-API mit deinen eigenen Schlüsseln, und deine Nachrichten gehen nur an die Server von Telegram.</string>
     <string name="tg_msg_hint">Nachricht</string>
     <string name="tg_send">Senden</string>
     <string name="tg_reply">Antworten</string>

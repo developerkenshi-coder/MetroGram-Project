@@ -67,6 +67,7 @@ internal val TG_SETTINGS: List<TgSetting> = listOf(
     TgSetting(R.string.tg_l10_diag_title, R.string.tg_l10_title, TgRoute.Diag),
     TgSetting(R.string.tg_d_mine, R.string.tg_l10_title, TgRoute.MyData),
     TgSetting(R.string.tg_l10_act_title, R.string.tg_l10_title, TgRoute.Activity),
+    TgSetting(R.string.upd_check, R.string.tg_l28_here, null, R.string.kw_update),
     TgSetting(R.string.sec_bug, R.string.tg_l28_here, TgRoute.BugReport, R.string.kw_bug),
     TgSetting(R.string.sec_projects, R.string.tg_l28_here, TgRoute.Projects, R.string.kw_projects),
     TgSetting(R.string.sec_tip, R.string.tg_l28_here, TgRoute.Tip, R.string.kw_tip),

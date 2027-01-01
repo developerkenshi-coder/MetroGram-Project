@@ -67,6 +67,7 @@ Domanda da decidere: chi regge il rischio di chiavi pubbliche revocabili, e se p
 ## Altri problemi
 
 - **Firma.** Se F-Droid firma con la sua chiave, chi ha installato l'APK dal rilascio di GitHub (o dal launcher, che controlla l'impronta della chiave dell'autore, vedi `docs/rilascio.md`) **non può aggiornare** da F-Droid e viceversa: Android rifiuta una firma diversa. Per avere una sola firma serve la compilazione riproducibile (opzione 2 sopra). Da decidere.
+- **Aggiornamento dall'app.** «Cerca aggiornamenti» scarica l'APK dalle release di GitHub: in una copia firmata da F-Droid Android lo rifiuterebbe (firma diversa), e F-Droid vuole che gli aggiornamenti passino da lui. Nella versione per F-Droid `UpdateSection` va tolta.
 - **TDLib dai sorgenti nel server di F-Droid.** `scripts/tdlib/build.sh` scarica da rete (commit di `tdlib/td` e archivio di OpenSSL, verificati con commit e sha256). F-Droid di norma non dà rete alla fase di compilazione di Gradle e vuole le dipendenze come `srclibs`: la ricetta sopra potrebbe richiedere TDLib e OpenSSL come `srclibs` e lo script con una modalità «senza rete». Non provato. Anche il tempo (decine di minuti per tre ABI) e la memoria vanno verificati con i limiti del server; si può ridurre alle ABI che servono.
 - **Anti-feature.** `NonFreeNet` (serve Telegram). Non servono `NonFreeDep` (nessuna libreria non libera) né `Tracking` (niente analisi).
 - **Metadati di Fastlane** (`fastlane/metadata/android/<lingua>/`: titolo, descrizione breve e lunga, icona, schermate): da scrivere, in inglese e italiano almeno.

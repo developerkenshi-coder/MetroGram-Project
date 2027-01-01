@@ -70,6 +70,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -1002,11 +1003,13 @@ private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -
         PageNote(stringResource(R.string.tg_api_note), Modifier.padding(top = 8.dp).testTag("tg:unofficial"))
         // The "about" of Windows Phone: the name of the app and its version, large.
         val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() }
-        if (version != null) Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 24.dp).testTag("tg:about")) {
+        if (version != null) Column(Modifier.fillMaxWidth().padding(top = 16.dp).testTag("tg:about")) {
             com.metrowin.metrogram.ui.AppTitleLine()
             MetroText(version, size = MetroType.Pivot, maxLines = 1)
             PageNote(stringResource(R.string.ui_wp_version))
         }
+        UpdateSection()
+        Spacer(Modifier.height(24.dp))
     }
 }
 

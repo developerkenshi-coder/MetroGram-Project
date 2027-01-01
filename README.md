@@ -53,7 +53,7 @@ Take the file from the [latest release](https://github.com/developerkenshi-coder
 3. Open MetroGram and type your own Telegram keys, `api_id` and `api_hash`. They are free: the app takes you to [my.telegram.org](https://my.telegram.org) and says what to do. No release holds the keys of the author.
 4. Sign in with your phone number or with the QR code.
 
-A new version installs over the old one and keeps your account.
+A new version installs over the old one and keeps your account: look for it in the app, at the bottom of the settings.
 
 <details>
 <summary><b>check the download</b></summary>
