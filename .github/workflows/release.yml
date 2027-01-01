@@ -1,6 +1,7 @@
 # Release on a version tag (git tag v0.1.0 && git push origin v0.1.0): tests first, then a signed APK and its sha256 in a GitHub release.
 # Secrets of the repository (Settings > Secrets and variables > Actions), see docs/rilascio.md:
-#   TELEGRAM_API_ID, TELEGRAM_API_HASH, KEYSTORE_BASE64 (the keystore, base64), KEYSTORE_PASSWORD (store and key; the alias is "metrogram").
+#   KEYSTORE_BASE64 (the keystore, base64), KEYSTORE_PASSWORD (store and key; the alias is "metrogram"). The workflow "secrets" checks them.
+# No Telegram keys: the APK is public and whoever has it could take them out. Each person types their own in the app.
 # Not proven on GitHub yet: it was only checked as YAML and by running the same steps (scripts/release.sh) by hand.
 name: release
 
@@ -26,6 +27,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: The changelog must have a section for this version
+        run: grep -qxF "## ${GITHUB_REF_NAME#v}" CHANGELOG.md
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -119,16 +122,13 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "cmake;3.22.1" > /dev/null
           scripts/calls/build.sh
       # The secrets reach the files through the environment, never through the command line or the log.
-      - name: Keys and signing files
+      - name: Signing files
         env:
-          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
-          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           set +x
           umask 077
-          printf 'telegram.api_id=%s\ntelegram.api_hash=%s\n' "$TELEGRAM_API_ID" "$TELEGRAM_API_HASH" >> local.properties
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/metrogram.jks"
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=metrogram\nkeyPassword=%s\n' "$RUNNER_TEMP/metrogram.jks" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
       - name: Build, sign, verify, hash
@@ -139,8 +139,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          awk -v title="## ${GITHUB_REF_NAME#v}" '/^## /{on = $0 == title; next} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           gh release create "$GITHUB_REF_NAME" release/MetroGram-"${GITHUB_REF_NAME#v}"*.apk release/MetroGram-"${GITHUB_REF_NAME#v}"*.apk.sha256 \
-            --repo "$GITHUB_REPOSITORY" --title "MetroGram ${GITHUB_REF_NAME#v}" --generate-notes
+            --repo "$GITHUB_REPOSITORY" --title "MetroGram ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
       - name: Remove the keys from the runner
         if: always()
-        run: rm -f local.properties keystore.properties "$RUNNER_TEMP/metrogram.jks"
+        run: rm -f keystore.properties "$RUNNER_TEMP/metrogram.jks"

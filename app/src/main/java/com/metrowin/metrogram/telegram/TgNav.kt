@@ -81,6 +81,11 @@ sealed interface TgRoute {
     data object MyData : TgRoute
     data object Integrations : TgRoute
 
+    /** The bug ticket, the projects of the author and the tip (see [TgBugPage]). */
+    data object BugReport : TgRoute
+    data object Projects : TgRoute
+    data object Tip : TgRoute
+
     /** What another app shared with the app: the page that asks to which chat it goes. */
     data object Share : TgRoute
 
@@ -150,6 +155,9 @@ sealed interface TgRoute {
         Diag -> "dia"
         MyData -> "myd"
         Integrations -> "int"
+        BugReport -> "bug"
+        Projects -> "prj"
+        Tip -> "tip"
         Share -> "shr"
         is Timeline -> "tl:$id:$day"
         is Find -> "fd:$id"
@@ -216,6 +224,9 @@ sealed interface TgRoute {
                 "dia" -> Diag
                 "myd" -> MyData
                 "int" -> Integrations
+                "bug" -> BugReport
+                "prj" -> Projects
+                "tip" -> Tip
                 "shr" -> Share
                 "tl" -> id?.let { Timeline(it, p.getOrNull(2)?.toLongOrNull() ?: 0) }
                 "fd" -> id?.let(::Find)

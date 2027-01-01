@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Builds the signed release APKs of MetroGram: release/MetroGram-<version>.apk (every processor), one -<abi>.apk for each, and their .sha256.
-# Needs, both outside git (never commit them):
-#   local.properties     telegram.api_id=... and telegram.api_hash=...   (my.telegram.org)
+# Needs, outside git (never commit it):
 #   keystore.properties  storeFile=..., storePassword=..., keyAlias=..., keyPassword=...   (see docs/rilascio.md)
 # Gradle signs the APK with that key (app/build.gradle.kts); this script checks it, names it and hashes it.
 # Usage: scripts/release.sh
@@ -16,8 +15,8 @@ ABIS="arm64-v8a armeabi-v7a x86_64"
 # The values are tested, never printed.
 KP=keystore.properties; [ -f "$KP" ] || KP="$HOME/.metrogram/keystore.properties"
 prop() { sed -n "s/^$2[[:space:]]*=[[:space:]]*//p" "$1" | tail -n 1 | tr -d '\r'; }
-[ -f local.properties ] || { echo "missing local.properties (telegram.api_id, telegram.api_hash)"; exit 1; }
-[ -n "$(prop local.properties telegram.api_id)" ] && [ -n "$(prop local.properties telegram.api_hash)" ] || { echo "local.properties lacks telegram.api_id or telegram.api_hash"; exit 1; }
+# The APK is public and whoever has it could take the keys out: each person types their own in the app.
+if grep -qE '^[[:space:]]*telegram\.api_(id|hash)[[:space:]]*[=:]' local.properties 2> /dev/null; then echo "local.properties holds Telegram keys: they would end up in the public APK; take them out first"; exit 1; fi
 [ -f "$KP" ] || { echo "missing keystore.properties: see docs/rilascio.md (an unsigned release is of no use)"; exit 1; }
 for k in storeFile storePassword keyAlias keyPassword; do
   [ -n "$(prop "$KP" $k)" ] || { echo "$KP lacks $k"; exit 1; }

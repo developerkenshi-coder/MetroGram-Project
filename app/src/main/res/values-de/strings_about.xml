@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The bug ticket, the projects of the author and the tip (TgAboutUi). -->
+<resources>
+    <string name="sec_bug">Fehlerbericht</string>
+    <string name="bug_invite_title">Sag uns, was schiefgelaufen ist</string>
+    <string name="bug_invite_what">Beschreibe das Problem: Was hast du erwartet, und was ist stattdessen passiert?</string>
+    <string name="bug_invite_how">Sag, wie es sich zeigt: ein Fehler, ein Einfrieren, ein falscher Bildschirm, etwas Fehlendes.</string>
+    <string name="bug_invite_repro">Wenn du kannst, sag, wie man es erneut auslöst: welche Schritte, auf welchem Bildschirm.</string>
+    <string name="bug_field">Beschreibe das Problem hier</string>
+    <string name="bug_send">E-Mail vorbereiten</string>
+    <string name="bug_send_hint">Öffnet deine E-Mail-App mit Adresse, Betreff und dem Protokoll der App bereits im Anhang. Das Absenden übernimmst du.</string>
+    <string name="bug_privacy">Das Protokoll enthält nur, was MetroGram geschrieben hat: die letzten 8000 Zeilen, den Zustand der Verbindung, den letzten Absturz und das letzte Einfrieren (die Stelle im Code). Es kann den Text eines Fehlers oder die technischen Zeilen eines Anrufs enthalten, auch Netzwerkadressen. Es verlässt das Telefon nur mit dieser E-Mail: Lies sie, bevor du sie sendest.</string>
+    <string name="bug_log_failed">Das Protokoll konnte nicht gelesen werden, die E-Mail hat keinen Anhang</string>
+    <string name="kw_bug">Fehler Problem Meldung Rückmeldung Protokoll</string>
+    <string name="sec_projects">Weitere Projekte</string>
+    <string name="kw_projects">projekte apps tastatur spesatracker github play store foss freie software</string>
+    <string name="prj_foss">Freie Software (FOSS)</string>
+    <string name="prj_foss_hint">Open Source, ohne Werbung und Tracker. Tippe auf ein Bild, um es zu vergrößern.</string>
+    <string name="prj_nonfoss">Nicht freie Software</string>
+    <string name="prj_nonfoss_hint">Der Quellcode ist nicht veröffentlicht. Tippe auf ein Bild, um es zu vergrößern.</string>
+    <string name="prj_this_app">Die App, die du gerade benutzt.</string>
+    <string name="prj_metrogram_about">Ein Telegram-Client für Android im Stil von Windows Phone, auf Basis von TDLib. Keine Werbung, keine Tracker, keine Google-Dienste. Inoffiziell: weder von Telegram gemacht noch unterstützt.</string>
+    <string name="prj_launcher_about">Der Windows-Phone-Startbildschirm auf Android: Live-Kacheln, Aktionscenter, Metro-Sperrbildschirm.</string>
+    <string name="prj_keyboard_about">Die Windows-Phone-Tastatur auf Android: flache Metro-Tasten, große helle Schrift, Wischeingabe, Übersetzung, GIFs, Zwischenablage-Verlauf und Spracheingabe. Keine Werbung, keine Analyse: was du tippst, bleibt auf dem Telefon. Passt zu MetroWin Launcher: gleiche Designs, gleiche Farben.</string>
+    <string name="prj_spesa_about">Behalte deine Ausgaben im Blick, erstelle ein Budget und erreiche deine Sparziele.</string>
+    <string name="sec_tip">Trinkgeld</string>
+    <string name="kw_tip">trinkgeld spende unterstützung ko-fi kofi kaffee katze maty kenshi danke</string>
+    <string name="tip_title">Leckerlis für Maty</string>
+    <string name="tip_p1">Hallo! Ich hoffe, du magst MetroGram! Das Projekt, das du benutzt, ist aus Leidenschaft und mit Liebe zu den alten Windows Phones entstanden. MetroGram ist und bleibt für immer ein FOSS-Projekt. Wenn du Lust hast, meiner Katze ein paar Leckerlis zu kaufen, ist das hier der Link, den du brauchst:</string>
+    <string name="tip_p2">Ich bin sicher, dass sie deine Geste zu schätzen wüsste und sich mit ein paar Schleckern bedanken würde!</string>
+    <string name="tip_p3">Wenn du nur aus Neugier hier bist, danke ich dir trotzdem, denn du benutzt meine App. Wenn du Probleme findest oder Vorschläge hast, um MetroGram besser zu machen, öffne gern ein Ticket im Bereich \"Fehlerbericht\".</string>
+    <string name="tip_credits">Danke an</string>
+    <string name="tip_kenshi">Der beste Entwickler der Welt und Autor von MetroGram, gemacht mit Leidenschaft und Liebe, gratis für alle.</string>
+    <string name="tip_maty">Leckerli-Verschlingerin Nr. 1 und Leiterin der Qualitätskontrolle von MetroGram</string>
+    <string name="kofi_title">Folge mir auf Ko-fi</string>
+    <string name="kofi_text">Danke, dass du MetroGram nutzt! Ich nutze Ko-fi, um über den Stand der Entwicklung der neuen Funktionen zu berichten: was kommt, was gerade getestet wird und was noch weit weg ist. Mir zu folgen kostet nichts.</string>
+    <string name="kofi_open">Meine Ko-fi-Seite öffnen</string>
+    <string name="kofi_close">Nicht jetzt</string>
+</resources>

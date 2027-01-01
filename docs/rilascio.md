@@ -22,9 +22,10 @@ keytool -list -v -keystore ~/chiavi/metrogram.jks -alias metrogram | grep "SHA-2
 
 ## 2. Compilare in locale
 
-Servono, fuori da git:
+Le chiavi Telegram (`api_id`, `api_hash`) **non** vanno nella release: l'APK è pubblico e chiunque potrebbe estrarle. Ogni persona inserisce le sue nell'app; lo script si ferma se le trova in `local.properties`.
 
-- `local.properties`: `telegram.api_id=...` e `telegram.api_hash=...` (si creano su my.telegram.org, vedi `docs/telegram.md`).
+Serve, fuori da git:
+
 - `keystore.properties` nella radice:
 
 ```properties
@@ -40,22 +41,22 @@ Poi:
 scripts/release.sh
 ```
 
-Lo script: controlla i due file (senza stamparne i valori), compila TDLib dai sorgenti se manca (`scripts/tdlib/build.sh`), lancia `assembleRelease` (R8 attivo; Gradle firma con la chiave di `keystore.properties`), verifica con `apksigner verify` (firma v2, un solo firmatario) e che le tre `libtdjni.so` (arm64-v8a, armeabi-v7a, x86_64) siano dentro, legge nome e versione con `aapt2 dump badging`, scrive `release/MetroGram-<versione>.apk` e `release/MetroGram-<versione>.apk.sha256`, e stampa **`Signing certificate SHA-256`**: è quell'impronta che il launcher confronta con il file scaricato. Deve essere sempre la stessa, a ogni release.
+Lo script: controlla il file (senza stamparne i valori) e che non ci siano chiavi Telegram, compila TDLib dai sorgenti se manca (`scripts/tdlib/build.sh`), lancia `assembleRelease` (R8 attivo; Gradle firma con la chiave di `keystore.properties`), verifica con `apksigner verify` (firma v2, un solo firmatario) e che le tre `libtdjni.so` (arm64-v8a, armeabi-v7a, x86_64) siano dentro, legge nome e versione con `aapt2 dump badging`, scrive `release/MetroGram-<versione>.apk` e `release/MetroGram-<versione>.apk.sha256`, e stampa **`Signing certificate SHA-256`**: è quell'impronta che il launcher confronta con il file scaricato. Deve essere sempre la stessa, a ogni release.
 
 Accanto all'APK universale scrive un APK per processore (`MetroGram-<versione>-<abi>.apk`, più il `.sha256`), molto più piccolo.
 
 ## 3. Compilare con GitHub (workflow)
 
-`.github/workflows/release.yml` parte con un tag `v*`. Nelle impostazioni del repository (Settings → Secrets and variables → Actions → New repository secret) vanno i **quattro segreti**:
+`.github/workflows/release.yml` parte con un tag `v*`. Nelle impostazioni del repository (Settings → Secrets and variables → Actions → New repository secret) vanno i **due segreti**:
 
 | Segreto | Contenuto |
 | --- | --- |
-| `TELEGRAM_API_ID` | l'api_id |
-| `TELEGRAM_API_HASH` | l'api_hash |
 | `KEYSTORE_BASE64` | il file `.jks` in base64: `base64 -i ~/chiavi/metrogram.jks \| pbcopy` |
 | `KEYSTORE_PASSWORD` | la password del file e della chiave (l'alias è fisso: `metrogram`) |
 
-Il workflow: lavoro `test` (`testDebugUnitTest lintDebug`, senza segreti) → lavoro `release` (scrive i file dei segreti solo nel runner, lancia `scripts/release.sh`, controlla che il tag e la versione dell'APK coincidano, crea la release con APK e `.sha256`, poi cancella i file delle chiavi). Permessi: `contents: read` per i test, `contents: write` solo per la release. TDLib si compila solo se la cache (chiave = hash di `scripts/tdlib/build.sh`, che contiene le versioni fissate) è vuota: la prima volta è lungo (decine di minuti).
+Prima del tag, il workflow `secrets` (Actions → secrets → Run workflow) controlla che i due segreti ci siano e siano giusti, senza stamparne i valori.
+
+Il workflow: lavoro `test` (`testDebugUnitTest lintDebug`, senza segreti) → lavoro `release` (scrive i file dei segreti solo nel runner, lancia `scripts/release.sh`, controlla che il tag e la versione dell'APK coincidano, crea la release con APK, `.sha256` e, come note, la sezione di quella versione in `CHANGELOG.md`, poi cancella i file delle chiavi). Permessi: `contents: read` per i test, `contents: write` solo per la release. TDLib si compila solo se la cache (chiave = hash di `scripts/tdlib/build.sh`, che contiene le versioni fissate) è vuota: la prima volta è lungo (decine di minuti).
 
 **Non è provato su GitHub**: è stato controllato come YAML e con gli stessi passi fatti a mano (`scripts/release.sh`). Alla prima release, guardare il log; un errore comune sarebbe un pacchetto mancante nella compilazione di TDLib sul runner.
 
@@ -63,6 +64,7 @@ Il workflow: lavoro `test` (`testDebugUnitTest lintDebug`, senza segreti) → la
 
 - `versionName` e `versionCode` sono in `app/build.gradle.kts`. A ogni release: `versionCode` +1 (sempre crescente, o Android rifiuta l'aggiornamento) e `versionName` nuovo (`0.1.0`, `0.2.0`…).
 - Il tag è `v` + `versionName`: versione `0.2.0` → tag `v0.2.0`. Il workflow fallisce se non coincidono.
+- `CHANGELOG.md` deve avere una sezione con il titolo `## ` + `versionName` (i titoli dentro la sezione sono `###`): il workflow la pubblica come note della release e si ferma subito se manca.
 
 ```bash
 git tag v0.2.0

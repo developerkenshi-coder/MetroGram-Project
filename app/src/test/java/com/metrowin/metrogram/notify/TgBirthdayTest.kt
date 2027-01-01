@@ -109,7 +109,8 @@ class TgBirthdayTest {
     @Test
     fun theMorningNotificationNamesTheContactAndOpensTheChatWithAGreetingAndNothingIsSent() {
         local.setBirthdayRemind(true)
-        local.setBirthdays(mapOf(7L to TgBirthday(LocalDate.now().dayOfMonth, LocalDate.now().monthValue, 0, "Ada Lovelace"), 8L to TgBirthday(1, 1, 0, "Other")))
+        val other = LocalDate.now().plusDays(3)
+        local.setBirthdays(mapOf(7L to TgBirthday(LocalDate.now().dayOfMonth, LocalDate.now().monthValue, 0, "Ada Lovelace"), 8L to TgBirthday(other.dayOfMonth, other.monthValue, 0, "Other")))
         ring()
         val n = shown().single().notification
         assertEquals(context.getString(R.string.tg_bd_notice, "Ada Lovelace"), n.extras.getCharSequence(Notification.EXTRA_TEXT).toString())

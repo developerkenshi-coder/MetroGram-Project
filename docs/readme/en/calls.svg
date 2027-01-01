@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="156" viewBox="0 0 156 156" role="img" aria-label="calls">
+<rect x="3" y="3" width="150" height="150" fill="#d80073"/>
+<g transform="translate(78 66)" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="square"><path d="M-24 -14H8V14H-24Z"/><path d="M8 -4L24 -14V14L8 4"/></g>
+<text x="14" y="140" font-family="'Segoe UI Light','Segoe UI','Selawik','Helvetica Neue',Helvetica,Arial,sans-serif" font-size="17" font-weight="300" fill="#ffffff">calls</text>
+</svg>

@@ -18,7 +18,7 @@ Le tappe 1-3 sono state fatte nel launcher (pacchetto `com.metrowin.launcher.tel
 
 - **Protocollo**: TDLib, la libreria ufficiale di Telegram (licenza Boost). Il launcher non parla MTProto da solo.
 - **TDLib dai sorgenti**: nessun binario di terzi nell'app. Script riproducibile con tag ufficiale di `tdlib/td` e OpenSSL fissati, NDK 27 e CMake 3.22.1 (già nel progetto). Adatto a F-Droid. Il peso dell'app non conta.
-- **api_id / api_hash**: li crea l'utente su my.telegram.org (serve il suo numero). Si leggono da `local.properties` (fuori da git) e finiscono in `BuildConfig`; senza, l'app compila ma il login dice che mancano. Da decidere prima di una release pubblica: valori nel repository (come fanno i client liberi) o nei segreti di build.
+- **api_id / api_hash**: li crea l'utente su my.telegram.org (serve il suo numero). Si leggono da `local.properties` (fuori da git) e finiscono in `BuildConfig`; senza, l'app compila ma il login dice che mancano. Le release pubbliche non ne contengono: ogni persona inserisce le sue nell'app.
 - **Stile**: Windows Phone puro, con i componenti della casa (`MiniActivity`, `MiniFrame`, pivot, titoli minuscoli, accento, tile piatte, `HubButton`). Niente Material.
 - **Regole dei termini API di Telegram** (da rileggere su core.telegram.org/api/terms prima della release): api_id proprio; dire all'utente che l'app usa le API di Telegram; mostrare i messaggi sponsorizzati dei canali pubblici; non toccare conferme di lettura né indicatori di scrittura (niente "modalità fantasma"); rispettare i limiti di frequenza.
 

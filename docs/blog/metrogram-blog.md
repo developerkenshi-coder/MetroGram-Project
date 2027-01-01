@@ -56,8 +56,8 @@ Theme (like the phone, dark, light, dark at night), 21 accent colours like the o
 
 It is still work in progress. A few honest notes:
 
-- Calls, voice chats and stories are not there. Maybe later, maybe never.
-- Animated stickers (TGS) and WEBM ones are shown as emoji for now.
+- Group calls, payments and several accounts have been tried little.
+- Live streams cannot be watched, and stories can be posted only with photos.
 - GIFs in a chat stay still until you touch them.
 - I test with a fake Telegram and a demo mode, so some real-world cases surely still hide bugs. If you find one, tell me.
 

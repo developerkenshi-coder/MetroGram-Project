@@ -261,6 +261,9 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
                         TgRoute.Share -> shared?.let { item -> TgSharePage(item, s, onSent = ::jump) }
                         TgRoute.Integrations -> TgIntegrationsPage(s)
                         TgRoute.Diag -> TgDiagPage(s, network = { when { offline -> "none"; else -> TgPrefs.net(context).name } })
+                        TgRoute.BugReport -> TgBugPage(s, network = { if (offline) "none" else TgPrefs.net(context).name })
+                        TgRoute.Projects -> TgProjectsPage()
+                        TgRoute.Tip -> TgTipPage()
                         TgRoute.MyData -> Over { TgMyDataPage(s, onStorage = { push(TgRoute.Storage) }) }
                         TgRoute.Activity -> TgActivityPage(TgActivityBook.of(context), nameOf = { id -> s.store.chatOf(id)?.title ?: s.store.nameOf(id) })
                         TgRoute.Guard -> TgGuardPage(s, onRequests = { push(TgRoute.MsgRequests) })
@@ -302,7 +305,7 @@ internal fun TgHome(state: TgAuth.Ready, offline: Boolean, connecting: Boolean, 
     }
     MessageBanner(s.store, open = { (stack.lastOrNull() as? TgRoute.Chat)?.id }, onOpen = ::jump)
     // A `t.me` link that Android handed to the app: shown with its address and asked about, never followed by itself.
-    if (LocalAskNotifications.current) NotifyAskDialog()
+    if (LocalAskNotifications.current) { KofiDialog(); NotifyAskDialog() }
     TgNotices(s)
     PayHost(s.store)
     incoming?.let { raw -> tmeOf(raw)?.let { t -> TgLinkDialog(t, raw, s, onOpenChat = ::jump, onClose = TgIncoming::clear) } ?: TgIncoming.clear() }
@@ -982,6 +985,9 @@ private fun SettingsPage(state: TgAuth.Ready, onExit: () -> Unit, onNotify: () -
             SettingTile(Mark.Text, R.string.tg_r_title, "richhub", onRich),
             SettingTile(Mark.Calendar, R.string.tg_bd_open, "birthdays", onBirthdays),
             SettingTile(Mark.Flip, R.string.tg_l10_title, "tools", onTools),
+            SettingTile(Mark.Send, R.string.sec_bug, "bug", { onRoute(TgRoute.BugReport) }),
+            SettingTile(Mark.Globe, R.string.sec_projects, "projects", { onRoute(TgRoute.Projects) }),
+            SettingTile(Mark.Heart, R.string.sec_tip, "tip", { onRoute(TgRoute.Tip) }),
         ))
         var guide by remember { mutableStateOf(false) }
         MetroButton(stringResource(R.string.tg_u_gestures), Modifier.fillMaxWidth().testTag("tg:gestures")) { guide = true }

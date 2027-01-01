@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The bug ticket, the projects of the author and the tip (TgAboutUi). -->
+<resources>
+    <string name="sec_bug">Bug ticket report</string>
+    <string name="bug_invite_title">Tell us what went wrong</string>
+    <string name="bug_invite_what">Describe the problem: what did you expect, and what happened instead?</string>
+    <string name="bug_invite_how">Say how it shows up: an error, a freeze, a wrong screen, something missing.</string>
+    <string name="bug_invite_repro">If you can, say how to make it happen again: which steps, on which screen.</string>
+    <string name="bug_field">Describe the problem here</string>
+    <string name="bug_send">Prepare the mail</string>
+    <string name="bug_send_hint">Opens your mail app with the address, the subject and the log of the app already attached. You send it.</string>
+    <string name="bug_privacy">The log holds only what MetroGram wrote: its last 8000 lines, the state of the connection, the last crash and the last freeze (where in the code they happened). It can hold the words of an error or the technical lines of a call, network addresses included. It leaves the phone only with this mail: read it before you send it.</string>
+    <string name="bug_log_failed">The log could not be read, the mail has no attachment</string>
+    <string name="kw_bug">bug problem report feedback log</string>
+    <string name="sec_projects">Other projects</string>
+    <string name="kw_projects">projects apps keyboard spesatracker github play store foss free software</string>
+    <string name="prj_foss">Free software (FOSS)</string>
+    <string name="prj_foss_hint">Open source, no ads, no trackers. Touch a picture to enlarge it.</string>
+    <string name="prj_nonfoss">Not free software</string>
+    <string name="prj_nonfoss_hint">The source code is not published. Touch a picture to enlarge it.</string>
+    <string name="prj_this_app">The app you are using.</string>
+    <string name="prj_metrogram_about">A Telegram client for Android in the style of Windows Phone, built on TDLib. No ads, no trackers, no Google services. Unofficial: not made or endorsed by Telegram.</string>
+    <string name="prj_launcher_about">The Windows Phone Start screen on Android: live tiles, Action Center, Metro lock screen.</string>
+    <string name="prj_keyboard_about">The Windows Phone keyboard on Android: flat Metro keys, big light type, swipe typing, translation, GIFs, clipboard history and voice typing. No ads, no analytics: what you type stays on your phone. It matches MetroWin Launcher: same looks, same colours.</string>
+    <string name="prj_spesa_about">Track your spending, build a budget and reach your savings goals.</string>
+    <string name="prj_github" translatable="false">GitHub</string>
+    <string name="prj_play" translatable="false">Google Play</string>
+    <string name="sec_tip">Tip</string>
+    <string name="kw_tip">tip donate support ko-fi kofi coffee cat maty kenshi thanks</string>
+    <string name="tip_title">A treat for Maty</string>
+    <string name="tip_p1">Hi! I hope you are enjoying MetroGram! The project you are using was made out of passion and love for the old Windows Phones. MetroGram is, and always will be, a FOSS project. If you feel like buying a few treats for my cat, this is the link you need:</string>
+    <string name="tip_button" translatable="false">ko-fi.com/kenshi1299</string>
+    <string name="tip_p2">I am sure she would appreciate your gesture and would thank you with a few licks!</string>
+    <string name="tip_p3">If you came in here only out of curiosity, thank you all the same, because you are using my app. If you find problems or have suggestions to make MetroGram better, feel free to open a ticket in the \"Bug ticket report\" section.</string>
+    <string name="tip_credits">Thanks to</string>
+    <string name="tip_kenshi">The best developer in the world and the author of MetroGram, made with passion and love, free for everyone.</string>
+    <string name="tip_maty">Number 1 devourer of treats, and head of the quality control department of MetroGram</string>
+    <string name="kofi_title">Follow me on Ko-fi</string>
+    <string name="kofi_text">Thank you for using MetroGram! I will use Ko-fi to post updates on how the development of the new features is going: what is coming, what is being tried and what is still far away. Following costs nothing.</string>
+    <string name="kofi_open">Open my Ko-fi page</string>
+    <string name="kofi_close">Not now</string>
+</resources>
