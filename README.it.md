@@ -18,7 +18,7 @@
 <p align="center">
 <a href="#scarica"><img src="docs/readme/it/download.svg" width="48%" alt="scarica"></a><a href="#chat"><img src="docs/readme/it/chats.svg" width="24%" alt="chat"></a><a href="#chiamate"><img src="docs/readme/it/calls.svg" width="24%" alt="chiamate"></a><br>
 <a href="#sicurezza"><img src="docs/readme/it/safety.svg" width="24%" alt="sicurezza"></a><a href="#aspetto"><img src="docs/readme/it/look.svg" width="24%" alt="aspetto"></a><a href="#privacy"><img src="docs/readme/it/privacy.svg" width="48%" alt="privacy"></a><br>
-<a href="#segnala-un-bug"><img src="docs/readme/it/bug.svg" width="48%" alt="segnala un bug"></a><a href="#altri-progetti"><img src="docs/readme/it/projects.svg" width="24%" alt="altri progetti"></a><a href="#sostieni"><img src="docs/readme/it/support.svg" width="24%" alt="ko-fi"></a><br>
+<a href="#segnala-un-bug"><img src="docs/readme/it/bug.svg" width="48%" alt="segnala un bug"></a><a href="#altri-progetti"><img src="docs/readme/it/projects.svg" width="24%" alt="altri progetti"></a><a href="https://ko-fi.com/kenshi1299"><img src="docs/readme/it/support.svg" width="24%" alt="ko-fi"></a><br>
 <a href="docs/features.md#italiano"><img src="docs/readme/it/features.svg" width="24%" alt="tutte le funzioni"></a><a href="README.md"><img src="docs/readme/it/language.svg" width="24%" alt="english"></a><a href="#compila"><img src="docs/readme/it/build.svg" width="48%" alt="compila dai sorgenti"></a>
 </p>
 
@@ -121,6 +121,8 @@ Nessuna analisi, niente Firebase né Google Play services: solo i server di Tele
 ## sostieni
 
 MetroGram è gratis e resta gratis. Se ti piace, puoi comprare un croccantino a Maty, la gatta dell'autore, e seguire le novità: [ko-fi.com/kenshi1299](https://ko-fi.com/kenshi1299).
+
+<p align="center"><a href="https://ko-fi.com/kenshi1299"><img src="docs/readme/it/kofi.svg" width="480" alt="un croccantino per Maty su ko-fi"></a></p>
 
 ## compila
 

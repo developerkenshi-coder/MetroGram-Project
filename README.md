@@ -18,7 +18,7 @@
 <p align="center">
 <a href="#download"><img src="docs/readme/en/download.svg" width="48%" alt="download"></a><a href="#chats"><img src="docs/readme/en/chats.svg" width="24%" alt="chats"></a><a href="#calls"><img src="docs/readme/en/calls.svg" width="24%" alt="calls"></a><br>
 <a href="#safety"><img src="docs/readme/en/safety.svg" width="24%" alt="safety"></a><a href="#look"><img src="docs/readme/en/look.svg" width="24%" alt="look"></a><a href="#privacy"><img src="docs/readme/en/privacy.svg" width="48%" alt="privacy"></a><br>
-<a href="#report-a-bug"><img src="docs/readme/en/bug.svg" width="48%" alt="report a bug"></a><a href="#other-projects"><img src="docs/readme/en/projects.svg" width="24%" alt="other projects"></a><a href="#support"><img src="docs/readme/en/support.svg" width="24%" alt="ko-fi"></a><br>
+<a href="#report-a-bug"><img src="docs/readme/en/bug.svg" width="48%" alt="report a bug"></a><a href="#other-projects"><img src="docs/readme/en/projects.svg" width="24%" alt="other projects"></a><a href="https://ko-fi.com/kenshi1299"><img src="docs/readme/en/support.svg" width="24%" alt="ko-fi"></a><br>
 <a href="docs/features.md"><img src="docs/readme/en/features.svg" width="24%" alt="all features"></a><a href="README.it.md"><img src="docs/readme/en/language.svg" width="24%" alt="italiano"></a><a href="#build"><img src="docs/readme/en/build.svg" width="48%" alt="build from source"></a>
 </p>
 
@@ -121,6 +121,8 @@ No analytics, no Firebase, no Google Play services: only Telegram's servers. The
 ## support
 
 MetroGram is free and stays free. If you like it, you can buy a treat for Maty, the author's cat, and follow the news: [ko-fi.com/kenshi1299](https://ko-fi.com/kenshi1299).
+
+<p align="center"><a href="https://ko-fi.com/kenshi1299"><img src="docs/readme/en/kofi.svg" width="480" alt="a treat for Maty on ko-fi"></a></p>
 
 ## build
 
